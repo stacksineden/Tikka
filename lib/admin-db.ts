@@ -317,3 +317,12 @@ export async function dbAdminLaunchWeek(): Promise<LaunchRow[]> {
   if (error || !Array.isArray(data)) return [];
   return (data as Record<string, unknown>[]).map(launchRowFrom);
 }
+
+/** admin_day_log(): one business's day (admins only). */
+export async function dbAdminDayLog(businessId: string, day: string): Promise<import("./day-log").DayLog | null> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("admin_day_log", { p_business: businessId, p_day: day });
+  if (error || !data) return null;
+  const r = data as import("./day-log").DayLog;
+  return { business: r.business, appointments: r.appointments ?? [], events: r.events ?? [], owed: r.owed ?? [] };
+}

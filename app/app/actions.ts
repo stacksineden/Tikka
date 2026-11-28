@@ -497,7 +497,7 @@ export async function adminSetBusinessAction(id: string, patch: { verified?: boo
   const admin = await getAdmin();
   if (!admin) return;
   await adminSetBusiness(admin, id, patch);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
 
 /** Grant a free drop: a size, and an optional last day to use it (WAT). Never expires without one. */
@@ -507,7 +507,7 @@ export async function adminGrantDropAction(id: string, form: FormData): Promise<
   const tierId = String(form.get("tier") ?? "");
   const expiresOn = String(form.get("expiresOn") ?? "");
   await adminGrantDrop(admin, id, tierId, /^\d{4}-\d{2}-\d{2}$/.test(expiresOn) ? watToIso(`${expiresOn}T23:59`) : undefined);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
 
 const naira = (form: FormData, key: string) => Number(String(form.get(key) ?? "").replace(/[^\d.]/g, ""));
@@ -527,7 +527,7 @@ export async function adminSaveTierAction(id: string, _prev: AdminFormState, for
     return { error: "Couldn't save. Try again." };
   }
   updateTag(PRICES_TAG);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { savedAt: Date.now() };
 }
 
@@ -543,7 +543,7 @@ export async function adminSavePackAction(id: string, _prev: AdminFormState, for
     return { error: "Couldn't save. Try again." };
   }
   updateTag(PRICES_TAG);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { savedAt: Date.now() };
 }
 
@@ -552,14 +552,14 @@ export async function adminDecideAction(targetType: "drop" | "review", id: strin
   const admin = await getAdmin();
   if (!admin) return;
   await adminDecide(admin, targetType, id, hide);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
 
 export async function adminSetDropShownAction(id: string, shown: boolean): Promise<void> {
   const admin = await getAdmin();
   if (!admin) return;
   await adminSetDropShown(admin, id, shown);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   revalidatePath("/drops");
 }
 
@@ -568,7 +568,7 @@ export async function adminPinDropAction(id: string, form: FormData): Promise<vo
   const admin = await getAdmin();
   if (!admin) return;
   await adminPinDrop(admin, id, String(form.get("headline") ?? "").slice(0, 60), String(form.get("blurb") ?? "").slice(0, 140));
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   revalidatePath("/drops");
 }
 
@@ -581,7 +581,7 @@ export async function adminEnquiryStatusAction(id: string, form: FormData): Prom
   const status = String(form.get("status") ?? "");
   if (status !== "new" && status !== "contacted" && status !== "converted" && status !== "closed") return;
   await dbAdminSetEnquiryStatus(id, status);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
 
 /* ------------------------------------------------- Tikka Plus (admin) */
@@ -594,7 +594,7 @@ export async function adminDomainStatusAction(id: string, form: FormData): Promi
   if (status !== "new" && status !== "contacted" && status !== "done" && status !== "declined") return;
   const { dbAdminDomainRequest } = await import("@/lib/plus-db");
   await dbAdminDomainRequest(id, status);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
 
 /** The Plus price (a month). Payments already made keep theirs. */
@@ -608,7 +608,7 @@ export async function adminSavePlusPriceAction(_prev: AdminFormState, form: Form
   const { error } = await sb.rpc("admin_save_plus_price", { p_price_kobo: Math.round(price * 100) });
   if (error) return { error: "Couldn't save. Try again." };
   updateTag(PRICES_TAG);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { savedAt: Date.now() };
 }
 
@@ -618,7 +618,7 @@ export async function adminBioLinkAction(businessId: string, on: boolean): Promi
   if (!admin || !isDbId(admin.id)) return;
   const { dbSetBioLink } = await import("@/lib/pilot-db");
   await dbSetBioLink(businessId, on);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
 
 /* ------------------------------------------------- privacy requests */
@@ -638,7 +638,7 @@ export async function adminLookupPersonAction(_prev: PersonLookupState, form: Fo
   if (!phone) return { step: "error", error: "Type the WhatsApp number, like 0803 123 4567 or +44 7700 900123.", input };
   const record = await adminPersonLookup(admin, phone);
   if (!record) return { step: "error", error: "Privacy requests work on real accounts, not the demo.", input };
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { step: "found", phone, record };
 }
 
@@ -651,7 +651,7 @@ export async function adminForgetPersonAction(_prev: PersonLookupState, form: Fo
   if (form.get("asked") !== "on") return { step: "error", error: "Tick that the person asked for this first." };
   const counts = await adminForgetPerson(admin, phone);
   if (!counts) return { step: "error", error: "Privacy requests work on real accounts, not the demo." };
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { step: "deleted", phoneHint: `${phone.slice(0, 4)}•••${phone.slice(-4)}`, counts };
 }
 
@@ -859,7 +859,7 @@ export async function adminReviewKycAction(id: string, form: FormData): Promise<
   const limit = limitFromInput(String(form.get("limit") ?? ""));
   const note = String(form.get("note") ?? "").trim().slice(0, 200);
   await dbReviewKyc(id, approve, approve ? null : note || null, approve ? limit : null);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
 
 export async function adminSetPaymentsAction(id: string, form: FormData): Promise<void> {
@@ -868,5 +868,5 @@ export async function adminSetPaymentsAction(id: string, form: FormData): Promis
   const enabled = form.get("enabled") === "on";
   const max = Math.round(Number(String(form.get("max") ?? "").replace(/[^\d.]/g, "")));
   await dbAdminSetPayments(id, enabled, max >= 100 && max <= 1_000_000 ? max * 100 : null);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
