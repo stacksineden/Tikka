@@ -6,6 +6,7 @@
 import { Bell, BellRing, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { previewMoneyAlert, saveMoneyPhoneAction } from "@/app/app/money-alert-actions";
+import { pushStateAction, savePushAction, testPayPushAction } from "@/app/push-actions";
 
 type State = "checking" | "unsupported" | "off" | "on" | "blocked";
 
@@ -17,18 +18,37 @@ function keyBytes(base64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-export function MoneyAlerts({ vapidKey }: { vapidKey?: string }) {
+/**
+ * `real`: a real business. "On" then means Tikka's server has this phone saved (push_subscribed()),
+ * not only that the browser allows notifications, so "₦X paid" alerts really reach it (28 Nov 2026:
+ * an owner saw "Alerts are on" and got no payment alerts).
+ */
+export function MoneyAlerts({ vapidKey, real = false }: { vapidKey?: string; real?: boolean }) {
   const [state, setState] = useState<State>("checking");
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState("");
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    let live = true;
+    const t = setTimeout(async () => {
       if (!("Notification" in window) || !("serviceWorker" in navigator)) return setState("unsupported");
-      setState(Notification.permission === "granted" ? "on" : Notification.permission === "denied" ? "blocked" : "off");
+      if (Notification.permission === "denied") return setState("blocked");
+      if (Notification.permission !== "granted") return setState("off");
+      if (!real) return setState("on");
+      // Allowed in the browser: on only if the server has this phone.
+      try {
+        const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+        const on = sub ? (await pushStateAction(sub.endpoint)).on : false;
+        if (live) setState(on ? "on" : "off");
+      } catch {
+        if (live) setState("off");
+      }
     }, 0);
-    return () => clearTimeout(t);
-  }, []);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [real]);
 
   async function turnOn() {
     setBusy("on");
@@ -40,6 +60,22 @@ export function MoneyAlerts({ vapidKey }: { vapidKey?: string }) {
         setState(p === "denied" ? "blocked" : "off");
         return;
       }
+      if (real) {
+        // A real business: the server must save this phone, or payment alerts can't reach it.
+        if (!vapidKey) {
+          setState("off");
+          return setNote("Alerts aren't ready on Tikka yet. Message Tikka on WhatsApp.");
+        }
+        const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(vapidKey) }));
+        const j = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
+        const r = await savePushAction({ endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth: j.keys?.auth });
+        if (!r.ok) {
+          setState("off");
+          return setNote(r.reason === "not_owner" ? "Only the business owner can turn on these alerts." : r.reason === "off" ? "Alerts aren't ready on Tikka yet. Message Tikka on WhatsApp." : "That didn't go through. Try again.");
+        }
+        setState("on");
+        return setNote("Alerts are on. Tap Test a payment alert to check.");
+      }
       setState("on");
       // With the push keys set, this phone also gets the 8pm and Sunday alerts on schedule.
       if (vapidKey) {
@@ -48,6 +84,24 @@ export function MoneyAlerts({ vapidKey }: { vapidKey?: string }) {
       }
     } catch {
       setNote("That didn't work on this browser. Try Chrome, or on iPhone add Tikka to your home screen first.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // Through Tikka's server, like a real payment: proves this phone gets "₦X paid" alerts.
+  async function testPay() {
+    setBusy("pay");
+    setNote("");
+    try {
+      const r = await testPayPushAction();
+      if (r.sent > 0) setNote("Sent. It should show on this phone in a few seconds. If it doesn't, turn alerts on again.");
+      else {
+        setState("off");
+        setNote("This phone isn't connected for payment alerts. Turn alerts on again.");
+      }
+    } catch {
+      setNote("That didn't go through. Try again.");
     } finally {
       setBusy(null);
     }
@@ -74,9 +128,14 @@ export function MoneyAlerts({ vapidKey }: { vapidKey?: string }) {
       {state === "on" ? (
         <>
           <p className="text-body flex items-center gap-2">
-            <BellRing size={20} className="text-success" aria-hidden="true" /> Alerts are on for this phone.
+            <BellRing size={20} className="text-success" aria-hidden="true" /> Alerts are on for this phone: payments, and your 8pm and Sunday money.
           </p>
           <div className="flex flex-wrap gap-2">
+            {real && (
+              <button type="button" className="btn btn-secondary rounded-pill" disabled={!!busy} onClick={testPay}>
+                {busy === "pay" && <Loader2 className="animate-spin" aria-hidden="true" />} Test a payment alert
+              </button>
+            )}
             <button type="button" className="btn btn-secondary rounded-pill" disabled={!!busy} onClick={() => sendNow("evening")}>
               {busy === "evening" && <Loader2 className="animate-spin" aria-hidden="true" />} Send the 8pm one now
             </button>

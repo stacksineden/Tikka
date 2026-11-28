@@ -98,6 +98,19 @@ export async function sendTestAlert(businessId: string, businessName: string): P
   return sendAll((data ?? []) as Sub[], { ...testAlertText(businessName), tag: "lead-test", url: LEAD_ALERT_URL });
 }
 
+/**
+ * "Test a payment alert" on Money: a sample "₦5,000 paid" to the signed-in owner's own phones for this
+ * business, through the same server path as a real payment, so it proves the phone is connected.
+ */
+export async function sendTestPayAlert(businessId: string, businessName: string): Promise<number> {
+  if (!setup()) return 0;
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("my_push_subscriptions", { p_business: businessId });
+  if (error) return 0;
+  const text = payAlertText({ businessName, firstName: "Test", amountKobo: 500_000, note: "this is a test, no money moved" });
+  return sendAll((data ?? []) as Sub[], { ...text, tag: "pay-test", url: PAY_ALERT_URL });
+}
+
 /* ------------------------------------------------- the owner's phone, from the dashboard */
 
 /** Turn alerts on for this phone (owner only, checked in SQL). */

@@ -50,8 +50,11 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
   }
   const pass = await getBookingPass(token);
   if (!pass) notFound();
+  // A booking the owner added was arranged in a chat: its price may differ from the page's, so the
+  // pass never shows a balance amount, and it's moved or cancelled by messaging the business.
+  const byOwner = pass.source === "owner";
   // The customer can move (24 hours' notice) or cancel within the booking rules.
-  const change = await passBooking(token);
+  const change = byOwner ? null : await passBooking(token);
   const b = pass.business;
   const number = bookingNumber(b);
   const cancelled = pass.status === "cancelled";
@@ -118,7 +121,19 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
             <dt className="sr-only">Where</dt>
             <dd>{pass.homeArea || pass.home ? `${b.name} comes to you${pass.homeArea ? `: ${pass.homeArea}` : " at the address you gave"}` : `${b.name}, ${b.address || place(b.area, b.city)}`}</dd>
           </div>
-          {pass.depositPaidKobo ? (
+          {byOwner ? (
+            <div className="bk-row flex items-start gap-2.5" style={{ "--i": 2 } as React.CSSProperties}>
+              <Wallet size={17} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
+              <dt className="sr-only">Payment</dt>
+              <dd className="text-body font-semibold">
+                {pass.paidInFull
+                  ? `Paid in full${pass.depositPaidKobo ? ` · ${naira(pass.depositPaidKobo / 100)}` : ""}`
+                  : pass.depositPaidKobo
+                    ? `${naira(pass.depositPaidKobo / 100)} deposit paid${pass.depositMethod && pass.depositMethod !== "pay_link" ? ` by ${pass.depositMethod}` : ""} · pay the rest at your appointment`
+                    : "Pay at your appointment"}
+              </dd>
+            </div>
+          ) : pass.depositPaidKobo ? (
             <div className="bk-row flex items-start gap-2.5" style={{ "--i": 2 } as React.CSSProperties}>
               <Wallet size={17} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
               <dt className="sr-only">Deposit</dt>

@@ -23,6 +23,7 @@ import { priceBooking, type BookingChoice } from "./booking-price";
 import {
   dbAddBooking,
   dbDepositLinkOptions,
+  dbSetPaidInFull,
   dbPayLinkDeposit,
   type DepositLinkOption,
   dbRecordBookingDeposit,
@@ -251,6 +252,7 @@ export async function getBookingPass(token: string): Promise<(BookingPass & { bu
       moved: b.moved, businessSlug: owner.slug, businessId: owner.id, business: owner,
       // NEW DIRECTION (demo only): the price, deposit and home visit from the new booking sheet.
       priceKobo: b.priceKobo, priceKind: b.priceKind, depositPaidKobo: b.depositPaidKobo, depositCounts: b.depositCounts, homeArea: b.homeArea, detail: b.detail,
+      source: b.source, paidInFull: b.paidInFull, depositMethod: b.depositMethod,
       tikka: b.claimId && demoTikkaForBooking(b.claimId) ? { token: b.claimId, reward: demoTikkaForBooking(b.claimId)!.reward, used: demoTikkaForBooking(b.claimId)!.redeemed } : undefined,
     };
   }
@@ -434,6 +436,8 @@ export async function changeFromPass(token: string, change: { kind: "cancel" } |
     const b = d.bookings.find((x) => x.viewToken === token);
     if (!b) continue;
     if (b.status !== "booked") return { ok: false, reason: "not_booked" };
+    // Arranged with the owner in a chat: moved or cancelled by messaging them (change_from_pass() too).
+    if (b.source === "owner") return { ok: false, reason: "ask_business" };
     if (change.kind === "cancel") {
       b.status = "cancelled";
       return { ok: true };
@@ -563,7 +567,8 @@ export async function addBooking(
     priceKobo: priced ? priced.totalNaira * 100 : svc.price != null ? svc.price * 100 : undefined, priceKind: priced ? "fixed" : (svc.priceKind ?? "fixed"),
     detail: priced?.detail,
   });
-  return { kind: "booked", id: d.bookings[d.bookings.length - 1].id };
+  const made = d.bookings[d.bookings.length - 1];
+  return { kind: "booked", id: made.id, token: made.viewToken };
 }
 
 /**
@@ -603,6 +608,29 @@ export async function payLinkDeposit(user: Pick<SessionUser, "id" | "role" | "bu
   if ("err" in r) return String(r.err!.kind);
   if (r.d) return "not_found";
   return dbPayLinkDeposit(r.w.key, bookingId, linkId);
+}
+
+/**
+ * "Will they pay more at the visit?" No: the booking is paid in full, its price becomes the deposit
+ * (the old price is kept and comes back when it's unset). Owners only.
+ */
+export async function setPaidInFull(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, id: string, full: boolean): Promise<string> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return String(r.err!.kind);
+  const { w, d } = r;
+  if (!d) return dbSetPaidInFull(w.key, id, full);
+  const b = d.bookings.find((x) => x.id === id) as (Booking & { priceBeforeFull?: number }) | undefined;
+  if (!b) return "not_found";
+  if (b.status === "cancelled") return "cancelled";
+  if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
+  if (full) {
+    if (!b.depositPaidKobo) return "no_deposit";
+    if (!b.paidInFull) b.priceBeforeFull = b.priceKobo;
+    Object.assign(b, { paidInFull: true, priceKobo: b.depositPaidKobo, priceKind: "fixed", depositCounts: true });
+  } else if (b.paidInFull) {
+    Object.assign(b, { paidInFull: false, priceKobo: b.priceBeforeFull, priceBeforeFull: undefined });
+  }
+  return "saved";
 }
 
 /** DEMO: a paid deposit pay link lands on its booking, if it still has no deposit and isn't marked paid. */

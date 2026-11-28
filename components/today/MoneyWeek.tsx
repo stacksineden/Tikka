@@ -5,7 +5,7 @@ import { getBookings } from "@/lib/bookings-data";
 import { todayKey, watInstant } from "@/lib/bookings";
 import { StayFresh } from "@/components/payments/StayFresh";
 import { PayLinkSheet } from "@/components/payments/PayLinkSheet";
-import { getBusiness } from "@/lib/data";
+import { getBusiness, isDbId } from "@/lib/data";
 import { getLedger } from "@/lib/ledger-data";
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
 import { PayLinksOff } from "@/components/payments/PayLinksOff";
@@ -149,7 +149,7 @@ export async function MoneyWeek({ user }: { user: SessionUser }) {
             </span>
           </div>
         </div>
-        <MoneyAlerts vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY} />
+        <MoneyAlerts vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY} real={isDbId(user.id)} />
       </section>
     </div>
   );

@@ -51,6 +51,8 @@ export interface Booking {
   /** Deposits (REVENUE_PLAN 5.4): what was paid, and the price when booked (what's left to collect). */
   depositPaidKobo?: number;
   /** When the deposit was paid, and how: unset is online through Tikka; cash, transfer or card the owner took themself; a pay link paid for the Tikka it was booked with. */
+  /** The owner said nothing more is due (set_booking_paid_in_full()): the price is the deposit. */
+  paidInFull?: boolean;
   depositPaidAt?: string;
   depositMethod?: DepositMethod;
   priceKobo?: number;
@@ -239,6 +241,14 @@ export function whenLabel(iso: string | Date): string {
 /** The customer's message from their pass: "Hi Glow Studio, I've booked Braids for Sat 15 Nov, 2:00pm. Ref BK-7X4QPA." */
 export function bookedMessage(business: string, b: Pick<Booking, "service" | "startsAt" | "code">): string {
   return `Hi ${business}, I've booked ${b.service} for ${whenLabel(b.startsAt)}. Ref ${b.code}.`;
+}
+
+/** The pass link the owner sends: the same page a customer gets after booking online. */
+export const passUrl = (token: string) => `https://usetikka.com/bk/${token}`;
+
+/** "Send pass": the owner's message with the booking pass, from their own WhatsApp. */
+export function passMessage(business: string, b: Pick<Booking, "firstName" | "service" | "startsAt">, token: string): string {
+  return `Hi ${b.firstName}, you're booked at ${business} for ${b.service} on ${whenLabel(b.startsAt)}. Here's your booking pass, show it when you come: ${passUrl(token)}`;
 }
 
 /** The owner's message after moving a booking. */

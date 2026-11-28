@@ -10,7 +10,7 @@ import { TimePicker } from "@/components/bookings/TimePicker";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { whatsappLink } from "@/lib/booking";
 import { needsChoice, priceBooking, type BookingChoice } from "@/lib/booking-price";
-import { lengthLabel, PROBLEM_TEXT, whenLabel, type BookingRules } from "@/lib/bookings";
+import { lengthLabel, passMessage, PROBLEM_TEXT, whenLabel, type BookingRules } from "@/lib/bookings";
 import { priceText } from "@/lib/page";
 import type { ServiceItem } from "@/lib/types";
 
@@ -42,6 +42,7 @@ export function BookHerIn({
   const [force, setForce] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const svc = services.find((s) => s.id === serviceId);
   if (!services.length) return null;
@@ -56,6 +57,7 @@ export function BookHerIn({
       const r = await addBookingAction({ claimId, serviceId, startsAt: at, name: "", phone: "", force, ...(asks ? { choice } : {}) });
       if (r.kind !== "booked") return setError(PROBLEM_TEXT[r.kind] ?? "That didn't work. Try again.");
       setDone(at);
+      setToken(typeof r.token === "string" ? r.token : null);
       router.refresh();
     });
   }
@@ -75,10 +77,10 @@ export function BookHerIn({
                 className="btn min-h-12"
                 target="_blank"
                 rel="noopener noreferrer"
-                href={whatsappLink(phone, `Hi ${first}, you're booked at ${businessName} for ${svc?.name} on ${whenLabel(done)}. Bring your Tikka. See you then!`)}
+                href={whatsappLink(phone, token ? `${passMessage(businessName, { firstName: first, service: svc?.name ?? "your appointment", startsAt: done }, token)} Bring your Tikka too.` : `Hi ${first}, you're booked at ${businessName} for ${svc?.name} on ${whenLabel(done)}. Bring your Tikka. See you then!`)}
               >
                 <ActionIcon kind="whatsapp" />
-                Tell {first} on WhatsApp
+                {token ? `Send ${first} their booking pass` : `Tell ${first} on WhatsApp`}
               </a>
             )}
             <button type="button" className="btn btn-secondary min-h-12" onClick={() => setOpen(false)}>

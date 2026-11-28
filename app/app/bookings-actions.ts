@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { LENGTHS, todayKey, watInstant } from "@/lib/bookings";
 import { cleanChoice, type BookingChoice } from "@/lib/booking-price";
-import { addBooking, demoBookingFor, depositLinkOptions, payLinkDeposit, recordBookingDeposit, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
+import { addBooking, demoBookingFor, depositLinkOptions, setPaidInFull, payLinkDeposit, recordBookingDeposit, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
 import { getSessionUser } from "@/lib/session";
 import { dbSaveDepositSettings } from "@/lib/bookings-db";
 import { getBusiness, isDbId } from "@/lib/data";
@@ -91,6 +91,8 @@ export async function addBookingAction(input: {
   depositMethod?: DepositMethodIn;
   /** The day they paid it, when not today. */
   depositPaidOn?: string;
+  /** "Will they pay more at the visit?" No: the deposit is everything. */
+  depositFull?: boolean;
 }): Promise<Act> {
   const u = await user();
   if (!isIso(input.startsAt) || typeof input.serviceId !== "string") return { kind: "bad_time" };
@@ -109,18 +111,23 @@ export async function addBookingAction(input: {
     const d = await recordBookingDeposit(u, r.id, deposit * 100, input.depositMethod as DepositMethodIn, paidAt);
     // Booked either way; say so if the deposit didn't save, so the owner adds it on the booking.
     if (d !== "saved") r.depositNotSaved = true;
+    else if (input.depositFull === true) await setPaidInFull(u, r.id, true);
   }
   if (r.kind === "booked") refresh();
   return r;
 }
 
 /** A deposit the owner took themself on a booking (naira; 0 removes it). Owners only. */
-export async function bookingDepositAction(id: string, naira: number, method: DepositMethodIn, paidOn?: string): Promise<{ kind: string }> {
+export async function bookingDepositAction(id: string, naira: number, method: DepositMethodIn, paidOn?: string, full?: boolean): Promise<{ kind: string }> {
   const n = Math.round(Number(naira));
   if (!Number.isFinite(n) || n < 0 || n > 10_000_000 || !METHODS.includes(method)) return { kind: "bad_amount" };
   const paidAt = paidAtFrom(paidOn);
   if (paidAt === null) return { kind: "bad_date" };
-  const kind = await recordBookingDeposit(await user(), String(id), n * 100, method, paidAt);
+  const u = await user();
+  // Paid in full follows the deposit: undone before it changes, set again after.
+  await setPaidInFull(u, String(id), false);
+  const kind = await recordBookingDeposit(u, String(id), n * 100, method, paidAt);
+  if (kind === "saved" && full === true) await setPaidInFull(u, String(id), true);
   if (kind === "saved" || kind === "cleared") {
     refresh();
     revalidatePath("/app/money");

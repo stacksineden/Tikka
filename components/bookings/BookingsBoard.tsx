@@ -26,6 +26,7 @@ import {
   canMark,
   dayLabel,
   hiMessage,
+  passMessage,
   gapLabel,
   lengthLabel,
   movedMessage,
@@ -123,7 +124,7 @@ export function BookingsBoard({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(null);
+  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(null);
   const now = new Date();
   const today = todayKey(now);
 
@@ -212,9 +213,15 @@ export function BookingsBoard({
               </button>
             )}
             {!staff && b.phone && (
-              <a className="btn btn-secondary min-h-11" href={whatsappLink(b.phone, hiMessage(businessName, b))} target="_blank" rel="noopener noreferrer">
+              // An upcoming booking: send them their booking pass (the same page an online booking gets).
+              <a
+                className="btn btn-secondary min-h-11"
+                href={whatsappLink(b.phone, b.viewToken && b.status === "booked" ? passMessage(businessName, b, b.viewToken) : hiMessage(businessName, b))}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <ActionIcon kind="whatsapp" />
-                WhatsApp
+                {b.viewToken && b.status === "booked" ? "Send pass" : "WhatsApp"}
               </a>
             )}
             {!staff && depositEditable(b) && (
@@ -357,7 +364,17 @@ export function BookingsBoard({
                         : { kind: "tell", title: "Booked", href: null, note: `The pay link didn't work: ${LINK_PROBLEM[l.kind] ?? "try again"}. Tap Add deposit on ${first}'s booking to send it.` },
                     );
                   } else {
-                    setSheet(r.depositNotSaved ? { kind: "tell", title: "Booked", href: null, note: `The deposit didn't save. Tap Add deposit on ${first}'s booking to add it.` } : null);
+                    // Booked: send them their booking pass from the owner's own WhatsApp.
+                    const phone = normalizeNgPhone(v.phone);
+                    const service = services.find((x) => x.id === v.serviceId)?.name ?? "your appointment";
+                    const href = phone && typeof r.token === "string" ? whatsappLink(phone, passMessage(businessName, { firstName: first, service, startsAt: v.startsAt }, r.token)) : null;
+                    setSheet({
+                      kind: "tell",
+                      title: `${first} is booked`,
+                      href,
+                      cta: "Send their booking pass",
+                      note: r.depositNotSaved ? `The deposit didn't save. Tap Add deposit on ${first}'s booking to add it.` : href ? `Their pass shows the time, the service and any deposit, and ${v.depositFull ? "that it's paid in full" : "that the rest is paid at the visit"}.` : undefined,
+                    });
                   }
                   router.refresh();
                 });
@@ -377,7 +394,7 @@ export function BookingsBoard({
                 b={sheet.b}
                 pending={pending}
                 error={error}
-                onSubmit={(n, m, on) => act(() => bookingDepositAction(sheet.b.id, n, m, on), n ? "saved" : "cleared", () => setSheet(null))}
+                onSubmit={(n, m, on, full) => act(() => bookingDepositAction(sheet.b.id, n, m, on, full), n ? "saved" : "cleared", () => setSheet(null))}
                 payLinks={payLinks}
                 onDone={() => {
                   setSheet(null);
@@ -488,7 +505,7 @@ export function BookingsBoard({
                 {sheet.href && (
                   <a href={sheet.href} target="_blank" rel="noopener noreferrer" className="btn min-h-12" onClick={() => setTimeout(() => setSheet(null), 0)}>
                     <ActionIcon kind="whatsapp" />
-                    Tell them on WhatsApp
+                    {sheet.cta ?? "Tell them on WhatsApp"}
                   </a>
                 )}
                 <button type="button" className="btn btn-secondary min-h-12" onClick={() => setSheet(null)}>
@@ -535,7 +552,7 @@ function AddForm({
   pending: boolean;
   error: string;
   payLinks: boolean;
-  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; linkNaira?: number }) => void;
+  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; linkNaira?: number }) => void;
 }) {
   const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
   const [choice, setChoice] = useState<BookingChoice>({});
@@ -549,6 +566,7 @@ function AddForm({
   const [deposit, setDeposit] = useState(0);
   const [method, setMethod] = useState<DepositMethodIn | null>(null);
   const [paidOn, setPaidOn] = useState(() => todayKey(new Date()));
+  const [more, setMore] = useState(true);
   const depositOk = dep === "none" || (dep === "paid" ? deposit > 0 && !!method : payLinks && deposit >= 100);
   const svc = services.find((s) => s.id === serviceId);
   if (!svc) return <p className="text-body mt-4">Add your services on your page first.</p>;
@@ -559,7 +577,7 @@ function AddForm({
       className="mt-4 grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (at && depositOk) onSubmit({ serviceId, startsAt: at, name, phone, force, ...(asks ? { choice } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn } : dep === "link" ? { linkNaira: deposit } : {}) });
+        if (at && depositOk) onSubmit({ serviceId, startsAt: at, name, phone, force, ...(asks ? { choice } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}) });
       }}
     >
       <label className="grid gap-1">
@@ -598,7 +616,7 @@ function AddForm({
           </Chip>
         </div>
       </div>
-      {paidAhead && <DepositFields deposit={deposit} setDeposit={setDeposit} method={method} setMethod={setMethod} paidOn={paidOn} setPaidOn={setPaidOn} />}
+      {paidAhead && <DepositFields deposit={deposit} setDeposit={setDeposit} method={method} setMethod={setMethod} paidOn={paidOn} setPaidOn={setPaidOn} more={more} setMore={setMore} />}
       {dep === "link" &&
         (payLinks ? (
           <div className="grid gap-2.5 rounded-md bg-surface-sunken p-3">
@@ -631,6 +649,8 @@ function DepositFields({
   paidOn,
   setPaidOn,
   bookedOn,
+  more,
+  setMore,
 }: {
   deposit: number;
   setDeposit: (n: number) => void;
@@ -640,6 +660,9 @@ function DepositFields({
   setPaidOn: (day: string) => void;
   /** The day the booking was made, when it wasn't today: deposits are often paid then. */
   bookedOn?: string;
+  /** "Will they pay more at the visit?": false means the deposit is everything (paid in full). */
+  more: boolean;
+  setMore: (v: boolean) => void;
 }) {
   // Worked out once when the form opens (the day doesn't change while it's open).
   const [{ today, earliest }] = useState(() => ({ today: todayKey(new Date()), earliest: todayKey(new Date(Date.now() - 180 * 86_400_000)) }));
@@ -672,15 +695,26 @@ function DepositFields({
       {other && (
         <input type="date" className="input" aria-label="The day they paid" value={paidOn} min={earliest} max={today} onChange={(e) => e.target.value && setPaidOn(e.target.value)} />
       )}
+      {/* Their booking pass shows "pay the rest at your appointment" or "Paid in full", never an amount (28 Nov 2026). */}
+      <span className="text-label mt-1">Will they pay more at the visit?</span>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Will they pay more at the visit">
+        <Chip on={more} onClick={() => setMore(true)}>
+          Yes, the rest at the visit
+        </Chip>
+        <Chip on={!more} onClick={() => setMore(false)}>
+          No, that&apos;s everything
+        </Chip>
+      </div>
       <p className="text-caption text-ink-muted">It counts towards their bill and shows on Today and in Money on the day they paid, under how they paid.</p>
     </div>
   );
 }
 
-function DepositForm({ b, pending, error, onSubmit, payLinks, onLink, onDone }: { b: Booking; pending: boolean; error: string; onSubmit: (naira: number, method: DepositMethodIn, paidOn: string) => void; payLinks: boolean; onLink: (naira: number) => void; onDone: () => void }) {
+function DepositForm({ b, pending, error, onSubmit, payLinks, onLink, onDone }: { b: Booking; pending: boolean; error: string; onSubmit: (naira: number, method: DepositMethodIn, paidOn: string, full: boolean) => void; payLinks: boolean; onLink: (naira: number) => void; onDone: () => void }) {
   const had = b.depositPaidKobo ? Math.round(b.depositPaidKobo / 100) : 0;
   const bookedOn = todayKey(new Date(b.createdAt));
   const [paidOn, setPaidOn] = useState(b.depositPaidAt ? todayKey(new Date(b.depositPaidAt)) : todayKey(new Date()));
+  const [more, setMore] = useState(!b.paidInFull);
   const [deposit, setDeposit] = useState(had);
   const [method, setMethod] = useState<DepositMethodIn | null>(b.depositMethod && b.depositMethod !== "pay_link" ? b.depositMethod : null);
   // "Already paid with a pay link?": their paid pay links that aren't used anywhere else (28 Nov 2026).
@@ -734,12 +768,12 @@ function DepositForm({ b, pending, error, onSubmit, payLinks, onLink, onDone }: 
         </div>
       )}
       <p className="text-body text-ink-muted">Money they sent you or paid you in person for this booking.</p>
-      <DepositFields deposit={deposit} setDeposit={setDeposit} method={method} setMethod={setMethod} paidOn={paidOn} setPaidOn={setPaidOn} bookedOn={bookedOn} />
-      <button type="button" className="btn min-h-12" disabled={pending || !deposit || !method} onClick={() => onSubmit(deposit, method!, paidOn)}>
+      <DepositFields deposit={deposit} setDeposit={setDeposit} method={method} setMethod={setMethod} paidOn={paidOn} setPaidOn={setPaidOn} bookedOn={bookedOn} more={more} setMore={setMore} />
+      <button type="button" className="btn min-h-12" disabled={pending || !deposit || !method} onClick={() => onSubmit(deposit, method!, paidOn, !more)}>
         {pending ? "Saving…" : `Save ${deposit ? naira(deposit) : ""} deposit`}
       </button>
       {had > 0 && (
-        <button type="button" className="btn btn-ghost min-h-12 text-danger" disabled={pending} onClick={() => onSubmit(0, method ?? "cash", paidOn)}>
+        <button type="button" className="btn btn-ghost min-h-12 text-danger" disabled={pending} onClick={() => onSubmit(0, method ?? "cash", paidOn, false)}>
           Remove the deposit
         </button>
       )}

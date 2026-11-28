@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canMark, byDay, freeDays, gapAfter, gapLabel, isFull, lengthLabel, needsMarking, nextFree, watInstant, watParts, whenLabel, type Booking, type BookingRules } from "./bookings";
+import { canMark, byDay, freeDays, gapAfter, gapLabel, isFull, lengthLabel, needsMarking, nextFree, passMessage, watInstant, watParts, whenLabel, type Booking, type BookingRules } from "./bookings";
 
 const ALL_WEEK = {
   weekdays: { open: true, from: "09:00", to: "18:00" },
@@ -126,5 +126,14 @@ describe("gap time", () => {
     expect(withGap).toContain(540);
     // ...and the last booking of the day still ends by closing; its gap may run past it.
     expect(withGap.at(-1)).toBe(1020);
+  });
+});
+
+describe("the booking pass the owner sends", () => {
+  it("names the booking and links the pass", () => {
+    const m = passMessage("Maril Kay", { firstName: "Ada", service: "Bridal makeup", startsAt: "2026-11-30T09:00:00.000Z" }, "abc123");
+    expect(m).toContain("Hi Ada, you're booked at Maril Kay for Bridal makeup");
+    expect(m).toContain("https://usetikka.com/bk/abc123");
+    expect(m).not.toMatch(/₦/);
   });
 });

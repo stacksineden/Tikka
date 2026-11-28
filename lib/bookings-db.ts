@@ -39,6 +39,7 @@ export function bookingFrom(r: Row): Booking {
     detail: (r.detail as string | null) ?? undefined,
     foundVia: r.found_via === "search" ? "search" : undefined,
     foundNew: r.found_new == null ? undefined : r.found_new === true,
+    paidInFull: r.paid_in_full === true,
   };
 }
 
@@ -110,6 +111,11 @@ export interface BookingPass {
   homeArea?: string;
   home?: boolean;
   detail?: string;
+  /** Who made it: a booking the owner added never shows a balance amount and is moved by messaging them. */
+  source?: Booking["source"];
+  /** The owner said nothing more is due. */
+  paidInFull?: boolean;
+  depositMethod?: Booking["depositMethod"];
 }
 
 /** The customer's booking pass, by its link. Never the phone number. */
@@ -137,7 +143,17 @@ export async function dbBookingPass(token: string): Promise<BookingPass | null> 
     tikka: r.tikka_token ? { token: String(r.tikka_token), reward: String(r.tikka_reward ?? ""), used: r.tikka_used === true } : undefined,
     home: r.home === true,
     detail: (r.detail as string | null) ?? undefined,
+    source: (r.source as Booking["source"] | null) ?? undefined,
+    paidInFull: r.paid_in_full === true,
+    depositMethod: (r.deposit_method as Booking["depositMethod"] | null) ?? undefined,
   };
+}
+
+/** set_booking_paid_in_full(): 'saved', or 'not_found', 'cancelled', 'no_deposit', 'settled'. */
+export async function dbSetPaidInFull(businessId: string, bookingId: string, full: boolean): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_booking_paid_in_full", { p_business: businessId, p_booking: bookingId, p_full: full });
+  return error || !data ? "error" : String(data);
 }
 
 /* ------------------------------------------------ booking with choices (docs/DB_MOVE.md step 2) */

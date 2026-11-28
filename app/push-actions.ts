@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { getBusiness, isDbId } from "@/lib/data";
-import { dbPushSubscribed, dbRemovePush, dbSavePush, pushConfigured, sendTestAlert } from "@/lib/push";
+import { dbPushSubscribed, dbRemovePush, dbSavePush, pushConfigured, sendTestAlert, sendTestPayAlert } from "@/lib/push";
 import { getOwnerUser } from "@/lib/session";
 
 // New lead alerts on the owner's phone (web push). Owners only: staff never get lead alerts (rule 4),
@@ -45,4 +45,11 @@ export async function testPushAction(): Promise<{ sent: number }> {
   const business = await ownerBusiness();
   if (!business) return { sent: 0 };
   return { sent: await sendTestAlert(business.id, business.name) };
+}
+
+/** Money's "Test a payment alert": through the server, like a real payment's alert. */
+export async function testPayPushAction(): Promise<{ sent: number }> {
+  const business = await ownerBusiness();
+  if (!business) return { sent: 0 };
+  return { sent: await sendTestPayAlert(business.id, business.name) };
 }
