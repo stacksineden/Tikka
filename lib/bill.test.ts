@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billLine, bookingBill } from "./bill";
+import { billLine, bookingBill, takenOn } from "./bill";
 
 describe("a booking's bill", () => {
   it("before the visit: price and deposit", () => {
@@ -21,5 +21,18 @@ describe("a booking's bill", () => {
 
   it("a deposit that doesn't count towards the bill", () => {
     expect(bookingBill({ priceKobo: 1_000_000, depositPaidKobo: 200_000, depositCounts: false }).leftKobo).toBe(1_000_000);
+  });
+});
+
+describe("money taken on a day", () => {
+  it("counts payments and deposits paid that day, by how", () => {
+    const isDay = (iso: string) => iso.startsWith("2026-11-28");
+    const sales = [{ payments: [{ at: "2026-11-28T10:00:00Z", kobo: 600_000, method: "pay_link" as const }, { at: "2026-11-27T10:00:00Z", kobo: 100_000, method: "cash" as const }] }];
+    const bookings = [
+      { depositPaidKobo: 1_000_000, depositPaidAt: "2026-11-28T05:12:00Z", depositMethod: "pay_link", createdAt: "2026-11-27T00:00:00Z" },
+      { depositPaidKobo: 500_000, depositPaidAt: "2026-11-28T09:00:00Z", depositMethod: null, createdAt: "2026-11-28T09:00:00Z" },
+      { depositPaidKobo: 800_000, depositPaidAt: "2026-11-27T20:20:00Z", depositMethod: "pay_link", createdAt: "2026-11-27T00:00:00Z" },
+    ];
+    expect(takenOn(isDay, sales, bookings)).toEqual({ totalKobo: 2_100_000, by: { pay_link: 1_600_000, online: 500_000 } });
   });
 });

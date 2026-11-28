@@ -35,6 +35,7 @@ import { ChoicePicker } from "@/components/bookings/ChoicePicker";
 import { choiceLabel, priceBooking, type BookingChoice } from "@/lib/booking-price";
 import { priceText } from "@/lib/page";
 import type { ServiceItem } from "@/lib/types";
+import { TAKEN_LABEL, type TakenHow } from "@/lib/bill";
 import { Chip, NairaInput, Sheet } from "./Sheet";
 
 export interface TodayAppt {
@@ -77,6 +78,10 @@ export interface TodayData {
   /** Customers with a number, most recent first, for "Who was it?" on New sale. */
   customers: { name: string; phone: string }[];
   takenTodayKobo: number;
+  /** What came in today, by how (lib/bill.ts takenOn()). */
+  takenBy: Partial<Record<TakenHow, number>>;
+  /** Today's bills: each customer today with total, paid and left. */
+  bills: { id: string; name: string; item: string; totalKobo: number | null; paidKobo: number; leftKobo: number }[];
   demo: boolean;
 }
 
@@ -317,7 +322,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
               <Moon size={12} aria-hidden="true" /> {d.hour >= 18 ? "Now" : "From 6pm"}
             </Tag>
           </div>
-          <p className="text-caption mt-1 text-ink-muted">Two quick checks so your money report is right.</p>
+          <p className="text-caption mt-1 text-ink-muted">Quick checks so your money report is right.</p>
         </div>
         {unpaid.length ? (
           <button type="button" className="flex min-h-15 items-center gap-3 rounded-md border-2 border-line px-4 py-3 text-left" onClick={() => setOpen({ kind: "paid", appt: unpaid[0] })}>
@@ -333,6 +338,51 @@ export function TodayScreen({ d }: { d: TodayData }) {
           <p className="text-body flex items-center gap-2 rounded-md bg-success-soft px-4 py-3">
             <CircleCheck size={20} className="text-success" aria-hidden="true" /> Everyone today is marked paid.
           </p>
+        )}
+        {/* Today's bills (simpler money, step 2): check the day against your bank and cash in a minute. */}
+        {d.bills.length > 0 && (
+          <details className="rounded-md border border-line">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2">
+              <span>
+                <b className="block text-[15px]">Today&apos;s bills</b>
+                <span className="text-caption text-ink-muted">
+                  {d.bills.length} {d.bills.length === 1 ? "customer" : "customers"} · {naira(d.takenTodayKobo)} came in today
+                </span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
+            </summary>
+            <div className="grid gap-3 border-t border-line px-4 py-3">
+              <ul className="grid gap-2">
+                {d.bills.map((x) => (
+                  <li key={x.id} className="flex items-start justify-between gap-3">
+                    <span className="min-w-0">
+                      <b className="block truncate">{x.name}</b>
+                      <span className="text-caption block truncate text-ink-muted">{x.item}</span>
+                    </span>
+                    <span className="text-caption shrink-0 text-right">
+                      <span className="block font-mono">
+                        {x.totalKobo === null ? "No price" : naira(x.totalKobo)} · paid {naira(x.paidKobo)}
+                      </span>
+                      {x.leftKobo > 0 ? <b className="text-gold-text">{naira(x.leftKobo)} left</b> : x.totalKobo !== null ? <span className="text-success">Paid in full</span> : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="grid gap-1 border-t border-line pt-3">
+                <p className="flex justify-between text-[15px]">
+                  <b>Came in today</b>
+                  <b className="font-mono">{naira(d.takenTodayKobo)}</b>
+                </p>
+                {(Object.entries(d.takenBy) as [TakenHow, number][]).map(([how, kobo]) => (
+                  <p key={how} className="text-caption flex justify-between text-ink-muted">
+                    <span>{TAKEN_LABEL[how]}</span>
+                    <span className="font-mono">{naira(kobo)}</span>
+                  </p>
+                ))}
+                <p className="text-caption mt-1 text-ink-muted">Deposits count on the day they were paid. Check this against your bank app and your cash.</p>
+              </div>
+            </div>
+          </details>
         )}
         <div>
           <b className="text-[15px]">Anything you spent today?</b>

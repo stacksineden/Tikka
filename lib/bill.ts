@@ -45,3 +45,30 @@ export function billLine(bill: Bill): string {
   if (bill.paidKobo > 0) return `${n(bill.totalKobo)} · ${n(bill.paidKobo)} paid · ${n(bill.leftKobo)} left`;
   return `${n(bill.totalKobo)} · nothing paid yet`;
 }
+
+/** How money came in: the sale's methods, plus "online" for a deposit paid through the booking sheet. */
+export type TakenHow = "cash" | "transfer" | "card" | "pay_link" | "online";
+
+export const TAKEN_LABEL: Record<TakenHow, string> = { cash: "Cash", transfer: "Transfer", card: "Card", pay_link: "Pay link", online: "Online deposit" };
+
+/**
+ * What came in on a day, by how: every payment on a sale made that day, and every booking deposit
+ * paid that day (whatever day the booking is for). A deposit paid by pay link counts once, on the
+ * booking (the ledger leaves its own sale out).
+ */
+export function takenOn(
+  isDay: (iso: string) => boolean,
+  sales: Pick<Sale, "payments">[],
+  bookings: { depositPaidKobo?: number | null; depositPaidAt?: string | null; depositMethod?: string | null; createdAt: string; status?: string }[],
+): { totalKobo: number; by: Partial<Record<TakenHow, number>> } {
+  const by: Partial<Record<TakenHow, number>> = {};
+  const add = (how: TakenHow, kobo: number) => (by[how] = (by[how] ?? 0) + kobo);
+  for (const s of sales) for (const p of s.payments) if (isDay(p.at)) add(p.method, p.kobo);
+  for (const b of bookings) {
+    if (!b.depositPaidKobo || b.status === "held") continue;
+    if (!isDay(b.depositPaidAt ?? b.createdAt)) continue;
+    const how = b.depositMethod === "cash" || b.depositMethod === "transfer" || b.depositMethod === "card" || b.depositMethod === "pay_link" ? b.depositMethod : "online";
+    add(how, b.depositPaidKobo);
+  }
+  return { totalKobo: Object.values(by).reduce((n, k) => n + (k ?? 0), 0), by };
+}

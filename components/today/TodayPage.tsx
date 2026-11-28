@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { finishSetupMissing } from "@/lib/experience";
 import { pageChecklist } from "@/lib/page";
-import { billLine, bookingBill } from "@/lib/bill";
+import { billLine, bookingBill, takenOn } from "@/lib/bill";
 import { needsChoice, priceBooking } from "@/lib/booking-price";
 import { getBookings } from "@/lib/bookings-data";
 import { dayLabel, timeLabel, todayKey, watInstant, watParts } from "@/lib/bookings";
@@ -23,7 +23,15 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const today = todayKey(now);
   const start = new Date(watInstant(today, 0));
   const dayAfter = new Date(start.getTime() + 2 * 86_400_000);
-  const [bookings, ledger, clients, links, limit] = await Promise.all([getBookings(user, start, dayAfter), getLedger(user), getClients(user), ownerPayLinks(user), payLinkLimit(user)]);
+  // Deposits paid today can be for any day's booking, so "taken today" reads a wider window.
+  const [bookings, ledger, clients, links, limit, nearby] = await Promise.all([
+    getBookings(user, start, dayAfter),
+    getLedger(user),
+    getClients(user),
+    ownerPayLinks(user),
+    payLinkLimit(user),
+    getBookings(user, new Date(start.getTime() - 60 * 86_400_000), new Date(start.getTime() + 180 * 86_400_000)),
+  ]);
   // Sales with a pay link sent and not paid yet ("Pay link sent" instead of "Owes").
   const linkWaiting = new Map(links.filter((l) => l.status === "open" && l.for.kind === "balance").map((l) => [(l.for as { saleId: string }).saleId, l.amountKobo]));
   const tomorrowStart = new Date(start.getTime() + 86_400_000);
@@ -32,6 +40,17 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const todays = bookings.filter((b) => new Date(b.startsAt) < tomorrowStart);
   const tomorrows = bookings.filter((b) => new Date(b.startsAt) >= tomorrowStart && b.status !== "cancelled");
   const isToday = (iso: string) => watParts(iso).day === today;
+  const taken = takenOn(isToday, ledger.sales, nearby);
+  // Today's bills: each of today's bookings (from its bill) and each sale made today without one of them.
+  const todayIds = new Set(todays.map((b) => b.id));
+  const bills = [
+    ...todays
+      .filter((b) => b.status !== "cancelled" && b.status !== "no_show")
+      .map((b) => ({ id: b.id, name: b.firstName, item: b.service, ...bookingBill(b, paidFor.get(b.id)) })),
+    ...ledger.sales
+      .filter((x) => isToday(x.at) && !(x.bookingId && todayIds.has(x.bookingId)))
+      .map((x) => ({ id: x.id, name: x.name, item: x.item, totalKobo: x.totalKobo, paidKobo: paidOf(x), leftKobo: Math.max(0, owedOf(x)) })),
+  ];
 
   const data: TodayData = {
     payLinks: limit.ready,
@@ -78,9 +97,9 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           }
         : { label: s.name, naira: s.options?.[0]?.price ?? s.price ?? 0 },
     ),
-    takenTodayKobo:
-      ledger.sales.reduce((n, s) => n + s.payments.filter((p) => isToday(p.at)).reduce((m, p) => m + p.kobo, 0), 0) +
-      bookings.filter((b) => isToday(b.depositPaidAt ?? b.createdAt)).reduce((n, b) => n + (b.depositPaidKobo ?? 0), 0),
+    takenTodayKobo: taken.totalKobo,
+    takenBy: taken.by,
+    bills,
     demo: !isDbId(user.id),
     customers: clients
       .filter((c) => c.phone)
