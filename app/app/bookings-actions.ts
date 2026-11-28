@@ -273,3 +273,12 @@ export async function saveDepositSettingsAction(input: {
   revalidatePath("/[slug]", "page");
   return { ok: true };
 }
+
+/** "Change total" on a booking before it's marked paid: the price agreed with them. Owners only. */
+export async function setBookingPriceAction(id: string, naira: number): Promise<{ kind: string }> {
+  const n = Math.round(Number(naira));
+  if (!Number.isFinite(n) || n < 0 || n > 10_000_000) return { kind: "bad_amount" };
+  const kind = await setBookingPrice(await user(), String(id), n * 100);
+  if (kind === "saved") refresh();
+  return { kind };
+}

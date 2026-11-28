@@ -39,6 +39,8 @@ import { Chip, NairaInput, Sheet } from "./Sheet";
 
 export interface TodayAppt {
   id: string;
+  /** "₦16,000 · ₦10,000 paid · ₦6,000 left" (lib/bill.ts), the same line as Calendar. */
+  billText: string;
   time: string;
   first: string;
   phone?: string;
@@ -412,8 +414,7 @@ function Appt({ a, busy, businessName, onArrived, onPaid, onRemind }: { a: Today
               <Tag tone="bad">Didn&apos;t come</Tag>
             ) : (
               <>
-                {a.depositKobo ? <Tag tone="ok">Deposit paid {naira(a.depositKobo)}</Tag> : <Tag tone="gold">No deposit</Tag>}
-                {a.priceKobo == null && !a.dueKobo ? <Tag tone="plain">No price yet</Tag> : <Tag tone="due">Balance to collect {naira(a.dueKobo)}</Tag>}
+                <Tag tone={a.dueKobo > 0 ? "due" : a.priceKobo == null ? "plain" : "ok"}>{a.billText}</Tag>
                 {a.status === "arrived" && <Tag tone="info">Here now</Tag>}
               </>
             )}

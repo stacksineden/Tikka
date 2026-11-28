@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { finishSetupMissing } from "@/lib/experience";
 import { pageChecklist } from "@/lib/page";
+import { billLine, bookingBill } from "@/lib/bill";
 import { needsChoice, priceBooking } from "@/lib/booking-price";
 import { getBookings } from "@/lib/bookings-data";
 import { dayLabel, timeLabel, todayKey, watInstant, watParts } from "@/lib/bookings";
@@ -57,6 +58,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         priceKobo: price > 0 ? price : null,
         depositCounts: b.depositCounts !== false,
         status: b.status,
+        // One money line, the same as Calendar's (lib/bill.ts).
+        billText: billLine(bookingBill(b, sale)),
         paid: sale ? { kobo: paidOf(sale), method: sale.payments[0]?.method ?? "cash", owedKobo: owedOf(sale), linkKobo: linkWaiting.get(sale.id), saleId: sale.id } : null,
       };
     }),

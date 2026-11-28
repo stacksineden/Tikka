@@ -25,6 +25,8 @@ import { dayLabel, freeDays, openRange, todayKey, watParts, type Booking } from 
 import type { Business } from "@/lib/types";
 import { newExperience } from "@/lib/experience";
 import { needsPrice } from "@/lib/page";
+import { bookingBill } from "@/lib/bill";
+import { getLedger } from "@/lib/ledger-data";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { payLinkLimit } from "@/lib/paylinks-data";
 
@@ -129,6 +131,10 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
   const lengths = serviceLengths(isDbId(b.id) ? b.id : user.id, b);
   // NEW DIRECTION: "See my calendar" for businesses from the new setup (demo only for now).
   const month = newExperience(b) ? await monthDays(user.id, b, list, now) : null;
+  // Each booking's money in one line: total, paid and left (marked paid: from its sale).
+  const ledger = await getLedger(user);
+  const saleFor = new Map(ledger.sales.filter((s) => s.bookingId).map((s) => [s.bookingId!, s]));
+  const bills = Object.fromEntries(list.map((x) => [x.id, bookingBill(x, saleFor.get(x.id))]));
 
   return (
     <>
@@ -169,6 +175,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         businessName={b.name}
         gaps={newExperience(b) ? bookingGaps(b, list) : undefined}
         payLinks={(await payLinkLimit(user)).ready}
+        bills={bills}
       />
     </>
   );

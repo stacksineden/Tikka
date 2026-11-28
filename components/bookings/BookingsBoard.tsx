@@ -1,11 +1,12 @@
 "use client";
 
-import { Ban, CalendarPlus, Check, Clock, MoveRight, Trash2, UserX, Wallet } from "lucide-react";
+import { Ban, CalendarPlus, Check, Clock, MoreHorizontal, MoveRight, Pencil, Trash2, Undo2, UserX, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   addBookingAction,
   depositLinkOptionsAction,
+  setBookingPriceAction,
   payLinkDepositAction,
   blockTimeAction,
   depositLinkAction,
@@ -49,6 +50,7 @@ import { TimePicker } from "./TimePicker";
 import { ChoicePicker } from "./ChoicePicker";
 import { needsChoice, priceBooking, type BookingChoice } from "@/lib/booking-price";
 import { needsPrice, priceText } from "@/lib/page";
+import { billLine, type Bill } from "@/lib/bill";
 import type { ServiceItem } from "@/lib/types";
 
 export interface BoardService {
@@ -108,7 +110,10 @@ export function BookingsBoard({
   todayOnly = false,
   gaps = {},
   payLinks = false,
+  bills = {},
 }: {
+  /** Each booking's money (owners): total, paid and left, by booking id (lib/bill.ts). */
+  bills?: Record<string, Bill>;
   /** Pay links can be sent (Get paid is set up): a deposit can be asked for by pay link. */
   payLinks?: boolean;
   /** NEW DIRECTION: each booking's gap after it (clean-up, travel), by booking id. */
@@ -124,7 +129,7 @@ export function BookingsBoard({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(null);
+  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "total"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(null);
   const now = new Date();
   const today = todayKey(now);
 
@@ -159,6 +164,12 @@ export function BookingsBoard({
 
   function row(b: Booking) {
     const cancelled = b.status === "cancelled";
+    // One money line and one main button (simpler money, step 2); the rest under More.
+    const bill = staff ? undefined : bills[b.id];
+    const settled = !!bill?.saleId;
+    const left = bill?.leftKobo ?? 0;
+    const paidUp = settled && left <= 0;
+    const passHref = b.phone && b.viewToken ? whatsappLink(b.phone, passMessage(businessName, b, b.viewToken)) : null;
     return (
       <li key={b.id} className={`grid gap-2 px-4 py-3 ${cancelled ? "opacity-60" : ""}`}>
         <div className="flex items-start gap-3">
@@ -172,7 +183,6 @@ export function BookingsBoard({
                 <Clock size={12} aria-hidden="true" />
                 {lengthLabel(b.minutes)}
               </span>
-              {b.priceKobo != null && b.priceKobo > 0 && <span className="font-mono">{naira(b.priceKobo / 100)}</span>}
               {gaps[b.id] && !cancelled ? (
                 <span title="Kept free after this booking, so nobody books into it">
                   then {gapLabel(gaps[b.id])} free{b.homeArea ? " to travel" : ""}
@@ -184,16 +194,18 @@ export function BookingsBoard({
               {b.status === "arrived" && <span className="tag tag--redeemed">Came in</span>}
               {b.status === "no_show" && <span className="tag bg-danger-soft text-danger">No-show</span>}
               {cancelled && <span className="tag bg-surface-sunken text-ink-muted">Cancelled</span>}
-              {b.depositPaidKobo ? (
-                <span className="tag bg-success-soft text-success">
-                  {naira(b.depositPaidKobo / 100)} deposit{staff ? "" : ` ${depositHow(b)}`}
-                </span>
-              ) : null}
+              {staff && b.depositPaidKobo ? <span className="tag bg-success-soft text-success">{naira(b.depositPaidKobo / 100)} deposit</span> : null}
               <span className="font-mono">{b.code}</span>
             </p>
+            {bill && !cancelled && (
+              <p className={`text-body mt-1 font-semibold ${paidUp || (bill.totalKobo !== null && left <= 0 && bill.paidKobo > 0) ? "text-success" : ""}`}>
+                {billLine(bill)}
+                {b.depositPaidKobo && !settled ? <span className="text-caption ml-1 font-normal text-ink-muted">({depositHow(b)})</span> : null}
+              </p>
+            )}
           </div>
         </div>
-        {!cancelled && (
+        {!cancelled && staff && (
           <div className="flex flex-wrap gap-2 pl-0 sm:pl-[76px]">
             {b.status === "booked" && canMark(b, "arrived", now) && (
               <button type="button" className="btn min-h-11" disabled={pending} onClick={() => act(() => markBookingAction(b.id, "arrived"), "arrived")}>
@@ -212,35 +224,31 @@ export function BookingsBoard({
                 Undo
               </button>
             )}
-            {!staff && b.phone && (
-              // An upcoming booking: send them their booking pass (the same page an online booking gets).
-              <a
-                className="btn btn-secondary min-h-11"
-                href={whatsappLink(b.phone, b.viewToken && b.status === "booked" ? passMessage(businessName, b, b.viewToken) : hiMessage(businessName, b))}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ActionIcon kind="whatsapp" />
-                {b.viewToken && b.status === "booked" ? "Send pass" : "WhatsApp"}
-              </a>
-            )}
-            {!staff && depositEditable(b) && (
-              <button type="button" className="btn btn-secondary min-h-11" onClick={() => (setError(""), setSheet({ kind: "deposit", b }))}>
-                <Wallet size={18} aria-hidden="true" />
-                {b.depositPaidKobo ? "Deposit" : "Add deposit"}
+          </div>
+        )}
+        {!cancelled && !staff && (
+          <div className="flex flex-wrap gap-2 pl-0 sm:pl-[76px]">
+            {b.status === "booked" && canMark(b, "arrived", now) ? (
+              <button type="button" className="btn min-h-11" disabled={pending} onClick={() => act(() => markBookingAction(b.id, "arrived"), "arrived")}>
+                <Check size={18} aria-hidden="true" />
+                Arrived
               </button>
-            )}
-            {!staff && b.status === "booked" && (
-              <>
-                <button type="button" className="btn btn-secondary min-h-11" onClick={() => (setError(""), setSheet({ kind: "move", b }))}>
-                  <MoveRight size={18} aria-hidden="true" />
-                  Move
-                </button>
-                <button type="button" className="btn btn-ghost min-h-11 text-danger" onClick={() => (setError(""), setSheet({ kind: "cancel", b }))}>
-                  Cancel
-                </button>
-              </>
-            )}
+            ) : b.status === "booked" && passHref ? (
+              <a className="btn btn-secondary min-h-11" href={passHref} target="_blank" rel="noopener noreferrer">
+                <ActionIcon kind="whatsapp" />
+                Send pass
+              </a>
+            ) : b.status === "arrived" && !paidUp ? (
+              // Money is taken on Today (Collect), where the day's customers are.
+              <Link href="/app" className="btn min-h-11">
+                <Wallet size={18} aria-hidden="true" />
+                {settled ? `Collect ${naira(left / 100)}` : bill && bill.leftKobo > 0 ? `Collect ${naira(bill.leftKobo / 100)}` : "Collect"} on Today
+              </Link>
+            ) : null}
+            <button type="button" className="btn btn-ghost min-h-11" onClick={() => (setError(""), setSheet({ kind: "more", b }))} aria-label={`More for ${b.firstName}'s booking`}>
+              <MoreHorizontal size={18} aria-hidden="true" />
+              More
+            </button>
           </div>
         )}
       </li>
@@ -410,6 +418,91 @@ export function BookingsBoard({
                     router.refresh();
                   });
                 }}
+              />
+            )}
+          </Sheet>
+
+          {/* Everything that isn't the next step, in one place (simpler money, step 2). */}
+          <Sheet open={sheet?.kind === "more"} onClose={() => setSheet(null)} title={sheet?.kind === "more" ? `${sheet.b.firstName} · ${sheet.b.service}` : ""} sub={sheet?.kind === "more" ? whenLabel(sheet.b.startsAt) : undefined}>
+            {sheet?.kind === "more" &&
+              (() => {
+                const b = sheet.b;
+                const bill = bills[b.id];
+                const go = (next: Parameters<typeof setSheet>[0]) => (setError(""), setSheet(next));
+                return (
+                  <div className="mt-4 grid gap-2">
+                    {bill && <p className="text-body rounded-md bg-surface-sunken px-4 py-3 font-semibold">{billLine(bill)}</p>}
+                    {b.phone && (
+                      <a
+                        className="btn btn-secondary min-h-12 justify-start"
+                        href={whatsappLink(b.phone, b.viewToken && b.status === "booked" ? passMessage(businessName, b, b.viewToken) : hiMessage(businessName, b))}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setTimeout(() => setSheet(null), 0)}
+                      >
+                        <ActionIcon kind="whatsapp" />
+                        {b.viewToken && b.status === "booked" ? "Send their booking pass" : `Message ${b.firstName} on WhatsApp`}
+                      </a>
+                    )}
+                    {!bill?.saleId && (b.status === "booked" || b.status === "arrived") && (
+                      <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "total", b })}>
+                        <Pencil size={18} aria-hidden="true" />
+                        Change total
+                      </button>
+                    )}
+                    {bill?.saleId && bill.leftKobo > 0 && (
+                      <Link href="/app" className="btn btn-secondary min-h-12 justify-start">
+                        <Pencil size={18} aria-hidden="true" />
+                        Change total or collect on Today
+                      </Link>
+                    )}
+                    {depositEditable(b) && (
+                      <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "deposit", b })}>
+                        <Wallet size={18} aria-hidden="true" />
+                        {b.depositPaidKobo ? "Change the deposit" : "Add a deposit"}
+                      </button>
+                    )}
+                    {b.status === "booked" && (
+                      <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "move", b })}>
+                        <MoveRight size={18} aria-hidden="true" />
+                        Move to another time
+                      </button>
+                    )}
+                    {b.status === "booked" && canMark(b, "no_show", now) && (
+                      <button type="button" className="btn btn-secondary min-h-12 justify-start" disabled={pending} onClick={() => act(() => markBookingAction(b.id, "no_show"), "no_show", () => setSheet(null))}>
+                        <UserX size={18} aria-hidden="true" />
+                        They didn&apos;t come
+                      </button>
+                    )}
+                    {b.status !== "booked" && b.status !== "cancelled" && (
+                      <button type="button" className="btn btn-secondary min-h-12 justify-start" disabled={pending} onClick={() => act(() => markBookingAction(b.id, "booked"), "booked", () => setSheet(null))}>
+                        <Undo2 size={18} aria-hidden="true" />
+                        {b.status === "arrived" ? "Undo: they haven't come yet" : "Undo: they did come"}
+                      </button>
+                    )}
+                    {b.status === "booked" && (
+                      <button type="button" className="btn btn-ghost min-h-12 justify-start text-danger" onClick={() => go({ kind: "cancel", b })}>
+                        <Trash2 size={18} aria-hidden="true" />
+                        Cancel the booking
+                      </button>
+                    )}
+                    <p role="alert" className="text-caption min-h-5 text-danger">
+                      {error}
+                    </p>
+                  </div>
+                );
+              })()}
+          </Sheet>
+
+          <Sheet open={sheet?.kind === "total"} onClose={() => setSheet(null)} title="Change total" sub={sheet?.kind === "total" ? `${sheet.b.firstName} · ${sheet.b.service}` : undefined}>
+            {sheet?.kind === "total" && (
+              <TotalForm
+                key={sheet.b.id}
+                b={sheet.b}
+                bill={bills[sheet.b.id]}
+                pending={pending}
+                error={error}
+                onSubmit={(n) => act(() => setBookingPriceAction(sheet.b.id, n), "saved", () => setSheet(null))}
               />
             )}
           </Sheet>
@@ -798,6 +891,26 @@ function DepositForm({ b, pending, error, onSubmit, payLinks, onLink, onDone }: 
           </button>
         </div>
       )}
+      <p role="alert" className="text-caption min-h-5 text-danger">
+        {error}
+      </p>
+    </div>
+  );
+}
+
+/** "Change total" before it's marked paid: what was agreed (extra photos, a discount). */
+function TotalForm({ b, bill, pending, error, onSubmit }: { b: Booking; bill?: Bill; pending: boolean; error: string; onSubmit: (naira: number) => void }) {
+  const [total, setTotal] = useState(Math.round((bill?.totalKobo ?? b.priceKobo ?? 0) / 100));
+  const paid = Math.round((b.depositPaidKobo ?? 0) / 100);
+  return (
+    <div className="mt-4 grid gap-3">
+      <NairaInput id="bk-total" value={total} onChange={setTotal} label="Total" />
+      <p className="text-caption text-ink-muted">
+        What it costs now, e.g. with extra photos or a discount.{paid ? ` ${naira(paid)} paid, so ${naira(Math.max(0, total - paid))} left.` : ""} Their booking pass shows the new amount.
+      </p>
+      <button type="button" className="btn min-h-12" disabled={pending} onClick={() => onSubmit(total)}>
+        {pending ? "Saving…" : `Save ${naira(total)} total`}
+      </button>
       <p role="alert" className="text-caption min-h-5 text-danger">
         {error}
       </p>
