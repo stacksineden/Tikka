@@ -588,3 +588,10 @@ export async function dbDeposits(businessId: string): Promise<DepositPaid[]> {
     mode: (r.mode as "test" | "live") ?? "live",
   }));
 }
+
+/** set_booking_price(): the agreed price of a booking the owner adds. */
+export async function dbSetBookingPrice(businessId: string, bookingId: string, kobo: number): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_booking_price", { p_business: businessId, p_booking: bookingId, p_kobo: kobo });
+  return error || !data ? "error" : String(data);
+}

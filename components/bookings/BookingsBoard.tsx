@@ -48,7 +48,7 @@ import { Sheet } from "./Sheet";
 import { TimePicker } from "./TimePicker";
 import { ChoicePicker } from "./ChoicePicker";
 import { needsChoice, priceBooking, type BookingChoice } from "@/lib/booking-price";
-import { priceText } from "@/lib/page";
+import { needsPrice, priceText } from "@/lib/page";
 import type { ServiceItem } from "@/lib/types";
 
 export interface BoardService {
@@ -552,10 +552,11 @@ function AddForm({
   pending: boolean;
   error: string;
   payLinks: boolean;
-  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; linkNaira?: number }) => void;
+  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number }) => void;
 }) {
   const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
   const [choice, setChoice] = useState<BookingChoice>({});
+  const [agreed, setAgreed] = useState<number | null>(null);
   const [at, setAt] = useState<string | null>(null);
   const [force, setForce] = useState(false);
   const [name, setName] = useState("");
@@ -572,25 +573,37 @@ function AddForm({
   if (!svc) return <p className="text-body mt-4">Add your services on your page first.</p>;
   const asks = svc.item && needsChoice(svc.item) ? svc.item : null;
   const minutes = asks ? priceBooking(asks, choice, 0, undefined).minutes : svc.minutes;
+  // The agreed price: from the price list (and how many), changed when they agreed something else.
+  const listPrice = svc.item && !needsPrice(svc.item) ? (asks ? priceBooking(asks, choice, 0, undefined).totalNaira : (svc.item.price ?? 0)) : null;
+  const price = agreed ?? listPrice ?? 0;
   return (
     <form
       className="mt-4 grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (at && depositOk) onSubmit({ serviceId, startsAt: at, name, phone, force, ...(asks ? { choice } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}) });
+        if (at && depositOk) onSubmit({ serviceId, startsAt: at, name, phone, force, ...(asks ? { choice } : {}), ...(listPrice != null || agreed != null ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}) });
       }}
     >
       <label className="grid gap-1">
         <span className="text-label">Service</span>
-        <select className="input" value={serviceId} onChange={(e) => (setServiceId(e.target.value), setChoice({}), setAt(null))}>
+        <select className="input" value={serviceId} onChange={(e) => (setServiceId(e.target.value), setChoice({}), setAgreed(null), setAt(null))}>
           {services.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name} · {s.item && needsChoice(s.item) ? priceText(s.item) : lengthLabel(s.minutes)}
+              {s.name} · {s.item && !needsPrice(s.item) ? priceText(s.item) : lengthLabel(s.minutes)}
             </option>
           ))}
         </select>
       </label>
-      {asks && <ChoicePicker service={asks} choice={choice} onChange={setChoice} />}
+      {asks && <ChoicePicker service={asks} choice={choice} onChange={(c) => (setChoice(c), setAgreed(null))} />}
+      <div className="grid gap-1.5">
+        <label htmlFor="bk-price" className="text-label">
+          Agreed price
+        </label>
+        <NairaInput id="bk-price" value={price} onChange={(n) => setAgreed(n)} label="Agreed price" />
+        <span className="text-caption text-ink-muted">
+          {listPrice != null && agreed != null && agreed !== listPrice ? `Your price list says ${naira(listPrice)}. ` : ""}What you agreed with them. Their booking pass shows it, with any deposit taken off.
+        </span>
+      </div>
       <ForceToggle force={force} setForce={(v) => (setForce(v), setAt(null))} />
       <TimePicker key={`${serviceId}-${force}`} rules={rules} minutes={minutes} force={force} onPick={setAt} />
       <label className="grid gap-1">

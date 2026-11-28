@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { markBooking, seedDemoDay } from "@/lib/bookings-data";
 import { phoneKey } from "@/lib/clients";
 import { getBusiness, isDbId } from "@/lib/data";
-import { addExpense,
+import { addExpense, addToSale, removeSale, setSaleTotal,
   removeExpense, getLedger, payBalance, recordSale, seedLedger } from "@/lib/ledger-data";
 import { createDemoPayLink } from "@/lib/paylinks-demo";
 import { createPayLinkAction } from "./paylink-actions";
@@ -139,4 +139,34 @@ export async function sampleDayAction() {
   await seedDemoDay(user, now);
   await seedLedger(user, now, b.services.map((s) => s.name));
   return done();
+}
+
+/* ------------------------------------------------- fixing a sale (simpler money, step 1) */
+
+/** "Change total" on something they owe: never below what's paid. */
+export async function setSaleTotalAction(saleId: string, naira: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await getOwnerUser();
+  const n = Math.round(Number(naira));
+  if (!user || !Number.isFinite(n) || n < 0 || n > 10_000_000) return { ok: false, error: "Check the amount." };
+  const r = await setSaleTotal(user, String(saleId), n);
+  if (r === "saved") return done();
+  return { ok: false, error: r === "below_paid" ? "The total can't be less than what they've already paid." : "That didn't work. Try again." };
+}
+
+/** "Remove": a sale nothing was paid on (its open pay links are cancelled). */
+export async function removeSaleAction(saleId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await getOwnerUser();
+  if (!user) return { ok: false, error: "That didn't work. Try again." };
+  const r = await removeSale(user, String(saleId));
+  if (r === "removed") return done();
+  return { ok: false, error: r === "has_payments" ? "Something was paid on this, so it can't be removed. Change its total instead." : "That didn't work. Try again." };
+}
+
+/** New sale for someone who already owes: "Add this to it?" */
+export async function addToSaleAction(saleId: string, item: string, naira: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await getOwnerUser();
+  const n = Math.round(Number(naira));
+  if (!user || !Number.isFinite(n) || n < 0 || n > 10_000_000) return { ok: false, error: "Check the amount." };
+  const r = await addToSale(user, String(saleId), String(item ?? ""), n);
+  return r === "saved" ? done() : { ok: false, error: "That didn't work. Try again." };
 }

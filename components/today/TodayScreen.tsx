@@ -24,7 +24,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { arrivedAction, paidAction, payBalanceAction, payLinkTodayAction, sampleDayAction } from "@/app/app/today-actions";
+import { addToSaleAction, arrivedAction, paidAction, payBalanceAction, payLinkTodayAction, removeSaleAction, sampleDayAction, setSaleTotalAction } from "@/app/app/today-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import { StayFresh } from "@/components/payments/StayFresh";
@@ -69,7 +69,7 @@ export interface TodayData {
   walkIns: { id: string; time: string; name: string; item: string; paidKobo: number; method: PayMethod; owedKobo: number; linkKobo?: number; phone?: string }[];
   tomorrow: { count: number; first?: string };
   /** linkKobo: a pay link for this much is out and not paid yet. */
-  owed: { saleId: string; name: string; item: string; owedKobo: number; phone?: string; since: string; linkKobo?: number }[];
+  owed: { saleId: string; name: string; item: string; owedKobo: number; totalKobo: number; paidKobo: number; phone?: string; since: string; linkKobo?: number }[];
   /** item: the service asks which one or how many before it has a price (needsChoice()). */
   services: { label: string; naira: number; item?: ServiceItem }[];
   /** Customers with a number, most recent first, for "Who was it?" on New sale. */
@@ -119,8 +119,13 @@ export function TodayScreen({ d }: { d: TodayData }) {
   const [showDone, setShowDone] = useState(false);
   const [allOwed, setAllOwed] = useState(false);
   const todo = live.filter((a) => !a.paid && a.status !== "no_show");
-  const doneAppts = live.filter((a) => a.paid || a.status === "no_show");
-  const doneCount = doneAppts.length + d.walkIns.length;
+  // Done means nothing left to collect (simpler money, step 1): anyone still owing waits under
+  // Still owed, with Collect beside them.
+  const settled = (owed: number, link?: number) => owed <= 0 && !link;
+  const doneAppts = live.filter((a) => (a.paid && settled(a.paid.owedKobo, a.paid.linkKobo)) || a.status === "no_show");
+  const doneWalkIns = d.walkIns.filter((w) => settled(w.owedKobo, w.linkKobo));
+  const owing = live.filter((a) => a.paid && !settled(a.paid.owedKobo, a.paid.linkKobo)).length + d.walkIns.length - doneWalkIns.length;
+  const doneCount = doneAppts.length + doneWalkIns.length;
   const SHOW = 5;
 
   // A pay link out: keep checking so "Pay link sent" turns to Paid without a reload.
@@ -181,9 +186,9 @@ export function TodayScreen({ d }: { d: TodayData }) {
             <CalendarDays size={16} aria-hidden="true" /> See my calendar
           </Link>
         </div>
-        {live.length > 0 && (
+        {(live.length > 0 || d.walkIns.length > 0) && (
           <p className="text-caption -mt-2 text-ink-muted">
-            {todo.length ? `${todo.length} still to come or pay` : "All done for today"}
+            {todo.length + owing ? `${todo.length + owing} still to come or pay` : "All done for today"}
             {doneCount ? ` · ${doneCount} done` : ""}
           </p>
         )}
@@ -215,7 +220,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
           </button>
         )}
         {showDone && doneAppts.map((a) => <Appt key={a.id} a={a} busy={pending} businessName={d.businessName} onArrived={() => undefined} onPaid={() => undefined} onRemind={() => undefined} />)}
-        {showDone && d.walkIns.map((w) => (
+        {showDone && doneWalkIns.map((w) => (
           <div key={w.id} className="grid gap-1 rounded-card border border-line bg-surface-raised px-4 py-3.5">
             <div className="flex gap-3">
               <span className="text-code w-17 shrink-0">{w.time}</span>
@@ -270,7 +275,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
           {d.owed.length === 0 && <p className="text-body px-4 py-3.5 text-ink-muted">Nobody owes you money.</p>}
           {(allOwed ? d.owed : d.owed.slice(0, 3)).map((o, i) => (
             <div key={o.saleId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-              <span className="min-w-0">
+              <button type="button" className="min-w-0 text-left" onClick={() => setOpen({ kind: "payOwed", i })}>
                 <b>{o.name}</b>
                 <span className="text-caption block text-ink-muted">
                   {o.item} · since {o.since}
@@ -280,14 +285,14 @@ export function TodayScreen({ d }: { d: TodayData }) {
                     <Link2 size={12} aria-hidden="true" /> Pay link sent · {naira(o.linkKobo)}
                   </span>
                 ) : null}
-              </span>
+              </button>
               <span className="flex items-center gap-2">
                 <b className="text-code">{naira(o.owedKobo)}</b>
                 <button type="button" className={ACT} onClick={() => setOpen({ kind: "remindOwed", i })}>
                   <Send size={16} aria-hidden="true" /> Remind
                 </button>
                 <button type="button" className={ACT} onClick={() => setOpen({ kind: "payOwed", i })}>
-                  Paid
+                  Collect
                 </button>
               </span>
             </div>
@@ -359,7 +364,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
         />
       )}
       {open?.kind === "payOwed" && d.owed[open.i] && <PayOwedSheet o={d.owed[open.i]} businessName={d.businessName} payLinks={d.payLinks} onClose={() => setOpen(null)} />}
-      {open?.kind === "sale" && <SaleSheet services={d.services} customers={d.customers} businessName={d.businessName} payLinks={d.payLinks} onClose={() => setOpen(null)} />}
+      {open?.kind === "sale" && <SaleSheet services={d.services} customers={d.customers} owed={d.owed} businessName={d.businessName} payLinks={d.payLinks} onClose={() => setOpen(null)} />}
       {open?.kind === "expense" && <ExpenseSheet kind={open.expense} onClose={() => setOpen(null)} />}
     </div>
   );
@@ -428,7 +433,7 @@ function Appt({ a, busy, businessName, onArrived, onPaid, onRemind }: { a: Today
             </button>
           ) : (
             <button type="button" className={ACT_MAIN} onClick={onPaid}>
-              <Banknote size={16} aria-hidden="true" /> Paid{a.priceKobo == null && !a.dueKobo ? "" : ` ${naira(a.dueKobo)}`}
+              <Banknote size={16} aria-hidden="true" /> Collect{a.priceKobo == null && !a.dueKobo ? "" : ` ${naira(a.dueKobo)}`}
             </button>
           )}
           {a.status === "booked" && (
@@ -650,7 +655,26 @@ function PayOwedSheet({ o, businessName, payLinks, onClose }: { o: TodayData["ow
   const [pending, start] = useTransition();
   const [link, setLink] = useState<{ url: string; kobo: number } | null>(null);
   const [error, setError] = useState("");
+  // Fixing it (simpler money, step 1): change the total, or remove it when nothing was paid.
+  const [fix, setFix] = useState<null | "total">(null);
+  const [total, setTotal] = useState(Math.round(o.totalKobo / 100));
   const note = `Balance for ${o.item}`.slice(0, 80);
+  const saveTotal = () =>
+    start(async () => {
+      setError("");
+      const r = await setSaleTotalAction(o.saleId, total);
+      if (!r.ok) return setError(r.error);
+      router.refresh();
+      onClose();
+    });
+  const remove = () =>
+    start(async () => {
+      setError("");
+      const r = await removeSaleAction(o.saleId);
+      if (!r.ok) return setError(r.error);
+      router.refresh();
+      onClose();
+    });
   const pay = (method: PayMethod) =>
     start(async () => {
       if (method === "pay_link") {
@@ -671,7 +695,13 @@ function PayOwedSheet({ o, businessName, payLinks, onClose }: { o: TodayData["ow
       </Sheet>
     );
   return (
-    <Sheet title={`${o.name} paid`} onClose={onClose}>
+    <Sheet title={`Collect from ${o.name}`} onClose={onClose}>
+      <p className="text-body rounded-md bg-surface-sunken px-4 py-3">
+        {o.item}
+        <span className="text-caption mt-1 block text-ink-muted">
+          Total {naira(o.totalKobo)} · paid {naira(o.paidKobo)} · <b className="text-ink">left {naira(o.owedKobo)}</b>
+        </span>
+      </p>
       <div>
         <label htmlFor="o-amount" className="text-label mb-1.5 block">
           How much?
@@ -691,11 +721,34 @@ function PayOwedSheet({ o, businessName, payLinks, onClose }: { o: TodayData["ow
           {error}
         </p>
       )}
+      <div className="grid gap-2 border-t border-line pt-3">
+        <span className="text-label">Something wrong?</span>
+        {fix === "total" ? (
+          <div className="grid gap-2 rounded-md bg-surface-sunken p-3">
+            <NairaInput id="o-total" value={total} onChange={setTotal} label="New total" />
+            <p className="text-caption text-ink-muted">What it really costs, e.g. with extra photos or a discount. At least the {naira(o.paidKobo)} they&apos;ve paid.</p>
+            <button type="button" className="btn rounded-pill" disabled={pending} onClick={saveTotal}>
+              Save {naira(total * 100)} total
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-secondary rounded-pill" disabled={pending} onClick={() => setFix("total")}>
+              Change total
+            </button>
+            {o.paidKobo === 0 && (
+              <button type="button" className="btn btn-ghost rounded-pill text-danger" disabled={pending} onClick={remove}>
+                Remove
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </Sheet>
   );
 }
 
-function SaleSheet({ services, customers, businessName, payLinks, onClose }: { services: TodayData["services"]; customers: TodayData["customers"]; businessName: string; payLinks: boolean; onClose: () => void }) {
+function SaleSheet({ services, customers, owed, businessName, payLinks, onClose }: { services: TodayData["services"]; customers: TodayData["customers"]; owed: TodayData["owed"]; businessName: string; payLinks: boolean; onClose: () => void }) {
   const router = useRouter();
   const [svc, setSvc] = useState<{ label: string; naira: number } | null>(null);
   const [name, setName] = useState("");
@@ -714,6 +767,10 @@ function SaleSheet({ services, customers, businessName, payLinks, onClose }: { s
   // A service priced by option, hour, item or person: which one and how many, then the price.
   const [asking, setAsking] = useState<ServiceItem | null>(null);
   const [choice, setChoice] = useState<BookingChoice>({});
+  // They already owe something: add this to it rather than a second sale (simpler money, step 1).
+  // undefined: not asked yet; null: a separate sale.
+  const [into, setInto] = useState<TodayData["owed"][number] | null | undefined>(undefined);
+  const owing = phoneKey(phone) ? owed.find((o) => phoneKey(o.phone) === phoneKey(phone)) : undefined;
 
   if (link && svc) {
     const first = name.trim().split(/\s+/)[0] ?? "";
@@ -860,6 +917,83 @@ function SaleSheet({ services, customers, businessName, payLinks, onClose }: { s
         </button>
       </Sheet>
     );
+  if (owing && into === undefined)
+    return (
+      <Sheet title={`${owing.name} already owes ${naira(owing.owedKobo)}`} onClose={onClose}>
+        <p className="text-body rounded-md bg-surface-sunken px-4 py-3">
+          {owing.item}
+          <span className="text-caption mt-1 block text-ink-muted">
+            Total {naira(owing.totalKobo)} · paid {naira(owing.paidKobo)} · left {naira(owing.owedKobo)}
+          </span>
+        </p>
+        <p className="text-body">
+          Add {svc.label} (₦{svc.naira.toLocaleString("en-NG")}) to it? Then it&apos;s one bill: {naira(owing.owedKobo + svc.naira * 100)} left to pay.
+        </p>
+        <button
+          type="button"
+          className="btn btn-lg w-full rounded-pill"
+          onClick={() => {
+            setInto(owing);
+            setPaid(Math.round(owing.owedKobo / 100) + svc.naira);
+          }}
+        >
+          Add to it
+        </button>
+        <button type="button" className="btn btn-secondary btn-lg w-full rounded-pill" onClick={() => setInto(null)}>
+          Make a separate sale
+        </button>
+      </Sheet>
+    );
+  if (into) {
+    const left = Math.round(into.owedKobo / 100) + svc.naira;
+    const label = `${into.item} + ${svc.label}`;
+    return (
+      <Sheet title={method === "pay_link" ? "Send them a pay link" : "How much did they pay?"} onClose={onClose}>
+        <p className="text-body text-ink-muted">
+          {into.name} · {label} · {naira(left * 100)} left
+        </p>
+        <NairaInput id="s-into" value={paid} onChange={setPaid} label={method === "pay_link" ? "Pay link for" : "Amount paid"} />
+        <div className="flex flex-wrap gap-2">
+          {(["cash", "transfer", "card", ...(payLinks ? ["pay_link"] : [])] as PayMethod[]).map((m) => (
+            <Chip key={m} on={method === m} onClick={() => setMethod(m)}>
+              {METHOD_LABEL[m]}
+            </Chip>
+          ))}
+        </div>
+        {paid < left && <p className="text-caption text-ink-muted">{naira((left - paid) * 100)} will stay under Still owed.</p>}
+        <button
+          type="button"
+          className="btn btn-lg w-full rounded-pill"
+          disabled={pending || (method === "pay_link" && !paid)}
+          onClick={() =>
+            start(async () => {
+              setError("");
+              const a = await addToSaleAction(into.saleId, svc.label, svc.naira);
+              if (!a.ok) return setError(a.error);
+              if (method === "pay_link") {
+                const r = await payLinkTodayAction({ saleId: into.saleId, linkNaira: paid, note: label.slice(0, 80) });
+                if (!r.ok) return setError(r.error);
+                setLink({ url: r.url, kobo: paid * 100 });
+                router.refresh();
+                return;
+              }
+              if (paid > 0) await payBalanceAction(into.saleId, paid, method);
+              router.refresh();
+              onClose();
+            })
+          }
+        >
+          {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : method === "pay_link" ? <Link2 aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}{" "}
+          {method === "pay_link" ? `Add it and make a ₦${paid.toLocaleString("en-NG")} pay link` : "Add it and save"}
+        </button>
+        {error && (
+          <p role="alert" className="text-caption text-danger">
+            {error}
+          </p>
+        )}
+      </Sheet>
+    );
+  }
   return (
     <Sheet title={method === "pay_link" ? "Send them a pay link" : "How much did they pay?"} onClose={onClose}>
       <p className="text-body text-ink-muted">

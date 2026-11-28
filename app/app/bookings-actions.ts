@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { LENGTHS, todayKey, watInstant } from "@/lib/bookings";
 import { cleanChoice, type BookingChoice } from "@/lib/booking-price";
-import { addBooking, demoBookingFor, depositLinkOptions, setPaidInFull, payLinkDeposit, recordBookingDeposit, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
+import { addBooking, demoBookingFor, depositLinkOptions, setBookingPrice, setPaidInFull, payLinkDeposit, recordBookingDeposit, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
 import { getSessionUser } from "@/lib/session";
 import { dbSaveDepositSettings } from "@/lib/bookings-db";
 import { getBusiness, isDbId } from "@/lib/data";
@@ -93,6 +93,8 @@ export async function addBookingAction(input: {
   depositPaidOn?: string;
   /** "Will they pay more at the visit?" No: the deposit is everything. */
   depositFull?: boolean;
+  /** The price the owner agreed with them (naira), when it differs from the service's. */
+  priceNaira?: number;
 }): Promise<Act> {
   const u = await user();
   if (!isIso(input.startsAt) || typeof input.serviceId !== "string") return { kind: "bad_time" };
@@ -107,6 +109,11 @@ export async function addBookingAction(input: {
   const paidAt = paidAtFrom(input.depositPaidOn);
   if (paidAt === null) return { kind: "bad_deposit" };
   const r = await addBooking(u, { serviceId: input.serviceId, startsAt: new Date(input.startsAt).toISOString(), firstName: name, phone, force: input.force === true, claimId: input.claimId, choice: cleanChoice(input.choice) });
+  // The agreed price first, so a deposit and "paid in full" work from it.
+  const price = Math.round(Number(input.priceNaira));
+  if (r.kind === "booked" && typeof r.id === "string" && Number.isFinite(price) && price >= 0 && price <= 10_000_000 && input.priceNaira != null) {
+    await setBookingPrice(u, r.id, price * 100);
+  }
   if (r.kind === "booked" && deposit > 0 && typeof r.id === "string") {
     const d = await recordBookingDeposit(u, r.id, deposit * 100, input.depositMethod as DepositMethodIn, paidAt);
     // Booked either way; say so if the deposit didn't save, so the owner adds it on the booking.

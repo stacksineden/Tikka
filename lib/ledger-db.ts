@@ -157,3 +157,24 @@ export async function dbReceiptPage(token: string): Promise<{ businessSlug: stri
       : null,
   };
 }
+
+/** set_sale_total(): 'saved', or 'below_paid', 'bad_amount', 'not_found'. */
+export async function dbSetSaleTotal(businessId: string, saleId: string, kobo: number): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_sale_total", { p_business: businessId, p_sale: saleId, p_total_kobo: kobo });
+  return error || !data ? "error" : String(data);
+}
+
+/** remove_sale(): 'removed', or 'has_payments', 'not_found'. */
+export async function dbRemoveSale(businessId: string, saleId: string): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("remove_sale", { p_business: businessId, p_sale: saleId });
+  return error || !data ? "error" : String(data);
+}
+
+/** add_to_sale(): 'saved', or 'bad_item', 'bad_amount', 'not_found'. */
+export async function dbAddToSale(businessId: string, saleId: string, item: string, kobo: number): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("add_to_sale", { p_business: businessId, p_sale: saleId, p_item: item, p_kobo: kobo });
+  return error || !data ? "error" : String(data);
+}

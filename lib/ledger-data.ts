@@ -5,7 +5,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { isDbId, memberBusinessId } from "./data";
-import { dbAddExpense, dbGetLedger, dbNoteSaleAdded, dbPayBalance, dbRecordSale, dbRemoveExpense, dbSetCustomerPhone, dbStopRegularCost, PAY_LINK_SALE } from "./ledger-db";
+import { dbAddExpense, dbAddToSale, dbRemoveSale, dbSetSaleTotal, dbGetLedger, dbNoteSaleAdded, dbPayBalance, dbRecordSale, dbRemoveExpense, dbSetCustomerPhone, dbStopRegularCost, PAY_LINK_SALE } from "./ledger-db";
 import { owedOf, type ExpenseKind, type Ledger, type PayMethod, type Sale } from "./ledger";
 import type { SessionUser } from "./types";
 
@@ -173,4 +173,52 @@ export async function matchWalkIn(user: Pick<SessionUser, "id" | "role">, name: 
     }
   }
   return n;
+}
+
+/* ------------------------------------------------- fixing a sale (simpler money, step 1) */
+
+const paidKobo = (s: Sale) => s.payments.reduce((n, p) => n + p.kobo, 0);
+const realSale = (id: string) => isDbId(id) && !id.startsWith(PAY_LINK_SALE);
+
+/** "Change total": what the sale costs, never below what's paid. */
+export async function setSaleTotal(user: Pick<SessionUser, "id" | "role">, saleId: string, naira: number): Promise<string> {
+  const total = kobo(naira);
+  const biz = await realBusiness(user);
+  if (biz) return realSale(saleId) ? dbSetSaleTotal(biz, saleId, total) : "not_found";
+  const key = ownerKey(user);
+  const s = key ? ledgerOf(key).sales.find((x) => x.id === saleId) : undefined;
+  if (!s) return "not_found";
+  if (total < paidKobo(s)) return "below_paid";
+  s.totalKobo = total;
+  if (s.added && s.added.kobo > total) s.added = undefined;
+  return "saved";
+}
+
+/** "Remove": a sale nothing was paid on. */
+export async function removeSale(user: Pick<SessionUser, "id" | "role">, saleId: string): Promise<string> {
+  const biz = await realBusiness(user);
+  if (biz) return realSale(saleId) ? dbRemoveSale(biz, saleId) : "not_found";
+  const key = ownerKey(user);
+  if (!key) return "not_found";
+  const l = ledgerOf(key);
+  const s = l.sales.find((x) => x.id === saleId);
+  if (!s) return "not_found";
+  if (paidKobo(s) > 0) return "has_payments";
+  l.sales = l.sales.filter((x) => x.id !== saleId);
+  return "removed";
+}
+
+/** "Add this to it?": a New sale added to what the customer already owes. */
+export async function addToSale(user: Pick<SessionUser, "id" | "role">, saleId: string, item: string, naira: number): Promise<string> {
+  const k = kobo(naira);
+  const label = item.trim().slice(0, 60);
+  if (!label) return "bad_item";
+  const biz = await realBusiness(user);
+  if (biz) return realSale(saleId) ? dbAddToSale(biz, saleId, label, k) : "not_found";
+  const key = ownerKey(user);
+  const s = key ? ledgerOf(key).sales.find((x) => x.id === saleId) : undefined;
+  if (!s) return "not_found";
+  s.totalKobo = Math.min(s.totalKobo + k, 1_000_000_000);
+  s.item = `${s.item} + ${label}`.slice(0, 60);
+  return "saved";
 }

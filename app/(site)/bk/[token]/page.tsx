@@ -126,11 +126,16 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
               <Wallet size={17} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
               <dt className="sr-only">Payment</dt>
               <dd className="text-body font-semibold">
-                {pass.paidInFull
-                  ? `Paid in full${pass.depositPaidKobo ? ` · ${naira(pass.depositPaidKobo / 100)}` : ""}`
-                  : pass.depositPaidKobo
-                    ? `${naira(pass.depositPaidKobo / 100)} deposit paid${pass.depositMethod && pass.depositMethod !== "pay_link" ? ` by ${pass.depositMethod}` : ""} · pay the rest at your appointment`
-                    : "Pay at your appointment"}
+                {(() => {
+                  // The owner confirms the agreed price when adding it (28 Nov 2026), so the pass shows
+                  // the same balance they see; no price: "the rest at your appointment".
+                  const paid = pass.depositPaidKobo ?? 0;
+                  const left = pass.paidInFull ? 0 : leftToPay(pass, paid);
+                  const how = pass.depositMethod && pass.depositMethod !== "pay_link" ? ` by ${pass.depositMethod}` : "";
+                  if (left !== null && left <= 0 && paid > 0) return `Paid in full · ${naira(paid / 100)}`;
+                  const rest = left === null ? "pay the rest at your appointment" : `${naira(left / 100)} to pay at your appointment`;
+                  return paid ? `${naira(paid / 100)} deposit paid${how} · ${rest}` : left === null ? "Pay at your appointment" : rest[0].toUpperCase() + rest.slice(1);
+                })()}
               </dd>
             </div>
           ) : pass.depositPaidKobo ? (

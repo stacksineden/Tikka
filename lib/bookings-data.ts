@@ -24,6 +24,7 @@ import {
   dbAddBooking,
   dbDepositLinkOptions,
   dbSetPaidInFull,
+  dbSetBookingPrice,
   dbPayLinkDeposit,
   type DepositLinkOption,
   dbRecordBookingDeposit,
@@ -592,6 +593,8 @@ export async function recordBookingDeposit(user: Pick<SessionUser, "id" | "role"
   }
   if (kobo < 0 || kobo > 1_000_000_000) return "bad_amount";
   Object.assign(b, { depositPaidKobo: kobo, depositPaidAt: paidAt ?? new Date().toISOString(), depositMethod: method, depositCounts: true });
+  // A deposit bigger than the price raises the price (the database's booking_deposit_raises_price).
+  if (b.priceKobo != null && kobo > b.priceKobo) b.priceKobo = kobo;
   return "saved";
 }
 
@@ -608,6 +611,20 @@ export async function payLinkDeposit(user: Pick<SessionUser, "id" | "role" | "bu
   if ("err" in r) return String(r.err!.kind);
   if (r.d) return "not_found";
   return dbPayLinkDeposit(r.w.key, bookingId, linkId);
+}
+
+/** The agreed price of a booking the owner adds (Add a booking's Agreed price). Owners only. */
+export async function setBookingPrice(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, id: string, kobo: number): Promise<string> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return String(r.err!.kind);
+  const { w, d } = r;
+  if (!d) return dbSetBookingPrice(w.key, id, kobo);
+  const b = d.bookings.find((x) => x.id === id);
+  if (!b) return "not_found";
+  if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
+  b.priceKobo = Math.max(kobo, b.depositPaidKobo ?? 0);
+  b.priceKind = "fixed";
+  return "saved";
 }
 
 /**
