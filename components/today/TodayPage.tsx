@@ -49,7 +49,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       .map((b) => ({ id: b.id, name: b.firstName, item: b.service, ...bookingBill(b, paidFor.get(b.id)) })),
     ...ledger.sales
       .filter((x) => isToday(x.at) && !(x.bookingId && todayIds.has(x.bookingId)))
-      .map((x) => ({ id: x.id, name: x.name, item: x.item, totalKobo: x.totalKobo, paidKobo: paidOf(x), leftKobo: Math.max(0, owedOf(x)) })),
+      .map((x) => ({ id: x.id, name: x.name, item: x.item, totalKobo: x.totalKobo, paidKobo: paidOf(x), leftKobo: Math.max(0, owedOf(x)), saleId: x.id })),
   ];
 
   const data: TodayData = {

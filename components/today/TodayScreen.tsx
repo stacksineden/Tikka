@@ -81,7 +81,7 @@ export interface TodayData {
   /** What came in today, by how (lib/bill.ts takenOn()). */
   takenBy: Partial<Record<TakenHow, number>>;
   /** Today's bills: each customer today with total, paid and left. */
-  bills: { id: string; name: string; item: string; totalKobo: number | null; paidKobo: number; leftKobo: number }[];
+  bills: { id: string; name: string; item: string; totalKobo: number | null; paidKobo: number; leftKobo: number; saleId?: string }[];
   demo: boolean;
 }
 
@@ -117,9 +117,12 @@ export function TodayScreen({ d }: { d: TodayData }) {
 
   const live = d.appts.filter((a) => a.status !== "cancelled");
   const unpaid = live.filter((a) => !a.paid && a.status !== "no_show");
-  const toCollect = unpaid.reduce((n, a) => n + a.dueKobo, 0);
-  const deposits = live.reduce((n, a) => n + a.depositKobo, 0);
   const owedTotal = d.owed.reduce((n, o) => n + o.owedKobo, 0);
+  // The big number: everything today's customers still have to pay (the same as Today's bills).
+  const owingToday = d.bills.filter((x) => x.leftKobo > 0);
+  const leftToday = owingToday.reduce((n, x) => n + x.leftKobo, 0);
+  const todaySales = new Set(d.bills.map((x) => x.saleId).filter(Boolean));
+  const owedEarlier = d.owed.filter((o) => !todaySales.has(o.saleId)).reduce((n, o) => n + o.owedKobo, 0);
   const greeting = d.hour < 12 ? "Good morning" : d.hour < 17 ? "Good afternoon" : "Good evening";
   // Long days stay short: the next 5 to see, then the rest on a tap; the done ones folded away.
   const [allTodo, setAllTodo] = useState(false);
@@ -156,20 +159,34 @@ export function TodayScreen({ d }: { d: TodayData }) {
 
       <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_1fr]">
       <div className="grid gap-5 lg:col-start-2 lg:row-start-1">
+      {/* Today in numbers, in plain words (28 Nov 2026): what today's customers still have to pay
+          (booked or not, marked paid or not), what came in today, and what's owed from earlier days. */}
       <section aria-label="Today in numbers" className="grid gap-4 rounded-card bg-brand p-5 text-on-brand">
         <div>
           <span className="block text-[17px] font-bold">
-            {live.length} {live.length === 1 ? "customer" : "customers"} today
+            {d.bills.length === 0 ? "No customers yet today" : `${d.bills.length} ${d.bills.length === 1 ? "customer" : "customers"} today`}
           </span>
-          <div className="mt-1 font-mono text-[40px] leading-none font-bold tracking-normal lg:text-[46px]">{naira(toCollect)}</div>
-          <span className="mt-1.5 block text-[15px] font-semibold opacity-90">still to collect today</span>
+          <div className="mt-1 font-mono text-[40px] leading-none font-bold tracking-normal lg:text-[46px]">{naira(leftToday)}</div>
+          <span className="mt-1.5 block text-[15px] font-semibold opacity-90">left to collect from today&apos;s customers</span>
+          <span className="mt-1 block text-[14px] opacity-90">
+            {leftToday > 0
+              ? `${owingToday
+                  .slice(0, 3)
+                  .map((x) => `${x.name} ${naira(x.leftKobo)}`)
+                  .join(" · ")}${owingToday.length > 3 ? ` and ${owingToday.length - 3} more` : ""}`
+              : d.bills.length
+                ? "Everyone today has paid in full."
+                : "When customers come in or book, what they still owe shows here."}
+          </span>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           <span className="rounded-md bg-on-brand/15 px-3.5 py-3 text-[15px] font-semibold">
-            <b className="block font-mono text-[22px] leading-tight font-bold lg:text-[24px]">{naira(deposits)}</b>deposits already paid
+            <b className="block font-mono text-[22px] leading-tight font-bold lg:text-[24px]">{naira(d.takenTodayKobo)}</b>came in today
+            <span className="block text-[12px] font-normal opacity-85">cash, transfers, pay links and deposits paid today</span>
           </span>
           <span className="rounded-md bg-on-brand/15 px-3.5 py-3 text-[15px] font-semibold">
-            <b className="block font-mono text-[22px] leading-tight font-bold lg:text-[24px]">{naira(d.takenTodayKobo)}</b>taken today
+            <b className="block font-mono text-[22px] leading-tight font-bold lg:text-[24px]">{naira(owedEarlier)}</b>owed from earlier days
+            <span className="block text-[12px] font-normal opacity-85">see Still owed below</span>
           </span>
         </div>
       </section>
