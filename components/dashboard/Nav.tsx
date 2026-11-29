@@ -7,7 +7,6 @@ import {
   Globe,
   QrCode,
   ShieldCheck,
-  ChevronRight,
   Wallet,
   House,
   Layers,
@@ -255,41 +254,61 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
     lastPath.current = path;
   }, [path, onClose]);
 
-  const rows: { href: string; label: string; Icon: LucideIcon; meta?: string }[] = account?.newDirection ? [
-    { href: "/app/page", label: "Your page", Icon: Globe, meta: "Photos, services, prices" },
-    { href: "/app/bookings?edit=1", label: "Booking settings", Icon: CalendarDays, meta: "Hours, deposits, rules" },
-    { href: "/app/settings/listing", label: "Your Tikka listing", Icon: MapPin, meta: "Search, map pin, space photos" },
-    { href: "/app/redeem", label: "Check a code", Icon: ScanLine, meta: "Gifts, drop cards, bookings" },
-    { href: "/app/drops", label: "Drops", Icon: Layers, meta: "Bring in new customers" },
-    { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText, meta: account?.rating ? `${account.rating} · ${account.reviewCount}` : undefined },
-    { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode, meta: "Free business cards, and QR posters for your drops" },
-    { href: "/app/settings/team", label: "Team", Icon: UsersRound, meta: "People who work with you" },
-    { href: "/app/settings/get-paid", label: "Get paid", Icon: Banknote, meta: "Your bank and ID" },
-    { href: "/app/plus", label: "Tikka Plus", Icon: Sparkles, meta: "More customers every month" },
-    { href: "/app/settings", label: "Settings", Icon: Settings, meta: "Account and alerts" },
-    { href: "/help", label: "Help", Icon: CircleHelp, meta: "Step-by-step guides" },
-    ...(account?.admin ? [{ href: "/admin", label: "Admin", Icon: ShieldCheck, meta: "Tikka team only" }] : []),
+  type Row = { href: string; label: string; Icon: LucideIcon; badge?: string };
+  type Group = { title?: string; rows: Row[] };
+  const rating = account?.rating ? `★ ${account.rating}` : undefined;
+  const admin: Row[] = account?.admin ? [{ href: "/admin", label: "Admin", Icon: ShieldCheck }] : [];
+  // Short labels on big tiles in three groups, so the whole sheet fits on a phone
+  // without scrolling and the close button never leaves the screen.
+  const groups: Group[] = account?.newDirection ? [
+    {
+      title: "Your business",
+      rows: [
+        { href: "/app/page", label: "Your page", Icon: Globe },
+        { href: "/app/bookings?edit=1", label: "Booking settings", Icon: CalendarDays },
+        { href: "/app/settings/get-paid", label: "Get paid", Icon: Banknote },
+        { href: "/app/redeem", label: "Check a code", Icon: ScanLine },
+        { href: "/app/settings/team", label: "Team", Icon: UsersRound },
+        { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText, badge: rating },
+      ],
+    },
+    {
+      title: "Get more customers",
+      rows: [
+        { href: "/app/drops", label: "Drops", Icon: Layers },
+        { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
+        { href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin },
+      ],
+    },
+    {
+      title: "Account",
+      rows: [
+        { href: "/app/plus", label: "Tikka Plus", Icon: Sparkles },
+        { href: "/app/settings", label: "Settings", Icon: Settings },
+        { href: "/help", label: "Help", Icon: CircleHelp },
+        ...admin,
+      ],
+    },
   ] : [
-    { href: "/app/drops", label: "Drops", Icon: Layers, meta: "Your drops and their results" },
-    { href: "/app/money", label: "Money", Icon: Banknote, meta: "Pay links and what came in" },
     {
-      href: "/app/reviews",
-      label: "Reviews",
-      Icon: MessageSquareText,
-      meta: account?.rating ? `${account.rating} · ${account.reviewCount}` : undefined,
+      rows: [
+        { href: "/app/drops", label: "Drops", Icon: Layers },
+        { href: "/app/money", label: "Money", Icon: Banknote },
+        { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText, badge: rating },
+        {
+          href: "/app/settings/payments",
+          label: "Payments",
+          Icon: Wallet,
+          badge: account?.dropsReady ? `${account.dropsReady} ready` : undefined,
+        },
+        { href: "/app/page", label: "Your page", Icon: Globe },
+        { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
+        { href: "/app/settings/team", label: "Team", Icon: UsersRound },
+        { href: "/app/settings", label: "Settings", Icon: Settings },
+        { href: "/help", label: "Help", Icon: CircleHelp },
+        ...admin,
+      ],
     },
-    {
-      href: "/app/settings/payments",
-      label: "Payments",
-      Icon: Wallet,
-      meta: account?.dropsReady ? `${account.dropsReady} drop${account.dropsReady === 1 ? "" : "s"} ready to publish` : "Drop payments",
-    },
-    { href: "/app/page", label: "Your page", Icon: Globe, meta: "Your free website" },
-    { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode, meta: "Business cards, and QR posters for your drops" },
-    { href: "/app/settings/team", label: "Team", Icon: UsersRound },
-    { href: "/app/settings", label: "Settings", Icon: Settings, meta: "Card and profile" },
-    { href: "/help", label: "Help", Icon: CircleHelp, meta: "Step-by-step guides" },
-    ...(account?.admin ? [{ href: "/admin", label: "Admin", Icon: ShieldCheck, meta: "Tikka team only" }] : []),
   ];
 
   return (
@@ -302,54 +321,66 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
       aria-label="More"
       className="sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 lg:hidden"
     >
-      <div className="rounded-t-[24px] bg-surface-raised px-4 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3 text-ink">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-pill bg-line-strong/40" aria-hidden="true" />
-        <div className="flex items-center gap-3 px-1 pb-4">
-          <BusinessAvatar account={account} size={44} />
-          <div className="min-w-0 flex-1">
-            <div className="text-title truncate text-[17px] leading-6">{account?.businessName ?? "Your business"}</div>
-            <div className="text-caption truncate text-ink-muted">{account?.email}</div>
+      <div className="flex max-h-[92dvh] flex-col rounded-t-[24px] bg-surface-raised text-ink">
+        {/* The header stays put while the list scrolls, so Close is always in sight. */}
+        <div className="shrink-0 px-4 pt-3">
+          <div className="mx-auto mb-3 h-1 w-10 rounded-pill bg-line-strong/40" aria-hidden="true" />
+          <div className="flex items-center gap-3 px-1 pb-3">
+            <BusinessAvatar account={account} size={40} />
+            <div className="min-w-0 flex-1">
+              <div className="text-title truncate text-[17px] leading-6">{account?.businessName ?? "Your business"}</div>
+              <div className="text-caption truncate text-ink-muted">{account?.email}</div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="grid size-11 shrink-0 place-items-center rounded-pill bg-surface-sunken text-ink"
+              aria-label="Close"
+            >
+              <X size={22} aria-hidden="true" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="grid size-11 place-items-center rounded-pill bg-surface-sunken text-ink-muted"
-            aria-label="Close"
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
         </div>
 
-        <ul className="overflow-hidden rounded-card border border-line">
-          {rows.map(({ href, label, Icon, meta }) => {
-            const active = path === href || (href !== "/app/settings" && path.startsWith(href));
-            return (
-              <li key={href} className="border-b border-line last:border-b-0">
-                <Link
-                  href={href}
-                  onClick={onClose}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex min-h-14 items-center gap-3 px-4 ${active ? "bg-brand-soft" : "active:bg-surface-sunken"}`}
-                >
-                  <Icon size={20} strokeWidth={1.75} className={active ? "text-brand" : "text-ink-muted"} aria-hidden="true" />
-                  <span className="text-body flex-1 font-semibold">{label}</span>
-                  {meta && <span className="text-caption text-ink-muted">{meta}</span>}
-                  <ChevronRight size={18} className="text-ink-muted" aria-hidden="true" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
+          {groups.map((g, i) => (
+            <section key={g.title ?? i} className={i ? "mt-4" : ""}>
+              {g.title && <h2 className="text-caption mb-2 px-1 font-semibold text-ink-muted">{g.title}</h2>}
+              <ul className="grid grid-cols-3 gap-2">
+                {g.rows.map(({ href, label, Icon, badge }) => {
+                  const base = href.split("?")[0];
+                  const active = path === base || (base !== "/app/settings" && path.startsWith(base));
+                  return (
+                    <li key={href}>
+                      <Link
+                        href={href}
+                        onClick={onClose}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-card border px-1.5 py-2 text-center ${
+                          active ? "border-brand bg-brand-soft" : "border-line active:bg-surface-sunken"
+                        }`}
+                      >
+                        <Icon size={22} strokeWidth={1.75} className={active ? "text-brand" : "text-ink-muted"} aria-hidden="true" />
+                        <span className="text-[13px] font-semibold leading-tight">{label}</span>
+                        {badge && <span className="text-[11px] leading-none text-ink-muted">{badge}</span>}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
 
-        <form action={signOut} className="mt-3">
-          <button
-            type="submit"
-            className="text-body flex min-h-14 w-full items-center gap-3 rounded-card border border-line px-4 font-semibold text-danger active:bg-surface-sunken"
-          >
-            <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
-            Sign out
-          </button>
-        </form>
+          <form action={signOut} className="mt-4">
+            <button
+              type="submit"
+              className="text-body flex min-h-12 w-full items-center justify-center gap-2 rounded-card border border-line px-4 font-semibold text-danger active:bg-surface-sunken"
+            >
+              <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
+              Sign out
+            </button>
+          </form>
+        </div>
       </div>
     </dialog>
   );

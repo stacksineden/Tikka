@@ -372,8 +372,15 @@ function FixBill({ x, onDone }: { x: DayItem; onDone: (message: string) => void 
   );
 }
 
-/** "Add to bill": something they asked for on the day, from the price list or anything else. */
-export function AddSheet({ x, services, onClose, onDone }: { x: DayItem; services: { label: string; naira: number }[]; onClose: () => void; onDone: (message: string) => void }) {
+/** Whose bill "Add to bill" adds to: a booking not marked paid yet, or a sale (today's or an older one). */
+export type BillTarget = Pick<DayItem, "name" | "saleId" | "bookingId" | "leftKobo"> & { state?: DayState };
+
+/**
+ * "Add to bill": something extra they asked for, from the price list or anything else. On Today, and
+ * on past bookings (Calendar's More, a customer's visits), so two extra photos after the shoot go on
+ * the same job: "Paid in full" becomes "₦2,000 left to pay" and they show under People who owe you.
+ */
+export function AddSheet({ x, services, onClose, onDone }: { x: BillTarget; services: { label: string; naira: number }[]; onClose: () => void; onDone: (message: string) => void }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [other, setOther] = useState(false);
@@ -390,7 +397,7 @@ export function AddSheet({ x, services, onClose, onDone }: { x: DayItem; service
     });
   return (
     <Sheet title={`Add to ${name}'s bill`} onClose={onClose}>
-      <p className="text-caption text-ink-muted">Something they asked for on the day. It goes on the same bill{x.state === "paidfull" || x.state === "done" ? `, so they'll have it left to pay` : ""}.</p>
+      <p className="text-caption text-ink-muted">Something extra they asked for. It goes on the same bill{x.state === "paidfull" || x.state === "done" ? `, so they'll have it left to pay` : ""}.</p>
       {other ? (
         <div className="grid gap-2.5">
           <label className="grid gap-1.5">

@@ -57,7 +57,7 @@ async function Editor() {
 
 export default function YourPage() {
   return (
-    <div className="mx-auto grid max-w-3xl gap-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <Suspense fallback={<LoadingGrid />}>
         <Editor />
       </Suspense>

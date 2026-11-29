@@ -672,7 +672,7 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
               </p>
             </div>
             <div className="flex items-center gap-2 rounded-pill border border-line bg-surface-raised py-1.5 pr-1.5 pl-4">
-              <span className="text-code min-w-0 flex-1 truncate">usetikka.com/{slug}</span>
+              <span className="text-code min-w-0 flex-1 truncate [contain:inline-size]">usetikka.com/{slug}</span>
               <button type="button" className="btn min-h-10 rounded-pill" onClick={() => navigator.clipboard?.writeText(`https://usetikka.com/${slug}`).catch(() => undefined)}>
                 Copy
               </button>

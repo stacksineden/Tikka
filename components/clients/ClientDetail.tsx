@@ -3,13 +3,14 @@
 // NEW DIRECTION: one customer's page in the client book. Their visits, what they've spent and owe,
 // notes and birthday, and the quick things an owner does next. Owners only.
 
-import { ArrowLeft, CalendarPlus, Cake, Check, Loader2, MessageCircle, Send, UserCheck } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Cake, Check, Loader2, MessageCircle, Plus, Send, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { matchWalkInAction, saveClientNoteAction } from "@/app/app/client-actions";
 import { PayLinkSheet } from "@/components/payments/PayLinkSheet";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
+import { AddSheet, type BillTarget } from "@/components/today/DayRow";
 import { formatPhone, payLinkReasons, phoneKey, relativeDay, type Client } from "@/lib/clients";
 import { METHOD_LABEL, reminderText, waLink } from "@/lib/ledger";
 import { initials, Tag } from "./ClientList";
@@ -32,7 +33,10 @@ export function ClientDetail({
   businessName,
   now,
   payMaxKobo,
+  services = [],
 }: {
+  /** The price list for "Add to bill" (billServices()). */
+  services?: { label: string; naira: number }[];
   client: Client;
   matches: { key: string; name: string; phone: string; visits: number }[];
   businessName: string;
@@ -48,6 +52,9 @@ export function ClientDetail({
   const [saved, setSaved] = useState(false);
   const [matchError, setMatchError] = useState(false);
   const [pending, start] = useTransition();
+  // "Add to bill" on a visit: something extra after it (two more edited photos), on the same bill.
+  const [addTo, setAddTo] = useState<BillTarget | null>(null);
+  const [added, setAdded] = useState("");
   const first = c.name.split(" ")[0];
   const message = waLink(c.phone, `Hi ${first}, `);
   const remind = c.owedKobo > 0 ? waLink(c.phone, reminderText("balance", { first, business: businessName, dueKobo: c.owedKobo })) : null;
@@ -70,8 +77,9 @@ export function ClientDetail({
         <span className="grid size-16 shrink-0 place-items-center rounded-pill bg-brand-soft text-xl font-extrabold text-brand" aria-hidden="true">
           {initials(c.name)}
         </span>
-        <div className="min-w-0">
-          <h1 className="text-heading truncate">{c.name}</h1>
+        <div className="min-w-0 flex-1">
+          {/* Wraps, so a long name shows in full and never widens the page. */}
+          <h1 className="text-heading break-words">{c.name}</h1>
           <p className="text-body text-ink-muted">{c.phone ? formatPhone(c.phone) : "No number saved"}</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {c.visits >= 5 && <Tag tone="ok">Regular</Tag>}
@@ -176,6 +184,11 @@ export function ClientDetail({
 
       <section className="grid gap-2.5">
         <h2 className="text-title">Visits</h2>
+        {added && (
+          <p role="status" className="text-body rounded-md bg-success-soft px-4 py-3">
+            {added}
+          </p>
+        )}
         <ul className="divide-y divide-line rounded-card border border-line bg-surface-raised">
           {c.history.map((h, i) => (
             <li key={i} className="grid gap-1 px-4 py-3">
@@ -196,17 +209,44 @@ export function ClientDetail({
                 <Tag tone={STATUS[h.status][1]}>{STATUS[h.status][0]}</Tag>
                 {h.owedKobo > 0 && <Tag tone="bad">Owes {naira(h.owedKobo)}</Tag>}
               </div>
-              {h.saleId && h.paidKobo > 0 && (
-                <div className="mt-1">
-                  <ReceiptButton saleId={h.saleId} name={c.name} phone={c.phone} item={h.title} businessName={businessName} />
+              {(canAdd(h) || (h.saleId && h.paidKobo > 0)) && (
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {canAdd(h) && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary min-h-11 rounded-pill px-4 text-label"
+                      onClick={() => (setAdded(""), setAddTo({ name: c.name, saleId: h.saleId, bookingId: h.saleId ? undefined : h.bookingId, leftKobo: h.owedKobo, state: h.saleId && !h.owedKobo ? "done" : undefined }))}
+                    >
+                      <Plus size={16} aria-hidden="true" /> Add to bill
+                    </button>
+                  )}
+                  {h.saleId && h.paidKobo > 0 && <ReceiptButton saleId={h.saleId} name={c.name} phone={c.phone} item={h.title} businessName={businessName} />}
                 </div>
               )}
             </li>
           ))}
         </ul>
       </section>
+      {addTo && (
+        <AddSheet
+          x={addTo}
+          services={services}
+          onClose={() => setAddTo(null)}
+          onDone={(m) => {
+            setAddTo(null);
+            setAdded(addTo.saleId ? `${m} They're under People who owe you on Today.` : m);
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
+}
+
+/** A visit "Add to bill" works on: a booking or sale that happened or is coming, not a no-show, cancel or Tikka. */
+function canAdd(h: Client["history"][number]): boolean {
+  if (h.kind === "tikka" || h.status === "no_show" || h.status === "cancelled") return false;
+  return !!h.saleId || (h.kind === "booking" && !!h.bookingId && (h.status === "booked" || h.status === "came"));
 }
 
 

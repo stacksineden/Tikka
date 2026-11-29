@@ -21,7 +21,7 @@ const tmpId = (p: string) => `${p}_${Math.random().toString(36).slice(2, 8)}`;
 
 function Card({ title, status, children, open = false }: { title: string; status: string; children: React.ReactNode; open?: boolean }) {
   return (
-    <details open={open} className="group rounded-card border border-line bg-surface-raised">
+    <details open={open} className="group min-w-0 rounded-card border border-line bg-surface-raised">
       <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span className="text-title block text-[17px] leading-6">{title}</span>
@@ -475,7 +475,7 @@ function ServicesCard({ b, bookingsOn }: { b: Business; bookingsOn: boolean }) {
           <section key={name || "all"} className="grid gap-2" aria-label={name || "Services"}>
             {sections.length > 1 && (
               <h3 className="text-label mt-1 flex items-baseline justify-between gap-2">
-                <span className="min-w-0 truncate">{name || OTHER_GROUP}</span>
+                <span className="min-w-0 flex-1 truncate [contain:inline-size]">{name || OTHER_GROUP}</span>
                 <span className="text-caption font-normal text-ink-muted">{items.length}</span>
               </h3>
             )}
@@ -492,7 +492,8 @@ function ServicesCard({ b, bookingsOn }: { b: Business; bookingsOn: boolean }) {
                       ) : (
                         <span className="size-10 shrink-0 rounded-sm" style={{ background: b.brandColor }} aria-hidden="true" />
                       )}
-                      <span className="min-w-0 flex-1">
+                      {/* contain: a long name is cut with "…" instead of widening the whole page. */}
+                      <span className="min-w-0 flex-1 [contain:inline-size]">
                         <span className="text-body block truncate font-semibold">{x.name || "New service"}</span>
                         <span className="text-caption block text-ink-muted">
                           {bookingsOn && needsPrice(x) ? <b className="text-danger">Needs a price to be booked</b> : priceText(x)}

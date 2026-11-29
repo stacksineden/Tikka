@@ -72,3 +72,11 @@ export function takenOn(
   }
   return { totalKobo: Object.values(by).reduce((n, k) => n + (k ?? 0), 0), by };
 }
+
+/**
+ * The price list "Add to bill" offers: each service at its price (the first option's for services
+ * with options), leaving out ones without a price. "Something else" covers the rest.
+ */
+export function billServices(services: { name: string; price?: number | null; options?: { price: number }[] }[]): { label: string; naira: number }[] {
+  return services.map((s) => ({ label: s.name, naira: s.options?.[0]?.price ?? s.price ?? 0 })).filter((s) => s.naira > 0);
+}

@@ -51,7 +51,7 @@ export function BizCard({ b, now, wide = false }: { b: Card; now: Date; wide?: b
           ) : (
             "Ask for prices"
           )}
-          {b.bookable ? (b.deposit ? " · small deposit" : " · no deposit") : " · message to book"}
+          {b.bookable ? (b.deposit ? " · deposit to book" : " · no deposit") : " · message to book"}
         </div>
       </div>
     </Link>

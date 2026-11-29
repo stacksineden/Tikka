@@ -9,6 +9,7 @@ import { getBusiness, isDbId } from "@/lib/data";
 import { payLinkLimit } from "@/lib/paylinks-data";
 import { getOwnerUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
+import { billServices } from "@/lib/bill";
 
 export const metadata: Metadata = { title: "Customer" };
 
@@ -23,7 +24,7 @@ async function Customer({ params }: { params: PageProps<"/app/leads/[key]">["par
   if (!found) notFound();
   const matches = possibleMatches(found.client, found.all).map((m) => ({ key: m.key, name: m.name, phone: m.phone!, visits: m.visits }));
   // Pay links: real once payments are ready (lib/paylinks-data.ts), else the demo store.
-  return <ClientDetail client={found.client} matches={matches} businessName={b.name} now={new Date().toISOString()} payMaxKobo={limit.ready ? limit.maxKobo : undefined} />;
+  return <ClientDetail client={found.client} matches={matches} businessName={b.name} now={new Date().toISOString()} payMaxKobo={limit.ready ? limit.maxKobo : undefined} services={billServices(b.services)} />;
 }
 
 export default function Page(props: PageProps<"/app/leads/[key]">) {

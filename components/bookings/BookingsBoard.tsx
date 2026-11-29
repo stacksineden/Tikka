@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CalendarPlus, Check, Clock, MoreHorizontal, MoveRight, Pencil, Trash2, Undo2, UserX, Wallet } from "lucide-react";
+import { Ban, CalendarPlus, Check, Clock, MoreHorizontal, MoveRight, Pencil, Plus, Trash2, Undo2, UserX, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
@@ -50,7 +50,8 @@ import { TimePicker } from "./TimePicker";
 import { ChoicePicker } from "./ChoicePicker";
 import { needsChoice, priceBooking, type BookingChoice } from "@/lib/booking-price";
 import { needsPrice, priceText } from "@/lib/page";
-import { billLine, type Bill } from "@/lib/bill";
+import { billLine, billServices, type Bill } from "@/lib/bill";
+import { AddSheet } from "@/components/today/DayRow";
 import type { ServiceItem } from "@/lib/types";
 
 export interface BoardService {
@@ -129,7 +130,7 @@ export function BookingsBoard({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "total"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(null);
+  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "total"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(null);
   const now = new Date();
   const today = todayKey(now);
 
@@ -450,6 +451,13 @@ export function BookingsBoard({
                         Change total
                       </button>
                     )}
+                    {/* Something extra after the visit (two more edited photos): same bill, so it's owed on Today. */}
+                    {(bill?.saleId || b.status === "booked" || b.status === "arrived") && (
+                      <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "addbill", b })}>
+                        <Plus size={18} aria-hidden="true" />
+                        Add to bill
+                      </button>
+                    )}
                     {bill?.saleId && bill.leftKobo > 0 && (
                       <Link href="/app" className="btn btn-secondary min-h-12 justify-start">
                         <Pencil size={18} aria-hidden="true" />
@@ -590,6 +598,30 @@ export function BookingsBoard({
               </div>
             )}
           </Sheet>
+
+          {sheet?.kind === "addbill" && (
+            <AddSheet
+              x={{
+                name: sheet.b.firstName,
+                saleId: bills[sheet.b.id]?.saleId,
+                bookingId: bills[sheet.b.id]?.saleId ? undefined : sheet.b.id,
+                leftKobo: bills[sheet.b.id]?.leftKobo ?? 0,
+                state: bills[sheet.b.id]?.saleId && !bills[sheet.b.id]?.leftKobo ? "done" : undefined,
+              }}
+              services={billServices(services.map((x) => x.item ?? { name: x.name }))}
+              onClose={() => setSheet(null)}
+              onDone={(message) => {
+                const owed = !!bills[sheet.b.id]?.saleId;
+                router.refresh();
+                setSheet({
+                  kind: "tell",
+                  title: message,
+                  href: null,
+                  note: owed ? "They're under People who owe you on Today. Take the payment there, or send them a payment link." : "It's on their booking, so it's added when they pay.",
+                });
+              }}
+            />
+          )}
 
           <Sheet open={sheet?.kind === "tell"} onClose={() => setSheet(null)} title={sheet?.kind === "tell" ? sheet.title : ""}>
             {sheet?.kind === "tell" && (
