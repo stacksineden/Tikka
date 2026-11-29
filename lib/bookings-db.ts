@@ -595,3 +595,10 @@ export async function dbSetBookingPrice(businessId: string, bookingId: string, k
   const { data, error } = await sb.rpc("set_booking_price", { p_business: businessId, p_booking: bookingId, p_kobo: kobo });
   return error || !data ? "error" : String(data);
 }
+
+/** add_to_booking(): something extra on the day, before it's marked paid. */
+export async function dbAddToBooking(businessId: string, bookingId: string, item: string, kobo: number): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("add_to_booking", { p_business: businessId, p_booking: bookingId, p_item: item, p_kobo: kobo });
+  return error || !data ? "error" : String(data);
+}

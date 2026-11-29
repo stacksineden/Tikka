@@ -49,7 +49,7 @@ export function billLine(bill: Bill): string {
 /** How money came in: the sale's methods, plus "online" for a deposit paid through the booking sheet. */
 export type TakenHow = "cash" | "transfer" | "card" | "pay_link" | "online";
 
-export const TAKEN_LABEL: Record<TakenHow, string> = { cash: "Cash", transfer: "Transfer", card: "Card", pay_link: "Pay link", online: "Online deposit" };
+export const TAKEN_LABEL: Record<TakenHow, string> = { cash: "Cash", transfer: "Transfer", card: "Card", pay_link: "Payment link", online: "Online deposit" };
 
 /**
  * What came in on a day, by how: every payment on a sale made that day, and every booking deposit

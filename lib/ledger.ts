@@ -9,7 +9,7 @@
 import { watInstant, watParts } from "./bookings";
 
 export type PayMethod = "cash" | "transfer" | "card" | "pay_link";
-export const METHOD_LABEL: Record<PayMethod, string> = { cash: "Cash", transfer: "Transfer", card: "Card", pay_link: "Pay link" };
+export const METHOD_LABEL: Record<PayMethod, string> = { cash: "Cash", transfer: "Transfer", card: "Card", pay_link: "Payment link" };
 
 export interface Sale {
   id: string;

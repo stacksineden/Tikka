@@ -23,7 +23,7 @@ describe("receipts", () => {
     sale.payments.push({ at: "2026-11-26T10:00:00Z", kobo: 850_000, method: "pay_link" });
     const later = buildReceipt(sale, booking, 7);
     expect(later.owedKobo).toBe(0);
-    expect(later.payments.at(-1)?.label).toBe("Pay link");
+    expect(later.payments.at(-1)?.label).toBe("Payment link");
   });
 
   it("a deposit on top of the bill isn't part of the total; a walk-in has no booking", () => {

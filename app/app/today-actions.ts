@@ -4,7 +4,7 @@
 // for real accounts (docs/DB_MOVE.md step 4), and so do pay links from Today (step 6).
 
 import { revalidatePath } from "next/cache";
-import { markBooking, seedDemoDay } from "@/lib/bookings-data";
+import { addToBooking, markBooking, seedDemoDay } from "@/lib/bookings-data";
 import { phoneKey } from "@/lib/clients";
 import { getBusiness, isDbId } from "@/lib/data";
 import { addExpense, addToSale, removeSale, setSaleTotal,
@@ -169,4 +169,14 @@ export async function addToSaleAction(saleId: string, item: string, naira: numbe
   if (!user || !Number.isFinite(n) || n < 0 || n > 10_000_000) return { ok: false, error: "Check the amount." };
   const r = await addToSale(user, String(saleId), String(item ?? ""), n);
   return r === "saved" ? done() : { ok: false, error: "That didn't work. Try again." };
+}
+
+/** "Add to bill" on a booking not marked paid yet (lashes on the day): its total goes up. */
+export async function addToBookingAction(bookingId: string, item: string, naira: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await getOwnerUser();
+  const n = Math.round(Number(naira));
+  if (!user || !Number.isFinite(n) || n <= 0 || n > 10_000_000) return { ok: false, error: "Check the amount." };
+  const r = await addToBooking(user, String(bookingId), String(item ?? ""), n * 100);
+  if (r === "saved") return done();
+  return { ok: false, error: r === "bad_item" ? "Say what they added." : "That didn't work. Try again." };
 }

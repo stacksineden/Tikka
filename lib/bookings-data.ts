@@ -25,6 +25,7 @@ import {
   dbDepositLinkOptions,
   dbSetPaidInFull,
   dbSetBookingPrice,
+  dbAddToBooking,
   dbPayLinkDeposit,
   type DepositLinkOption,
   dbRecordBookingDeposit,
@@ -611,6 +612,22 @@ export async function payLinkDeposit(user: Pick<SessionUser, "id" | "role" | "bu
   if ("err" in r) return String(r.err!.kind);
   if (r.d) return "not_found";
   return dbPayLinkDeposit(r.w.key, bookingId, linkId);
+}
+
+/** "Add to bill" on a booking before it's marked paid: its price goes up and its detail says what. Owners only. */
+export async function addToBooking(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, id: string, item: string, kobo: number): Promise<string> {
+  const label = item.trim().slice(0, 60);
+  if (!label) return "bad_item";
+  if (!(kobo > 0) || kobo > 1_000_000_000) return "bad_amount";
+  const r = await demoFor(user, true);
+  if ("err" in r) return String(r.err!.kind);
+  const { w, d } = r;
+  if (!d) return dbAddToBooking(w.key, id, label, kobo);
+  const b = d.bookings.find((x) => x.id === id) as (Booking & { priceBeforeFull?: number }) | undefined;
+  if (!b) return "not_found";
+  if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
+  Object.assign(b, { priceKobo: (b.priceKobo ?? 0) + kobo, priceKind: "fixed", detail: [b.detail, label].filter(Boolean).join(" + ").slice(0, 200), paidInFull: false, priceBeforeFull: undefined });
+  return "saved";
 }
 
 /** The agreed price of a booking the owner adds (Add a booking's Agreed price). Owners only. */

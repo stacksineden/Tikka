@@ -239,10 +239,10 @@ export function BookingsBoard({
                 Send pass
               </a>
             ) : b.status === "arrived" && !paidUp ? (
-              // Money is taken on Today (Collect), where the day's customers are.
+              // Money is taken on Today (Take payment), where the day's customers are.
               <Link href="/app" className="btn min-h-11">
                 <Wallet size={18} aria-hidden="true" />
-                {settled ? `Collect ${naira(left / 100)}` : bill && bill.leftKobo > 0 ? `Collect ${naira(bill.leftKobo / 100)}` : "Collect"} on Today
+                {settled ? `Take ${naira(left / 100)}` : bill && bill.leftKobo > 0 ? `Take ${naira(bill.leftKobo / 100)}` : "Take payment"} on Today
               </Link>
             ) : null}
             <button type="button" className="btn btn-ghost min-h-11" onClick={() => (setError(""), setSheet({ kind: "more", b }))} aria-label={`More for ${b.firstName}'s booking`}>
@@ -453,7 +453,7 @@ export function BookingsBoard({
                     {bill?.saleId && bill.leftKobo > 0 && (
                       <Link href="/app" className="btn btn-secondary min-h-12 justify-start">
                         <Pencil size={18} aria-hidden="true" />
-                        Change total or collect on Today
+                        Take payment or change the total on Today
                       </Link>
                     )}
                     {depositEditable(b) && (
