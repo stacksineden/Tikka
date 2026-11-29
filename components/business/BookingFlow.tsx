@@ -751,8 +751,10 @@ function ServicePick({ business, services, onPick, onClose }: { business: string
           <h2 className="biz-serif text-[28px] leading-[1.1]">What would you like?</h2>
         </div>
         {sections.length > 1 && (
-          <nav aria-label="Service categories" className="sticky -top-5 z-10 -mx-4 -mt-1 overflow-x-auto bg-surface px-4 py-2 [scrollbar-width:none]">
-            <div className="flex gap-2">
+          // The sideways scroll is on the inner row: a scrolling box in this scrolling list may be
+          // squashed to nothing when there are many services, which cut the tabs to a sliver.
+          <nav aria-label="Service categories" className="sticky -top-5 z-10 -mx-4 -mt-1 bg-surface py-2">
+            <div className="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
               {sections.map((g) => (
                 <button
                   key={g.name}
@@ -789,7 +791,8 @@ function Opt({ on, onClick, title, sub, desc, price }: { on: boolean; onClick: (
         {/* The service's description and terms, so they know what they're booking. */}
         {desc && <span className="text-caption mt-1 line-clamp-3 block text-ink-muted">{desc}</span>}
       </span>
-      {price && <span className="text-code font-bold whitespace-nowrap">{price}</span>}
+      {/* A range ("₦19,000 – ₦26,500") may break at the dash, so a long name keeps its width. */}
+      {price && <span className="text-code max-w-[45%] shrink-0 text-right font-bold">{price}</span>}
     </button>
   );
 }
