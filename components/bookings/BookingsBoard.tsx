@@ -51,7 +51,7 @@ import { ChoicePicker } from "./ChoicePicker";
 import { needsChoice, priceBooking, type BookingChoice } from "@/lib/booking-price";
 import { needsPrice, priceText } from "@/lib/page";
 import { billLine, billServices, type Bill } from "@/lib/bill";
-import { AddSheet } from "@/components/today/DayRow";
+import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/today/DayRow";
 import type { ServiceItem } from "@/lib/types";
 
 export interface BoardService {
@@ -128,9 +128,15 @@ export function BookingsBoard({
   todayOnly?: boolean;
 }) {
   const router = useRouter();
+  // A booking marked paid, as Take payment needs it: its sale's own numbers, plus anything just added.
+  const owedFor = (b: Booking, extraKobo: number, extra = ""): DayItem | null => {
+    const bill = bills[b.id];
+    if (!bill?.saleId || !bill.sale) return null;
+    return owedSaleItem({ saleId: bill.saleId, name: b.firstName, phone: b.phone ?? undefined, what: [bill.sale.item || b.service, extra].filter(Boolean).join(" + "), totalKobo: bill.sale.totalKobo + extraKobo, paidKobo: bill.sale.paidKobo, leftKobo: bill.leftKobo + extraKobo });
+  };
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "total"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(null);
+  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(null);
   const now = new Date();
   const today = todayKey(now);
 
@@ -458,11 +464,11 @@ export function BookingsBoard({
                         Add to bill
                       </button>
                     )}
-                    {bill?.saleId && bill.leftKobo > 0 && (
-                      <Link href="/app" className="btn btn-secondary min-h-12 justify-start">
-                        <Pencil size={18} aria-hidden="true" />
-                        Take payment or change the total on Today
-                      </Link>
+                    {bill?.saleId && bill.sale && bill.leftKobo > 0 && (
+                      <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "take", x: owedFor(b, 0)!, later: false })}>
+                        <Wallet size={18} aria-hidden="true" />
+                        Take {naira(bill.leftKobo / 100)} or change the total
+                      </button>
                     )}
                     {depositEditable(b) && (
                       <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "deposit", b })}>
@@ -610,15 +616,34 @@ export function BookingsBoard({
               }}
               services={billServices(services.map((x) => x.item ?? { name: x.name }))}
               onClose={() => setSheet(null)}
-              onDone={(message) => {
-                const owed = !!bills[sheet.b.id]?.saleId;
+              onDone={(message, kobo, what) => {
+                const next = owedFor(sheet.b, kobo, what);
                 router.refresh();
-                setSheet({
-                  kind: "tell",
-                  title: message,
-                  href: null,
-                  note: owed ? "They're under People who owe you on Today. Take the payment there, or send them a payment link." : "It's on their booking, so it's added when they pay.",
-                });
+                // Marked paid already: ask how they paid the extra now (or they'll pay later).
+                if (next) setSheet({ kind: "take", x: next, later: true });
+                else setSheet({ kind: "tell", title: message, href: null, note: "It's on their booking, so it's added when they pay." });
+              }}
+            />
+          )}
+
+          {sheet?.kind === "take" && (
+            <TakeSheet
+              x={sheet.x}
+              businessName={businessName}
+              payLinks={payLinks}
+              onClose={() =>
+                sheet.later
+                  ? setSheet({ kind: "tell", title: `${sheet.x.name} has ${naira(sheet.x.leftKobo / 100)} left to pay`, href: null, note: "They're under People who owe you on Today. Take the payment there when they pay." })
+                  : setSheet(null)
+              }
+              onLater={
+                sheet.later
+                  ? () => setSheet({ kind: "tell", title: `${sheet.x.name} has ${naira(sheet.x.leftKobo / 100)} left to pay`, href: null, note: "They're under People who owe you on Today. Take the payment there when they pay." })
+                  : undefined
+              }
+              onDone={(message) => {
+                router.refresh();
+                setSheet({ kind: "tell", title: message, href: null });
               }}
             />
           )}

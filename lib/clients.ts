@@ -24,6 +24,8 @@ export interface ClientVisit {
   /** A booking: its id, and the deposit already on it (a pay link can be its deposit while it has none). */
   bookingId?: string;
   depositKobo?: number;
+  /** The sale's own numbers (no deposit) and what's on it: what Take payment works on. */
+  sale?: { totalKobo: number; paidKobo: number; item: string };
 }
 
 export interface ClientNote {
@@ -98,7 +100,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     const past = new Date(b.startsAt).getTime() < now;
     const came = b.status === "arrived" || !!sale;
     const status: ClientVisit["status"] = b.status === "cancelled" ? "cancelled" : b.status === "no_show" ? "no_show" : came ? "came" : "booked";
-    c.history.push({ at: b.startsAt, kind: "booking", title: b.service, detail: b.detail, paidKobo: paid, owedKobo: owed, status, methods: sale ? [...new Set(sale.payments.map((p) => p.method))] : [], saleId: sale?.id, bookingId: b.id, depositKobo: deposit });
+    c.history.push({ at: b.startsAt, kind: "booking", title: b.service, detail: b.detail, paidKobo: paid, owedKobo: owed, status, methods: sale ? [...new Set(sale.payments.map((p) => p.method))] : [], saleId: sale?.id, bookingId: b.id, depositKobo: deposit, sale: sale ? { totalKobo: sale.totalKobo, paidKobo: paidOf(sale), item: sale.item } : undefined });
     c.spentKobo += paid;
     c.owedKobo += owed;
     if (status === "no_show") c.noShows++;
@@ -112,7 +114,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     add(c, "walk_in");
     const paid = paidOf(s);
     const owed = owedOf(s);
-    c.history.push({ at: s.at, kind: "sale", title: s.item, paidKobo: paid, owedKobo: owed, status: "paid", methods: [...new Set(s.payments.map((p) => p.method))], saleId: s.id });
+    c.history.push({ at: s.at, kind: "sale", title: s.item, paidKobo: paid, owedKobo: owed, status: "paid", methods: [...new Set(s.payments.map((p) => p.method))], saleId: s.id, sale: { totalKobo: s.totalKobo, paidKobo: paid, item: s.item } });
     c.spentKobo += paid;
     c.owedKobo += owed;
     c.visits++;

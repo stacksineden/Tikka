@@ -13,11 +13,13 @@ export interface Bill {
   leftKobo: number;
   /** Marked paid: the sale it was settled with (its total is changed under Still owed). */
   saleId?: string;
+  /** That sale's own numbers, without the deposit: what Take payment works on (like People who owe you). */
+  sale?: { totalKobo: number; paidKobo: number; item: string };
 }
 
 export function bookingBill(
   b: { priceKobo?: number | null; depositPaidKobo?: number | null; depositCounts?: boolean | null },
-  sale?: Pick<Sale, "id" | "totalKobo" | "payments"> | null,
+  sale?: Pick<Sale, "id" | "totalKobo" | "payments"> & { item?: string } | null,
 ): Bill {
   const deposit = b.depositPaidKobo ?? 0;
   const counts = b.depositCounts !== false;
@@ -28,6 +30,7 @@ export function bookingBill(
       paidKobo: paidAtVisit + (counts ? deposit : 0),
       leftKobo: Math.max(0, owedOf(sale as Sale)),
       saleId: sale.id,
+      sale: { totalKobo: sale.totalKobo, paidKobo: paidAtVisit, item: sale.item ?? "" },
     };
   }
   const price = b.priceKobo != null && b.priceKobo > 0 ? b.priceKobo : null;

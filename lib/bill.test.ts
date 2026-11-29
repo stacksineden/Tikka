@@ -15,7 +15,7 @@ describe("a booking's bill", () => {
   it("after the visit: the sale plus the deposit", () => {
     const sale = { id: "s1", totalKobo: 800_000, payments: [{ at: "", kobo: 400_000, method: "cash" as const }] };
     const b = bookingBill({ priceKobo: 400_000, depositPaidKobo: 800_000 }, sale);
-    expect(b).toEqual({ totalKobo: 1_600_000, paidKobo: 1_200_000, leftKobo: 400_000, saleId: "s1" });
+    expect(b).toEqual({ totalKobo: 1_600_000, paidKobo: 1_200_000, leftKobo: 400_000, saleId: "s1", sale: { totalKobo: 800_000, paidKobo: 400_000, item: "" } });
     expect(billLine(b)).toBe("₦16,000 · ₦12,000 paid · ₦4,000 left");
   });
 
@@ -34,5 +34,15 @@ describe("money taken on a day", () => {
       { depositPaidKobo: 800_000, depositPaidAt: "2026-11-27T20:20:00Z", depositMethod: "pay_link", createdAt: "2026-11-27T00:00:00Z" },
     ];
     expect(takenOn(isDay, sales, bookings)).toEqual({ totalKobo: 2_100_000, by: { pay_link: 1_600_000, online: 500_000 } });
+  });
+});
+
+describe("the price list for Add to bill", () => {
+  it("each service at its price (options: the first), leaving out ones without a price", async () => {
+    const { billServices } = await import("./bill");
+    expect(billServices([{ name: "Soft glam", price: 25_000 }, { name: "Bridal", price: null, options: [{ price: 80_000 }, { price: 120_000 }] }, { name: "Consultation", price: null }])).toEqual([
+      { label: "Soft glam", naira: 25_000 },
+      { label: "Bridal", naira: 80_000 },
+    ]);
   });
 });

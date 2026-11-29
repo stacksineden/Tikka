@@ -3,14 +3,14 @@
 // NEW DIRECTION: one customer's page in the client book. Their visits, what they've spent and owe,
 // notes and birthday, and the quick things an owner does next. Owners only.
 
-import { ArrowLeft, CalendarPlus, Cake, Check, Loader2, MessageCircle, Plus, Send, UserCheck } from "lucide-react";
+import { ArrowLeft, Banknote, CalendarPlus, Cake, Check, Loader2, MessageCircle, Plus, Send, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { matchWalkInAction, saveClientNoteAction } from "@/app/app/client-actions";
 import { PayLinkSheet } from "@/components/payments/PayLinkSheet";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
-import { AddSheet, type BillTarget } from "@/components/today/DayRow";
+import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/today/DayRow";
 import { formatPhone, payLinkReasons, phoneKey, relativeDay, type Client } from "@/lib/clients";
 import { METHOD_LABEL, reminderText, waLink } from "@/lib/ledger";
 import { initials, Tag } from "./ClientList";
@@ -53,8 +53,15 @@ export function ClientDetail({
   const [matchError, setMatchError] = useState(false);
   const [pending, start] = useTransition();
   // "Add to bill" on a visit: something extra after it (two more edited photos), on the same bill.
-  const [addTo, setAddTo] = useState<BillTarget | null>(null);
+  // Then straight to "how did they pay?" (or they'll pay later), and Take ₦X on any visit still owed.
+  const [addTo, setAddTo] = useState<Client["history"][number] | null>(null);
+  const [take, setTake] = useState<{ x: DayItem; later: boolean } | null>(null);
   const [added, setAdded] = useState("");
+  const payLinks = payMaxKobo !== undefined;
+  const owedFor = (h: Client["history"][number], extraKobo = 0, extra = ""): DayItem | null =>
+    h.saleId && h.sale
+      ? owedSaleItem({ saleId: h.saleId, name: c.name, phone: c.phone, what: [h.sale.item || h.title, extra].filter(Boolean).join(" + "), totalKobo: h.sale.totalKobo + extraKobo, paidKobo: h.sale.paidKobo, leftKobo: h.owedKobo + extraKobo })
+      : null;
   const first = c.name.split(" ")[0];
   const message = waLink(c.phone, `Hi ${first}, `);
   const remind = c.owedKobo > 0 ? waLink(c.phone, reminderText("balance", { first, business: businessName, dueKobo: c.owedKobo })) : null;
@@ -206,16 +213,21 @@ export function ClientDetail({
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <Tag tone={STATUS[h.status][1]}>{STATUS[h.status][0]}</Tag>
+                {!(h.status === "paid" && h.owedKobo > 0) && <Tag tone={STATUS[h.status][1]}>{STATUS[h.status][0]}</Tag>}
                 {h.owedKobo > 0 && <Tag tone="bad">Owes {naira(h.owedKobo)}</Tag>}
               </div>
               {(canAdd(h) || (h.saleId && h.paidKobo > 0)) && (
                 <div className="mt-1 flex flex-wrap gap-2">
+                  {h.owedKobo > 0 && owedFor(h) && (
+                    <button type="button" className="btn min-h-11 rounded-pill px-4 text-label" onClick={() => (setAdded(""), setTake({ x: owedFor(h)!, later: false }))}>
+                      <Banknote size={16} aria-hidden="true" /> Take {naira(h.owedKobo)}
+                    </button>
+                  )}
                   {canAdd(h) && (
                     <button
                       type="button"
                       className="btn btn-secondary min-h-11 rounded-pill px-4 text-label"
-                      onClick={() => (setAdded(""), setAddTo({ name: c.name, saleId: h.saleId, bookingId: h.saleId ? undefined : h.bookingId, leftKobo: h.owedKobo, state: h.saleId && !h.owedKobo ? "done" : undefined }))}
+                      onClick={() => (setAdded(""), setAddTo(h))}
                     >
                       <Plus size={16} aria-hidden="true" /> Add to bill
                     </button>
@@ -229,12 +241,32 @@ export function ClientDetail({
       </section>
       {addTo && (
         <AddSheet
-          x={addTo}
+          x={{ name: c.name, saleId: addTo.saleId, bookingId: addTo.saleId ? undefined : addTo.bookingId, leftKobo: addTo.owedKobo, state: addTo.saleId && !addTo.owedKobo ? "done" : undefined }}
           services={services}
           onClose={() => setAddTo(null)}
-          onDone={(m) => {
+          onDone={(m, kobo, what) => {
+            const next = owedFor(addTo, kobo, what);
             setAddTo(null);
-            setAdded(addTo.saleId ? `${m} They're under People who owe you on Today.` : m);
+            router.refresh();
+            // A finished visit: ask how they paid now, while the owner has it in mind.
+            if (next) setTake({ x: next, later: true });
+            else setAdded(m);
+          }}
+        />
+      )}
+      {take && (
+        <TakeSheet
+          x={take.x}
+          businessName={businessName}
+          payLinks={payLinks}
+          onClose={() => {
+            if (take.later) setAdded(`${first} has ${naira(take.x.leftKobo)} left to pay. They're under People who owe you on Today.`);
+            setTake(null);
+          }}
+          onLater={take.later ? () => (setAdded(`${first} has ${naira(take.x.leftKobo)} left to pay. They're under People who owe you on Today.`), setTake(null)) : undefined}
+          onDone={(m) => {
+            setTake(null);
+            setAdded(m);
             router.refresh();
           }}
         />

@@ -180,7 +180,22 @@ export function DayRow({
  * different amount" asks how much and whether that's everything (an agreed price) or they'll pay the
  * rest later (a part payment). A booking without a price asks what it cost first.
  */
-export function TakeSheet({ x, businessName, payLinks, onClose, onDone }: { x: DayItem; businessName: string; payLinks: boolean; onClose: () => void; onDone: (message: string) => void }) {
+export function TakeSheet({
+  x,
+  businessName,
+  payLinks,
+  onClose,
+  onDone,
+  onLater,
+}: {
+  x: DayItem;
+  businessName: string;
+  payLinks: boolean;
+  onClose: () => void;
+  onDone: (message: string) => void;
+  /** Right after Add to bill: "They'll pay later" leaves it under People who owe you. */
+  onLater?: () => void;
+}) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [link, setLink] = useState<{ url: string; kobo: number } | null>(null);
@@ -312,7 +327,12 @@ export function TakeSheet({ x, businessName, payLinks, onClose, onDone }: { x: D
           They paid a different amount
         </button>
       )}
-      {x.saleId && <FixBill x={x} onDone={onDone} />}
+      {onLater && (
+        <button type="button" className="btn btn-secondary min-h-12 w-full rounded-pill" disabled={pending} onClick={onLater}>
+          They&apos;ll pay later
+        </button>
+      )}
+      {x.saleId && !onLater && <FixBill x={x} onDone={onDone} />}
     </Sheet>
   );
 }
@@ -380,7 +400,7 @@ export type BillTarget = Pick<DayItem, "name" | "saleId" | "bookingId" | "leftKo
  * on past bookings (Calendar's More, a customer's visits), so two extra photos after the shoot go on
  * the same job: "Paid in full" becomes "₦2,000 left to pay" and they show under People who owe you.
  */
-export function AddSheet({ x, services, onClose, onDone }: { x: BillTarget; services: { label: string; naira: number }[]; onClose: () => void; onDone: (message: string) => void }) {
+export function AddSheet({ x, services, onClose, onDone }: { x: BillTarget; services: { label: string; naira: number }[]; onClose: () => void; onDone: (message: string, addedKobo: number, what: string) => void }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [other, setOther] = useState(false);
@@ -393,7 +413,7 @@ export function AddSheet({ x, services, onClose, onDone }: { x: BillTarget; serv
       if (!what.trim() || !(naira0 > 0)) return setError("Say what it is and how much.");
       const r = x.saleId ? await addToSaleAction(x.saleId, what, naira0) : x.bookingId ? await addToBookingAction(x.bookingId, what, naira0) : { ok: false as const, error: "That didn't work." };
       if (!r.ok) return setError(r.error);
-      onDone(`${what} added. ${name} now has ${naira((x.leftKobo + naira0 * 100))} left to pay.`);
+      onDone(`${what} added. ${name} now has ${naira((x.leftKobo + naira0 * 100))} left to pay.`, naira0 * 100, what.trim());
     });
   return (
     <Sheet title={`Add to ${name}'s bill`} onClose={onClose}>
@@ -441,4 +461,12 @@ export function AddSheet({ x, services, onClose, onDone }: { x: BillTarget; serv
       )}
     </Sheet>
   );
+}
+
+/**
+ * An older sale someone still owes on (a past visit, or one that just had something added), as Take
+ * payment needs it: the sale's own numbers, the same way People who owe you builds it on Today.
+ */
+export function owedSaleItem(o: { saleId: string; name: string; phone?: string; what: string; totalKobo: number; paidKobo: number; leftKobo: number }): DayItem {
+  return { key: o.saleId, kind: "walkin", at: "", time: "", name: o.name, phone: o.phone, what: o.what, saleId: o.saleId, state: "left", totalKobo: o.totalKobo, paidKobo: o.paidKobo, leftKobo: o.leftKobo, depositKobo: 0, depositCounts: true };
 }
