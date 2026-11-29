@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { savePageAction, saveServicesAction } from "@/app/app/actions";
@@ -9,7 +9,6 @@ import { UnitFields } from "@/components/page/UnitFields";
 import { PortfolioEditor } from "@/components/setup/PortfolioEditor";
 import { prepareAbout, prepareCropped, prepareHero, prepareService, uploadPhoto, type MediaKind, type Prepared } from "@/lib/media-client";
 import { focalPosition, heroHeadline, heroLine, needsPrice, OTHER_GROUP, PAGE_LIMITS, PAGE_STYLES, priceText, validateServices } from "@/lib/page";
-import { Sheet } from "@/components/today/Sheet";
 import { GroupField } from "./GroupField";
 import type { PortfolioPlan } from "@/lib/portfolio";
 import type { Business, BusinessPage, FaqItem, PageStyle, ServeMode, ServiceItem, TeamMember } from "@/lib/types";
@@ -603,6 +602,11 @@ function ServiceSheet({
   const [removing, setRemoving] = useState(false);
   const [pending, start] = useTransition();
   const nameRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = dialogRef.current;
+    if (d && !d.open) d.showModal();
+  }, []);
   // A new service: start in Name (the sheet would otherwise focus its close button).
   useEffect(() => {
     if (!isNew) return;
@@ -624,9 +628,29 @@ function ServiceSheet({
       if (e) setError(e);
     });
 
+  const title = isNew ? "Add a service" : initial.name || "Your service";
   return (
-    <Sheet title={isNew ? "Add a service" : initial.name || "Your service"} onClose={onClose}>
-      <div className="grid gap-4">
+    // Its own sheet: the title and Close stay at the top and Save at the bottom while the middle
+    // scrolls (the shared sheet scrolled everything, so Close went off screen and the photo slid
+    // under Save).
+    <dialog
+      ref={dialogRef}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      aria-label={title}
+      className="sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 sm:mx-auto sm:max-w-[520px]"
+    >
+      <div className="flex max-h-[92dvh] flex-col overflow-hidden rounded-t-[24px] bg-surface text-ink">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 pt-3 pb-3">
+          <h2 className="text-title min-w-0 flex-1 truncate [contain:inline-size]">{title}</h2>
+          <button type="button" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-pill bg-surface-sunken text-ink" aria-label="Close">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto overscroll-contain px-4 py-4">
         <Field label="Name">
           <input className="input" value={x.name} maxLength={PAGE_LIMITS.serviceName} placeholder="e.g. Knotless braids" onChange={(e) => patch({ name: e.target.value })} ref={nameRef} enterKeyHint="next" />
         </Field>
@@ -678,39 +702,38 @@ function ServiceSheet({
         </div>
         {x.priceKind !== "ask" && <UnitFields x={x} patch={patch} />}
         <GroupField id={`group-${x.id}`} value={x.group ?? ""} groups={groups} onChange={(v) => patch({ group: v })} />
-        <details className="rounded-md border border-line">
-          <summary className="text-label flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3">
-            More options
-            <span className="text-caption font-normal text-ink-muted">{[x.duration && "time", x.description && "terms", x.imageUrl && "photo"].filter(Boolean).join(", ") || "time, terms, photo"}</span>
-          </summary>
-          <div className="grid gap-3 border-t border-line p-3">
-            <Field label="How long (optional)">
-              <input className="input" value={x.duration ?? ""} maxLength={20} placeholder="e.g. 1 hr" onChange={(e) => patch({ duration: e.target.value })} />
-            </Field>
-            <Field label="Description and terms (optional)" hint={`What's included and anything they should know. Shows under the service when they book. ${(x.description ?? "").length} of ${PAGE_LIMITS.serviceDescription}`}>
-              <textarea
-                className="input min-h-20 resize-y py-2.5 leading-6"
-                value={x.description ?? ""}
-                placeholder="e.g. Price is for one look. Lashes are extra. Come with a clean face."
-                maxLength={PAGE_LIMITS.serviceDescription}
-                onChange={(e) => patch({ description: e.target.value })}
-              />
-            </Field>
-            {x.imageUrl && <ServiceFocus url={x.imageUrl} focal={x.focal ?? SERVICE_FOCAL} onChange={(f) => patch({ focal: f })} />}
-            <div>
-              <PhotoPick label={x.imageUrl ? "Change photo" : "Add a photo"} kind="service" prepare={prepareService} onPick={(u) => patch({ imageUrl: u, focal: SERVICE_FOCAL })} />
-            </div>
+        <Field label="How long it takes (optional)">
+          <input className="input" value={x.duration ?? ""} maxLength={20} placeholder="e.g. 1 hr" onChange={(e) => patch({ duration: e.target.value })} />
+        </Field>
+        <Field label="What's included and terms (optional)" hint={`Customers see this before they book. ${(x.description ?? "").length} of ${PAGE_LIMITS.serviceDescription}`}>
+          <textarea
+            className="input min-h-24 resize-y py-2.5 leading-6"
+            value={x.description ?? ""}
+            placeholder="e.g. Price is for one look. Lashes are extra. Come with a clean face."
+            maxLength={PAGE_LIMITS.serviceDescription}
+            onChange={(e) => patch({ description: e.target.value })}
+          />
+        </Field>
+        <div className="grid gap-2">
+          <span className="text-label">Photo (optional)</span>
+          {x.imageUrl ? (
+            <ServiceFocus url={x.imageUrl} focal={x.focal ?? SERVICE_FOCAL} onChange={(f) => patch({ focal: f })} />
+          ) : (
+            <span className="text-caption text-ink-muted">A photo of this service makes people more likely to book it.</span>
+          )}
+          <div>
+            <PhotoPick label={x.imageUrl ? "Change photo" : "Add a photo"} kind="service" prepare={prepareService} onPick={(u) => patch({ imageUrl: u, focal: SERVICE_FOCAL })} />
           </div>
-        </details>
+        </div>
+        </div>
 
-        {error && (
-          <p role="alert" className="text-caption font-semibold text-danger">
-            {error}
-          </p>
-        )}
-
-        {/* Save stays in reach at the bottom of the sheet. */}
-        <div className="sticky bottom-0 -mx-4 grid gap-2 border-t border-line bg-surface px-4 pt-3 pb-1">
+        {/* Save always in reach. */}
+        <div className="grid shrink-0 gap-2 border-t border-line px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
+          {error && (
+            <p role="alert" className="text-caption font-semibold text-danger">
+              {error}
+            </p>
+          )}
           {removing ? (
             <>
               <p className="text-body">Remove {initial.name || "this service"} from your page?</p>
@@ -737,7 +760,7 @@ function ServiceSheet({
           )}
         </div>
       </div>
-    </Sheet>
+    </dialog>
   );
 }
 
