@@ -2,13 +2,14 @@
 
 import { Check, ChevronDown, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { savePageAction, saveServicesAction } from "@/app/app/actions";
 import { StylePreview } from "@/components/page/StylePreview";
 import { UnitFields } from "@/components/page/UnitFields";
 import { PortfolioEditor } from "@/components/setup/PortfolioEditor";
 import { prepareAbout, prepareCropped, prepareHero, prepareService, uploadPhoto, type MediaKind, type Prepared } from "@/lib/media-client";
-import { focalPosition, heroHeadline, heroLine, needsPrice, OTHER_GROUP, PAGE_LIMITS, PAGE_STYLES, priceText } from "@/lib/page";
+import { focalPosition, heroHeadline, heroLine, needsPrice, OTHER_GROUP, PAGE_LIMITS, PAGE_STYLES, priceText, validateServices } from "@/lib/page";
+import { Sheet } from "@/components/today/Sheet";
 import { GroupField } from "./GroupField";
 import type { PortfolioPlan } from "@/lib/portfolio";
 import type { Business, BusinessPage, FaqItem, PageStyle, ServeMode, ServiceItem, TeamMember } from "@/lib/types";
@@ -446,31 +447,60 @@ function AboutCard({ b }: { b: Business }) {
 
 /* ------------------------------------------------------------- services */
 
+/**
+ * Services and prices (made simpler 29 Nov 2026, from usability tests). The list only shows each
+ * service; tapping one, or Add a service, opens it in its own sheet with one Save that makes it live.
+ * The list never moves while the owner types (changing a group used to jump the open service to
+ * another group, and Add a service put the new one in the last group used, out of sight); after
+ * saving, the page scrolls to where it landed and lights it up. Nothing half-made joins the list:
+ * a new service is only added when it's saved.
+ */
 function ServicesCard({ b, bookingsOn }: { b: Business; bookingsOn: boolean }) {
-  const s = useSave();
   const [list, setList] = useState<ServiceItem[]>(() => b.services.map((x) => ({ ...x, id: x.id ?? tmpId("sv"), priceKind: x.priceKind ?? (x.price === null ? "ask" : "fixed") })));
-  const [open, setOpen] = useState<string | null>(null);
+  // The service being edited: a copy, so the list stays as it was until Save.
+  const [editing, setEditing] = useState<{ item: ServiceItem; isNew: boolean } | null>(null);
+  const [said, setSaid] = useState("");
+  const [flash, setFlash] = useState<string | null>(null);
   const groups = [...new Set(list.map((x) => x.group?.trim()).filter(Boolean))] as string[];
-  const patch = (id: string, p: Partial<ServiceItem>) => (setList((l) => l.map((x) => (x.id === id ? { ...x, ...p } : x))), s.dirty());
   // The list in its groups (in the order they first appear), services without one last.
   const sections = [...groups, ""].map((name) => ({ name, items: list.filter((x) => (x.group?.trim() ?? "") === name) })).filter((g) => g.items.length);
+
+  // Saved: scroll to the service where it now sits and light it up for a moment.
+  useEffect(() => {
+    if (!flash) return;
+    document.getElementById(`svc-${flash}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const t = setTimeout(() => setFlash(null), 2500);
+    return () => clearTimeout(t);
+  }, [flash]);
+
+  /** Saves the whole list (that's how services are saved); answers an error to show, or null. */
+  const save = async (next: ServiceItem[], index: number): Promise<string | null> => {
+    const r = await saveServicesAction(next);
+    if (r.ok) return null;
+    const mine = r.errors[`service-${index}`];
+    if (mine) return mine;
+    const other = Object.keys(r.errors).find((k) => k.startsWith("service-") && r.errors[k]);
+    if (other) {
+      const o = next[Number(other.slice(8))];
+      return `"${o?.name || "Another service"}" needs fixing first: ${r.errors[other]}`;
+    }
+    return r.errors.form ?? r.errors.services ?? "That didn't save. Try again.";
+  };
+
   const add = (group?: string) => {
-    const id = tmpId("sv");
-    setList((l) => [...l, { id, name: "", price: null, priceKind: "fixed", group }]);
-    setOpen(id);
-    s.dirty();
+    setSaid("");
+    setEditing({ item: { id: tmpId("sv"), name: "", price: null, priceKind: "fixed", group }, isNew: true });
   };
 
   return (
     <Card title="Services and prices" status={list.length ? `${list.length} service${list.length === 1 ? "" : "s"}${groups.length > 1 ? ` in ${groups.length} groups` : ""}` : "Add what you offer and what it costs"}>
-      <form
-        className="grid gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          s.run(() => saveServicesAction(list));
-        }}
-      >
-        <p className="text-caption text-ink-muted">Each one gets a Book button: customers pick a free time once bookings are on, or message you on WhatsApp. Put each one in a group (like Bridal, Makeup or Photography): every group is a tab on your page.</p>
+      <div className="grid gap-3">
+        <p className="text-caption text-ink-muted">Tap a service to change it. Each one gets a Book button on your page, and each group is a tab.</p>
+        {said && (
+          <p role="status" className="text-label flex items-center gap-1.5 rounded-md bg-success-soft px-3 py-2.5 text-success">
+            <Check size={16} aria-hidden="true" /> {said}
+          </p>
+        )}
         {sections.map(({ name, items }) => (
           <section key={name || "all"} className="grid gap-2" aria-label={name || "Services"}>
             {sections.length > 1 && (
@@ -480,133 +510,29 @@ function ServicesCard({ b, bookingsOn }: { b: Business; bookingsOn: boolean }) {
               </h3>
             )}
             <ul className="grid gap-2">
-              {items.map((x) => {
-                const i = list.indexOf(x);
-                const isOpen = open === x.id;
-                return (
-                  <li key={x.id} className="rounded-md border border-line">
-                    <button type="button" onClick={() => setOpen(isOpen ? null : x.id!)} className="flex min-h-14 w-full items-center gap-3 px-3 text-left" aria-expanded={isOpen}>
-                      {x.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={x.imageUrl} alt="" className="size-10 shrink-0 rounded-sm object-cover" />
-                      ) : (
-                        <span className="size-10 shrink-0 rounded-sm" style={{ background: b.brandColor }} aria-hidden="true" />
-                      )}
-                      {/* contain: a long name is cut with "…" instead of widening the whole page. */}
-                      <span className="min-w-0 flex-1 [contain:inline-size]">
-                        <span className="text-body block truncate font-semibold">{x.name || "New service"}</span>
-                        <span className="text-caption block text-ink-muted">
-                          {bookingsOn && needsPrice(x) ? <b className="text-danger">Needs a price to be booked</b> : priceText(x)}
-                          {sections.length < 2 && x.group ? ` · ${x.group}` : ""}
-                        </span>
+              {items.map((x) => (
+                <li key={x.id} id={`svc-${x.id}`} className={`rounded-md border transition-colors duration-700 ${flash === x.id ? "border-brand bg-brand-soft" : "border-line"}`}>
+                  <button type="button" onClick={() => (setSaid(""), setEditing({ item: { ...x }, isNew: false }))} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left">
+                    {x.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={x.imageUrl} alt="" className="size-10 shrink-0 rounded-sm object-cover" />
+                    ) : (
+                      <span className="size-10 shrink-0 rounded-sm" style={{ background: b.brandColor }} aria-hidden="true" />
+                    )}
+                    {/* contain: a long name is cut with "…" instead of widening the whole page. */}
+                    <span className="min-w-0 flex-1 [contain:inline-size]">
+                      <span className="text-body block truncate font-semibold">{x.name}</span>
+                      <span className="text-caption block text-ink-muted">
+                        {bookingsOn && needsPrice(x) ? <b className="text-danger">Needs a price to be booked</b> : priceText(x)}
+                        {sections.length < 2 && x.group ? ` · ${x.group}` : ""}
                       </span>
-                      <ChevronDown size={18} className={`shrink-0 text-ink-muted transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
-                    </button>
-                    {s.errors[`service-${i}`] && (
-                      <p role="alert" className="text-caption px-3 pb-2 font-semibold text-danger">
-                        {s.errors[`service-${i}`]}
-                      </p>
-                    )}
-                    {isOpen && (
-                      <div className="grid gap-3 border-t border-line p-3">
-                        <Field label="Name">
-                          <input className="input" value={x.name} maxLength={PAGE_LIMITS.serviceName} placeholder="e.g. Knotless braids" onChange={(e) => patch(x.id!, { name: e.target.value })} />
-                        </Field>
-                        <div className="grid gap-1.5">
-                          <span className="text-label">Price</span>
-                          {bookingsOn && x.priceKind === "ask" && !x.options?.length && (
-                            <p className="text-caption rounded-md bg-gold-soft px-3 py-2">Customers book and pay a deposit online, so they need the price first. Add one and they can book this.</p>
-                          )}
-                          {!bookingsOn && (
-                          <div className="grid grid-cols-2 gap-1 rounded-md bg-surface-sunken p-1" role="radiogroup" aria-label="Price">
-                            {(
-                              [
-                                ["fixed", "Price"],
-                                ["ask", "Ask for price"],
-                              ] as const
-                            ).map(([k, l]) => (
-                              <button
-                                key={k}
-                                type="button"
-                                role="radio"
-                                aria-checked={x.priceKind === k}
-                                onClick={() => patch(x.id!, { priceKind: k })}
-                                className={`text-label min-h-10 rounded-sm ${x.priceKind === k ? "bg-surface-raised shadow-raised" : "text-ink-muted"}`}
-                              >
-                                {l}
-                              </button>
-                            ))}
-                          </div>
-                          )}
-                          {(bookingsOn || x.priceKind !== "ask") && (
-                            <span className="flex items-center rounded-md border border-line-strong/50 bg-surface-raised">
-                              <span className="pl-3 text-ink-muted" aria-hidden="true">
-                                ₦
-                              </span>
-                              <input
-                                className="h-11 w-0 min-w-0 flex-1 bg-transparent px-2 tabular-nums outline-none"
-                                size={1}
-                                inputMode="numeric"
-                                aria-label="Price in naira"
-                                value={x.price ?? ""}
-                                onChange={(e) => {
-                                  const d = e.target.value.replace(/\D/g, "").slice(0, 9);
-                                  // With bookings on there's no "Ask for price": typing a price makes it bookable.
-                                  patch(x.id!, { price: d ? Number(d) : null, ...(bookingsOn && d ? { priceKind: "fixed" as const } : {}) });
-                                }}
-                              />
-                            </span>
-                          )}
-                        </div>
-                        {x.priceKind !== "ask" && <UnitFields x={x} patch={(p) => patch(x.id!, p)} />}
-                        <GroupField id={`group-${x.id}`} value={x.group ?? ""} groups={groups} onChange={(v) => patch(x.id!, { group: v })} />
-                        <details className="rounded-md border border-line">
-                          <summary className="text-label flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3">
-                            More options
-                            <span className="text-caption font-normal text-ink-muted">{[x.duration && "time", x.description && "terms", x.imageUrl && "photo"].filter(Boolean).join(", ") || "time, terms, photo"}</span>
-                          </summary>
-                          <div className="grid gap-3 border-t border-line p-3">
-                            <Field label="How long (optional)">
-                              <input className="input" value={x.duration ?? ""} maxLength={20} placeholder="e.g. 1 hr" onChange={(e) => patch(x.id!, { duration: e.target.value })} />
-                            </Field>
-                            <Field label="Description and terms (optional)" hint={`What's included and anything they should know. Shows under the service when they book. ${(x.description ?? "").length} of ${PAGE_LIMITS.serviceDescription}`}>
-                              <textarea
-                                className="input min-h-20 resize-y py-2.5 leading-6"
-                                value={x.description ?? ""}
-                                placeholder="e.g. Price is for one look. Lashes are extra. Come with a clean face."
-                                maxLength={PAGE_LIMITS.serviceDescription}
-                                onChange={(e) => patch(x.id!, { description: e.target.value })}
-                              />
-                            </Field>
-                            {x.imageUrl && (
-                              <ServiceFocus url={x.imageUrl} focal={x.focal ?? SERVICE_FOCAL} onChange={(f) => patch(x.id!, { focal: f })} />
-                            )}
-                            <div>
-                              <PhotoPick
-                                label={x.imageUrl ? "Change photo" : "Add a photo"}
-                                kind="service"
-                                prepare={prepareService}
-                                onPick={(u) => patch(x.id!, { imageUrl: u, focal: SERVICE_FOCAL })}
-                              />
-                            </div>
-                          </div>
-                        </details>
-                        <div>
-                          <button
-                            type="button"
-                            className="btn btn-ghost min-h-11 px-3 text-label text-danger"
-                            onClick={() => (setList((l) => l.filter((y) => y.id !== x.id)), s.dirty())}
-                          >
-                            <Trash2 /> Remove service
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
+                    </span>
+                    <span className="text-label shrink-0 text-brand">Edit</span>
+                  </button>
+                </li>
+              ))}
             </ul>
-            {sections.length > 1 && name && (
+            {sections.length > 1 && name && list.length < PAGE_LIMITS.services && (
               <button type="button" className="text-label inline-flex min-h-11 items-center gap-1.5 justify-self-start text-brand" onClick={() => add(name)}>
                 <Plus size={16} aria-hidden="true" /> Add another service to {name}
               </button>
@@ -614,18 +540,204 @@ function ServicesCard({ b, bookingsOn }: { b: Business; bookingsOn: boolean }) {
           </section>
         ))}
         {list.length < PAGE_LIMITS.services && (
-          <button
-            type="button"
-            className="btn btn-secondary min-h-11 justify-self-start px-4"
-            // A new service starts in the last group used; the owner can change it.
-            onClick={() => add(list.findLast((x) => x.group?.trim())?.group)}
-          >
+          <button type="button" className="btn btn-secondary min-h-12 w-full rounded-pill sm:w-auto sm:justify-self-start sm:px-5" onClick={() => add(undefined)}>
             <Plus /> Add a service
           </button>
         )}
-        <SaveRow s={s} label="Save services" />
-      </form>
+      </div>
+
+      {editing && (
+        <ServiceSheet
+          key={editing.item.id}
+          initial={editing.item}
+          isNew={editing.isNew}
+          groups={groups}
+          bookingsOn={bookingsOn}
+          onClose={() => setEditing(null)}
+          onSave={async (item) => {
+            const at = list.findIndex((y) => y.id === item.id);
+            const next = at >= 0 ? list.map((y) => (y.id === item.id ? item : y)) : [...list, item];
+            const error = await save(next, at >= 0 ? at : next.length - 1);
+            if (error) return error;
+            setList(next);
+            setEditing(null);
+            setSaid(`${item.name.trim()} saved${item.group?.trim() ? ` in ${item.group.trim()}` : ""}. It's live on your page.`);
+            setFlash(item.id!);
+            return null;
+          }}
+          onRemove={async () => {
+            const next = list.filter((y) => y.id !== editing.item.id);
+            const error = await save(next, -1);
+            if (error) return error;
+            setList(next);
+            setEditing(null);
+            setSaid(`${editing.item.name.trim() || "The service"} removed.`);
+            return null;
+          }}
+        />
+      )}
     </Card>
+  );
+}
+
+/** One service in its own sheet: everything about it, then Save (live straight away) or Remove. */
+function ServiceSheet({
+  initial,
+  isNew,
+  groups,
+  bookingsOn,
+  onClose,
+  onSave,
+  onRemove,
+}: {
+  initial: ServiceItem;
+  isNew: boolean;
+  groups: string[];
+  bookingsOn: boolean;
+  onClose: () => void;
+  onSave: (item: ServiceItem) => Promise<string | null>;
+  onRemove: () => Promise<string | null>;
+}) {
+  const [x, setX] = useState<ServiceItem>(initial);
+  const [error, setError] = useState("");
+  const [removing, setRemoving] = useState(false);
+  const [pending, start] = useTransition();
+  const nameRef = useRef<HTMLInputElement>(null);
+  // A new service: start in Name (the sheet would otherwise focus its close button).
+  useEffect(() => {
+    if (!isNew) return;
+    const t = setTimeout(() => nameRef.current?.focus(), 60);
+    return () => clearTimeout(t);
+  }, [isNew]);
+  const patch = (p: Partial<ServiceItem>) => (setError(""), setX((v) => ({ ...v, ...p })));
+  const save = () =>
+    start(async () => {
+      const item = { ...x, name: x.name.trim(), group: x.group?.trim() || undefined };
+      const problem = validateServices([item])["service-0"];
+      if (problem) return setError(problem);
+      const e = await onSave(item);
+      if (e) setError(e);
+    });
+  const remove = () =>
+    start(async () => {
+      const e = await onRemove();
+      if (e) setError(e);
+    });
+
+  return (
+    <Sheet title={isNew ? "Add a service" : initial.name || "Your service"} onClose={onClose}>
+      <div className="grid gap-4">
+        <Field label="Name">
+          <input className="input" value={x.name} maxLength={PAGE_LIMITS.serviceName} placeholder="e.g. Knotless braids" onChange={(e) => patch({ name: e.target.value })} ref={nameRef} enterKeyHint="next" />
+        </Field>
+        <div className="grid gap-1.5">
+          <span className="text-label">Price</span>
+          {bookingsOn && x.priceKind === "ask" && !x.options?.length && (
+            <p className="text-caption rounded-md bg-gold-soft px-3 py-2">Customers book and pay a deposit online, so they need the price first. Add one and they can book this.</p>
+          )}
+          {!bookingsOn && (
+            <div className="grid grid-cols-2 gap-1 rounded-md bg-surface-sunken p-1" role="radiogroup" aria-label="Price">
+              {(
+                [
+                  ["fixed", "Price"],
+                  ["ask", "Ask for price"],
+                ] as const
+              ).map(([k, l]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={x.priceKind === k}
+                  onClick={() => patch({ priceKind: k })}
+                  className={`text-label min-h-10 rounded-sm ${x.priceKind === k ? "bg-surface-raised shadow-raised" : "text-ink-muted"}`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+          )}
+          {(bookingsOn || x.priceKind !== "ask") && (
+            <span className="flex items-center rounded-md border border-line-strong/50 bg-surface-raised">
+              <span className="pl-3 text-ink-muted" aria-hidden="true">
+                ₦
+              </span>
+              <input
+                className="h-12 w-0 min-w-0 flex-1 bg-transparent px-2 tabular-nums outline-none"
+                size={1}
+                inputMode="numeric"
+                aria-label="Price in naira"
+                value={x.price ?? ""}
+                onChange={(e) => {
+                  const d = e.target.value.replace(/\D/g, "").slice(0, 9);
+                  // With bookings on there's no "Ask for price": typing a price makes it bookable.
+                  patch({ price: d ? Number(d) : null, ...(bookingsOn && d ? { priceKind: "fixed" as const } : {}) });
+                }}
+              />
+            </span>
+          )}
+        </div>
+        {x.priceKind !== "ask" && <UnitFields x={x} patch={patch} />}
+        <GroupField id={`group-${x.id}`} value={x.group ?? ""} groups={groups} onChange={(v) => patch({ group: v })} />
+        <details className="rounded-md border border-line">
+          <summary className="text-label flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3">
+            More options
+            <span className="text-caption font-normal text-ink-muted">{[x.duration && "time", x.description && "terms", x.imageUrl && "photo"].filter(Boolean).join(", ") || "time, terms, photo"}</span>
+          </summary>
+          <div className="grid gap-3 border-t border-line p-3">
+            <Field label="How long (optional)">
+              <input className="input" value={x.duration ?? ""} maxLength={20} placeholder="e.g. 1 hr" onChange={(e) => patch({ duration: e.target.value })} />
+            </Field>
+            <Field label="Description and terms (optional)" hint={`What's included and anything they should know. Shows under the service when they book. ${(x.description ?? "").length} of ${PAGE_LIMITS.serviceDescription}`}>
+              <textarea
+                className="input min-h-20 resize-y py-2.5 leading-6"
+                value={x.description ?? ""}
+                placeholder="e.g. Price is for one look. Lashes are extra. Come with a clean face."
+                maxLength={PAGE_LIMITS.serviceDescription}
+                onChange={(e) => patch({ description: e.target.value })}
+              />
+            </Field>
+            {x.imageUrl && <ServiceFocus url={x.imageUrl} focal={x.focal ?? SERVICE_FOCAL} onChange={(f) => patch({ focal: f })} />}
+            <div>
+              <PhotoPick label={x.imageUrl ? "Change photo" : "Add a photo"} kind="service" prepare={prepareService} onPick={(u) => patch({ imageUrl: u, focal: SERVICE_FOCAL })} />
+            </div>
+          </div>
+        </details>
+
+        {error && (
+          <p role="alert" className="text-caption font-semibold text-danger">
+            {error}
+          </p>
+        )}
+
+        {/* Save stays in reach at the bottom of the sheet. */}
+        <div className="sticky bottom-0 -mx-4 grid gap-2 border-t border-line bg-surface px-4 pt-3 pb-1">
+          {removing ? (
+            <>
+              <p className="text-body">Remove {initial.name || "this service"} from your page?</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" className="btn btn-secondary min-h-12 rounded-pill" disabled={pending} onClick={() => setRemoving(false)}>
+                  Keep it
+                </button>
+                <button type="button" className="btn min-h-12 rounded-pill bg-danger text-on-brand" disabled={pending} onClick={remove}>
+                  {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Trash2 aria-hidden="true" />} Remove
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <button type="button" className="btn btn-lg w-full rounded-pill" disabled={pending} onClick={save}>
+                {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />} {isNew ? "Add this service" : "Save"}
+              </button>
+              {!isNew && (
+                <button type="button" className="btn btn-ghost min-h-11 text-label text-danger" disabled={pending} onClick={() => setRemoving(true)}>
+                  <Trash2 /> Remove service
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </Sheet>
   );
 }
 
