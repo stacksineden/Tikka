@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Camera, CheckCircle2, Loader2, ScanLine, Smartphone, XCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { checkCodeAction, checkDigitsAction, confirmRedemptionAction, giveMoreTimeAction } from "@/app/app/actions";
@@ -35,8 +36,8 @@ type View =
   | { kind: "checking"; code: string }
   | { kind: "valid"; result: Extract<CheckResult, { kind: "valid" }> }
   | { kind: "invalid"; problem: Problem }
-  /** `code` and `skipped`: the owner can add what they spent right away if nobody typed it. */
-  | { kind: "done"; name: string; askReview?: boolean; code: string; skipped: boolean };
+  /** `code` and `skipped`: the owner can add what they spent right away if nobody typed it. `booked`: its money is on a booking. */
+  | { kind: "done"; name: string; askReview?: boolean; code: string; skipped: boolean; booked?: boolean };
 
 type Scanner = { start(): Promise<void>; stop(): void; destroy(): void };
 
@@ -293,7 +294,7 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
       const res = await confirmRedemptionAction(r.code, spent, ticked, customer);
       if (res.ok) {
         buzz(30);
-        setView({ kind: "done", name: res.name, askReview: res.askReview, code: r.code, skipped: !spent });
+        setView({ kind: "done", name: res.name, askReview: res.askReview, code: r.code, skipped: !spent, booked: !!tikkaBooking });
         // A page claim: give staff time to ask for the review before the screen moves on.
         // The owner who skipped the amount gets a moment to add it.
         backTimer.current = setTimeout(scanAgain, res.askReview || (isOwner && !spent) ? 8000 : 3500);
@@ -551,6 +552,13 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
               ))}
             </div>
 
+            {tikkaBooking ? (
+              // Booked for this Tikka: its money (deposit, balance) is on the booking, so nothing is typed
+              // here and nothing is counted twice.
+              <p className="text-body mt-4 rounded-md bg-surface-sunken px-4 py-3">
+                {isOwner ? "Their money goes on their booking. After you confirm, take what's left on Today." : "Their money goes on their booking."}
+              </p>
+            ) : (
             <div className="mt-4 grid gap-1.5">
               <label htmlFor="redeem-bill" className="text-title text-[17px]">
                 {paidOnline > 0 ? "Did they pay anything more here?" : "What did they spend?"}
@@ -585,6 +593,7 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
               </div>
               <p className="text-caption text-ink-muted">{paidOnline > 0 ? "Leave it empty if they paid nothing more." : "Optional. Skip it if you don't know."}</p>
             </div>
+            )}
             </>
           )}
 
@@ -712,7 +721,12 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
               ? "Ask them to rate you before they go. The stars are on their phone now."
               : "Tikka will thank them on WhatsApp and ask how it went."}
           </p>
-          {isOwner && view.skipped && (
+          {isOwner && view.booked && (
+            <Link href="/app" className="btn btn-lg mt-5 w-full bg-surface-raised text-ink">
+              Take payment on Today
+            </Link>
+          )}
+          {isOwner && view.skipped && !view.booked && (
             <SpentEdit key={`spent-${view.code}`} variant="panel" target={{ code: view.code }} name={view.name} onOpen={() => clearTimeout(backTimer.current)} />
           )}
           <button type="button" className="btn btn-secondary btn-lg mt-5 w-full" onClick={scanAgain}>

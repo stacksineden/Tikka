@@ -29,6 +29,8 @@ import { bookingBill } from "@/lib/bill";
 import { getLedger } from "@/lib/ledger-data";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { payLinkLimit } from "@/lib/paylinks-data";
+import { getClient } from "@/lib/clients-data";
+import { formatPhone, tikkaUseBy } from "@/lib/clients";
 
 /** Each day for the next two months: free times, full or closed, and how many are booked. */
 async function monthDays(ownerKey: string, b: Business, list: Booking[], now: Date): Promise<MonthDay[]> {
@@ -135,6 +137,18 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
   const ledger = await getLedger(user);
   const saleFor = new Map(ledger.sales.filter((s) => s.bookingId).map((s) => [s.bookingId!, s]));
   const bills = Object.fromEntries(list.map((x) => [x.id, bookingBill(x, saleFor.get(x.id))]));
+  // "Book them in" from a customer's page: Add a booking opens with their name and number, and their
+  // Tikka (not used, not run out, not booked yet) to book it for. Owners only (getClient()).
+  const forKey = typeof sp.for === "string" ? sp.for.slice(0, 80) : null;
+  const who = forKey ? (await getClient(user, forKey))?.client : null;
+  const t = who?.openTikka && !who.openTikka.booked ? who.openTikka : null;
+  const prefill = who
+    ? {
+        name: who.name.split(" ")[0].slice(0, 30),
+        phone: who.phone ? formatPhone(who.phone) : "",
+        tikka: t ? { claimId: t.claimId, reward: t.reward, useBy: t.expiresAt ? tikkaUseBy(t.expiresAt, now).text : null } : undefined,
+      }
+    : undefined;
 
   return (
     <>
@@ -176,6 +190,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         gaps={newExperience(b) ? bookingGaps(b, list) : undefined}
         payLinks={(await payLinkLimit(user)).ready}
         bills={bills}
+        prefill={prefill}
       />
     </>
   );

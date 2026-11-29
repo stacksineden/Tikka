@@ -11,7 +11,7 @@ import { matchWalkInAction, saveClientNoteAction } from "@/app/app/client-action
 import { PayLinkSheet } from "@/components/payments/PayLinkSheet";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/today/DayRow";
-import { formatPhone, payLinkReasons, phoneKey, relativeDay, type Client } from "@/lib/clients";
+import { formatPhone, payLinkReasons, phoneKey, relativeDay, tikkaUseBy, type Client } from "@/lib/clients";
 import { METHOD_LABEL, reminderText, waLink } from "@/lib/ledger";
 import { initials, Tag } from "./ClientList";
 
@@ -96,6 +96,8 @@ export function ClientDetail({
         </div>
       </div>
 
+      {c.openTikka && <OpenTikkaCard t={c.openTikka} at={at} />}
+
       <div className="grid grid-cols-3 gap-2">
         <Stat label="Visits" value={String(c.visits)} />
         <Stat label="Spent" value={naira(c.spentKobo)} />
@@ -108,7 +110,7 @@ export function ClientDetail({
             <MessageCircle aria-hidden="true" /> Message
           </a>
         )}
-        <Link href="/app/bookings" className="btn btn-secondary btn-lg rounded-pill">
+        <Link href={`/app/bookings?for=${encodeURIComponent(c.key)}`} className="btn btn-secondary btn-lg rounded-pill">
           <CalendarPlus aria-hidden="true" /> Book them in
         </Link>
         {remind && (
@@ -206,6 +208,18 @@ export function ClientDetail({
                     {new Date(h.at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" })}
                     {h.detail ? ` · ${h.detail}` : ""}
                   </span>
+                  {h.tikka && (
+                    <span className="text-caption block text-ink-muted">
+                      With their Tikka: {h.tikka.reward}
+                      {h.tikka.used ? " · used" : " · not used yet"}
+                    </span>
+                  )}
+                  {h.kind === "tikka" && h.status === "claimed" && h.expiresAt && (
+                    <span className="text-caption block text-ink-muted">
+                      {tikkaUseBy(h.expiresAt, at).text}
+                      {h.extended ? " · given more time" : ""}
+                    </span>
+                  )}
                 </span>
                 <span className="shrink-0 text-right">
                   {h.paidKobo > 0 && <b className="text-code block">{naira(h.paidKobo)}</b>}
@@ -323,6 +337,22 @@ function AddNumber({ c }: { c: Client }) {
           {error}
         </p>
       )}
+    </section>
+  );
+}
+
+/** Their Tikka that's still to use: when it runs out, and whether it's booked yet. */
+function OpenTikkaCard({ t, at }: { t: NonNullable<Client["openTikka"]>; at: Date }) {
+  const by = t.expiresAt ? tikkaUseBy(t.expiresAt, at) : null;
+  return (
+    <section className={`grid gap-1 rounded-card border p-4 ${by?.soon ? "border-gold bg-gold-soft" : "border-line bg-surface-raised"}`} aria-label="Their Tikka">
+      <p className="text-label text-ink-muted">Tikka to use</p>
+      <p className="text-body font-semibold">{t.reward}</p>
+      <p className="text-caption text-ink-muted">
+        {by ? by.text : "No end date"}
+        {t.extended ? " · given more time" : ""}
+        {t.booked ? " · booked" : " · not booked yet"}
+      </p>
     </section>
   );
 }

@@ -123,7 +123,8 @@ reset role;
 do $$
 begin
   assert (select first_name from public.bookings where claim_id = (select v from t where k = 'bola')) = 'Ada', 'the name comes from the Tikka, not what was typed';
-  assert (select source from public.bookings where claim_id = (select v from t where k = 'bola')) = 'tikka', 'from a Tikka';
+  -- Added by the owner for her Tikka: arranged in a chat, so source 'owner' (20261226200000), still the Tikka's.
+  assert (select source from public.bookings where claim_id = (select v from t where k = 'bola')) = 'owner', 'added by the owner, for the Tikka';
   assert (select phone from public.bookings where claim_id = (select v from t where k = 'bola')) = '+2348047000002', 'the number comes from the Tikka';
   -- The alert: what and when, never the number.
   assert public.booking_alert((select id from public.bookings where claim_id = (select v from t where k = 'bola'))) ->> 'service' = 'Braids', 'alert';

@@ -112,7 +112,10 @@ export function BookingsBoard({
   gaps = {},
   payLinks = false,
   bills = {},
+  prefill,
 }: {
+  /** "Book them in" from a customer's page: Add a booking opens with their name and number, and their Tikka. */
+  prefill?: AddPrefill;
   /** Each booking's money (owners): total, paid and left, by booking id (lib/bill.ts). */
   bills?: Record<string, Bill>;
   /** Pay links can be sent (Get paid is set up): a deposit can be asked for by pay link. */
@@ -136,9 +139,14 @@ export function BookingsBoard({
   };
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(null);
+  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(prefill ? { kind: "add" } : null);
   const now = new Date();
   const today = todayKey(now);
+  // Done with the customer they came for: drop ?for= so a refresh doesn't open the form again.
+  const closeAdd = () => {
+    setSheet(null);
+    if (prefill) router.replace("/app/bookings", { scroll: false });
+  };
 
   const rulesFor = (ignore?: string): BookingRules => ({
     ...base,
@@ -357,8 +365,9 @@ export function BookingsBoard({
 
       {!staff && (
         <>
-          <Sheet open={sheet?.kind === "add"} onClose={() => setSheet(null)} title="Add a booking" sub="From WhatsApp, a DM, a call or a walk-in. The time is taken straight away.">
+          <Sheet open={sheet?.kind === "add"} onClose={closeAdd} title={prefill ? `Book ${prefill.name} in` : "Add a booking"} sub="From WhatsApp, a DM, a call or a walk-in. The time is taken straight away.">
             <AddForm
+              prefill={prefill}
               services={services}
               rules={rulesFor()}
               pending={pending}
@@ -391,7 +400,8 @@ export function BookingsBoard({
                       note: r.depositNotSaved ? `The deposit didn't save. Tap Add deposit on ${first}'s booking to add it.` : href ? `Their pass shows the time, the service and any deposit, and ${v.depositFull ? "that it's paid in full" : "that the rest is paid at the visit"}.` : undefined,
                     });
                   }
-                  router.refresh();
+                  if (prefill) router.replace("/app/bookings", { scroll: false });
+                  else router.refresh();
                 });
               }}
             />
@@ -689,6 +699,8 @@ function ForceToggle({ force, setForce }: { force: boolean; setForce: (v: boolea
   );
 }
 
+export type AddPrefill = { name: string; phone: string; tikka?: { claimId: string; reward: string; useBy: string | null } };
+
 function AddForm({
   services,
   rules,
@@ -696,21 +708,26 @@ function AddForm({
   error,
   payLinks,
   onSubmit,
+  prefill,
 }: {
+  prefill?: AddPrefill;
   services: BoardService[];
   rules: BookingRules;
   pending: boolean;
   error: string;
   payLinks: boolean;
-  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number }) => void;
+  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; claimId?: string; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number }) => void;
 }) {
   const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
   const [choice, setChoice] = useState<BookingChoice>({});
   const [agreed, setAgreed] = useState<number | null>(null);
   const [at, setAt] = useState<string | null>(null);
   const [force, setForce] = useState(false);
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [name, setName] = useState(prefill?.name ?? "");
+  const [phone, setPhone] = useState(prefill?.phone ?? "");
+  // Booked for their Tikka: the name and number come from the Tikka, and it counts as one visit.
+  const [forTikka, setForTikka] = useState(!!prefill?.tikka);
+  const tikka = forTikka ? prefill?.tikka : undefined;
   // The deposit: none, one they already paid the owner, or a pay link to send them now.
   const [dep, setDep] = useState<"none" | "paid" | "link">("none");
   const paidAhead = dep === "paid";
@@ -731,9 +748,20 @@ function AddForm({
       className="mt-4 grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (at && depositOk) onSubmit({ serviceId, startsAt: at, name, phone, force, ...(asks ? { choice } : {}), ...(listPrice != null || agreed != null ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}) });
+        if (at && depositOk) onSubmit({ serviceId, startsAt: at, name, phone, force, ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(listPrice != null || agreed != null ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}) });
       }}
     >
+      {prefill?.tikka && (
+        <label className="flex min-h-11 items-start gap-3 rounded-md bg-gold-soft p-3">
+          <input type="checkbox" className="mt-1 size-5 shrink-0 accent-brand" checked={forTikka} onChange={(e) => setForTikka(e.target.checked)} />
+          <span className="grid gap-0.5">
+            <span className="text-body font-semibold">For their Tikka: {prefill.tikka.reward}</span>
+            <span className="text-caption text-ink-muted">
+              {prefill.tikka.useBy ? `${prefill.tikka.useBy}. ` : ""}Put the price after the Tikka in Agreed price. Check their code when they come.
+            </span>
+          </span>
+        </label>
+      )}
       <label className="grid gap-1">
         <span className="text-label">Service</span>
         <select className="input" value={serviceId} onChange={(e) => (setServiceId(e.target.value), setChoice({}), setAgreed(null), setAt(null))}>
@@ -758,12 +786,12 @@ function AddForm({
       <TimePicker key={`${serviceId}-${force}`} rules={rules} minutes={minutes} force={force} onPick={setAt} />
       <label className="grid gap-1">
         <span className="text-label">Their first name</span>
-        <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required />
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required readOnly={!!tikka} />
       </label>
       <label className="grid gap-1">
         <span className="text-label">Their WhatsApp number</span>
-        <input className="input font-mono" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="0803 123 4567" required />
-        <span className="text-caption text-ink-muted">{phone.trim() && !normalizeNgPhone(phone) ? "Type a Nigerian number, like 0803 123 4567." : "So you can remind them and send their pass."}</span>
+        <input className="input font-mono" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="0803 123 4567" required readOnly={!!tikka} />
+        <span className="text-caption text-ink-muted">{tikka ? "The number they claimed their Tikka with." : phone.trim() && !normalizeNgPhone(phone) ? "Type a Nigerian number, like 0803 123 4567." : "So you can remind them and send their pass."}</span>
       </label>
       <div className="grid gap-2">
         <span className="text-label">Deposit</span>

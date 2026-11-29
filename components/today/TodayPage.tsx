@@ -1,4 +1,4 @@
-import { ChevronRight, Globe, MapPin, Sparkles } from "lucide-react";
+import { ChevronRight, Globe, MapPin, Sparkles, Ticket } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { finishSetupMissing } from "@/lib/experience";
@@ -9,6 +9,7 @@ import { getBookings } from "@/lib/bookings-data";
 import { dayLabel, timeLabel, todayKey, watInstant, watParts } from "@/lib/bookings";
 import { getLedger } from "@/lib/ledger-data";
 import { getClients } from "@/lib/clients-data";
+import { tikkaUseBy } from "@/lib/clients";
 import { owedList, owedOf, paidOf } from "@/lib/ledger";
 import { isDbId } from "@/lib/data";
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
@@ -116,7 +117,12 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       ? new Date(new Date(business.listingGraceUntil).getTime() - 1).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Lagos" })
       : null;
   const listingPrompt = missing.length === 0 && isDbId(business.id) && !business.listingTermsAt;
-  const prompts = missing.length > 0 || pageTodo.length > 0 || listingPrompt;
+  // Tikkas that run out today or tomorrow and aren't used: a nudge to message them or give more time.
+  const ending = clients
+    .filter((c) => c.openTikka?.expiresAt && tikkaUseBy(c.openTikka.expiresAt, now).soon)
+    .map((c) => ({ key: c.key, name: c.name.split(" ")[0], when: tikkaUseBy(c.openTikka!.expiresAt!, now).text.replace("Use by ", ""), booked: c.openTikka!.booked }))
+    .sort((a, b) => (a.when === b.when ? a.name.localeCompare(b.name) : a.when === "today" ? -1 : 1));
+  const prompts = missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0;
   return (
     <>
       {prompts && (
@@ -163,6 +169,21 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
             </span>
             <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
           </Link>
+        )}
+        {ending.length > 0 && (
+          <section className="grid gap-1 rounded-card border-2 border-gold bg-gold-soft px-4 py-3" aria-label="Tikkas running out">
+            <p className="flex items-center gap-2 text-[17px] font-bold">
+              <Ticket size={18} aria-hidden="true" /> {ending.length === 1 ? "A Tikka runs out soon" : `${ending.length} Tikkas run out soon`}
+            </p>
+            {ending.slice(0, 5).map((e) => (
+              <Link key={e.key} href={`/app/leads/${encodeURIComponent(e.key)}`} className="flex min-h-11 items-center gap-2 text-body">
+                <span className="min-w-0 flex-1 truncate">
+                  <b>{e.name}</b> <span className="text-ink-muted">· ends {e.when}{e.booked ? " · booked" : " · not booked"}</span>
+                </span>
+                <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
+              </Link>
+            ))}
+          </section>
         )}
         </div>
       )}

@@ -563,7 +563,7 @@ export async function addBooking(
   d.bookings.push({
     id: `bk_${randomBytes(6).toString("hex")}`, service: svc.name, serviceId: svc.id, minutes, startsAt: start.toISOString(),
     endsAt: new Date(start.getTime() + minutes * 60_000).toISOString(), firstName: b.firstName, phone: b.phone ?? undefined,
-    source: b.claimId ? "tikka" : "owner", status: "booked", code: demoCode(), viewToken: randomBytes(12).toString("hex"), moved: false,
+    source: "owner", status: "booked", code: demoCode(), viewToken: randomBytes(12).toString("hex"), moved: false,
     createdAt: new Date().toISOString(), futureOffers: false, claimId: b.claimId,
     // The service's price, like a customer booking, so Today knows what's left after a deposit.
     priceKobo: priced ? priced.totalNaira * 100 : svc.price != null ? svc.price * 100 : undefined, priceKind: priced ? "fixed" : (svc.priceKind ?? "fixed"),

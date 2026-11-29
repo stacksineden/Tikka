@@ -3,7 +3,7 @@
 // person. A walk-in saved without a number is its own customer until the owner matches them.
 // Pure, so the list, the customer's page and the tests agree. Amounts are kobo.
 
-import type { Booking } from "./bookings";
+import { dayLabel, watParts, type Booking } from "./bookings";
 import type { PayMethod, Sale } from "./ledger";
 import { owedOf, paidOf } from "./ledger";
 
@@ -26,6 +26,11 @@ export interface ClientVisit {
   depositKobo?: number;
   /** The sale's own numbers (no deposit) and what's on it: what Take payment works on. */
   sale?: { totalKobo: number; paidKobo: number; item: string };
+  /** A Tikka: when it runs out, and whether the owner gave it more time. */
+  expiresAt?: string;
+  extended?: boolean;
+  /** The Tikka that went with this booking or sale (booked for it, or used the same day): one visit, not two. */
+  tikka?: { reward: string; used: boolean };
 }
 
 export interface ClientNote {
@@ -47,6 +52,17 @@ export interface Client {
   sources: ("booking" | "walk_in" | "drop")[];
   history: ClientVisit[];
   note: ClientNote;
+  /** A Tikka they haven't used and that hasn't run out (the one that runs out first): "Book them in" books it. */
+  openTikka?: OpenTikka;
+}
+
+export interface OpenTikka {
+  claimId: string;
+  reward: string;
+  expiresAt?: string;
+  extended: boolean;
+  /** A booking is already made for it (not cancelled). */
+  booked: boolean;
 }
 
 export interface TikkaClaim {
@@ -57,6 +73,8 @@ export interface TikkaClaim {
   claimedAt: string;
   redeemedAt?: string;
   spentKobo?: number;
+  expiresAt?: string;
+  extendedAt?: string;
 }
 
 /** "+2348031234567" for any way a Nigerian number is written; null when it isn't one. */
@@ -120,14 +138,46 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     c.visits++;
   }
 
+  // A Tikka joins the booking made for it, or else (once used) a booking or sale the same day:
+  // one visit and one row, and its amount only when that visit has none of its own.
+  const bookingById = new Map(input.bookings.map((b) => [b.id, b]));
   for (const t of input.claims) {
     const c = get(t.phone, t.name);
     add(c, "drop");
-    c.history.push({ at: t.claimedAt, kind: "tikka", title: `Tikka: ${t.reward}`, paidKobo: t.spentKobo ?? 0, owedKobo: 0, status: t.redeemedAt ? "used" : "claimed", methods: [], claimId: t.id });
+    const linked = t.id ? c.history.find((h) => h.kind === "booking" && h.bookingId && bookingById.get(h.bookingId)?.claimId === t.id && h.status !== "cancelled" && !h.tikka) : undefined;
+    const usedDay = t.redeemedAt ? watParts(t.redeemedAt).day : null;
+    const host =
+      linked ??
+      (usedDay ? c.history.find((h) => !h.tikka && (h.kind === "sale" || (h.kind === "booking" && (h.status === "came" || h.status === "booked"))) && watParts(h.at).day === usedDay) : undefined);
+    if (host) {
+      host.tikka = { reward: t.reward, used: !!t.redeemedAt };
+      host.claimId ??= t.id;
+      if (t.redeemedAt) {
+        // The host counted a visit when it was a sale, or a booking they came to that's past.
+        const counted = host.kind === "sale" || (host.status === "came" && new Date(host.at).getTime() < now);
+        if (!counted) c.visits++;
+        if (host.kind === "booking" && host.status === "booked") host.status = "came";
+        if (!host.paidKobo && t.spentKobo) {
+          host.paidKobo = t.spentKobo;
+          c.spentKobo += t.spentKobo;
+        }
+      }
+      continue;
+    }
+    c.history.push({ at: t.claimedAt, kind: "tikka", title: `Tikka: ${t.reward}`, paidKobo: t.spentKobo ?? 0, owedKobo: 0, status: t.redeemedAt ? "used" : "claimed", methods: [], claimId: t.id, expiresAt: t.expiresAt, extended: !!t.extendedAt });
     if (t.redeemedAt) {
       c.visits++;
       c.spentKobo += t.spentKobo ?? 0;
     }
+  }
+
+  // The Tikka "Book them in" books: not used, not run out, the one that runs out first.
+  for (const t of [...input.claims].sort((a, b) => (a.expiresAt ?? "9").localeCompare(b.expiresAt ?? "9"))) {
+    if (!t.id || t.redeemedAt || (t.expiresAt && new Date(t.expiresAt).getTime() <= now)) continue;
+    const c = get(t.phone, t.name);
+    if (c.openTikka) continue;
+    const booked = input.bookings.some((b) => b.claimId === t.id && b.status !== "cancelled");
+    c.openTikka = { claimId: t.id, reward: t.reward, expiresAt: t.expiresAt, extended: !!t.extendedAt, booked };
   }
 
   for (const c of map.values()) {
@@ -155,6 +205,20 @@ export function possibleMatches(walkIn: Client, all: Client[]): Client[] {
   if (walkIn.phone) return [];
   const first = walkIn.name.split(" ")[0].toLowerCase();
   return all.filter((c) => c.phone && c.name.split(" ")[0].toLowerCase() === first);
+}
+
+/**
+ * When a Tikka runs out, in owners' words: "Use by today", "Use by tomorrow", "Use by Mon 30 Nov",
+ * or "Ran out Sun 23 Nov". `soon` is true for today and tomorrow (worth a nudge).
+ */
+export function tikkaUseBy(expiresAt: string, now: Date): { text: string; soon: boolean; gone: boolean } {
+  if (new Date(expiresAt).getTime() <= now.getTime()) return { text: `Ran out ${dayLabel(expiresAt)}`, soon: false, gone: true };
+  const day = watParts(expiresAt).day;
+  const today = watParts(now).day;
+  const tomorrow = watParts(new Date(now.getTime() + 86_400_000)).day;
+  if (day === today) return { text: "Use by today", soon: true, gone: false };
+  if (day === tomorrow) return { text: "Use by tomorrow", soon: true, gone: false };
+  return { text: `Use by ${dayLabel(expiresAt)}`, soon: false, gone: false };
 }
 
 /** "2 weeks ago", "today", "in 3 days". */

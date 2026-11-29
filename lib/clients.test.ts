@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Booking } from "./bookings";
-import { buildClients, formatPhone, matchesSearch, payLinkReasons, payReasonNote, phoneKey, phoneTail, possibleMatches, relativeDay, repeatedNames, sortClients } from "./clients";
+import { buildClients, formatPhone, matchesSearch, payLinkReasons, payReasonNote, phoneKey, phoneTail, possibleMatches, relativeDay, repeatedNames, sortClients, tikkaUseBy } from "./clients";
 import type { Sale } from "./ledger";
 
 const now = new Date("2026-11-25T15:00:00Z");
@@ -113,5 +113,52 @@ describe("client book", () => {
     for (const q of ["0803 111", "803111", "+234 803 111", "chioma ok"]) expect(matchesSearch(first, q)).toBe(true);
     expect(matchesSearch(first, "0809")).toBe(false);
     expect(matchesSearch(first, "")).toBe(true);
+  });
+
+  it("counts a Tikka and the booking for it as one visit", () => {
+    const claim = { id: "c1", name: "Adeola", phone: "+2348089580531", reward: "₦5,000 off makeup", claimedAt: "2026-11-16T11:54:00Z", redeemedAt: "2026-11-24T17:00:00Z", expiresAt: "2026-11-30T22:59:00Z", extendedAt: "2026-11-18T23:42:00Z" };
+    // Booked for the Tikka (Book them in), deposit ₦20,000, marked paid with the rest.
+    const linked = { ...booking("b1", "+2348089580531", "Adeola", "2026-11-24T16:00:00Z", "arrived", 2_000_000), claimId: "c1", priceKobo: 4_500_000 };
+    const sale: Sale = { id: "s1", at: "2026-11-24T18:00:00Z", name: "Adeola", item: "Makeup", totalKobo: 2_500_000, payments: [{ at: "2026-11-24T18:00:00Z", kobo: 2_500_000, method: "cash" }], bookingId: "b1" };
+    const [a] = buildClients({ bookings: [linked], sales: [sale], claims: [claim], notes: {}, now });
+    expect(a.visits).toBe(1);
+    expect(a.spentKobo).toBe(4_500_000);
+    expect(a.history).toHaveLength(1);
+    expect(a.history[0].tikka).toEqual({ reward: "₦5,000 off makeup", used: true });
+
+    // Booked by hand from Calendar (no link), Tikka used the same day: still one visit.
+    const [b] = buildClients({ bookings: [{ ...linked, claimId: undefined }], sales: [sale], claims: [{ ...claim, spentKobo: 4_500_000 }], notes: {}, now });
+    expect(b.visits).toBe(1);
+    expect(b.spentKobo).toBe(4_500_000);
+    expect(b.history).toHaveLength(1);
+
+    // Used on another day than the booking: two visits.
+    const [c] = buildClients({ bookings: [{ ...linked, claimId: undefined }], sales: [sale], claims: [{ ...claim, redeemedAt: "2026-11-22T12:00:00Z" }], notes: {}, now });
+    expect(c.visits).toBe(2);
+  });
+
+  it("knows the Tikka they haven't used yet, when it runs out and whether it's booked", () => {
+    const base = { name: "Adeola", phone: "+2348089580531", reward: "₦5,000 off makeup", claimedAt: "2026-11-16T11:54:00Z" };
+    const claims = [
+      { ...base, id: "late", expiresAt: "2026-12-10T22:59:00Z" },
+      { ...base, id: "soon", expiresAt: "2026-11-30T22:59:00Z", extendedAt: "2026-11-18T23:42:00Z" },
+      { ...base, id: "gone", expiresAt: "2026-11-20T22:59:00Z" },
+    ];
+    const [a] = buildClients({ bookings: [], sales: [], claims, notes: {}, now });
+    expect(a.openTikka).toEqual({ claimId: "soon", reward: "₦5,000 off makeup", expiresAt: "2026-11-30T22:59:00Z", extended: true, booked: false });
+    expect(a.history.find((h) => h.claimId === "gone")?.expiresAt).toBe("2026-11-20T22:59:00Z");
+    const later = { ...booking("b1", "+2348089580531", "Adeola", "2026-11-29T16:00:00Z", "booked"), claimId: "soon" };
+    const [b] = buildClients({ bookings: [later], sales: [], claims, notes: {}, now });
+    expect(b.openTikka?.booked).toBe(true);
+    expect(b.history.find((h) => h.bookingId === "b1")?.tikka).toEqual({ reward: "₦5,000 off makeup", used: false });
+    expect(b.visits).toBe(0);
+  });
+
+  it("says when a Tikka runs out in WAT", () => {
+    const at = new Date("2026-11-30T11:00:00Z");
+    expect(tikkaUseBy("2026-11-30T22:59:00Z", at)).toEqual({ text: "Use by today", soon: true, gone: false });
+    expect(tikkaUseBy("2026-12-01T22:59:00Z", at)).toEqual({ text: "Use by tomorrow", soon: true, gone: false });
+    expect(tikkaUseBy("2026-12-05T22:59:00Z", at).text).toBe("Use by Sat 5 Dec");
+    expect(tikkaUseBy("2026-11-23T22:59:00Z", at)).toEqual({ text: "Ran out Mon 23 Nov", soon: false, gone: true });
   });
 });
