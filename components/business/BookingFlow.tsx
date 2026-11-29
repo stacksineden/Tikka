@@ -350,7 +350,7 @@ export function BookingFlow({
             </div>
           )}
 
-          <div className="grid flex-1 content-start gap-5 overflow-y-auto px-4 pt-5 pb-6">
+          <div className="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-6">
             {step !== "pay" && (
               <div className="grid gap-1">
                 <span className="text-caption font-semibold tracking-[0.08em] uppercase" style={{ color: "var(--bf-acc)" }}>
@@ -743,7 +743,9 @@ function ServicePick({ business, services, onPick, onClose }: { business: string
           <X size={22} aria-hidden="true" />
         </button>
       </div>
-      <div className="grid flex-1 content-start gap-5 overflow-y-auto px-4 pt-5 pb-6">
+      {/* One column no wider than the sheet: the tabs row's full width used to stretch it, so the
+          whole list scrolled sideways and cut off the title and descriptions. */}
+      <div className="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-6">
         <div className="grid gap-1">
           <span className="text-caption font-semibold tracking-[0.08em] uppercase" style={{ color: "var(--bf-acc)" }}>
             {business}
@@ -753,7 +755,7 @@ function ServicePick({ business, services, onPick, onClose }: { business: string
         {sections.length > 1 && (
           // The sideways scroll is on the inner row: a scrolling box in this scrolling list may be
           // squashed to nothing when there are many services, which cut the tabs to a sliver.
-          <nav aria-label="Service categories" className="sticky -top-5 z-10 -mx-4 -mt-1 bg-surface py-2">
+          <nav aria-label="Service categories" className="sticky -top-5 z-10 -mx-4 -mt-1 min-w-0 bg-surface py-2">
             <div className="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
               {sections.map((g) => (
                 <button
@@ -888,7 +890,7 @@ function TikkaStart({ tikka, business, services, onPick, onClose }: { tikka: Flo
           <X size={22} aria-hidden="true" />
         </button>
       </div>
-      <div className="grid flex-1 content-start gap-5 overflow-y-auto px-4 pt-5 pb-6">
+      <div className="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-6">
         <div className="grid gap-1">
           <span className="text-caption font-semibold tracking-[0.08em] uppercase" style={{ color: "var(--bf-acc)" }}>
             {business}
