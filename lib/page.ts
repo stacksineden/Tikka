@@ -21,7 +21,7 @@ export const PAGE_LIMITS = {
   about: 800,
   textTitle: 40,
   textBody: 600,
-  serviceName: 40,
+  serviceName: 60,
   serviceDescription: 300,
   group: 30,
 } as const;

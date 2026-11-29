@@ -8,7 +8,7 @@ import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { Fragment, useState } from "react";
 import { GroupField } from "@/components/page/GroupField";
 import { UnitFields } from "@/components/page/UnitFields";
-import { groupNames, OTHER_GROUP } from "@/lib/page";
+import { groupNames, OTHER_GROUP, PAGE_LIMITS } from "@/lib/page";
 import { durationLabel, type PresetService } from "@/lib/presets";
 import type { ServiceItem, ServiceOption } from "@/lib/types";
 import { perText } from "@/lib/units";
@@ -93,7 +93,7 @@ export function ServicesEditor({ services, onChange, city }: { services: PresetS
             {open && (
               <div className="grid gap-4 border-t border-line pt-3.5">
                 <Labelled id={`sv-name-${i}`} label="Name">
-                  <input id={`sv-name-${i}`} className="input" value={s.item.name} maxLength={40} onChange={(e) => set(i, { name: e.target.value })} placeholder="e.g. Frontal wig install" />
+                  <input id={`sv-name-${i}`} className="input" value={s.item.name} maxLength={PAGE_LIMITS.serviceName} onChange={(e) => set(i, { name: e.target.value })} placeholder="e.g. Frontal wig install" />
                 </Labelled>
                 <GroupField id={`sv-group-${i}`} value={s.item.group ?? ""} groups={groups} onChange={(v) => set(i, { group: v })} />
 

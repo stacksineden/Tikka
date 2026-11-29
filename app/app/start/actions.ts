@@ -97,7 +97,7 @@ export async function saveStartPage(input: StartPage): Promise<Result> {
       const minutes = options?.length ? Math.min(...options.map((o) => o.minutes)) : s.minutes;
       return {
         id: `svc_${i + 1}`,
-        name: s.name.trim().slice(0, 40),
+        name: s.name.trim().slice(0, PAGE_LIMITS.serviceName),
         group: s.group?.trim().slice(0, PAGE_LIMITS.group) || undefined,
         price,
         // Always exact: prices that move are options, per hour or per item (28 Nov 2026).
