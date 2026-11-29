@@ -608,7 +608,7 @@ function ServicesCard({ b, bookingsOn }: { b: Business; bookingsOn: boolean }) {
             </ul>
             {sections.length > 1 && name && (
               <button type="button" className="text-label inline-flex min-h-11 items-center gap-1.5 justify-self-start text-brand" onClick={() => add(name)}>
-                <Plus size={16} aria-hidden="true" /> Add to {name}
+                <Plus size={16} aria-hidden="true" /> Add another service to {name}
               </button>
             )}
           </section>
