@@ -173,8 +173,10 @@ async function Listing({ params }: { params: PageProps<"/book/[slug]">["params"]
           </a>
         )}
 
-        <div className="mt-8 grid items-start gap-10 lg:grid-cols-[1fr_360px]">
-          <div className="grid gap-12">
+        {/* Columns no wider than the screen: the category tabs row's full width used to stretch them,
+            so the whole page scrolled sideways on phones. Only the tabs row scrolls. */}
+        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-12">
             {/* Services */}
             <section aria-labelledby="services-h">
               <h2 id="services-h" className="text-[26px] font-bold tracking-tight">
