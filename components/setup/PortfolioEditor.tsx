@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Copy, Film, ImagePlus, Loader2, Lock, Play, Plus, Sparkles, Star, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronRight, Copy, Film, FolderPlus, ImagePlus, Loader2, Lock, Play, Plus, Sparkles, Star, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   addPhoto,
   addVideoAction,
@@ -34,19 +34,29 @@ function readClip(file: File): Promise<{ video: HTMLVideoElement; seconds: numbe
   });
 }
 
-/** Which photos the list shows: everything, one collection, or the ones in no collection. */
-type Showing = "all" | "none" | string;
-
 const TONE = {
   open: { box: "border-success/30 bg-success-soft", icon: "text-success", Icon: Check },
   free: { box: "border-line bg-brand-soft", icon: "text-brand", Icon: Sparkles },
   locked: { box: "border-line bg-surface-sunken", icon: "text-ink-muted", Icon: Lock },
 } as const;
 
+/** A tappable name: 44px tall, filled when picked (aria-pressed or aria-checked). */
+const CHIP =
+  "text-label inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-line-strong bg-surface-raised px-4 text-ink disabled:opacity-50 aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand aria-checked:border-brand aria-checked:bg-brand aria-checked:text-on-brand";
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const things = (list: PortfolioPhoto[]) => {
+  const v = list.filter((p) => p.kind === "video").length;
+  const ph = list.length - v;
+  return [ph && plural(ph, "photo"), v && plural(v, "video")].filter(Boolean).join(" and ") || "Nothing";
+};
+
 /**
  * Portfolio photos and short videos for the business page, sorted into collections ("Bridal",
- * "Gele"), free for everyone; a paid drop adds room for more (PRD A5). Each change saves on its own. The server
- * decides what's allowed; this only shows it.
+ * "Gele"), free for everyone; Tikka Plus or a paid drop adds room (PRD A5). Built for owners who
+ * aren't tech-savvy: the page shows the collections as a list and the unsorted work as a grid;
+ * each collection and each photo opens in its own sheet. Every change saves on its own and goes
+ * live straight away. The server decides what's allowed; this only shows it.
  */
 export function PortfolioEditor({
   initial,
@@ -64,32 +74,48 @@ export function PortfolioEditor({
   const [photos, setPhotos] = useState(initial);
   const [collections, setCollections] = useState(initialCollections);
   const [captions, setCaptions] = useState<Record<string, string>>(() => Object.fromEntries(initial.map((p) => [p.id, p.caption ?? ""])));
-  const [showing, setShowing] = useState<Showing>("all");
-  const [adding, setAdding] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [busy, setBusy] = useState(0);
   const [problem, setProblem] = useState<string>();
+  const [said, setSaid] = useState("");
   const [pending, start] = useTransition();
-  const [copied, setCopied] = useState(false);
+
+  // Which sheets are open. They stack: a photo opens on top of its collection.
+  const [openCollection, setOpenCollection] = useState<string | null>(null);
+  const [openPhoto, setOpenPhoto] = useState<string | null>(null);
+  const [picking, setPicking] = useState<string | null>(null);
+  /** Naming a new collection; the photos to put in it once it's made. */
+  const [naming, setNaming] = useState<{ file: string[] } | null>(null);
+  /** Just added and in no collection: offer to sort them straight away. */
+  const [fresh, setFresh] = useState<string[]>([]);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+
   const input = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
-  const [videoBusy, setVideoBusy] = useState(false);
+  /** The collection the next upload goes into (none: not sorted). */
+  const target = useRef<string | undefined>(undefined);
+  const [busy, setBusy] = useState<{ done: number; total: number; into?: string } | null>(null);
+  const [videoBusy, setVideoBusy] = useState<{ into?: string } | null>(null);
   const [stage, setStage] = useState<VideoStage>();
 
-  // Collections are free for every business (27 Nov 2026); a paid plan only adds room (plan.items, plan.videos).
-  const open = true;
-  const current = collections.find((c) => c.id === showing);
   const known = new Set(collections.map((c) => c.id));
   const inNone = (p: PortfolioPhoto) => !p.collectionId || !known.has(p.collectionId);
-  const shown = showing === "all" ? photos : current ? photos.filter((p) => p.collectionId === current.id) : photos.filter(inNone);
+  const unsorted = photos.filter(inNone);
   const videos = photos.filter((p) => p.kind === "video").length;
   const room = Math.max(0, plan.items - photos.length);
+  const canVideo = VIDEO_UPLOADS && room > 0 && videos < plan.videos;
   const message = planMessage(plan, { items: photos.length, collections: collections.length });
   const tone = TONE[message.tone];
-  /** New uploads go into the collection being looked at, while collections are open. */
-  const into = open && current ? current.id : undefined;
+  const nameOf = (id?: string) => collections.find((c) => c.id === id)?.name;
+  const freshShown = fresh.filter((id) => unsorted.some((p) => p.id === id));
 
-  function apply(r: CollectionsResult): boolean {
+  // A message from the last change fades after a while.
+  useEffect(() => {
+    if (!said) return;
+    const t = setTimeout(() => setSaid(""), 6000);
+    return () => clearTimeout(t);
+  }, [said]);
+
+  function apply(r: CollectionsResult): r is CollectionsResult & { ok: true } {
     if (!r.ok) {
       setProblem(r.error);
       return false;
@@ -102,14 +128,69 @@ export function PortfolioEditor({
     setProblem(undefined);
     start(async () => {
       const r = await action();
-      if (apply(r) && r.ok) then?.(r);
+      if (apply(r)) then?.(r);
     });
   };
 
+  function pickPhotos(into?: string) {
+    setProblem(undefined);
+    target.current = into;
+    input.current?.click();
+  }
+  function pickVideo(into?: string) {
+    setProblem(undefined);
+    target.current = into;
+    videoInput.current?.click();
+  }
+
+  async function upload(files: FileList | null) {
+    if (!files?.length) return;
+    const into = target.current;
+    setProblem(undefined);
+    setSaid("");
+    const picked = [...files].slice(0, room);
+    if (!picked.length) {
+      setProblem(`You have room for ${plan.items} photos and videos. Remove a few to add more.`);
+      return;
+    }
+    const before = new Set(photos.map((p) => p.id));
+    let latest = photos;
+    let note: string | undefined = files.length > room ? `You had room for ${room} more, so we added the first ${room}.` : undefined;
+    setBusy({ done: 0, total: picked.length, into });
+    for (const file of picked) {
+      try {
+        const prepared = await preparePortfolio(file);
+        const [url, thumbUrl] = await Promise.all([uploadPhoto(prepared.url, "portfolio"), uploadPhoto(prepared.thumbUrl, "portfolio")]);
+        const res = await addPhoto({ url, thumbUrl, collectionId: into, ...prepared.details });
+        if (!res.ok) {
+          note = res.error;
+          break;
+        }
+        latest = res.portfolio;
+        setPhotos(res.portfolio);
+      } catch (e) {
+        note = (e as Error).message;
+      } finally {
+        setBusy((b) => (b ? { ...b, done: b.done + 1 } : b));
+      }
+    }
+    setBusy(null);
+    if (input.current) input.current.value = "";
+    const added = latest.filter((p) => !before.has(p.id));
+    if (note) setProblem(note);
+    if (!added.length) return;
+    setCaptions((c) => ({ ...Object.fromEntries(added.map((p) => [p.id, p.caption ?? ""])), ...c }));
+    const where = nameOf(into);
+    setSaid(`${things(added)} added${where ? ` to ${where}` : ""}. ${added.length === 1 ? "It's" : "They're"} live on your page.`);
+    if (!where && !openCollection) setFresh(added.map((p) => p.id));
+  }
+
   async function uploadVideo(file?: File) {
     if (!file) return;
+    const into = target.current;
     setProblem(undefined);
-    setVideoBusy(true);
+    setSaid("");
+    setVideoBusy({ into });
     try {
       const { video, seconds } = await readClip(file);
       const tooMuch = videoProblem(photos, seconds, file.size, plan);
@@ -120,102 +201,90 @@ export function PortfolioEditor({
         sendVideo(file, "portfolio", seconds, setStage),
         capturePoster(video, Math.min(1, seconds / 2)).then((t) => uploadPhoto(t, "portfolio")),
       ]);
+      const before = new Set(photos.map((p) => p.id));
       const saved = await addVideoAction({ url, thumbUrl, seconds, collectionId: into });
       if (!saved.ok) throw new Error(saved.error);
       setPhotos(saved.portfolio);
+      const where = nameOf(into);
+      setSaid(`Video added${where ? ` to ${where}` : ""}. It's live on your page.`);
+      const added = saved.portfolio.filter((p) => !before.has(p.id)).map((p) => p.id);
+      if (!where && !openCollection) setFresh(added);
     } catch (e) {
       setProblem((e as Error).message);
     } finally {
-      setVideoBusy(false);
+      setVideoBusy(null);
       setStage(undefined);
       if (videoInput.current) videoInput.current.value = "";
     }
   }
 
-  async function upload(files: FileList | null) {
-    if (!files?.length) return;
+  /** Captions and removals are saved by sending the whole list (that's how the portfolio saves). */
+  function persist(next: PortfolioPhoto[], nextCaptions = captions, then?: () => void) {
     setProblem(undefined);
-    const picked = [...files].slice(0, room);
-    if (files.length > room) setProblem(`Up to ${plan.items} photos and videos. Added the first ${room}.`);
-    setBusy(picked.length);
-    for (const file of picked) {
-      try {
-        const prepared = await preparePortfolio(file);
-        const [url, thumbUrl] = await Promise.all([uploadPhoto(prepared.url, "portfolio"), uploadPhoto(prepared.thumbUrl, "portfolio")]);
-        const res = await addPhoto({ url, thumbUrl, collectionId: into, ...prepared.details });
-        if (!res.ok) {
-          setProblem(res.error);
-          break;
-        }
-        setPhotos(res.portfolio);
-      } catch (e) {
-        setProblem((e as Error).message);
-      } finally {
-        setBusy((n) => n - 1);
-      }
-    }
-    if (input.current) input.current.value = "";
-  }
-
-  function persist(next: PortfolioPhoto[], nextCaptions = captions) {
     start(async () => {
       const saved = await savePortfolio(next.map((p) => ({ id: p.id, caption: nextCaptions[p.id] })));
       setPhotos(saved);
+      then?.();
     });
   }
 
-  function create() {
-    const bad = collectionNameProblem(newName, collections.map((c) => c.name));
-    if (bad) return setProblem(bad);
-    const before = new Set(collections.map((c) => c.id));
+  function file(ids: string[], into: string | null, then?: () => void) {
+    if (!ids.length) return;
     run(
-      () => saveCollectionAction({ name: newName }),
-      (r) => {
-        setAdding(false);
-        setNewName("");
-        setShowing(r.collections.find((c) => !before.has(c.id))?.id ?? "all");
+      () => filePhotosAction(ids, into),
+      () => {
+        const where = into ? nameOf(into) : undefined;
+        setSaid(`${plural(ids.length, "photo")} ${where ? `moved to ${where}` : "taken out of the collection"}.`);
+        setFresh((f) => f.filter((id) => !ids.includes(id)));
+        then?.();
       },
     );
   }
 
-  function move(by: number) {
-    if (!current) return;
+  function create(name: string, thenFile: string[], done: (error?: string) => void) {
+    const bad = collectionNameProblem(name, collections.map((c) => c.name));
+    if (bad) return done(bad);
+    const before = new Set(collections.map((c) => c.id));
+    setProblem(undefined);
+    start(async () => {
+      const r = await saveCollectionAction({ name: name.trim() });
+      if (!r.ok) return done(r.error);
+      apply(r);
+      const made = r.collections.find((c) => !before.has(c.id));
+      if (made && thenFile.length) {
+        const f = await filePhotosAction(thenFile, made.id);
+        apply(f);
+        setFresh((x) => x.filter((id) => !thenFile.includes(id)));
+      }
+      done();
+      setSelecting(false);
+      setSelected([]);
+      if (made) {
+        setSaid(`${made.name} made.${thenFile.length ? ` ${plural(thenFile.length, "photo")} in it.` : ""}`);
+        setOpenCollection(made.id);
+      }
+    });
+  }
+
+  function move(id: string, by: number) {
     const ids = collections.map((c) => c.id);
-    const i = ids.indexOf(current.id);
+    const i = ids.indexOf(id);
     const j = i + by;
-    if (j < 0 || j >= ids.length) return;
+    if (i < 0 || j < 0 || j >= ids.length) return;
     [ids[i], ids[j]] = [ids[j], ids[i]];
     run(() => orderCollectionsAction(ids));
   }
 
-  async function copyLink() {
-    if (!current) return;
-    try {
-      await navigator.clipboard.writeText(`https://usetikka.com/${slug}/work/${current.slug}`);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setProblem("Couldn't copy. Press and hold the link to copy it.");
-    }
-  }
+  const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const canMake = collections.length < PORTFOLIO_OPEN.collections;
+  const uploadingHere = (into?: string) => (busy && busy.into === into) || (videoBusy && videoBusy.into === into);
 
-  const chip = (id: Showing, label: string, n: number) => (
-    <button
-      key={id}
-      type="button"
-      aria-pressed={showing === id}
-      onClick={() => (setShowing(id), setAdding(false), setProblem(undefined))}
-      className={`text-label inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill border px-4 ${
-        showing === id ? "border-brand bg-brand text-on-brand" : "border-line-strong bg-surface-raised text-ink"
-      }`}
-    >
-      {label}
-      <span className={`text-caption ${showing === id ? "opacity-80" : "text-ink-muted"}`}>{n}</span>
-    </button>
-  );
+  const current = collections.find((c) => c.id === openCollection);
+  const photo = photos.find((p) => p.id === openPhoto);
+  const pickInto = collections.find((c) => c.id === picking);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       <div className={`flex gap-3 rounded-md border p-3 ${tone.box}`}>
         <tone.Icon size={18} className={`mt-0.5 shrink-0 ${tone.icon}`} aria-hidden="true" />
         <div className="min-w-0">
@@ -229,180 +298,274 @@ export function PortfolioEditor({
         </div>
       </div>
 
-      <p className="text-caption text-ink-muted">
-        {photos.length} of {Math.max(plan.items, photos.length)} photos and videos
-        {VIDEO_UPLOADS ? ` (${plan.videos} videos at most, ${PAGE_LIMITS.videoSeconds} seconds each)` : ""}. People tap to see them full screen.
-      </p>
+      {/* 1. Add: the one thing most owners came to do. */}
+      <div className="grid gap-2">
+        <AddButtons
+          room={room}
+          canVideo={canVideo}
+          busy={busy && busy.into === undefined ? busy : null}
+          videoBusy={!!videoBusy && videoBusy.into === undefined}
+          stage={stage}
+          label="Add photos"
+          onPhotos={() => pickPhotos(undefined)}
+          onVideo={() => pickVideo(undefined)}
+        />
+        <p className="text-caption text-ink-muted">
+          {photos.length} of {Math.max(plan.items, photos.length)} used{VIDEO_UPLOADS ? ` · videos up to ${PAGE_LIMITS.videoSeconds} seconds, ${plan.videos} at most` : ""}. Pick several
+          photos at once from your phone.
+        </p>
+      </div>
 
-      {/* Collections: only once there are some, or they can be made. */}
-      {(open || collections.length > 0) && (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Collections">
-          {chip("all", "All", photos.length)}
-          {collections.map((c) => chip(c.id, c.name, photos.filter((p) => p.collectionId === c.id).length))}
-          {collections.length > 0 && chip("none", "Not sorted", photos.filter(inNone).length)}
-          {open && collections.length < PORTFOLIO_OPEN.collections && (
-            <button
-              type="button"
-              onClick={() => (setAdding(true), setProblem(undefined))}
-              className="text-label inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill border-2 border-dashed border-line-strong px-4 text-brand"
-            >
-              <Plus size={16} aria-hidden="true" />
-              New collection
+      {said && !openCollection && (
+        <p role="status" className="text-label flex items-center gap-1.5 rounded-md bg-success-soft px-3 py-2.5 text-success">
+          <Check size={16} className="shrink-0" aria-hidden="true" /> {said}
+        </p>
+      )}
+      {problem && !openCollection && !openPhoto && <Problem text={problem} />}
+
+      {/* 2. Just added: sort them now, while they're in mind. */}
+      {freshShown.length > 0 && (
+        <div className="grid gap-3 rounded-md border border-brand/40 bg-brand-soft p-3">
+          <div className="flex items-start gap-2">
+            <p className="text-label min-w-0 flex-1">
+              Put {freshShown.length === 1 ? "this" : `these ${freshShown.length}`} in a collection?
+            </p>
+            <button type="button" className="text-label -my-2 -mr-1 inline-flex min-h-11 items-center px-2 text-ink-muted" onClick={() => setFresh([])}>
+              Not now
             </button>
-          )}
+          </div>
+          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3">
+            {freshShown.map((id) => {
+              const p = photos.find((x) => x.id === id)!;
+              return <Thumb key={id} p={p} className="size-14 shrink-0" />;
+            })}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {collections.map((c) => (
+              <button key={c.id} type="button" disabled={pending} onClick={() => file(freshShown, c.id)} className={CHIP}>
+                {c.name}
+              </button>
+            ))}
+            {canMake && (
+              <button type="button" onClick={() => setNaming({ file: freshShown })} className={`${CHIP} border-dashed text-brand`}>
+                <Plus size={16} aria-hidden="true" /> New collection
+              </button>
+            )}
+          </div>
         </div>
       )}
 
-      {adding && (
-        <div className="grid gap-2 rounded-md border border-line p-3">
-          <label className="grid gap-1.5">
-            <span className="text-label">Name your collection</span>
-            <input
-              className="input"
-              autoFocus
-              value={newName}
-              maxLength={COLLECTION_NAME_MAX}
-              placeholder="Bridal, Gele, Before and after"
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), create())}
-            />
-          </label>
-          <div className="flex gap-2">
-            <button type="button" className="btn" onClick={create} disabled={pending}>
-              {pending ? <Loader2 className="animate-spin" /> : <Plus />}
-              Create
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => setAdding(false)}>
-              Cancel
-            </button>
+      {/* 3. Collections: a list; each opens in its own sheet. */}
+      <section className="grid gap-2" aria-label="Collections">
+        <div>
+          <h3 className="text-label">Collections</h3>
+          <p className="text-caption text-ink-muted">
+            Group your work, like Bridal or Gele. Each one is a section on your page with its own link and Book button.
+          </p>
+        </div>
+        {collections.length > 0 && (
+          <ul className="grid gap-2">
+            {collections.map((c) => {
+              const inIt = photos.filter((p) => p.collectionId === c.id);
+              const cover = inIt.find((p) => p.id === c.coverId) ?? inIt[0];
+              return (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => (setProblem(undefined), setSaid(""), setOpenCollection(c.id))}
+                    className="flex min-h-[72px] w-full items-center gap-3 rounded-md border border-line px-2 py-2 text-left"
+                  >
+                    {cover ? (
+                      <Thumb p={cover} className="size-14 shrink-0" />
+                    ) : (
+                      <span className="grid size-14 shrink-0 place-items-center rounded-sm border-2 border-dashed border-line-strong text-ink-muted" aria-hidden="true">
+                        <ImagePlus size={20} />
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1 [contain:inline-size]">
+                      <span className="text-body block truncate font-semibold">{c.name}</span>
+                      <span className="text-caption block truncate text-ink-muted">
+                        {inIt.length ? things(inIt) : <b className="text-gold-text">Empty: add photos to show it</b>}
+                        {c.serviceName ? ` · Book: ${c.serviceName}` : ""}
+                      </span>
+                    </span>
+                    <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {canMake ? (
+          <button type="button" onClick={() => (setProblem(undefined), setNaming({ file: [] }))} className="btn btn-secondary min-h-12 w-full rounded-pill sm:w-auto sm:justify-self-start sm:px-5">
+            <FolderPlus aria-hidden="true" /> {collections.length ? "New collection" : "Make your first collection"}
+          </button>
+        ) : (
+          <p className="text-caption text-ink-muted">You have {PORTFOLIO_OPEN.collections} collections, the most there can be.</p>
+        )}
+      </section>
+
+      {/* 4. Everything not in a collection, as a grid of photos. */}
+      {unsorted.length > 0 && (
+        <section className="grid gap-2" aria-label={collections.length ? "Not in a collection" : "Your work"}>
+          <div className="flex items-end justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="text-label">{collections.length ? "Not in a collection" : "Your work"}</h3>
+              <p className="text-caption text-ink-muted">
+                {selecting ? "Tap the photos you want, then pick a collection." : collections.length ? "Shown on your page as More work. Tap one to change it." : "Tap a photo to add a caption or remove it."}
+              </p>
+            </div>
+            {unsorted.length > 1 && (collections.length > 0 || canMake) && (
+              <button
+                type="button"
+                className="text-label inline-flex min-h-11 shrink-0 items-center px-2 text-brand"
+                onClick={() => (setSelecting((s) => !s), setSelected([]))}
+              >
+                {selecting ? "Cancel" : "Select"}
+              </button>
+            )}
+          </div>
+          <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+            {unsorted.map((p) => (
+              <li key={p.id}>
+                <Tile
+                  p={p}
+                  caption={captions[p.id]}
+                  checked={selecting ? selected.includes(p.id) : undefined}
+                  onClick={() => (selecting ? toggle(p.id) : (setProblem(undefined), setOpenPhoto(p.id)))}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Moving the picked photos: stays at the bottom of the screen, in thumb reach. */}
+      {selecting && (
+        <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-10 grid gap-2 rounded-card border border-line bg-surface-raised p-3 shadow-raised lg:bottom-4">
+          <p className="text-label">{selected.length ? `Move ${plural(selected.length, "photo")} to:` : "Tap photos to pick them"}</p>
+          <div className="flex flex-wrap gap-2">
+            {collections.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={CHIP}
+                disabled={!selected.length || pending}
+                onClick={() => file(selected, c.id, () => (setSelecting(false), setSelected([])))}
+              >
+                {c.name}
+              </button>
+            ))}
+            {canMake && (
+              <button type="button" className={`${CHIP} border-dashed text-brand`} disabled={!selected.length} onClick={() => setNaming({ file: selected })}>
+                <Plus size={16} aria-hidden="true" /> New collection
+              </button>
+            )}
           </div>
         </div>
       )}
 
       {current && (
-        <CollectionCard
+        <CollectionSheet
           key={current.id}
           collection={current}
-          open={open}
-          pending={pending}
+          photos={photos.filter((p) => p.collectionId === current.id)}
+          captions={captions}
+          others={collections.filter((c) => c.id !== current.id).map((c) => c.name)}
           services={services}
           slug={slug}
-          copied={copied}
           first={collections[0]?.id === current.id}
           last={collections[collections.length - 1]?.id === current.id}
-          onSave={(patch) => run(() => saveCollectionAction({ id: current.id, name: current.name, serviceName: current.serviceName, coverId: current.coverId, ...patch }))}
-          onMove={move}
-          onCopy={copyLink}
-          onRemove={() => run(() => removeCollectionAction(current.id), () => setShowing("all"))}
-          others={collections.filter((c) => c.id !== current.id).map((c) => c.name)}
+          canPick={photos.some((p) => p.collectionId !== current.id)}
+          room={room}
+          canVideo={canVideo}
+          busy={busy && busy.into === current.id ? busy : null}
+          videoBusy={!!videoBusy && videoBusy.into === current.id}
+          stage={stage}
+          locked={!!uploadingHere(current.id)}
+          pending={pending}
+          said={said}
+          problem={problem}
+          onClose={() => (setOpenCollection(null), setProblem(undefined))}
+          onPhotos={() => pickPhotos(current.id)}
+          onVideo={() => pickVideo(current.id)}
+          onPick={() => (setProblem(undefined), setPicking(current.id))}
+          onOpenPhoto={(id) => (setProblem(undefined), setOpenPhoto(id))}
+          onSave={(patch, msg) =>
+            run(
+              () => saveCollectionAction({ id: current.id, name: current.name, serviceName: current.serviceName, coverId: current.coverId, ...patch }),
+              () => setSaid(msg),
+            )
+          }
+          onMove={(by) => move(current.id, by)}
+          onRemove={() =>
+            run(
+              () => removeCollectionAction(current.id),
+              () => (setOpenCollection(null), setSaid(`${current.name} removed. Its photos are still on your page, under Not in a collection.`)),
+            )
+          }
           onProblem={setProblem}
         />
       )}
 
-      {(shown.length > 0 || room > 0) && (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {shown.map((p, i) => {
-            const isCover = !!current && (current.coverId ? current.coverId === p.id : shown[0]?.id === p.id);
-            return (
-              <li key={p.id} className="flex gap-3 rounded-md border border-line p-2">
-                <span className="relative size-20 shrink-0">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.thumbUrl} alt={`${p.kind === "video" ? "Video" : "Photo"} ${i + 1}`} className="size-full rounded-sm object-cover" />
-                  {p.kind === "video" && (
-                    <span className="absolute left-1 top-1 grid size-6 place-items-center rounded-pill bg-night/70 text-on-night" aria-hidden="true">
-                      <Play size={12} className="fill-current" />
-                    </span>
-                  )}
-                  {isCover && (
-                    <span className="text-caption absolute inset-x-0 bottom-0 rounded-b-sm bg-night/75 py-0.5 text-center text-on-night">Cover</span>
-                  )}
-                </span>
-                <div className="grid min-w-0 flex-1 content-start gap-2">
-                  <input
-                    className="input h-11 text-[15px]"
-                    value={captions[p.id] ?? ""}
-                    maxLength={80}
-                    placeholder="Caption (optional)"
-                    aria-label={`Caption for photo ${i + 1}`}
-                    onChange={(e) => setCaptions((c) => ({ ...c, [p.id]: e.target.value }))}
-                    onBlur={() => persist(photos)}
-                  />
-                  {open && collections.length > 0 && (
-                    <select
-                      className="input h-11 text-[15px]"
-                      aria-label={`Collection for photo ${i + 1}`}
-                      value={p.collectionId && known.has(p.collectionId) ? p.collectionId : ""}
-                      disabled={pending}
-                      onChange={(e) => run(() => filePhotosAction([p.id], e.target.value || null))}
-                    >
-                      <option value="">Not sorted</option>
-                      {collections.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <div className="flex flex-wrap gap-x-4">
-                    {open && current && !isCover && p.kind !== "video" && (
-                      <button
-                        type="button"
-                        className="text-label inline-flex min-h-11 items-center gap-1.5 text-brand"
-                        disabled={pending}
-                        onClick={() => run(() => saveCollectionAction({ id: current.id, name: current.name, serviceName: current.serviceName, coverId: p.id }))}
-                      >
-                        <Star size={16} aria-hidden="true" />
-                        Make cover
-                      </button>
-                    )}
-                    <button type="button" className="text-label inline-flex min-h-11 items-center gap-1.5 text-danger" onClick={() => persist(photos.filter((x) => x.id !== p.id))}>
-                      <Trash2 size={16} aria-hidden="true" />
-                      Remove
-                    </button>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-          {/* Always the next tile in the list, so it's clear more can go in (up to the limit). */}
-          {room > 0 && (open || !current) && (
-            <li>
-              <button
-                type="button"
-                onClick={() => input.current?.click()}
-                disabled={busy > 0}
-                className="flex min-h-24 w-full items-center gap-3 rounded-md border-2 border-dashed border-line-strong p-3 text-left text-ink hover:border-brand hover:bg-brand-soft disabled:opacity-70"
-              >
-                <span className="grid size-12 shrink-0 place-items-center rounded-pill bg-brand-soft text-brand">
-                  {busy > 0 ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ImagePlus aria-hidden="true" />}
-                </span>
-                <span className="min-w-0">
-                  <span className="text-label block">
-                    {busy > 0 ? `Adding ${busy} photo${busy === 1 ? "" : "s"}…` : into ? `Add photos to ${current!.name}` : photos.length ? "Add more photos" : "Add photos"}
-                  </span>
-                  <span className="text-caption block text-ink-muted">
-                    {photos.length ? `You can add ${room} more. Pick several at once.` : "Pick several at once from your phone."}
-                  </span>
-                </span>
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
-      {current && shown.length === 0 && !open && <p className="text-caption text-ink-muted">Nothing in this collection, so it isn&apos;t on your page.</p>}
-
-      {VIDEO_UPLOADS && room > 0 && videos < plan.videos && (open || !current) && (
-        <button type="button" className="btn btn-secondary justify-self-start" onClick={() => videoInput.current?.click()} disabled={videoBusy}>
-          {videoBusy ? <Loader2 className="animate-spin" /> : <Film />}
-          {videoBusy ? (stageLabel(stage) ?? "Adding video…") : into ? `Add a video to ${current!.name}` : "Add a video"}
-        </button>
-      )}
-      {problem && (
-        <p role="alert" className="text-caption font-semibold text-danger">
-          {problem}
-        </p>
+      {pickInto && (
+        <PickSheet
+          collection={pickInto}
+          photos={photos.filter((p) => p.collectionId !== pickInto.id)}
+          nameOf={(p) => (inNone(p) ? undefined : nameOf(p.collectionId))}
+          pending={pending}
+          onClose={() => setPicking(null)}
+          onAdd={(ids) => file(ids, pickInto.id, () => setPicking(null))}
+        />
       )}
 
+      {photo && (
+        <PhotoSheet
+          key={photo.id}
+          photo={photo}
+          caption={captions[photo.id] ?? ""}
+          collections={collections}
+          known={known}
+          isCover={(() => {
+            const c = collections.find((x) => x.id === photo.collectionId);
+            if (!c) return false;
+            const first = photos.find((p) => p.collectionId === c.id);
+            return c.coverId ? c.coverId === photo.id : first?.id === photo.id;
+          })()}
+          pending={pending}
+          problem={problem}
+          onClose={() => (setOpenPhoto(null), setProblem(undefined))}
+          onFile={(into) => file([photo.id], into)}
+          onCover={() => {
+            const c = collections.find((x) => x.id === photo.collectionId);
+            if (c) run(() => saveCollectionAction({ id: c.id, name: c.name, serviceName: c.serviceName, coverId: photo.id }), () => setSaid(`Cover of ${c.name} changed.`));
+          }}
+          onDone={(caption) => {
+            if ((captions[photo.id] ?? "") === caption) return setOpenPhoto(null);
+            const next = { ...captions, [photo.id]: caption };
+            setCaptions(next);
+            persist(photos, next, () => (setOpenPhoto(null), setSaid("Caption saved.")));
+          }}
+          onRemove={() =>
+            persist(
+              photos.filter((x) => x.id !== photo.id),
+              captions,
+              () => (setOpenPhoto(null), setSaid(`${photo.kind === "video" ? "Video" : "Photo"} removed from your page.`)),
+            )
+          }
+        />
+      )}
+
+      {naming && (
+        <NameSheet
+          taken={collections.map((c) => c.name)}
+          ideas={ideas(services, collections)}
+          count={naming.file.length}
+          pending={pending}
+          onClose={() => setNaming(null)}
+          onCreate={(name, done) => create(name, naming.file, (e) => (done(e), !e && setNaming(null)))}
+        />
+      )}
 
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => upload(e.target.files)} />
       <input ref={videoInput} type="file" accept="video/mp4,video/quicktime" hidden onChange={(e) => uploadVideo(e.target.files?.[0])} />
@@ -410,122 +573,587 @@ export function PortfolioEditor({
   );
 }
 
-/** One collection's settings: its name, what its Book button asks for, its link, its place in the order. */
-function CollectionCard({
-  collection: c,
-  open,
-  pending,
-  services,
-  slug,
-  copied,
-  first,
-  last,
-  others,
-  onSave,
-  onMove,
-  onCopy,
-  onRemove,
-  onProblem,
-}: {
-  collection: PortfolioCollection;
-  open: boolean;
-  pending: boolean;
-  services: ServiceItem[];
-  slug: string;
-  copied: boolean;
-  first: boolean;
-  last: boolean;
-  others: string[];
-  onSave: (patch: { name?: string; serviceName?: string }) => void;
-  onMove: (by: number) => void;
-  onCopy: () => void;
-  onRemove: () => void;
-  onProblem: (p?: string) => void;
-}) {
-  const [name, setName] = useState(c.name);
-  const [confirming, setConfirming] = useState(false);
-  const serviceNames = services.map((s) => s.name);
-  const service = c.serviceName && serviceNames.includes(c.serviceName) ? c.serviceName : "";
+/** Names to tap instead of typing: the business's service groups, then its services. */
+function ideas(services: ServiceItem[], collections: PortfolioCollection[]): string[] {
+  const taken = new Set(collections.map((c) => c.name.trim().toLowerCase()));
+  const groups = services.map((s) => s.group?.trim()).filter(Boolean) as string[];
+  const names = services.map((s) => s.name.trim());
+  const seen = new Set<string>();
+  return [...groups, ...names].filter((n) => {
+    const k = n.toLowerCase();
+    if (!n || n.length > COLLECTION_NAME_MAX || taken.has(k) || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).slice(0, 6);
+}
 
-  function rename() {
-    if (name.trim() === c.name) return;
-    const bad = collectionNameProblem(name, others);
-    if (bad) return onProblem(bad);
-    onSave({ name: name.trim() });
-  }
+/* ------------------------------------------------------------ small parts */
 
+function Problem({ text }: { text: string }) {
   return (
-    <div className="grid gap-3 rounded-md border border-line bg-surface-sunken p-3">
-      {open ? (
-        <>
-          <label className="grid gap-1.5">
-            <span className="text-label">Collection name</span>
-            <input className="input" value={name} maxLength={COLLECTION_NAME_MAX} onChange={(e) => setName(e.target.value)} onBlur={rename} />
-          </label>
-          <label className="grid gap-1.5">
-            <span className="text-label">Its Book button asks for</span>
-            <select className="input" value={service} disabled={pending} onChange={(e) => onSave({ serviceName: e.target.value || undefined })}>
-              <option value="">An appointment (no service)</option>
-              {serviceNames.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-            {!serviceNames.length && <span className="text-caption text-ink-muted">Add your services above to pick one here.</span>}
-          </label>
-        </>
-      ) : (
-        <p className="text-label flex items-center gap-1.5">
-          <Lock size={14} className="text-ink-muted" aria-hidden="true" />
-          {c.name}
-        </p>
+    <p role="alert" className="text-caption font-semibold text-danger">
+      {text}
+    </p>
+  );
+}
+
+function Thumb({ p, className = "" }: { p: PortfolioPhoto; className?: string }) {
+  return (
+    <span className={`relative block overflow-hidden rounded-sm bg-surface-sunken ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={p.thumbUrl} alt="" className="size-full object-cover" loading="lazy" />
+      {p.kind === "video" && (
+        <span className="absolute left-1 top-1 grid size-5 place-items-center rounded-pill bg-night/70 text-on-night" aria-hidden="true">
+          <Play size={10} className="fill-current" />
+        </span>
       )}
+    </span>
+  );
+}
 
-      <div className="grid gap-1.5">
-        <span className="text-label">Its own link</span>
-        <div className="flex items-start gap-2">
-          {/* The whole link, wrapping on a phone: unbroken, it would push the page wider than the screen. */}
-          <span className="text-caption min-w-0 flex-1 break-all rounded-sm border border-line bg-surface-raised px-3 py-2.5 font-mono">
-            usetikka.com/{slug}/work/{c.slug}
-          </span>
-          <button type="button" className="btn btn-secondary shrink-0" onClick={onCopy}>
-            {copied ? <Check /> : <Copy />}
-            {copied ? "Copied" : "Copy"}
-          </button>
-        </div>
-        <span className="text-caption text-ink-muted">Share it on WhatsApp or Instagram to show only this work.</span>
-      </div>
+/** A square photo in a grid: tap to open it, or (while picking) to tick it. */
+function Tile({ p, caption, checked, badge, onClick }: { p: PortfolioPhoto; caption?: string; checked?: boolean; badge?: string; onClick: () => void }) {
+  const what = p.kind === "video" ? "Video" : "Photo";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={checked}
+      aria-label={`${what}${caption ? `: ${caption}` : ""}${checked === undefined ? "" : checked ? ", picked" : ""}`}
+      className={`relative block aspect-square w-full overflow-hidden rounded-sm bg-surface-sunken ${checked ? "ring-[3px] ring-brand ring-offset-1" : ""}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={p.thumbUrl} alt="" className={`size-full object-cover transition-opacity ${checked === false ? "opacity-80" : ""}`} loading="lazy" />
+      {p.kind === "video" && (
+        <span className="absolute left-1.5 top-1.5 grid size-6 place-items-center rounded-pill bg-night/70 text-on-night" aria-hidden="true">
+          <Play size={12} className="fill-current" />
+        </span>
+      )}
+      {checked !== undefined && (
+        <span
+          className={`absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-pill border-2 ${checked ? "border-brand bg-brand text-on-brand" : "border-on-night bg-night/30"}`}
+          aria-hidden="true"
+        >
+          {checked && <Check size={16} strokeWidth={3} />}
+        </span>
+      )}
+      {badge && <span className="text-caption absolute inset-x-0 bottom-0 bg-night/75 py-0.5 text-center text-on-night">{badge}</span>}
+    </button>
+  );
+}
 
-      {open && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <button type="button" className="text-label inline-flex min-h-11 items-center gap-1.5 text-ink disabled:opacity-40" disabled={first || pending} onClick={() => onMove(-1)}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            Move earlier
-          </button>
-          <button type="button" className="text-label inline-flex min-h-11 items-center gap-1.5 text-ink disabled:opacity-40" disabled={last || pending} onClick={() => onMove(1)}>
-            Move later
-            <ArrowRight size={16} aria-hidden="true" />
-          </button>
-          {confirming ? (
-            <span className="flex flex-wrap items-center gap-x-3">
-              <span className="text-caption text-ink-muted">Its photos stay on your page.</span>
-              <button type="button" className="text-label inline-flex min-h-11 items-center text-danger" disabled={pending} onClick={onRemove}>
-                Yes, remove
-              </button>
-              <button type="button" className="text-label inline-flex min-h-11 items-center text-ink" onClick={() => setConfirming(false)}>
-                Keep
-              </button>
-            </span>
-          ) : (
-            <button type="button" className="text-label inline-flex min-h-11 items-center gap-1.5 text-danger" onClick={() => setConfirming(true)}>
-              <Trash2 size={16} aria-hidden="true" />
-              Remove collection
-            </button>
-          )}
-        </div>
+function AddButtons({
+  room,
+  canVideo,
+  busy,
+  videoBusy,
+  stage,
+  label,
+  onPhotos,
+  onVideo,
+}: {
+  room: number;
+  canVideo: boolean;
+  busy: { done: number; total: number } | null;
+  videoBusy: boolean;
+  stage?: VideoStage;
+  label: string;
+  onPhotos: () => void;
+  onVideo: () => void;
+}) {
+  if (room <= 0) return <p className="text-caption rounded-md bg-surface-sunken px-3 py-2.5">Your page is full. Remove a photo to add another.</p>;
+  return (
+    <div className={`grid gap-2 ${canVideo || videoBusy ? "grid-cols-[minmax(0,1fr)_auto]" : ""}`}>
+      <button type="button" className="btn btn-lg w-full min-w-0 rounded-pill px-4" onClick={onPhotos} disabled={!!busy || videoBusy}>
+        {busy ? <Loader2 className="shrink-0 animate-spin" aria-hidden="true" /> : <ImagePlus className="shrink-0" aria-hidden="true" />}
+        <span className="min-w-0 truncate">{busy ? `Adding ${Math.min(busy.done + 1, busy.total)} of ${busy.total}…` : label}</span>
+      </button>
+      {(canVideo || videoBusy) && (
+        <button type="button" className="btn btn-secondary btn-lg rounded-pill px-4" onClick={onVideo} disabled={!!busy || videoBusy} aria-label={videoBusy ? undefined : "Add a video"}>
+          {videoBusy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Film aria-hidden="true" />}
+          {videoBusy ? (stageLabel(stage) ?? "Adding video…") : "Video"}
+        </button>
       )}
     </div>
   );
 }
 
+/** A bottom sheet: title and Close fixed at the top, actions fixed at the bottom, the middle scrolls. */
+function Sheet({ title, onClose, footer, children }: { title: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      aria-label={title}
+      className="sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 sm:mx-auto sm:max-w-[560px]"
+    >
+      <div className="flex max-h-[92dvh] flex-col overflow-hidden rounded-t-[24px] bg-surface text-ink">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
+          <h2 className="text-title min-w-0 flex-1 truncate [contain:inline-size]">{title}</h2>
+          <button type="button" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-pill bg-surface-sunken text-ink" aria-label="Close">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto overscroll-contain px-4 py-4">{children}</div>
+        {footer && <div className="grid shrink-0 gap-2 border-t border-line px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">{footer}</div>}
+      </div>
+    </dialog>
+  );
+}
+
+/* ------------------------------------------------------------ sheets */
+
+/** A new collection: one box, names to tap, Make it. */
+function NameSheet({
+  taken,
+  ideas,
+  count,
+  pending,
+  onClose,
+  onCreate,
+}: {
+  taken: string[];
+  ideas: string[];
+  count: number;
+  pending: boolean;
+  onClose: () => void;
+  onCreate: (name: string, done: (error?: string) => void) => void;
+}) {
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const box = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const t = setTimeout(() => box.current?.focus(), 60);
+    return () => clearTimeout(t);
+  }, []);
+  const make = (n = name) => {
+    const bad = collectionNameProblem(n, taken);
+    if (bad) return setError(bad);
+    onCreate(n, (e) => e && setError(e));
+  };
+  return (
+    <Sheet
+      title="New collection"
+      onClose={onClose}
+      footer={
+        <>
+          {error && <Problem text={error} />}
+          <button type="button" className="btn btn-lg w-full rounded-pill" disabled={pending} onClick={() => make()}>
+            {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
+            {count ? `Make it and add ${plural(count, "photo")}` : "Make collection"}
+          </button>
+        </>
+      }
+    >
+      <label className="grid gap-1.5">
+        <span className="text-label">What will you call it?</span>
+        <input
+          ref={box}
+          className="input"
+          value={name}
+          maxLength={COLLECTION_NAME_MAX}
+          placeholder="Bridal, Gele, Before and after"
+          enterKeyHint="done"
+          onChange={(e) => (setName(e.target.value), setError(""))}
+          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), make())}
+        />
+        <span className="text-caption text-ink-muted">Customers see this name on your page.</span>
+      </label>
+      {ideas.length > 0 && (
+        <div className="grid gap-2">
+          <span className="text-caption text-ink-muted">Or tap one:</span>
+          <div className="flex flex-wrap gap-2">
+            {ideas.map((n) => (
+              <button key={n} type="button" className={CHIP} onClick={() => (setName(n), setError(""))} aria-pressed={name === n}>
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+/** One collection: its photos first (add more, tap one to change it), then its settings. */
+function CollectionSheet({
+  collection: c,
+  photos,
+  captions,
+  others,
+  services,
+  slug,
+  first,
+  last,
+  canPick,
+  room,
+  canVideo,
+  busy,
+  videoBusy,
+  stage,
+  locked,
+  pending,
+  said,
+  problem,
+  onClose,
+  onPhotos,
+  onVideo,
+  onPick,
+  onOpenPhoto,
+  onSave,
+  onMove,
+  onRemove,
+  onProblem,
+}: {
+  collection: PortfolioCollection;
+  photos: PortfolioPhoto[];
+  captions: Record<string, string>;
+  others: string[];
+  services: ServiceItem[];
+  slug: string;
+  first: boolean;
+  last: boolean;
+  canPick: boolean;
+  room: number;
+  canVideo: boolean;
+  busy: { done: number; total: number } | null;
+  videoBusy: boolean;
+  stage?: VideoStage;
+  locked: boolean;
+  pending: boolean;
+  said: string;
+  problem?: string;
+  onClose: () => void;
+  onPhotos: () => void;
+  onVideo: () => void;
+  onPick: () => void;
+  onOpenPhoto: (id: string) => void;
+  onSave: (patch: { name?: string; serviceName?: string }, said: string) => void;
+  onMove: (by: number) => void;
+  onRemove: () => void;
+  onProblem: (p?: string) => void;
+}) {
+  const [name, setName] = useState(c.name);
+  const [confirming, setConfirming] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const serviceNames = services.map((s) => s.name);
+  const service = c.serviceName && serviceNames.includes(c.serviceName) ? c.serviceName : "";
+  const cover = photos.find((p) => p.id === c.coverId) ?? photos[0];
+  const link = `usetikka.com/${slug}/work/${c.slug}`;
+
+  function rename() {
+    const n = name.trim();
+    if (n === c.name) return;
+    const bad = collectionNameProblem(n, others);
+    if (bad) return onProblem(bad);
+    onSave({ name: n }, `Renamed to ${n}.`);
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(`https://${link}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      onProblem("Couldn't copy. Press and hold the link to copy it.");
+    }
+  }
+
+  return (
+    <Sheet
+      title={c.name}
+      onClose={onClose}
+      footer={
+        <>
+          {/* Down here, so the photos above don't jump when it goes. */}
+          {problem ? (
+            <Problem text={problem} />
+          ) : (
+            said && (
+              <p role="status" className="text-label flex items-center gap-1.5 text-success">
+                <Check size={16} className="shrink-0" aria-hidden="true" /> {said}
+              </p>
+            )
+          )}
+          <AddButtons
+            room={room}
+            canVideo={canVideo}
+            busy={busy}
+            videoBusy={videoBusy}
+            stage={stage}
+            label={photos.length ? "Add more photos" : "Add photos"}
+            onPhotos={onPhotos}
+            onVideo={onVideo}
+          />
+        </>
+      }
+    >
+      <section className="grid gap-2" aria-label="Photos in this collection">
+        {photos.length ? (
+          <>
+            <p className="text-caption text-ink-muted">
+              {things(photos)}. Tap one to add a caption, make it the cover, move it or remove it.
+            </p>
+            <ul className="grid grid-cols-3 gap-1.5">
+              {photos.map((p) => (
+                <li key={p.id}>
+                  <Tile p={p} caption={captions[p.id]} badge={p.id === cover?.id ? "Cover" : undefined} onClick={() => onOpenPhoto(p.id)} />
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <div className="grid justify-items-center gap-1 rounded-md border-2 border-dashed border-line-strong px-4 py-6 text-center">
+            <ImagePlus className="text-brand" aria-hidden="true" />
+            <p className="text-label">Nothing in {c.name} yet</p>
+            <p className="text-caption text-ink-muted">Add photos from your phone below{canPick ? ", or pick ones already on your page" : ""}. It shows on your page once it has one.</p>
+          </div>
+        )}
+        {canPick && !locked && (
+          <button type="button" className="btn btn-secondary min-h-12 w-full rounded-pill" onClick={onPick}>
+            <Plus aria-hidden="true" /> Pick from photos on your page
+          </button>
+        )}
+      </section>
+
+      <section className="grid gap-4 rounded-md border border-line p-3" aria-label="Collection settings">
+        <label className="grid gap-1.5">
+          <span className="text-label">Name</span>
+          <span className="flex gap-2">
+            <input className="input min-w-0 flex-1" value={name} maxLength={COLLECTION_NAME_MAX} onChange={(e) => (setName(e.target.value), onProblem(undefined))} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), rename())} />
+            {name.trim() !== c.name && (
+              <button type="button" className="btn min-h-12 shrink-0 px-4" disabled={pending} onClick={rename}>
+                Save
+              </button>
+            )}
+          </span>
+        </label>
+        <label className="grid gap-1.5">
+          <span className="text-label">Its Book button books</span>
+          <select
+            className="input"
+            value={service}
+            disabled={pending}
+            onChange={(e) => onSave({ serviceName: e.target.value || undefined }, e.target.value ? `Its Book button now books ${e.target.value}.` : "Its Book button now asks for an appointment.")}
+          >
+            <option value="">An appointment (no service)</option>
+            {serviceNames.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+          {!serviceNames.length && <span className="text-caption text-ink-muted">Add your services on this page to pick one here.</span>}
+        </label>
+        <div className="grid gap-1.5">
+          <span className="text-label">Its own link</span>
+          <div className="flex items-start gap-2">
+            {/* The whole link, wrapping on a phone: unbroken, it would push the page wider than the screen. */}
+            <span className="text-caption min-w-0 flex-1 break-all rounded-sm border border-line bg-surface-raised px-3 py-2.5 font-mono">{link}</span>
+            <button type="button" className="btn btn-secondary min-h-11 shrink-0" onClick={copy}>
+              {copied ? <Check /> : <Copy />}
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <span className="text-caption text-ink-muted">Share it on WhatsApp or Instagram to show only this work.</span>
+        </div>
+        {(!first || !last) && (
+          <div className="grid gap-1.5">
+            <span className="text-label">Place on your page</span>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="btn btn-secondary min-h-11 rounded-pill" disabled={first || pending} onClick={() => onMove(-1)}>
+                <ArrowUp size={16} aria-hidden="true" /> Show earlier
+              </button>
+              <button type="button" className="btn btn-secondary min-h-11 rounded-pill" disabled={last || pending} onClick={() => onMove(1)}>
+                <ArrowDown size={16} aria-hidden="true" /> Show later
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {confirming ? (
+        <div className="grid gap-2 rounded-md bg-danger-soft p-3">
+          <p className="text-body">Remove the {c.name} collection? Its photos stay on your page, under Not in a collection.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className="btn btn-secondary min-h-12 rounded-pill" disabled={pending} onClick={() => setConfirming(false)}>
+              Keep it
+            </button>
+            <button type="button" className="btn min-h-12 rounded-pill bg-danger text-on-brand" disabled={pending} onClick={onRemove}>
+              {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Trash2 aria-hidden="true" />} Remove
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="btn btn-ghost min-h-11 justify-self-center text-label text-danger" onClick={() => setConfirming(true)}>
+          <Trash2 aria-hidden="true" /> Remove collection
+        </button>
+      )}
+    </Sheet>
+  );
+}
+
+/** Put photos already on the page into a collection: tick them, then Add. */
+function PickSheet({
+  collection: c,
+  photos,
+  nameOf,
+  pending,
+  onClose,
+  onAdd,
+}: {
+  collection: PortfolioCollection;
+  photos: PortfolioPhoto[];
+  nameOf: (p: PortfolioPhoto) => string | undefined;
+  pending: boolean;
+  onClose: () => void;
+  onAdd: (ids: string[]) => void;
+}) {
+  const [picked, setPicked] = useState<string[]>([]);
+  // Photos in no collection first: they're the ones most likely to be wanted.
+  const sorted = [...photos.filter((p) => !nameOf(p)), ...photos.filter((p) => nameOf(p))];
+  const moving = picked.filter((id) => nameOf(sorted.find((p) => p.id === id)!)).length;
+  return (
+    <Sheet
+      title={`Add to ${c.name}`}
+      onClose={onClose}
+      footer={
+        <>
+          {moving > 0 && <p className="text-caption text-ink-muted">{plural(moving, "photo")} will move out of {moving === 1 ? "its" : "their"} other collection.</p>}
+          <button type="button" className="btn btn-lg w-full rounded-pill" disabled={!picked.length || pending} onClick={() => onAdd(picked)}>
+            {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
+            {picked.length ? `Add ${plural(picked.length, "photo")}` : "Tap photos to pick them"}
+          </button>
+        </>
+      }
+    >
+      <p className="text-caption text-ink-muted">Tap the photos you want in {c.name}. A photo sits in one collection at a time.</p>
+      <ul className="grid grid-cols-3 gap-1.5">
+        {sorted.map((p) => (
+          <li key={p.id}>
+            <Tile
+              p={p}
+              checked={picked.includes(p.id)}
+              badge={nameOf(p)}
+              onClick={() => setPicked((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))}
+            />
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+}
+
+/** One photo or video: see it big, caption, which collection, cover, remove. */
+function PhotoSheet({
+  photo: p,
+  caption: initialCaption,
+  collections,
+  known,
+  isCover,
+  pending,
+  problem,
+  onClose,
+  onFile,
+  onCover,
+  onDone,
+  onRemove,
+}: {
+  photo: PortfolioPhoto;
+  caption: string;
+  collections: PortfolioCollection[];
+  known: Set<string>;
+  isCover: boolean;
+  pending: boolean;
+  problem?: string;
+  onClose: () => void;
+  onFile: (into: string | null) => void;
+  onCover: () => void;
+  onDone: (caption: string) => void;
+  onRemove: () => void;
+}) {
+  const [caption, setCaption] = useState(initialCaption);
+  const [removing, setRemoving] = useState(false);
+  const what = p.kind === "video" ? "video" : "photo";
+  const inside = p.collectionId && known.has(p.collectionId) ? p.collectionId : null;
+  return (
+    <Sheet
+      title={`Your ${what}`}
+      onClose={onClose}
+      footer={
+        <>
+          {problem && <Problem text={problem} />}
+          {removing ? (
+            <>
+              <p className="text-body">Remove this {what} from your page?</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" className="btn btn-secondary min-h-12 rounded-pill" disabled={pending} onClick={() => setRemoving(false)}>
+                  Keep it
+                </button>
+                <button type="button" className="btn min-h-12 rounded-pill bg-danger text-on-brand" disabled={pending} onClick={onRemove}>
+                  {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Trash2 aria-hidden="true" />} Remove
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="grid grid-cols-[auto_1fr] gap-2">
+              <button type="button" className="btn btn-secondary min-h-12 rounded-pill px-4 text-danger" disabled={pending} onClick={() => setRemoving(true)} aria-label={`Remove ${what}`}>
+                <Trash2 aria-hidden="true" />
+              </button>
+              <button type="button" className="btn btn-lg w-full rounded-pill" disabled={pending} onClick={() => onDone(caption.trim())}>
+                {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />} Done
+              </button>
+            </div>
+          )}
+        </>
+      }
+    >
+      <div className="relative overflow-hidden rounded-md bg-night">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={p.kind === "video" ? p.thumbUrl : p.url} alt="" className="mx-auto max-h-[42dvh] w-auto object-contain" />
+        {p.kind === "video" && (
+          <span className="text-caption absolute left-2 top-2 flex items-center gap-1 rounded-pill bg-night/70 px-2 py-1 text-on-night">
+            <Play size={12} className="fill-current" aria-hidden="true" /> Video{p.seconds ? ` · ${Math.round(p.seconds)}s` : ""}
+          </span>
+        )}
+      </div>
+
+      <label className="grid gap-1.5">
+        <span className="text-label">Caption (optional)</span>
+        <input className="input" value={caption} maxLength={80} placeholder="e.g. Bride's look for a Lekki wedding" onChange={(e) => setCaption(e.target.value)} />
+        <span className="text-caption text-ink-muted">Shown when people open it full screen.</span>
+      </label>
+
+      {collections.length > 0 && (
+        <div className="grid gap-2" role="radiogroup" aria-label="Collection">
+          <span className="text-label">Collection</span>
+          <div className="flex flex-wrap gap-2">
+            {collections.map((c) => (
+              <button key={c.id} type="button" role="radio" aria-checked={inside === c.id} disabled={pending} className={CHIP} onClick={() => inside !== c.id && onFile(c.id)}>
+                {inside === c.id && <Check size={16} aria-hidden="true" />} {c.name}
+              </button>
+            ))}
+            <button type="button" role="radio" aria-checked={!inside} disabled={pending} className={CHIP} onClick={() => inside && onFile(null)}>
+              {!inside && <Check size={16} aria-hidden="true" />} None
+            </button>
+          </div>
+        </div>
+      )}
+
+      {inside && p.kind !== "video" && (
+        <button type="button" className="btn btn-secondary min-h-12 rounded-pill" disabled={pending || isCover} onClick={onCover}>
+          <Star aria-hidden="true" className={isCover ? "fill-current text-gold-text" : ""} />
+          {isCover ? "This is the cover" : "Make it the cover"}
+        </button>
+      )}
+    </Sheet>
+  );
+}
