@@ -172,7 +172,7 @@ export function ClaimPreview({
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.4-4A8 8 0 1 1 20 11.5z" />
                   </svg>
-                  Claim via WhatsApp
+                  Get it on WhatsApp
                 </span>
                 <p className="tk-cta-note">
                   {count(LEFT)} of {count(TOTAL)} left · One per WhatsApp number

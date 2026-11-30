@@ -750,7 +750,7 @@ export function ClaimFlow({
           ) : status === "live" ? (
             <button type="button" className="tk-btn tk-btn-gold" onClick={openClaim}>
               {onPage ? <Spark /> : <ChatIcon />}
-              {onPage ? "Claim your Tikka" : "Claim via WhatsApp"}
+              {onPage ? "Get my reward" : "Get it on WhatsApp"}
             </button>
           ) : (
             <>
@@ -802,7 +802,7 @@ export function ClaimFlow({
           <form className="tk-sheet" onSubmit={submitClaim} role="dialog" aria-modal="true" aria-labelledby="tk-sheet-h" noValidate>
             <div className="tk-grab" />
             <h2 className="tk-sheet-h" id="tk-sheet-h">
-              Claim your Tikka
+              Get your reward
             </h2>
             <p className="tk-sheet-sub">
               {onPage ? `Your Tikka opens right here, so you can show it at ${face.name}.` : `Your Tikka is saved to your WhatsApp, so you can show it at ${face.name}.`}
@@ -895,7 +895,7 @@ export function ClaimFlow({
             </p>
             <button className="tk-btn tk-btn-gold" type="submit">
               {onPage ? <Spark /> : <ChatIcon />}
-              {onPage ? "Claim my Tikka" : "Continue on WhatsApp"}
+              {onPage ? "Get my reward" : "Continue on WhatsApp"}
             </button>
             <button className="tk-btn tk-btn-text" type="button" onClick={() => go("front")}>
               Not now
