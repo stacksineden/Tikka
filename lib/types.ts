@@ -414,7 +414,10 @@ export interface Review {
   name: string;
   rating: number;
   text?: string;
+  /** The drop the Tikka came from, or for a review from a booking pass, the service they had. */
   dropName: string;
+  /** Reviewed from a booking pass rather than a Tikka (20261227100000_booking_reviews.sql). */
+  fromBooking?: boolean;
   at: string;
   /** Reported reviews stay visible until Tikka decides (PRD B9); only the owner sees hidden ones. */
   status?: "visible" | "reported" | "hidden";

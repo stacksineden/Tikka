@@ -139,3 +139,24 @@ export async function dbPushSubscribed(businessId: string, endpoint: string): Pr
   const { data } = await sb.rpc("push_subscribed", { p_business: businessId, p_endpoint: endpoint });
   return data === true;
 }
+
+/**
+ * Monday's "Your page had X visits this week" to each owner with alerts on (page_visit_digest()),
+ * so they remember the page works and keep sharing it. Returns how many businesses got one. Never throws.
+ */
+export async function sendVisitDigests(): Promise<number> {
+  try {
+    if (!setup()) return 0;
+    const { dbVisitDigest } = await import("./page-visits-db");
+    const { VISIT_ALERT_URL, visitAlertText } = await import("./page-visits");
+    let sent = 0;
+    for (const r of await dbVisitDigest()) {
+      if (!r.subscriptions.length) continue;
+      const text = visitAlertText({ businessName: r.businessName, week: r.week, prevWeek: r.prevWeek });
+      if ((await sendAll(r.subscriptions, { ...text, tag: "page-visits", url: VISIT_ALERT_URL })) > 0) sent++;
+    }
+    return sent;
+  } catch {
+    return 0;
+  }
+}

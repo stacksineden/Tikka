@@ -251,6 +251,11 @@ export function passMessage(business: string, b: Pick<Booking, "firstName" | "se
   return `Hi ${b.firstName}, you're booked at ${business} for ${b.service} on ${whenLabel(b.startsAt)}. Here's your booking pass, show it when you come: ${passUrl(token)}`;
 }
 
+/** The owner's message after a visit: the pass, where the customer can rate it (once, within 30 days). */
+export function reviewAskMessage(business: string, b: Pick<Booking, "firstName" | "service">, token: string): string {
+  return `Hi ${b.firstName}, thank you for coming to ${business} for your ${b.service}! How was it? It would mean a lot if you left a quick review here: ${passUrl(token)}`;
+}
+
 /** The owner's message after moving a booking. */
 export function movedMessage(business: string, b: Pick<Booking, "firstName" | "service" | "startsAt" | "code">): string {
   return `Hi ${b.firstName}, your ${b.service} at ${business} is now ${whenLabel(b.startsAt)}. Ref ${b.code}.`;

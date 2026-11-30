@@ -912,7 +912,7 @@ export function PageEditor({ business: b, plan, bookingsOn = false }: { business
           </Link>
         )}
       </Card>
-      <p className="text-caption px-1 text-ink-muted">Sections you leave empty don&apos;t show on your page. Reviews come from people who redeemed a Tikka.</p>
+      <p className="text-caption px-1 text-ink-muted">Sections you leave empty don&apos;t show on your page. Reviews come from people who came in: with a Tikka or a booking.</p>
     </div>
   );
 }

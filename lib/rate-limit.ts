@@ -26,6 +26,8 @@ export const LIMITS = {
   report: [{ max: 5, seconds: 86_400 }, { max: 60, seconds: 86_400 }],
   events: [{ max: 300, seconds: 600 }, { max: 5000, seconds: 600 }],
   visit: [{ max: 30, seconds: 600 }, { max: 300, seconds: 600 }],
+  // A business page's visit beacon (one visit per visitor per day is kept anyway).
+  page_view: [{ max: 60, seconds: 600 }, { max: 3000, seconds: 600 }],
   // The card page checking for "used" at the counter (page-claim mode): every few seconds, per card.
   card_status: [{ max: 150, seconds: 600 }, { max: 3000, seconds: 600 }],
   // Booking a time on a business page (docs/BOOKINGS.md): typed numbers, like page claims. The

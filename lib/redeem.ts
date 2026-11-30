@@ -299,6 +299,19 @@ export function reviewState(claim: Pick<ClaimRecord, "redeemedAt" | "review">, n
   return days > REVIEW_WINDOW_DAYS ? "closed" : "open";
 }
 
+export type PassReviewState = "open" | "not_visited" | "reviewed" | "closed";
+
+/**
+ * Reviews from a booking pass (20261227100000_booking_reviews.sql): only once the business marked
+ * the booking Arrived, once per visit, within 30 days of the visit (rule 6).
+ */
+export function passReviewState(booking: { status: string; visitAt: string }, reviewed: boolean, now: Date): PassReviewState {
+  if (reviewed) return "reviewed";
+  if (booking.status !== "arrived") return "not_visited";
+  const days = (now.getTime() - new Date(booking.visitAt).getTime()) / 86_400_000;
+  return days > REVIEW_WINDOW_DAYS ? "closed" : "open";
+}
+
 export function validateReview(rating: unknown, body: unknown): { ok: true; rating: number; body?: string } | { ok: false; error: string } {
   const r = Number(rating);
   if (!Number.isInteger(r) || r < 1 || r > 5) return { ok: false, error: "Tap a star to rate your visit." };

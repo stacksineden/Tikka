@@ -15,7 +15,8 @@ import { dbCompleteDeposit } from "@/lib/bookings-db";
 import { naira } from "@/lib/format";
 import { verifyPayment } from "@/lib/paystack";
 import { sendBookingAlert } from "@/lib/push";
-import { getBookingPass, passBooking } from "@/lib/bookings-data";
+import { getBookingPass, getPassReview, passBooking } from "@/lib/bookings-data";
+import { PassReview } from "@/components/bookings/PassReview";
 import { PassChange } from "@/components/bookings/PassChange";
 import { place } from "@/lib/format";
 import { bookingNumber } from "@/lib/page";
@@ -55,6 +56,8 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
   const byOwner = pass.source === "owner";
   // The customer can move (24 hours' notice) or cancel within the booking rules.
   const change = byOwner ? null : await passBooking(token);
+  // After they came in: rate the visit here (once, within 30 days).
+  const review = pass.status === "arrived" ? await getPassReview(token) : null;
   const b = pass.business;
   const number = bookingNumber(b);
   const cancelled = pass.status === "cancelled";
@@ -195,6 +198,8 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
           {/* The customer can cancel from here too, so don't say who did. */}
           This booking was cancelled. Message {b.name} to find another time.
         </p>
+      ) : pass.status === "arrived" ? (
+        <p className="text-body text-ink-muted">Thanks for coming to {b.name}, {pass.firstName}.</p>
       ) : (
         <p className="text-body text-ink-muted">
           Hi {pass.firstName}, you&apos;re booked. Show this page or your ref when you arrive.{change ? "" : ` To move or cancel, message ${b.name}.`}
@@ -203,6 +208,8 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
       {change && pass.status === "booked" && (
         <PassChange token={token} slug={change.slug} minutes={change.minutes} gap={change.gap} eventDay={change.eventDay} startsAt={change.startsAt} depositKobo={pass.depositPaidKobo ?? 0} rules={b.bookingRules ?? []} />
       )}
+
+      {review && <PassReview token={token} businessName={b.name} shownAs={review.shownAs} state={review.state} review={review.review} />}
 
       {number && (
         <a href={whatsappLink(number, message)} target="_blank" rel="noopener noreferrer" className="biz-btn min-h-[52px] w-full bg-ink text-surface-raised">

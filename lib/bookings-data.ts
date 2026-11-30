@@ -54,6 +54,9 @@ import {
   dbRemoveWaitlist,
 } from "./bookings-db";
 import { demoTikkaForBooking, getBusiness, getBusinessBySlug, isDbId, memberBusinessId } from "./data";
+import { demoPassReviews } from "./booking-reviews-demo";
+import { passReviewState, validateReview, REVIEW_WINDOW_DAYS, type PassReviewState, type ReviewRecord } from "./redeem";
+import { dbPassReview, dbSubmitPassReview } from "./reviews-db";
 import type { SessionUser } from "./types";
 import type { Business, ServiceItem } from "./types";
 
@@ -262,6 +265,58 @@ export async function getBookingPass(token: string): Promise<(BookingPass & { bu
   if (!pass) return null;
   const found = await getBusinessBySlug(pass.businessSlug);
   return found ? { ...pass, business: found.business } : null;
+}
+
+/* ------------------------------------------------------------ reviews from the pass */
+
+export interface PassReview {
+  state: PassReviewState;
+  shownAs: string;
+  service: string;
+  review?: ReviewRecord;
+}
+
+/** The pass's review box: only after they came in, once per visit, within 30 days (rule 6). */
+export async function getPassReview(token: string): Promise<PassReview | null> {
+  await connection();
+  for (const [ownerKey, d] of demo) {
+    const b = d.bookings.find((x) => x.viewToken === token);
+    if (!b) continue;
+    const r = demoPassReviews.get(token);
+    // The demo keeps no "marked at": the visit counts from the booking's start.
+    return {
+      state: passReviewState({ status: b.status, visitAt: b.startsAt }, !!r, new Date()),
+      shownAs: b.firstName,
+      service: b.service,
+      review: r && r.ownerKey === ownerKey ? { rating: r.rating, body: r.body, at: r.at, status: "visible" } : undefined,
+    };
+  }
+  if (!/^[0-9a-f]{24}$/.test(token)) return null;
+  return dbPassReview(token);
+}
+
+const PASS_REVIEW_REFUSAL: Record<string, string> = {
+  not_found: "We couldn't find that booking.",
+  not_visited: "You can review once you've been in.",
+  reviewed: "You've already reviewed this visit.",
+  closed: `Reviews close ${REVIEW_WINDOW_DAYS} days after your visit.`,
+};
+
+/** submit_booking_review(): arrived, within 30 days, once per visit. */
+export async function submitPassReview(token: string, rating: unknown, body: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+  const v = validateReview(rating, body);
+  if (!v.ok) return v;
+  for (const [ownerKey, d] of demo) {
+    const b = d.bookings.find((x) => x.viewToken === token);
+    if (!b) continue;
+    const state = passReviewState({ status: b.status, visitAt: b.startsAt }, demoPassReviews.has(token), new Date());
+    if (state !== "open") return { ok: false, error: PASS_REVIEW_REFUSAL[state] };
+    demoPassReviews.set(token, { ownerKey, name: b.firstName, service: b.service, rating: v.rating, body: v.body, at: new Date().toISOString() });
+    return { ok: true };
+  }
+  if (!/^[0-9a-f]{24}$/.test(token)) return { ok: false, error: PASS_REVIEW_REFUSAL.not_found };
+  const kind = await dbSubmitPassReview(token, v.rating, v.body);
+  return kind === "ok" ? { ok: true } : { ok: false, error: PASS_REVIEW_REFUSAL[kind] ?? "Something went wrong. Please try again." };
 }
 
 /* ------------------------------------------------------------ the business */

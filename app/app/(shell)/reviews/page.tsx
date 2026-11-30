@@ -33,13 +33,13 @@ async function Reviews() {
         <div>
           <Stars n={Math.round(b.rating ?? 0)} size={20} />
           <p className="text-body mt-1 text-ink-muted">
-            {b.reviewCount ? `${count(b.reviewCount)} ${b.reviewCount === 1 ? "review" : "reviews"} from people who used a Tikka` : reviews.length ? "No reviews on show" : "No reviews yet"}
+            {b.reviewCount ? `${count(b.reviewCount)} ${b.reviewCount === 1 ? "review" : "reviews"} from people who came in` : reviews.length ? "No reviews on show" : "No reviews yet"}
           </p>
         </div>
       </section>
 
       <p className="text-caption px-1 text-ink-muted">
-        Only people who redeemed a Tikka can review, once per visit. You can report a review, but not edit or delete it.
+        Only people who came in can review: they used a Tikka, or you marked their booking Arrived. Once per visit. You can report a review, but not edit or delete it.
       </p>
 
       {reviews.length === 0 ? (
@@ -57,7 +57,7 @@ async function Reviews() {
               {r.text && <p className="text-body mt-2">{r.text}</p>}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3">
                 <span className="text-caption text-ink-muted">
-                  Used a Tikka · {r.dropName} · {shortDate(r.at)}
+                  {r.fromBooking ? "Booked" : "Used a Tikka"} · {r.dropName} · {shortDate(r.at)}
                 </span>
                 {r.status === "hidden" ? (
                   <span className="text-caption font-semibold text-ink-muted">Hidden by Tikka after your report</span>

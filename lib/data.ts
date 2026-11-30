@@ -25,6 +25,7 @@ import leads from "./mock/leads.json";
 import marketSeeds from "./mock/market_seeds.json";
 import marketPins from "./mock/market_pins.json";
 import reviews from "./mock/reviews.json";
+import { demoPassReviews } from "./booking-reviews-demo";
 import seedClaims from "./mock/claims.json";
 import dropTiers from "./mock/drop_tiers.json";
 import { actionInstruction, cardAt, dealtCounts, firstName, isOwnTeamVisit, serialLabel, toPublicDrop } from "./claim";
@@ -2116,6 +2117,11 @@ function claimReviews(ownerId: string): Review[] {
       status: c.review.status,
     });
   }
+  // Reviews from booking passes, labelled with what they had.
+  for (const [token, r] of demoPassReviews) {
+    if (r.ownerKey !== ownerId) continue;
+    out.push({ id: `rv_bk_${token}`, name: r.name, rating: r.rating, text: r.body, dropName: r.service, fromBooking: true, at: r.at, status: "visible" });
+  }
   return out;
 }
 
@@ -2138,6 +2144,9 @@ function withRatings(ownerId: string, b: Business): Business {
   let { rating, reviewCount } = b;
   for (const c of claimStore.values()) {
     if (c.ownerId === ownerId && c.review) ({ rating, reviewCount } = addRating(rating, reviewCount, c.review.rating));
+  }
+  for (const r of demoPassReviews.values()) {
+    if (r.ownerKey === ownerId) ({ rating, reviewCount } = addRating(rating, reviewCount, r.rating));
   }
   return { ...b, rating, reviewCount };
 }

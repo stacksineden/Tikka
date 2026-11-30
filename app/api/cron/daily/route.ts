@@ -6,6 +6,8 @@ import { removeOrphanStreamVideos } from "@/lib/stream";
 import { dbQueueDailySummaries } from "@/lib/summary-db";
 import { processQueue } from "@/lib/whatsapp/send";
 import { dbRewardReferrals } from "@/lib/pilot-db";
+import { isMondayWat } from "@/lib/page-visits";
+import { sendVisitDigests } from "@/lib/push";
 
 // The scheduler (Supabase pg_cron, see the scheduler migration) at 07:00 UTC (8:00 WAT): owner
 // daily summaries with the seasonal "Run it again" line (TECH_PLAN §5). In production only the
@@ -24,5 +26,7 @@ export async function GET(request: Request) {
   const videosRemoved = await removeOrphanStreamVideos().catch(() => -1);
   // Invites: each invited business now active earns its inviter a free month of Plus.
   const referralsRewarded = await dbRewardReferrals().catch(() => -1);
-  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded });
+  // Mondays: each owner with alerts on hears how many people opened their page last week.
+  const visitDigests = isMondayWat(now) ? await sendVisitDigests() : 0;
+  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests });
 }

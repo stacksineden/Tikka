@@ -10,6 +10,8 @@ import { pageChecklist } from "@/lib/page";
 import { getOwnerUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { SharePage } from "@/components/page/SharePage";
+import { PageVisits } from "@/components/page/PageVisits";
+import { getPageVisitStats } from "@/lib/page-visits-data";
 
 export const metadata: Metadata = { title: "Your page" };
 
@@ -18,7 +20,7 @@ async function Editor() {
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
   if (!b) redirect("/app/setup");
-  const [plan, setup] = await Promise.all([getPortfolioPlan(user), getBookingSetup(user)]);
+  const [plan, setup, visits] = await Promise.all([getPortfolioPlan(user), getBookingSetup(user), getPageVisitStats(user)]);
   const steps = pageChecklist(b);
   const done = steps.filter((x) => x.done).length;
   return (
@@ -35,6 +37,7 @@ async function Editor() {
           View page
         </Link>
       </div>
+      {visits && <PageVisits stats={visits} slug={b.slug} />}
       {done < steps.length && (
         <div className="rounded-card border border-line bg-surface-raised p-4">
           <p className="text-label">

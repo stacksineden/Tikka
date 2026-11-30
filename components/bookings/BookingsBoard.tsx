@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CalendarPlus, Check, Clock, MoreHorizontal, MoveRight, Pencil, Plus, Trash2, Undo2, UserX, Wallet } from "lucide-react";
+import { Ban, CalendarPlus, Check, Clock, MoreHorizontal, MoveRight, Pencil, Plus, Trash2, Undo2, Star, UserX, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
@@ -28,6 +28,7 @@ import {
   dayLabel,
   hiMessage,
   passMessage,
+  reviewAskMessage,
   gapLabel,
   lengthLabel,
   movedMessage,
@@ -42,6 +43,7 @@ import {
   type BookingBlock,
   type BookingRules,
 } from "@/lib/bookings";
+import { REVIEW_WINDOW_DAYS } from "@/lib/redeem";
 import { Chip, NairaInput } from "@/components/today/Sheet";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import Link from "next/link";
@@ -260,6 +262,13 @@ export function BookingsBoard({
                 {settled ? `Take ${naira(left / 100)}` : bill && bill.leftKobo > 0 ? `Take ${naira(bill.leftKobo / 100)}` : "Take payment"} on Today
               </Link>
             ) : null}
+            {b.status === "arrived" && b.phone && b.viewToken && now.getTime() - new Date(b.startsAt).getTime() < REVIEW_WINDOW_DAYS * 86_400_000 && (
+              // Tikka messages customers nothing: the owner asks from their own WhatsApp; the pass has the review box.
+              <a className="btn btn-secondary min-h-11" href={whatsappLink(b.phone, reviewAskMessage(businessName, b, b.viewToken))} target="_blank" rel="noopener noreferrer">
+                <Star size={18} aria-hidden="true" />
+                Ask for a review
+              </a>
+            )}
             <button type="button" className="btn btn-ghost min-h-11" onClick={() => (setError(""), setSheet({ kind: "more", b }))} aria-label={`More for ${b.firstName}'s booking`}>
               <MoreHorizontal size={18} aria-hidden="true" />
               More

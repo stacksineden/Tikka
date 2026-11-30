@@ -1,3 +1,4 @@
+import { PageViewBeacon } from "@/components/business/PageViewBeacon";
 import "@/components/tikka/tikka.css";
 import "@/components/business/site.css";
 import type { Metadata } from "next";
@@ -200,6 +201,8 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
 
   const sheets = (
     <>
+      {/* Counts the visit for the owner's Your page (a style preview isn't a visit). */}
+      {!isPageStyle(sp.preview) && <PageViewBeacon slug={b.slug} />}
       {calendar && (b.trades?.length || isDbId(found.ownerId)) ? (
         // The booking sheet with choices, extras, home service, event days and the deposit. Every real
         // business (docs/DB_MOVE.md: everyone gets the new experience) and the new-setup demo ones.

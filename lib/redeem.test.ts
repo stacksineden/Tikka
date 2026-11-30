@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addRating, bounceBackFor, checkClaim, confirmClaim, displayName, offlineCheck, reviewState, validateReview, type ClaimRecord } from "./redeem";
+import { addRating, bounceBackFor, checkClaim, confirmClaim, displayName, offlineCheck, passReviewState, reviewState, validateReview, type ClaimRecord } from "./redeem";
 
 const now = new Date("2026-10-21T12:00:00+01:00");
 
@@ -150,5 +150,18 @@ describe("new customer or been here before", () => {
     expect(r.ok && r.claim.customerStatus).toBe("returning");
     const d = confirmClaim(claim, claim.ownerId, claim.card.code, { actionConfirmed: false, by }, now);
     expect(d.ok && d.claim.customerStatus).toBe("new");
+  });
+});
+
+describe("passReviewState (reviews from a booking pass)", () => {
+  const now = new Date("2026-11-30T12:00:00Z");
+  it("opens only once they came in", () => {
+    expect(passReviewState({ status: "booked", visitAt: "2026-11-30T09:00:00Z" }, false, now)).toBe("not_visited");
+    expect(passReviewState({ status: "no_show", visitAt: "2026-11-30T09:00:00Z" }, false, now)).toBe("not_visited");
+    expect(passReviewState({ status: "arrived", visitAt: "2026-11-30T09:00:00Z" }, false, now)).toBe("open");
+  });
+  it("once per visit, within 30 days", () => {
+    expect(passReviewState({ status: "arrived", visitAt: "2026-11-30T09:00:00Z" }, true, now)).toBe("reviewed");
+    expect(passReviewState({ status: "arrived", visitAt: "2026-10-30T09:00:00Z" }, false, now)).toBe("closed");
   });
 });

@@ -66,7 +66,7 @@ async function Claim({ params, searchParams }: PageProps<"/d/[business]/[drop]">
       businessSlug={businessSlug}
       face={faceFromBusiness(b)}
       profile={claimProfile(b)}
-      reviews={reviews.slice(0, 3).map((r) => ({ name: r.name, text: r.text, rating: r.rating }))}
+      reviews={reviews.slice(0, 3).map((r) => ({ name: r.name, text: r.text, rating: r.rating, fromBooking: r.fromBooking }))}
       drop={drop}
       source={source}
       posterId={posterId}

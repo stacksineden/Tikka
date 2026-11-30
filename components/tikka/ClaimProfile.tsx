@@ -101,6 +101,8 @@ export interface ReviewItem {
   name: string;
   text?: string;
   rating: number;
+  /** Reviewed from a booking pass, not a Tikka. */
+  fromBooking?: boolean;
 }
 
 export function ProfileTabs({
@@ -175,14 +177,14 @@ export function ProfileTabs({
           <>
             <p className="tk-about">
               {business.reviewCount > 0
-                ? `${business.rating} from ${business.reviewCount} people who used their Tikka here. Only people who redeemed a Tikka can review.`
-                : "No reviews yet. Only people who redeem a Tikka here can review, so every review is from a real visit."}
+                ? `${business.rating} from ${business.reviewCount} people who came in. Only people who came in can review, so every review is from a real visit.`
+                : "No reviews yet. Only people who come in can review, so every review is from a real visit."}
             </p>
             {reviews.map((r, i) => (
               <div key={i} className="tk-review">
                 <div className="tk-review-top">
                   <span>{r.name}</span>
-                  <span className="tk-vtag">Used a Tikka</span>
+                  <span className="tk-vtag">{r.fromBooking ? "Came in" : "Used a Tikka"}</span>
                 </div>
                 {r.text && <p className="tk-review-text">{r.text}</p>}
               </div>
