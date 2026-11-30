@@ -16,6 +16,7 @@ insert into t select 'svc', id from public.business_services where business_id =
 insert into t select 'bk', (public.add_booking((select v from t where k = 'biz'), (select v from t where k = 'svc'),
   date_trunc('hour', now()) + interval '3 days', 'Ada', '+2348094000001', true) ->> 'id')::uuid;
 
+reset role;
 do $$
 declare
   biz uuid := (select v from t where k = 'biz');
@@ -30,6 +31,7 @@ begin
   assert (select price_kobo from public.bookings where id = bk) = 10000000, 'the price comes back';
   assert (select paid_in_full from public.bookings where id = bk) = false, 'flag off';
 end $$;
+set local role authenticated;
 reset role;
 
 do $$

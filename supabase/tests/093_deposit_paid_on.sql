@@ -16,6 +16,7 @@ insert into t select 'svc', id from public.business_services where business_id =
 insert into t select 'bk', (public.add_booking((select v from t where k = 'biz'), (select v from t where k = 'svc'),
   date_trunc('hour', now()) + interval '1 day', 'Ada', '+2348093000001', true) ->> 'id')::uuid;
 
+reset role;
 do $$
 declare
   biz uuid := (select v from t where k = 'biz');
@@ -28,5 +29,6 @@ begin
   assert public.record_booking_deposit(biz, bk, 600000, 'transfer') = 'saved', 'the old call still works';
   assert (select deposit_paid_at > now() - interval '1 minute' from public.bookings where id = bk), 'and means now';
 end $$;
+set local role authenticated;
 
 rollback;

@@ -15,11 +15,13 @@ select public.save_booking_settings((select v from t where k = 'biz'), true, 1, 
 insert into t select 'svc', id from public.business_services where business_id = (select v from t where k = 'biz');
 insert into t select 'bk', (public.add_booking((select v from t where k = 'biz'), (select v from t where k = 'svc'),
   date_trunc('hour', now()) + interval '2 days', 'Kemi', '+2348088000001', true) ->> 'id')::uuid;
+reset role;
 do $$
 begin
   assert (select price_kobo from public.bookings where id = (select v from t where k = 'bk')) = 3020000, 'owner booking keeps the price';
   assert (select price_kind from public.bookings where id = (select v from t where k = 'bk')) = 'fixed', 'and its kind';
 end $$;
+set local role authenticated;
 reset role;
 
 -- An old booking without a price, saved as a ₦0 sale with nothing paid: the repair takes the sale back

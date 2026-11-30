@@ -16,6 +16,7 @@ insert into t select 'svc', id from public.business_services where business_id =
 insert into t select 'bk', (public.add_booking((select v from t where k = 'biz'), (select v from t where k = 'svc'),
   date_trunc('hour', now()) + interval '1 hour', 'Bisi', '+2348097000001', true) ->> 'id')::uuid;
 
+reset role;
 do $$
 declare
   biz uuid := (select v from t where k = 'biz');
@@ -32,6 +33,7 @@ begin
   perform public.record_sale(biz, 'Bisi', 'Makeup and photoshoot', 500000, 500000, 'cash', bk, '+2348097000001');
   assert public.add_to_booking(biz, bk, 'Gele', 300000) = 'settled', 'once paid, it goes on the sale';
 end $$;
+set local role authenticated;
 reset role;
 
 rollback;

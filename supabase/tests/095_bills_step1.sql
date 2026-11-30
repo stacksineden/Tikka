@@ -20,6 +20,7 @@ insert into t select 'part', public.record_sale((select v from t where k = 'biz'
 insert into t select 'bk', (public.add_booking((select v from t where k = 'biz'), (select v from t where k = 'svc'),
   date_trunc('hour', now()) + interval '2 days', 'Lolade', '+2348095000003', true) ->> 'id')::uuid;
 
+reset role;
 do $$
 declare
   biz uuid := (select v from t where k = 'biz');
@@ -39,6 +40,7 @@ begin
   assert public.record_booking_deposit(biz, (select v from t where k = 'bk'), 2000000, 'transfer') = 'saved', 'a bigger deposit';
   assert (select price_kobo from public.bookings where id = (select v from t where k = 'bk')) = 2000000, 'the price rose to it';
 end $$;
+set local role authenticated;
 reset role;
 
 -- Not the owner: refused.

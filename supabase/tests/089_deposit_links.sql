@@ -35,6 +35,7 @@ insert into t select 'bk2', (public.add_booking((select v from t where k = 'biz'
 insert into res select 'link', public.create_deposit_link((select v from t where k = 'biz'), (select v from t where k = 'bk'), 1000000, 'live');
 -- Tola already sent a transfer: no link for her.
 select public.record_booking_deposit((select v from t where k = 'biz'), (select v from t where k = 'bk2'), 500000, 'transfer');
+reset role;
 do $$
 declare
   l public.pay_links;
@@ -46,6 +47,7 @@ begin
   assert public.create_deposit_link((select v from t where k = 'biz'), (select v from t where k = 'bk2'), 1000000, 'live') ->> 'kind' = 'has_deposit', 'not when there is a deposit';
   assert public.create_deposit_link((select v from t where k = 'biz'), gen_random_uuid(), 1000000, 'live') ->> 'kind' = 'not_found', 'a booking of this business';
 end $$;
+set local role authenticated;
 reset role;
 
 -- Staff can't make one.

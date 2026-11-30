@@ -7,7 +7,7 @@ grant all on t to anon, authenticated, service_role;
 insert into auth.users (id, email, aud, role) values
   ('00000000-0000-4000-c096-000000000001', 'owner96@test.tikka', 'authenticated', 'authenticated'),
   ('00000000-0000-4000-c096-000000000002', 'admin96@test.tikka', 'authenticated', 'authenticated');
-update public.profiles set is_admin = true where id = '00000000-0000-4000-c096-000000000002';
+update public.profiles set is_admin = true where user_id = '00000000-0000-4000-c096-000000000002';
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-c096-000000000001","role":"authenticated"}', true);

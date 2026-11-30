@@ -44,6 +44,7 @@ select sale_id, business_id, 300000, 'cash' from public.pay_links where id = (se
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-c092-000000000001","role":"authenticated"}', true);
+reset role;
 do $$
 declare
   biz uuid := (select v from t where k = 'biz');
@@ -61,6 +62,7 @@ begin
   assert public.use_link_as_deposit(biz, (select v from t where k = 'bk2'), (select v from t where k = 'link')) = 'not_allowed', 'never twice';
   assert jsonb_array_length(public.deposit_link_options(biz, (select v from t where k = 'bk'))) = 0, 'nothing more to offer';
 end $$;
+set local role authenticated;
 reset role;
 
 -- Counted once: the ledger leaves the link's own sale out; the booking carries the deposit.

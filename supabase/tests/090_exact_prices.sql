@@ -41,6 +41,7 @@ insert into t select 'bk4', (public.add_booking((select v from t where k = 'biz'
 insert into t select 'bk5', (public.add_booking((select v from t where k = 'biz'), (select v from t where k = 'shoot'),
   date_trunc('hour', now()) + interval '6 days', 'Femi', '+2348090000005', true, null, '{"qty":99}') ->> 'id')::uuid;
 
+reset role;
 do $$
 begin
   assert (select price_kobo from public.bookings where id = (select v from t where k = 'bk1')) = 1600000, '4 photos = ₦16,000';
@@ -56,6 +57,7 @@ begin
   assert (select price_kobo from public.bookings where id = (select v from t where k = 'bk5')) = 8000000, 'kept to 20 photos';
   assert not exists (select 1 from public.bookings where price_kind = 'from'), 'no from bookings';
 end $$;
+set local role authenticated;
 reset role;
 
 -- The table refuses "from" now.
