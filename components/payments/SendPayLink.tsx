@@ -10,7 +10,7 @@ import { whatsappLink } from "@/lib/booking";
 import { naira } from "@/lib/format";
 
 const PROBLEM: Record<string, string> = {
-  too_small: "The smallest pay link is ₦100.",
+  too_small: "The smallest payment link is ₦100.",
   bad_note: "Say what it's for, e.g. \"Braids balance\".",
   no_account: "Add your bank account in Settings → Get paid first.",
   account_again: "Add your bank account again in Settings → Get paid.",
@@ -28,7 +28,7 @@ export function SendPayLink({
   businessName,
   maxKobo,
   claim,
-  label = "Send a pay link",
+  label = "Send a payment link",
   variant = "btn",
 }: {
   businessName: string;
@@ -71,7 +71,7 @@ export function SendPayLink({
         <Banknote size={18} aria-hidden="true" />
         {label}
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={url ? "Your pay link is ready" : claim ? `Pay link for ${claim.name.split(" ")[0]}` : "Send a pay link"} sub={url ? `${naira(naira0)} · ${note.trim()}` : "Paid by card, transfer or USSD. The money goes to your bank the next working day."}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={url ? "Your payment link is ready" : claim ? `Payment link for ${claim.name.split(" ")[0]}` : "Send a payment link"} sub={url ? `${naira(naira0)} · ${note.trim()}` : "Paid by card, transfer or USSD. The money goes to your bank the next working day."}>
         {url ? (
           <div className="mt-4 grid gap-3">
             <a className="btn min-h-12" target="_blank" rel="noopener noreferrer" href={claim?.phone ? whatsappLink(claim.phone, message) : `https://wa.me/?text=${encodeURIComponent(message)}`}>
@@ -117,7 +117,7 @@ export function SendPayLink({
               </label>
             )}
             <button type="submit" className="btn min-h-12" disabled={pending || !naira0 || note.trim().length < 2}>
-              {pending ? "Making the link…" : naira0 ? `Make a ${naira(naira0)} pay link` : "Make the link"}
+              {pending ? "Making the link…" : naira0 ? `Make a ${naira(naira0)} payment link` : "Make the link"}
             </button>
             <p role="alert" className="text-caption min-h-5 text-danger">
               {error}

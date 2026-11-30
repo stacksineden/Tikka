@@ -20,7 +20,7 @@ export function DemoPayButton({ token, label }: { token: string; label: string }
           start(async () => {
             const r = await payDemoLinkAction(token);
             if (r.kind === "paid" || r.kind === "already") router.refresh();
-            else setError("This pay link can't be paid any more.");
+            else setError("This payment link can't be paid any more.");
           })
         }
       >

@@ -3,9 +3,9 @@ import Link from "next/link";
 
 // Why a real business can't send pay links yet, with the one step that fixes it (Get paid).
 const WHY = {
-  no_account: "Add the bank account payments go to, then you can send pay links.",
-  account_again: "Add your bank account again to send pay links.",
-  closed: "Add your ID and bank account on Get paid. Once we've checked your ID, you can send pay links.",
+  no_account: "Add the bank account payments go to, then you can send payment links.",
+  account_again: "Add your bank account again to send payment links.",
+  closed: "Add your ID and bank account on Get paid. Once we've checked your ID, you can send payment links.",
 } as const;
 
 export function PayLinksOff({ why }: { why: keyof typeof WHY }) {

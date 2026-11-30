@@ -91,7 +91,7 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
               )}
             </>
           ) : link.status === "cancelled" ? (
-            <p className="text-body">{b.name} cancelled this pay link. Message them if you still need to pay.</p>
+            <p className="text-body">{b.name} cancelled this payment link. Message them if you still need to pay.</p>
           ) : (
             <>
               {link.customerName && <p className="text-body">Hi {link.customerName}, this is from {b.name}.</p>}
@@ -110,7 +110,7 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
             number,
             link.status === "paid"
               ? `Hi ${b.name}, I've paid ${amount} for ${link.note} through Tikka${link.paidAt ? ` (${shortDate(link.paidAt)})` : ""}. Here's my receipt: ${siteUrl()}/pay/${token}`
-              : `Hi ${b.name}, I have a question about the ${amount} pay link for ${link.note}.`,
+              : `Hi ${b.name}, I have a question about the ${amount} payment link for ${link.note}.`,
           )} target="_blank" rel="noopener noreferrer" className="biz-btn min-h-12 w-full border border-line-strong">
           <ActionIcon kind="whatsapp" />
           Message {b.name}

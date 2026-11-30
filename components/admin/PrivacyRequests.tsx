@@ -104,7 +104,7 @@ export function PrivacyRequests() {
                     ))}
                     {found.record.payments?.map((p, i) => (
                       <li key={`p${i}`}>
-                        Pay link · {p.businessName} · {p.note} · {naira(p.amountKobo / 100)} · {p.status}
+                        Payment link · {p.businessName} · {p.note} · {naira(p.amountKobo / 100)} · {p.status}
                         {p.email ? " · email held" : ""}
                       </li>
                     ))}

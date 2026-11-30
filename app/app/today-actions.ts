@@ -95,18 +95,18 @@ export async function payLinkTodayAction(input: {
     const made = await createPayLinkAction({ naira: Number(input.linkNaira), note: String(input.note ?? ""), name, phone: phoneKey(phone) ?? undefined, saleId });
     if (made.kind !== "created" || !("url" in made)) {
       const why: Record<string, string> = {
-        too_small: "The smallest pay link is ₦100.",
+        too_small: "The smallest payment link is ₦100.",
         bad_note: "Say what it's for.",
-        too_big: "That's more than one pay link can be for now.",
+        too_big: "That's more than one payment link can be for now.",
         no_account: "Add your bank account on Get paid first.",
         needs_id: "Add your ID on Get paid first.",
       };
-      return { ok: false, error: why[made.kind] ?? "Pay links aren't ready for your business yet. Open Get paid in Settings." };
+      return { ok: false, error: why[made.kind] ?? "Payment links aren't ready for your business yet. Open Get paid in Settings." };
     }
     return { ok: true, url: made.url };
   }
   const r = await createDemoPayLink(user, b.slug, { amountKobo: Math.round(Number(input.linkNaira) * 100), note: String(input.note ?? ""), name, phone: phoneKey(phone) ?? undefined, for: { kind: "balance", saleId } }, now);
-  if (r.kind !== "created") return { ok: false, error: r.kind === "too_small" ? "The smallest pay link is ₦100." : r.kind === "bad_note" ? "Say what it's for." : r.kind === "too_big" ? "That's more than one pay link can be for now." : "That didn't work. Try again." };
+  if (r.kind !== "created") return { ok: false, error: r.kind === "too_small" ? "The smallest payment link is ₦100." : r.kind === "bad_note" ? "Say what it's for." : r.kind === "too_big" ? "That's more than one payment link can be for now." : "That didn't work. Try again." };
   revalidatePath("/app", "layout");
   return { ok: true, url: `${siteUrl()}/pay/${r.token}` };
 }

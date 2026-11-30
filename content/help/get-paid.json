@@ -4,7 +4,7 @@
   "section": "money",
   "order": 1,
   "minutes": 5,
-  "summary": "Add your ID and bank account once. Deposits and pay links then go straight to your bank.",
+  "summary": "Add your ID and bank account once. Deposits and payment links then go straight to your bank.",
   "app": {
     "href": "/app/settings/get-paid",
     "label": "Open Get paid"

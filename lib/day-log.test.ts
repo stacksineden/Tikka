@@ -18,8 +18,8 @@ describe("the admin day log", () => {
   it("reads in plain words", () => {
     expect(eventText(events[0])).toBe("Adeola paid a ₦10,000 deposit by payment link · Mobile Photography");
     expect(eventText(events[3])).toBe("New sale: Dammy (…5703) · 4 photos · ₦16,000");
-    expect(eventText(events[2])).toBe("Adeola paid ₦10,000 by pay link (counted as their deposit)");
-    expect(eventText(events[5])).toBe("Pay link cancelled: ₦16,000 to Dammy");
+    expect(eventText(events[2])).toBe("Adeola paid ₦10,000 by payment link (counted as their deposit)");
+    expect(eventText(events[5])).toBe("Payment link cancelled: ₦16,000 to Dammy");
   });
 
   it("an appointment's money", () => {

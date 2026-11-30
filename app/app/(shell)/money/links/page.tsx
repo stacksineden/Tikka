@@ -14,7 +14,7 @@ import { getOwnerUser } from "@/lib/session";
 import { newExperience } from "@/lib/experience";
 import { LoadingGrid } from "@/components/ui/Loading";
 
-export const metadata: Metadata = { title: "Pay links" };
+export const metadata: Metadata = { title: "Payment links" };
 
 // NEW DIRECTION: every pay link, day by day: Waiting until the customer pays, then Paid. Owners only.
 // Businesses from the new setup (demo store); real businesses have the list on Money.
@@ -43,7 +43,7 @@ async function Links() {
         <ArrowLeft size={18} aria-hidden="true" /> Money
       </Link>
       <div>
-        <h1 className="text-heading">Pay links</h1>
+        <h1 className="text-heading">Payment links</h1>
         <p className="text-body mt-1 text-ink-muted">Every link you sent. Waiting turns to Paid the moment they pay. Turn on alerts on Money and your phone tells you too.</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -57,7 +57,7 @@ async function Links() {
         </div>
       </div>
       {limit.ready ? <PayLinkSheet businessName={b.name} maxKobo={limit.maxKobo} /> : <PayLinksOff why={limit.why} />}
-      {links.length === 0 && <PayLinkList businessName={b.name} links={[]} empty="No pay links yet. Send one from here, from Today or from a customer's page." />}
+      {links.length === 0 && <PayLinkList businessName={b.name} links={[]} empty="No payment links yet. Send one from here, from Today or from a customer's page." />}
       {[...days].map(([day, list]) => (
         <section key={day} className="grid gap-2">
           <h2 className="text-label text-ink-muted">{day}</h2>

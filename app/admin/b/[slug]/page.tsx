@@ -95,7 +95,7 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
       </div>
 
       {/* The day log: what happened on one day, with the money counted once. */}
-      <Section id="day-h" title="Day log" note="Built from what Tikka saved: bookings, sales, payments, deposits and pay links. Changes to a sale's total and removed sales aren't recorded yet. Numbers show their last 4 digits.">
+      <Section id="day-h" title="Day log" note="Built from what Tikka saved: bookings, sales, payments, deposits and payment links. Changes to a sale's total and removed sales aren't recorded yet. Numbers show their last 4 digits.">
         <div className="flex flex-wrap items-center gap-2">
           <Link href={`/admin/b/${b.slug}?day=${shift(day, -1)}`} className="btn btn-secondary min-h-11 px-3" aria-label="The day before">
             ←

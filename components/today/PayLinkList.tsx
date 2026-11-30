@@ -13,7 +13,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "nume
 export function PayLinkList({ links, empty, businessName }: { links: DemoPayLink[]; empty?: string; businessName: string }) {
   return (
     <ul className="divide-y divide-line rounded-card border border-line bg-surface-raised">
-      {links.length === 0 && <li className="text-body px-4 py-3.5 text-ink-muted">{empty ?? "No pay links yet."}</li>}
+      {links.length === 0 && <li className="text-body px-4 py-3.5 text-ink-muted">{empty ?? "No payment links yet."}</li>}
       {links.map((l) => (
         <li key={l.id} className="grid gap-2 px-4 py-3">
           <div className="flex items-start justify-between gap-3">

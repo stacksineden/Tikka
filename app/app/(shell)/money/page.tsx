@@ -61,7 +61,7 @@ async function Money() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-heading">Money</h1>
-          <p className="text-body mt-1 text-ink-muted">Pay links, booking deposits and what came in. It goes to your bank the next working day.</p>
+          <p className="text-body mt-1 text-ink-muted">Payment links, booking deposits and what came in. It goes to your bank the next working day.</p>
         </div>
         {ready.ready && <SendPayLink businessName={b.name} maxKobo={ready.maxKobo} />}
       </div>
@@ -70,7 +70,7 @@ async function Money() {
         <section className="rounded-card border border-dashed border-line-strong bg-surface-raised p-4 sm:p-5">
           <p className="text-body">
             {ready.why === "no_account"
-              ? "Add the bank account payments go to, then you can send pay links."
+              ? "Add the bank account payments go to, then you can send payment links."
               : ready.why === "account_again"
                 ? "Add your bank account again: the one saved was added while Tikka was being tested."
                 : "We're getting payments ready for your business. Message Tikka on WhatsApp and we'll switch them on."}
@@ -96,12 +96,12 @@ async function Money() {
         ))}
       </section>
 
-      <section className="overflow-hidden rounded-card border border-line bg-surface-raised" aria-label="Pay links">
+      <section className="overflow-hidden rounded-card border border-line bg-surface-raised" aria-label="Payment links">
         <p className="text-caption border-b border-line px-4 py-2.5 text-ink-muted">
           {links.length} pay {links.length === 1 ? "link" : "links"}
         </p>
         {links.length === 0 ? (
-          <p className="text-body p-4 text-ink-muted">No pay links yet. Send one for a balance, a custom job or a Tikka&apos;s price, and the customer pays online.</p>
+          <p className="text-body p-4 text-ink-muted">No payment links yet. Send one for a balance, a custom job or a Tikka&apos;s price, and the customer pays online.</p>
         ) : (
           <ul className="divide-y divide-line">
             {links.map((l) => {

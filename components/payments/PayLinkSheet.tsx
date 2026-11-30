@@ -19,7 +19,7 @@ const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("e
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
 
 const PROBLEM: Record<string, string> = {
-  too_small: "The smallest pay link is ₦100.",
+  too_small: "The smallest payment link is ₦100.",
   bad_phone: "Type their WhatsApp number, like 0803 123 4567.",
   bad_note: "Say what it's for, e.g. \"Braids balance\".",
   no_account: "Add your bank account in Settings → Get paid first.",
@@ -38,7 +38,7 @@ export function PayLinkSheet({
   maxKobo,
   customer,
   reasons = [{ kind: "other" }],
-  label = "Send a pay link",
+  label = "Send a payment link",
   className = "btn btn-lg rounded-pill",
 }: {
   businessName: string;
@@ -104,7 +104,7 @@ export function PayLinkSheet({
   }
 
   const message = url ? payLinkMessage(first, amount * 100, businessName, note, url) : "";
-  const title = url ? "Your pay link is ready" : first && customer ? `Pay link for ${first}` : "Send a pay link";
+  const title = url ? "Your payment link is ready" : first && customer ? `Payment link for ${first}` : "Send a payment link";
 
   return (
     <>
@@ -184,7 +184,7 @@ export function PayLinkSheet({
               )}
               <button type="submit" className="btn btn-lg rounded-pill" disabled={pending || !amount || note.trim().length < 2 || (!customer && (name.trim().length < 2 || !phoneKey(phone)))}>
                 {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-                {pending ? "Making the link…" : amount ? `Make a ${naira(amount * 100)} pay link` : "Make the link"}
+                {pending ? "Making the link…" : amount ? `Make a ${naira(amount * 100)} payment link` : "Make the link"}
               </button>
               {error && (
                 <p role="alert" className="text-caption text-danger">

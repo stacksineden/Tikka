@@ -46,7 +46,7 @@ async function GetPaid() {
   return (
     <div className="grid gap-4">
       <p className="text-body text-ink-muted">
-        When customers pay you through Tikka (deposits when they book, and pay links), the money goes straight to your bank account the next working day. Tikka never holds it.
+        When customers pay you through Tikka (deposits when they book, and payment links), the money goes straight to your bank account the next working day. Tikka never holds it.
       </p>
       {closed ? (
         <section className="rounded-card border border-dashed border-line-strong bg-surface-raised p-4 sm:p-5">
@@ -82,7 +82,7 @@ async function GetPaid() {
                 <p role="alert" className="text-body flex items-start gap-2 rounded-md bg-danger-soft px-4 py-3 text-danger">
                   <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
                   <span>
-                    <b>Payments are paused.</b> Add your ID to switch deposits and pay links back on. Drops, bookings and redeeming still work, and customers can book and pay at your shop.
+                    <b>Payments are paused.</b> Add your ID to switch deposits and payment links back on. Drops, bookings and redeeming still work, and customers can book and pay at your shop.
                   </span>
                 </p>
               )}

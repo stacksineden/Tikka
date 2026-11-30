@@ -176,7 +176,7 @@ export function BizFeatures() {
           { text: "You pick the deposit: a percentage or a fixed amount, at least ₦1,000", Icon: Wallet },
           { text: "Your booking rules show before they pay, so everyone knows where they stand", Icon: Check },
           { text: "They can move with 24 hours' notice and keep their deposit; cancelling doesn't refund it", Icon: Clock3 },
-          { text: "Send a pay link for a balance or a custom job, from your phone", Icon: ReceiptText },
+          { text: "Send a payment link for a balance or a custom job, from your phone", Icon: ReceiptText },
         ]}
       />
       <Feature
@@ -339,7 +339,7 @@ export function BizFaq({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: numbe
   const drop = paidTier(tiers);
   const faqs: [string, string][] = [
     ["Do my customers need an app?", "No. They book on your page and get a booking pass. Drop offers arrive in WhatsApp."],
-    ["How do I get paid?", "Add your ID and bank account in Get paid. Once we've checked your ID, deposits and pay links go straight to your bank the next working day. Tikka never holds your money."],
+    ["How do I get paid?", "Add your ID and bank account in Get paid. Once we've checked your ID, deposits and payment links go straight to your bank the next working day. Tikka never holds your money."],
     ["Who refunds a deposit?", "Tikka doesn't refund payments. If you agree a refund with a customer, send it from your bank. Your booking rules say what happens when someone cancels."],
     ["Can I take bookings without deposits?", "Yes. Deposits are your choice, for every service or just some."],
     ["I work from home, or I go to customers. Does it work?", "Yes. Set where you work, your travel fee and how far you go. Customers give their address when they book."],

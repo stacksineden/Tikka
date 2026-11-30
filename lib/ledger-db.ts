@@ -43,7 +43,7 @@ export function ledgerFrom(r: Row): Ledger & { receipts: Record<string, string> 
     id: PAY_LINK_SALE + String(l.id),
     at: String(l.paid_at),
     name: String(l.name ?? "Customer"),
-    item: String(l.note ?? "Pay link"),
+    item: String(l.note ?? "Payment link"),
     totalKobo: Number(l.kobo),
     payments: [{ at: String(l.paid_at), kobo: Number(l.kobo), method: "pay_link" as const }],
     phone: (l.phone as string | null) ?? undefined,

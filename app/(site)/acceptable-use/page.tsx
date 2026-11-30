@@ -21,7 +21,7 @@ const sections: LegalSection[] = [
     title: "About this policy",
     body: (
       <p>
-        This policy is for businesses that take payments from their customers through Tikka: booking deposits and pay links. It sits alongside our{" "}
+        This policy is for businesses that take payments from their customers through Tikka: booking deposits and payment links. It sits alongside our{" "}
         <Link href="/terms" className="text-brand underline">terms</Link> and{" "}
         <Link href="/privacy" className="text-brand underline">privacy policy</Link>. Payments are processed by Paystack, so Paystack&apos;s own rules apply too. If
         you take payments through Tikka, you agree to this policy.

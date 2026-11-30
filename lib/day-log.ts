@@ -77,17 +77,17 @@ export function eventText(e: DayEvent): string {
     case "deposit":
       return `${who(e)} paid a ${n(e.kobo)} deposit by ${how(e.method)}${what}`;
     case "sale_made":
-      return e.linked_deposit ? `Pay link recorded as a deposit (not a separate sale): ${who(e)} · ${n(e.kobo)}` : `New sale: ${who(e)}${what} · ${n(e.kobo)}`;
+      return e.linked_deposit ? `Payment link recorded as a deposit (not a separate sale): ${who(e)} · ${n(e.kobo)}` : `New sale: ${who(e)}${what} · ${n(e.kobo)}`;
     case "booking_settled":
       return `${who(e)} marked paid at the visit${what} · ${n(e.kobo)} to collect`;
     case "payment":
-      return e.linked_deposit ? `${who(e)} paid ${n(e.kobo)} by pay link (counted as their deposit)` : `${who(e)} paid ${n(e.kobo)} by ${how(e.method)}${what}`;
+      return e.linked_deposit ? `${who(e)} paid ${n(e.kobo)} by payment link (counted as their deposit)` : `${who(e)} paid ${n(e.kobo)} by ${how(e.method)}${what}`;
     case "link_made":
-      return `Pay link made: ${n(e.kobo)} to ${who(e)}${what}${e.mode === "test" ? " (test mode)" : ""}`;
+      return `Payment link made: ${n(e.kobo)} to ${who(e)}${what}${e.mode === "test" ? " (test mode)" : ""}`;
     case "link_paid":
-      return `Pay link paid: ${n(e.kobo)} by ${who(e)}${e.mode === "test" ? " (test mode)" : ""}`;
+      return `Payment link paid: ${n(e.kobo)} by ${who(e)}${e.mode === "test" ? " (test mode)" : ""}`;
     case "link_cancelled":
-      return `Pay link cancelled: ${n(e.kobo)} to ${who(e)}`;
+      return `Payment link cancelled: ${n(e.kobo)} to ${who(e)}`;
   }
 }
 

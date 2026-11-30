@@ -5,7 +5,7 @@ import { useState } from "react";
 const PROBLEM: Record<string, string> = {
   bad_email: "Type your email so Paystack can send your receipt.",
   paid: "This has already been paid.",
-  cancelled: "This pay link was cancelled. Message the business.",
+  cancelled: "This payment link was cancelled. Message the business.",
   closed: "This business can't take payments right now. Message them.",
   slow_down: "Too many tries. Wait a little and try again.",
   paystack: "Paystack didn't answer. Try again in a minute.",

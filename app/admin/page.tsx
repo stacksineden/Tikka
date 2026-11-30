@@ -272,7 +272,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         <Section
           id="money-h"
           title="Customer payments (pilot)"
-          note="Everything Tikka's Paystack account has collected in live mode: owners' drop payments, pay links and booking deposits. Paystack pays businesses directly; Tikka keeps 1%."
+          note="Everything Tikka's Paystack account has collected in live mode: owners' drop payments, payment links and booking deposits. Paystack pays businesses directly; Tikka keeps 1%."
         >
           {limit > 0 && (
             <div className={`${card} grid gap-2`}>
@@ -298,7 +298,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               ["Drop payments", naira(cash.dropPaymentsKobo / 100)],
-              ["Pay links", naira(cash.payLinksKobo / 100)],
+              ["Payment links", naira(cash.payLinksKobo / 100)],
               ["Deposits", naira(cash.depositsKobo / 100)],
               ["Tikka's 1%", naira(cash.tikkaKobo / 100)],
             ].map(([label, value]) => (
@@ -325,7 +325,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
                   </div>
                   <p className="text-caption text-ink-muted">
                     {b.last4 ? `${b.bank} ••••${b.last4}${b.mode === "test" ? " (test mode: ask them to add it again)" : ""}` : "No bank account yet"} · up to {naira(b.maxKobo / 100)} a payment ·{" "}
-                    {b.depositsOn ? "deposits on" : "deposits off"} · {count(b.linksPaid)} pay link{b.linksPaid === 1 ? "" : "s"} and {count(b.depositsPaid)} deposit
+                    {b.depositsOn ? "deposits on" : "deposits off"} · {count(b.linksPaid)} payment link{b.linksPaid === 1 ? "" : "s"} and {count(b.depositsPaid)} deposit
                     {b.depositsPaid === 1 ? "" : "s"} paid{b.lastPaidAt ? ` · last ${shortDate(b.lastPaidAt)}` : ""}
                   </p>
                 </li>

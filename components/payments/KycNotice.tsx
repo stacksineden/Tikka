@@ -21,7 +21,7 @@ export function KycNotice({ state }: { state: PayoutState | null }) {
   } else if (state.problem === "needs_id") {
     tone = "stop";
     title = "Payments are paused";
-    body = "Add your ID to switch deposits and pay links back on. Drops, bookings and redeeming still work.";
+    body = "Add your ID to switch deposits and payment links back on. Drops, bookings and redeeming still work.";
   } else {
     return null;
   }

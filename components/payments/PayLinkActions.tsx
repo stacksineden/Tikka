@@ -30,7 +30,7 @@ export function PayLinkActions({ id, url }: { id: string; url: string }) {
         className="btn btn-ghost min-h-11 text-danger"
         disabled={pending}
         onClick={() => {
-          if (!confirm("Cancel this pay link? The customer won't be able to pay with it.")) return;
+          if (!confirm("Cancel this payment link? The customer won't be able to pay with it.")) return;
           start(async () => {
             await cancelPayLinkAction(id);
             router.refresh();

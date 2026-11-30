@@ -79,8 +79,8 @@ const DEPOSIT_PROBLEM: Record<string, string> = {
   bad_date: "Pick a day in the last 6 months, not in the future.",
 };
 const LINK_PROBLEM: Record<string, string> = {
-  too_small: "The smallest pay link is ₦100.",
-  too_big: "That's more than one pay link can be for now.",
+  too_small: "The smallest payment link is ₦100.",
+  too_big: "That's more than one payment link can be for now.",
   no_account: "Add your bank account in Settings → Get paid first.",
   account_again: "Add your bank account again in Settings → Get paid.",
   needs_id: "Add your ID in Settings → Get paid first.",
@@ -92,7 +92,7 @@ const LINK_PROBLEM: Record<string, string> = {
   bad_phone: "This booking has no WhatsApp number.",
 };
 const depositHow = (b: Booking) =>
-  b.depositMethod === "pay_link" ? "by pay link" : b.depositMethod ? `by ${b.depositMethod}` : "online";
+  b.depositMethod === "pay_link" ? "by payment link" : b.depositMethod ? `by ${b.depositMethod}` : "online";
 /** The owner can add or change a deposit they took themself, until the booking is marked paid. */
 const depositEditable = (b: Booking) => (b.status === "booked" || b.status === "arrived") && (!b.depositPaidKobo || (b.depositMethod && b.depositMethod !== "pay_link"));
 
@@ -385,7 +385,7 @@ export function BookingsBoard({
                     setSheet(
                       l.kind === "created" && "url" in l
                         ? { kind: "link", title: "Booked. Send the deposit link", url: l.url, kobo: linkNaira * 100, note: l.note || "Deposit", first, phone: normalizeNgPhone(v.phone) ?? undefined }
-                        : { kind: "tell", title: "Booked", href: null, note: `The pay link didn't work: ${LINK_PROBLEM[l.kind] ?? "try again"}. Tap Add deposit on ${first}'s booking to send it.` },
+                        : { kind: "tell", title: "Booked", href: null, note: `The payment link didn't work: ${LINK_PROBLEM[l.kind] ?? "try again"}. Tap Add deposit on ${first}'s booking to send it.` },
                     );
                   } else {
                     // Booked: send them their booking pass from the owner's own WhatsApp.
@@ -800,7 +800,7 @@ function AddForm({
             No deposit
           </Chip>
           <Chip on={dep === "link"} onClick={() => setDep("link")}>
-            Send a pay link
+            Send a payment link
           </Chip>
           <Chip on={dep === "paid"} onClick={() => setDep("paid")}>
             They already paid me
@@ -816,7 +816,7 @@ function AddForm({
           </div>
         ) : (
           <p className="text-body rounded-md bg-gold-soft px-4 py-3">
-            To send pay links, add your bank account first.{" "}
+            To send payment links, add your bank account first.{" "}
             <Link href="/app/settings/get-paid" className="font-semibold underline underline-offset-4">
               Open Get paid
             </Link>
@@ -924,7 +924,7 @@ function DepositForm({ b, pending, error, onSubmit, payLinks, onLink, onDone }: 
     <div className="mt-4 grid gap-3">
       {paid.length > 0 && (
         <div className="grid gap-2 rounded-md bg-surface-sunken p-3">
-          <p className="text-label">Already paid with a pay link?</p>
+          <p className="text-label">Already paid with a payment link?</p>
           <p className="text-caption text-ink-muted">{b.firstName} paid you these online. Use one as this booking&apos;s deposit: it&apos;s counted once, as the deposit.</p>
           {paid.map((l) => (
             <div key={l.id} className="flex items-center gap-3 rounded-md border border-line bg-surface-raised px-3 py-2.5">
@@ -970,9 +970,9 @@ function DepositForm({ b, pending, error, onSubmit, payLinks, onLink, onDone }: 
       )}
       {!had && payLinks && b.phone && (
         <div className="grid gap-1.5 border-t border-line pt-3">
-          <p className="text-body text-ink-muted">Not paid yet? Send them a pay link for it. When they pay, it shows here as the deposit.</p>
+          <p className="text-body text-ink-muted">Not paid yet? Send them a payment link for it. When they pay, it shows here as the deposit.</p>
           <button type="button" className="btn btn-secondary min-h-12" disabled={pending || deposit < 100} onClick={() => onLink(deposit)}>
-            {deposit ? `Send a ${naira(deposit)} pay link` : "Type the amount, then send a pay link"}
+            {deposit ? `Send a ${naira(deposit)} payment link` : "Type the amount, then send a payment link"}
           </button>
         </div>
       )}

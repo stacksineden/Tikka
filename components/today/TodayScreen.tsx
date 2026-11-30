@@ -490,7 +490,7 @@ function SaleSheet({ services, customers, owed, businessName, payLinks, onClose 
   if (link && svc) {
     const first = name.trim().split(/\s+/)[0] ?? "";
     return (
-      <Sheet title="Your pay link is ready" onClose={onClose}>
+      <Sheet title="Your payment link is ready" onClose={onClose}>
         <PayLinkReady url={link.url} message={payLinkMessage(first, link.kobo, businessName, svc.label, link.url)} amountKobo={link.kobo} note={svc.label} first={first} phone={phone || undefined} />
       </Sheet>
     );
@@ -663,11 +663,11 @@ function SaleSheet({ services, customers, owed, businessName, payLinks, onClose 
     const left = Math.round(into.owedKobo / 100) + svc.naira;
     const label = `${into.item} + ${svc.label}`;
     return (
-      <Sheet title={method === "pay_link" ? "Send them a pay link" : "How much did they pay?"} onClose={onClose}>
+      <Sheet title={method === "pay_link" ? "Send them a payment link" : "How much did they pay?"} onClose={onClose}>
         <p className="text-body text-ink-muted">
           {into.name} · {label} · {naira(left * 100)} left
         </p>
-        <NairaInput id="s-into" value={paid} onChange={setPaid} label={method === "pay_link" ? "Pay link for" : "Amount paid"} />
+        <NairaInput id="s-into" value={paid} onChange={setPaid} label={method === "pay_link" ? "Payment link for" : "Amount paid"} />
         <div className="flex flex-wrap gap-2">
           {(["cash", "transfer", "card", ...(payLinks ? ["pay_link"] : [])] as PayMethod[]).map((m) => (
             <Chip key={m} on={method === m} onClick={() => setMethod(m)}>
@@ -699,7 +699,7 @@ function SaleSheet({ services, customers, owed, businessName, payLinks, onClose 
           }
         >
           {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : method === "pay_link" ? <Link2 aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}{" "}
-          {method === "pay_link" ? `Add it and make a ₦${paid.toLocaleString("en-NG")} pay link` : "Add it and save"}
+          {method === "pay_link" ? `Add it and make a ₦${paid.toLocaleString("en-NG")} payment link` : "Add it and save"}
         </button>
         {error && (
           <p role="alert" className="text-caption text-danger">
@@ -710,11 +710,11 @@ function SaleSheet({ services, customers, owed, businessName, payLinks, onClose 
     );
   }
   return (
-    <Sheet title={method === "pay_link" ? "Send them a pay link" : "How much did they pay?"} onClose={onClose}>
+    <Sheet title={method === "pay_link" ? "Send them a payment link" : "How much did they pay?"} onClose={onClose}>
       <p className="text-body text-ink-muted">
         {name} · {svc.label}
       </p>
-      <NairaInput id="s-paid" value={paid} onChange={setPaid} label={method === "pay_link" ? "Pay link for" : "Amount paid"} />
+      <NairaInput id="s-paid" value={paid} onChange={setPaid} label={method === "pay_link" ? "Payment link for" : "Amount paid"} />
       <div className="flex flex-wrap gap-2">
         {(["cash", "transfer", "card", ...(payLinks ? ["pay_link"] : [])] as PayMethod[]).map((m) => (
           <Chip key={m} on={method === m} onClick={() => setMethod(m)}>
@@ -748,7 +748,7 @@ function SaleSheet({ services, customers, owed, businessName, payLinks, onClose 
         }
       >
         {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : method === "pay_link" ? <Link2 aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}{" "}
-        {method === "pay_link" ? `Make a ₦${paid.toLocaleString("en-NG")} pay link` : "Save sale"}
+        {method === "pay_link" ? `Make a ₦${paid.toLocaleString("en-NG")} payment link` : "Save sale"}
       </button>
       {error && (
         <p role="alert" className="text-caption text-danger">

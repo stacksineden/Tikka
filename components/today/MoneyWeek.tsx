@@ -68,7 +68,7 @@ export async function MoneyWeek({ user }: { user: SessionUser }) {
       <section className="grid gap-2.5" aria-labelledby="m-links">
         <div className="flex items-baseline justify-between gap-2">
           <h2 id="m-links" className="text-title">
-            Pay links
+            Payment links
           </h2>
           {links.length > 0 && (
             <Link href="/app/money/links" className="text-label inline-flex min-h-11 items-center gap-1 text-brand">

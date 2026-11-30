@@ -1,6 +1,6 @@
 {
   "slug": "send-a-pay-link",
-  "title": "Send a pay link",
+  "title": "Send a payment link",
   "section": "money",
   "order": 4,
   "minutes": 2,
@@ -12,7 +12,7 @@
   "steps": [
     {
       "title": "Make the link",
-      "body": "In Money, tap \"Send a pay link\". Or open a customer and send one for what they owe. Pick who it's for, type the amount (from ₦100) and a short note of what it's for, then tap \"Make the link\"."
+      "body": "In Money, tap \"Send a payment link\". Or open a customer and send one for what they owe. Pick who it's for, type the amount (from ₦100) and a short note of what it's for, then tap \"Make the link\"."
     },
     {
       "title": "Send it",
@@ -20,11 +20,11 @@
     },
     {
       "title": "See when it's paid",
-      "body": "Pay links shows each one as Waiting until it's paid. You get a notification on your phone when it is, and it counts in your week's money, settling what they owed."
+      "body": "Payment links shows each one as Waiting until it's paid. You get a notification on your phone when it is, and it counts in your week's money, settling what they owed."
     }
   ],
   "tips": [
-    "Pay links need Get paid set up, like deposits."
+    "Payment links need Get paid set up, like deposits."
   ],
   "published": true
 }
