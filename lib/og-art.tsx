@@ -354,7 +354,8 @@ export async function bookingImage(
   photo: string | undefined,
   layout: "status" | "square",
   download?: string,
-): Promise<ImageResponse> {
+  preview = false,
+): Promise<Response> {
   const loadedFonts = await loadFonts();
   const tall = layout === "status";
   const on = b.onBrandColor;
@@ -395,10 +396,16 @@ export async function bookingImage(
       </div>
     </div>
   );
-  return new ImageResponse(art, {
-    ...SIZES[layout],
-    fonts: loadedFonts,
+  // Drawn as PNG, then sent as JPEG: the full status picture is about 200 KB instead of 1.9 MB, and
+  // the on-screen preview (?w=preview) about 300px wide and 30 to 50 KB, so it loads on weak data.
+  const png = Buffer.from(await new ImageResponse(art, { ...SIZES[layout], fonts: loadedFonts }).arrayBuffer());
+  const sharp = (await import("sharp")).default;
+  const jpeg = preview
+    ? await sharp(png).resize({ width: 300 }).jpeg({ quality: 72, mozjpeg: true }).toBuffer()
+    : await sharp(png).jpeg({ quality: 85, mozjpeg: true }).toBuffer();
+  return new Response(new Uint8Array(jpeg), {
     headers: {
+      "Content-Type": "image/jpeg",
       "Cache-Control": "public, max-age=300, s-maxage=3600",
       ...(download ? { "Content-Disposition": `attachment; filename="${download}"` } : {}),
     },

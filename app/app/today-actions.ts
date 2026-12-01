@@ -14,6 +14,9 @@ import { createPayLinkAction } from "./paylink-actions";
 import { siteUrl } from "@/lib/supabase/env";
 import { EXPENSE_KINDS, type ExpenseKind, type PayMethod } from "@/lib/ledger";
 import { getOwnerUser } from "@/lib/session";
+import { dbSeenDepositLive } from "@/lib/payouts-db";
+import { trackAction } from "@/lib/analytics-server";
+import { EVENTS } from "@/lib/analytics";
 
 const METHODS: PayMethod[] = ["cash", "transfer", "card", "pay_link"];
 const done = () => {
@@ -25,6 +28,7 @@ export async function arrivedAction(bookingId: string) {
   const user = await getOwnerUser();
   if (!user) return { ok: false as const };
   await markBooking(user, bookingId, "arrived");
+  trackAction(user, EVENTS.theyreHere);
   return done();
 }
 
@@ -54,6 +58,7 @@ export async function paidAction(input: {
   if (input.bookingId) await markBooking(user, input.bookingId, "arrived");
   const added = input.bookingId ? cleanAdded(input.added) : undefined;
   const ok = await recordSale(user, { ...input, added, phone: phone ?? input.phone }, new Date());
+  if (ok) trackAction(user, input.bookingId ? EVENTS.takePayment : EVENTS.newSale, { method: input.method });
   return ok ? done() : { ok: false as const };
 }
 
@@ -114,7 +119,9 @@ export async function payLinkTodayAction(input: {
 export async function payBalanceAction(saleId: string, naira: number, method: PayMethod) {
   const user = await getOwnerUser();
   if (!user || !METHODS.includes(method)) return { ok: false as const };
-  return (await payBalance(user, saleId, naira, method, new Date())) ? done() : { ok: false as const };
+  const ok = await payBalance(user, saleId, naira, method, new Date());
+  if (ok) trackAction(user, EVENTS.takePayment, { method, balance: true });
+  return ok ? done() : { ok: false as const };
 }
 
 export async function addExpenseAction(input: { kind: ExpenseKind; naira: number; every?: "week" | "month" }) {
@@ -179,4 +186,12 @@ export async function addToBookingAction(bookingId: string, item: string, naira:
   const r = await addToBooking(user, String(bookingId), String(item ?? ""), n * 100);
   if (r === "saved") return done();
   return { ok: false, error: r === "bad_item" ? "Say what they added." : "That didn't work. Try again." };
+}
+
+/** "Got it" on the "Deposits are on" card: it doesn't come back. Owners only (the database checks again). */
+export async function seenDepositLiveAction(): Promise<void> {
+  const user = await getOwnerUser();
+  const b = user ? await getBusiness(user) : null;
+  if (!b || !isDbId(b.id)) return;
+  await dbSeenDepositLive(b.id).catch(() => undefined);
 }

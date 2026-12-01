@@ -167,6 +167,8 @@ export async function initializeSplitTransaction(input: {
       reference: input.reference,
       callback_url: input.callbackUrl,
       subaccount: input.subaccount,
+      // Capped at ₦8,000 a month per business (lib/fees.ts), so it can be 0: that overrides the
+      // subaccount's 1% percentage_charge. Try a ₦0 split in Paystack's test mode before relying on it.
       transaction_charge: input.tikkaKobo,
       bearer: "subaccount",
       channels: ["card", "bank_transfer", "ussd"],

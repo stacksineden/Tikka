@@ -4,14 +4,16 @@
 // question in a sheet (one decision at a time), and saving updates the page straight away.
 
 import Link from "next/link";
-import { CalendarClock, Car, ChevronRight, CircleCheck, Clock, Loader2, MessageCircleQuestion, Plus, Power, ScrollText, Timer, Trash2, Users, Wallet } from "lucide-react";
+import { CalendarClock, Car, ChevronRight, CircleCheck, Clock, Loader2, MessageCircleQuestion, Plus, Power, ScrollText, ShieldCheck, Timer, Trash2, UserX, Users, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveBookingPatch, type BookingPatch } from "@/app/app/booking-settings-actions";
 import { Chip, MIN_DEPOSIT_PERCENT, NairaInput, PercentInput, Sheet } from "@/components/today/Sheet";
 import { GAP_CHOICES, gapLabel } from "@/lib/bookings";
 import { farTripHint, reachLabel, TRAVEL_REACHES } from "@/lib/presets";
+import { DEFAULT_NO_SHOW_RULE, NO_SHOW_LIMITS, noShowRuleText, type NoShowRule } from "@/lib/no-show";
 import type { OpeningHours, TravelReach, WorkPlace } from "@/lib/types";
+import { EVENTS, track } from "@/lib/analytics";
 
 export interface BookingSettingsData {
   enabled: boolean;
@@ -30,9 +32,11 @@ export interface BookingSettingsData {
   homeGapMinutes: number;
   /** Payments are on (ID and bank approved), so a deposit is actually charged. */
   depositsLive?: boolean;
+  /** No-show protection: anyone who has missed bookings pays in full to book again. */
+  noShow?: NoShowRule;
 }
 
-type Row = "hours" | "capacity" | "timing" | "gap" | "place" | "deposit" | "rules" | "questions" | null;
+type Row = "hours" | "capacity" | "timing" | "gap" | "place" | "deposit" | "rules" | "noshow" | "questions" | null;
 const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
 const t12 = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -63,6 +67,7 @@ export function BookingSettingsV2({ d }: { d: BookingSettingsData }) {
       setError("");
       const r = await saveBookingPatch(p);
       if (!r.ok) return setError(r.error);
+      if (p.kind === "deposit" && p.mode !== "off") track(EVENTS.depositsOn, { where: "settings", mode: p.mode });
       router.refresh();
       if (close) setOpen(null);
     });
@@ -70,6 +75,7 @@ export function BookingSettingsV2({ d }: { d: BookingSettingsData }) {
   const depositText =
     d.deposit.mode === "off" ? "No deposit" : d.deposit.mode === "fixed" ? `${naira((d.deposit.fixedKobo ?? 0) / 100)} on every booking` : `${d.deposit.percent ?? 30}% of the price`;
   const asked = d.services.filter((s) => s.questions.length).length;
+  const noShow = d.noShow ?? DEFAULT_NO_SHOW_RULE;
 
   return (
     <div className="grid gap-4">
@@ -90,10 +96,29 @@ export function BookingSettingsV2({ d }: { d: BookingSettingsData }) {
         <SettingRow icon={CalendarClock} title="How soon and how far ahead" value={`${NOTICE.find(([m]) => m === d.noticeMinutes)?.[1] ?? `${d.noticeMinutes} min before`} · up to ${AHEAD.find(([n]) => n === d.aheadDays)?.[1] ?? `${d.aheadDays} days`} ahead`} onClick={() => setOpen("timing")} />
         <SettingRow icon={Timer} title="Time between bookings" value={gapText(d)} onClick={() => setOpen("gap")} />
         <SettingRow icon={Car} title="Where you work" value={d.workPlace === "shop" ? "Customers come to you" : `${d.workPlace === "home" ? "You go to customers" : "Both"} · travel fee ${naira(d.travelFee)}`} onClick={() => setOpen("place")} />
-        <SettingRow icon={Wallet} title="Deposit" value={`${depositText}${d.deposit.mode !== "off" ? (d.depositsLive === false ? " · starts once Get paid is approved" : d.deposit.counts ? " · counts towards the bill" : " · on top of the bill") : ""}`} onClick={() => setOpen("deposit")} />
-        <SettingRow icon={ScrollText} title="Booking rules" value={d.rules.length ? `${d.rules.length} rules customers see before they pay` : "No rules yet"} onClick={() => setOpen("rules")} />
         <SettingRow icon={MessageCircleQuestion} title="Questions when booking" value={asked ? `Asked on ${asked} ${asked === 1 ? "service" : "services"}` : "None yet, e.g. “Any allergies?”"} onClick={() => setOpen("questions")} />
       </ul>
+
+      {/* No-show protection: everything that keeps people who book from not coming, in one place. */}
+      <section aria-labelledby="bs-noshow" className="grid gap-2">
+        <div className="px-1">
+          <h2 id="bs-noshow" className="text-label flex items-center gap-1.5">
+            <ShieldCheck size={18} className="text-brand" aria-hidden="true" /> No-show protection
+          </h2>
+          <p className="text-caption text-ink-muted">Deposits, clear rules, and anyone who&apos;s missed before pays in full.</p>
+        </div>
+        <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface-raised">
+          <SettingRow icon={Wallet} title="Deposit" value={`${depositText}${d.deposit.mode !== "off" ? (d.depositsLive === false ? " · starts once Get paid is approved" : d.deposit.counts ? " · counts towards the bill" : " · on top of the bill") : ""}`} onClick={() => setOpen("deposit")} />
+          <SettingRow icon={ScrollText} title="Booking rules" value={d.rules.length ? `${d.rules.length} rules customers see before they pay` : "No rules yet"} onClick={() => setOpen("rules")} />
+          <SettingRow icon={UserX} title="Missed bookings" value={noShow.on ? `${noShowRuleText(noShow.limit)}${d.depositsLive === false ? " · starts once Get paid is approved" : ""}` : "Off: everyone pays the usual deposit"} onClick={() => setOpen("noshow")} />
+        </ul>
+        <p className="text-caption px-1 text-ink-muted">
+          Always on: customers can move a booking from their pass with 24 hours&apos; notice and keep their deposit. If they cancel, the deposit isn&apos;t refunded.{" "}
+          <Link href="/help/no-show-protection" className="font-semibold underline">
+            How it works
+          </Link>
+        </p>
+      </section>
       {error && !open && (
         <p role="alert" className="text-body text-danger">
           {error}
@@ -106,6 +131,7 @@ export function BookingSettingsV2({ d }: { d: BookingSettingsData }) {
       {open === "gap" && <GapSheet d={d} pending={pending} onSave={(p) => save({ kind: "gap", ...p })} onClose={() => setOpen(null)} />}
       {open === "place" && <PlaceSheet d={d} pending={pending} onSave={(p) => save({ kind: "place", ...p })} onClose={() => setOpen(null)} />}
       {open === "deposit" && <DepositSheet d={d} pending={pending} onSave={(p) => save({ kind: "deposit", ...p })} onClose={() => setOpen(null)} />}
+      {open === "noshow" && <NoShowSheet initial={noShow} pending={pending} error={error} onSave={(r) => save({ kind: "noshow", ...r })} onClose={() => setOpen(null)} />}
       {open === "rules" && <RulesSheet initial={d.rules} pending={pending} onSave={(rules) => save({ kind: "rules", rules })} onClose={() => setOpen(null)} />}
       {open === "questions" && <QuestionsSheet services={d.services} pending={pending} onSave={(serviceId, questions) => save({ kind: "questions", serviceId, questions }, false)} onClose={() => setOpen(null)} />}
     </div>
@@ -315,6 +341,41 @@ function DepositSheet({ d, pending, onSave, onClose }: { d: BookingSettingsData;
         pending={pending}
         onClick={() => onSave(mode === "off" ? { mode: "off", counts } : mode === "fixed" ? { mode: "fixed", amount, counts } : { mode: "percent", percent: Math.max(MIN_DEPOSIT_PERCENT, percent), counts })}
       />
+    </Sheet>
+  );
+}
+
+/** No-show protection: anyone who has missed bookings pays the full price upfront to book again. */
+function NoShowSheet({ initial, pending, error, onSave, onClose }: { initial: NoShowRule; pending: boolean; error: string; onSave: (r: NoShowRule) => void; onClose: () => void }) {
+  const [on, setOn] = useState(initial.on);
+  const [limit, setLimit] = useState(initial.limit);
+  return (
+    <Sheet title="Missed bookings" onClose={onClose}>
+      <p className="text-body text-ink-muted">
+        When someone books and doesn&apos;t come, tap &ldquo;They didn&apos;t come&rdquo; on Calendar. After that many missed bookings in a year, they pay the full price online to book with you again, instead of the deposit.
+      </p>
+      <label className="flex min-h-14 items-center justify-between gap-3 rounded-md border border-line bg-surface-raised px-4 py-3">
+        <span>
+          <b className="block">{noShowRuleText(limit)}</b>
+          <span className="text-caption text-ink-muted">{on ? "On" : "Off: everyone pays the usual deposit"}</span>
+        </span>
+        <input type="checkbox" className="size-5 shrink-0 accent-[var(--brand)]" checked={on} onChange={(e) => setOn(e.target.checked)} />
+      </label>
+      {on && (
+        <div>
+          <span className="text-label mb-1.5 block">How many missed bookings?</span>
+          <div className="flex flex-wrap gap-2">
+            {NO_SHOW_LIMITS.map((n) => (
+              <Chip key={n} on={limit === n} onClick={() => setLimit(n)}>
+                {n}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      )}
+      <p className="text-caption text-ink-muted">You can forgive someone from their page in Customers, and they pay the usual deposit again.</p>
+      {error && <p role="alert" className="text-body text-danger">{error}</p>}
+      <SaveButton pending={pending} onClick={() => onSave({ on, limit })} />
     </Sheet>
   );
 }

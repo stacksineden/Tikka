@@ -4,6 +4,7 @@ import { Globe, Loader2, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { buyPlusAction, requestDomainAction } from "@/app/app/plus-actions";
+import { EVENTS, track } from "@/lib/analytics";
 
 /** "Get Plus" / "Add another month": opens the payment, then the pay page (card or transfer). */
 export function BuyPlus({ label, disabled }: { label: string; disabled?: boolean }) {
@@ -20,6 +21,7 @@ export function BuyPlus({ label, disabled }: { label: string; disabled?: boolean
             setError("");
             const r = await buyPlusAction();
             if (!r.ok) return setError(r.error);
+            track(EVENTS.plusBought, { step: "checkout" });
             router.push(`/app/pay?payment=${encodeURIComponent(r.paymentId)}`);
           })
         }
@@ -100,14 +102,17 @@ export function InviteLink({ url, joined, rewarded }: { url: string; joined: num
           onClick={() =>
             navigator.clipboard
               ?.writeText(url)
-              .then(() => setCopied(true))
+              .then(() => {
+                setCopied(true);
+                track(EVENTS.inviteShared, { how: "copy" });
+              })
               .catch(() => undefined)
           }
         >
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className="btn btn-secondary min-h-12 justify-self-start rounded-pill">
+      <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} onClick={() => track(EVENTS.inviteShared, { how: "whatsapp" })} target="_blank" rel="noopener noreferrer" className="btn btn-secondary min-h-12 justify-self-start rounded-pill">
         Share on WhatsApp
       </a>
       {joined > 0 && (

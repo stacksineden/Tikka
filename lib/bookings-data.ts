@@ -18,6 +18,7 @@ import {
   watInstant,
 } from "./bookings";
 import { depositOn } from "./presets";
+import { countNoShows, DEFAULT_NO_SHOW_RULE, paysInFull, type NoShowRule, type NoShowStatus } from "./no-show";
 import { getLedger } from "./ledger-data";
 import { priceBooking, type BookingChoice } from "./booking-price";
 import {
@@ -52,6 +53,10 @@ import {
   dbJoinWaitlist,
   dbGetWaitlist,
   dbRemoveWaitlist,
+  dbNoShowRule,
+  dbSetNoShowRule,
+  dbNoShowStatus,
+  dbForgiveNoShows,
 } from "./bookings-db";
 import { demoTikkaForBooking, getBusiness, getBusinessBySlug, isDbId, memberBusinessId } from "./data";
 import { demoPassReviews } from "./booking-reviews-demo";
@@ -82,6 +87,9 @@ interface DemoBook {
   minutes: Record<string, number | null>;
   bookings: DemoBooking[];
   blocks: BookingBlock[];
+  /** No-show protection (lib/no-show.ts): the rule, and when the owner forgave each number. */
+  noShow?: NoShowRule;
+  forgiven?: Record<string, string>;
 }
 const demo: Map<string, DemoBook> = ((globalThis as { __tikkaBookings?: Map<string, DemoBook> }).__tikkaBookings ??= new Map());
 
@@ -399,6 +407,9 @@ export async function bookTimeV2(
   const who = tikka ? { firstName: tikka.firstName, phone: tikka.phone ?? "" } : { firstName: input.firstName, phone: input.phone };
   const home = business.workPlace === "home" || (business.workPlace === "both" && !!input.choice.home);
   const price = priceBooking(svc, { ...input.choice, home }, business.travelFee ?? 0, tikka ? undefined : d.setup.deposit);
+  // Missed bookings here before (no-show protection): the whole price now, counted towards the bill.
+  const full = !tikka && price.totalNaira >= 1000 && demoPaysInFullFor(d, who.phone);
+  if (full) Object.assign(price, { depositNaira: price.totalNaira, restNaira: 0 });
   let end: Date;
   if (svc.eventDay) {
     const { day, minute } = watParts(start);
@@ -419,12 +430,74 @@ export async function bookTimeV2(
     startsAt: start.toISOString(), endsAt: end.toISOString(), firstName: who.firstName, phone: who.phone || undefined, source: tikka ? "tikka" : "page",
     status: "booked", code: demoCode(), viewToken: randomBytes(12).toString("hex"), moved: false, createdAt: new Date().toISOString(), futureOffers: false,
     claimId: tikka ? input.tikka : undefined,
-    priceKobo: price.totalNaira * 100, priceKind: "fixed", depositPaidKobo: price.depositNaira ? price.depositNaira * 100 : undefined, depositCounts: d.setup.deposit?.counts ?? true,
+    priceKobo: price.totalNaira * 100, priceKind: "fixed", depositPaidKobo: price.depositNaira ? price.depositNaira * 100 : undefined, depositCounts: full || (d.setup.deposit?.counts ?? true),
     homeArea: home ? [input.address?.trim(), input.area?.trim()].filter(Boolean).join(", ").slice(0, 120) || business.city : undefined,
     detail: [price.detail, input.answers?.trim()].filter(Boolean).join(" · ").slice(0, 200) || undefined,
   };
   d.bookings.push(b);
   return { kind: "booked", token: b.viewToken!, code: b.code, id: b.id };
+}
+
+/* ------------------------------------------------------------ no-show protection (lib/no-show.ts) */
+
+function demoPaysInFullFor(d: DemoBook, phone: string | undefined): boolean {
+  if (!phone) return false;
+  return paysInFull(d.noShow, countNoShows(d.bookings, phone, new Date(), d.forgiven?.[phone]));
+}
+
+/** The booking sheet, for a demo business: does this number pay in full? (Real ones: price_booking().) */
+export async function demoPaysInFull(slug: string, phone: string): Promise<boolean> {
+  const found = await getBusinessBySlug(slug);
+  if (!found || isDbId(found.ownerId)) return false;
+  const d = demoBook(found.ownerId, found.business);
+  return !!d && demoPaysInFullFor(d, phone);
+}
+
+/** Booking settings: the rule. Owners only. */
+export async function getNoShowRule(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">): Promise<NoShowRule> {
+  if (user.role !== "owner") return DEFAULT_NO_SHOW_RULE;
+  const w = await who(user);
+  if (!w) return DEFAULT_NO_SHOW_RULE;
+  if (isDbId(w.key)) return dbNoShowRule(w.key);
+  return demoBook(w.key, w.business)?.noShow ?? DEFAULT_NO_SHOW_RULE;
+}
+
+export async function saveNoShowRule(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, rule: NoShowRule): Promise<string> {
+  if (user.role !== "owner") throw new Error("Only the owner changes no-show protection.");
+  const w = await who(user);
+  if (!w) throw new Error("Set up your page first.");
+  if (isDbId(w.key)) return dbSetNoShowRule(w.key, rule);
+  const d = demoBook(w.key, w.business);
+  if (!d) return "not_set_up";
+  d.noShow = rule;
+  return "saved";
+}
+
+export type { NoShowStatus };
+
+/** One customer's missed bookings, for their page. Owners only (rule 4). */
+export async function getNoShowStatus(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, phone: string): Promise<NoShowStatus | null> {
+  if (user.role !== "owner") return null;
+  const w = await who(user);
+  if (!w) return null;
+  if (isDbId(w.key)) return dbNoShowStatus(w.key, phone);
+  const d = demoBook(w.key, w.business);
+  if (!d) return null;
+  const rule = d.noShow ?? DEFAULT_NO_SHOW_RULE;
+  const count = countNoShows(d.bookings, phone, new Date(), d.forgiven?.[phone]);
+  return { count, rule, paysInFull: paysInFull(rule, count), forgivenAt: d.forgiven?.[phone] };
+}
+
+/** "Forgive missed bookings": the ones so far stop counting; the history stays. Owners only. */
+export async function forgiveNoShows(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, phone: string): Promise<string> {
+  if (user.role !== "owner") throw new Error("Only the owner forgives missed bookings.");
+  const w = await who(user);
+  if (!w) throw new Error("Set up your page first.");
+  if (isDbId(w.key)) return dbForgiveNoShows(w.key, phone);
+  const d = demoBook(w.key, w.business);
+  if (!d) return "not_set_up";
+  d.forgiven = { ...d.forgiven, [phone]: new Date().toISOString() };
+  return "saved";
 }
 
 /* ------------------------------------------------------------ the waitlist (demo store, else the database) */

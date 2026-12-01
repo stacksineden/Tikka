@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Clock, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ChevronRight, Clock, ShieldCheck, TriangleAlert, Wallet } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -9,10 +9,13 @@ import { SettingsPage } from "@/components/settings/SettingsPage";
 import { getBusiness, isDbId } from "@/lib/data";
 import { naira } from "@/lib/format";
 import { paystackConfigured, paystackMode } from "@/lib/paystack";
-import { bankOpen, dbPayoutState } from "@/lib/payouts-db";
+import { bankOpen, dbFeeCapState, dbPayoutState } from "@/lib/payouts-db";
 import { graceDay } from "@/lib/kyc";
+import { getBookingSetup } from "@/lib/bookings-data";
+import { depositText } from "@/lib/lead-alert";
 import { getOwnerUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
+import { FEE_CAP_NAIRA } from "@/lib/fees";
 
 export const metadata: Metadata = { title: "Get paid" };
 
@@ -31,7 +34,11 @@ async function GetPaid() {
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
   if (!b) redirect("/app/setup");
-  const state = isDbId(b.id) ? await dbPayoutState(b.id) : null;
+  const [state, setup, feeCap] = await Promise.all([
+    isDbId(b.id) ? dbPayoutState(b.id) : null,
+    getBookingSetup(user).catch(() => null),
+    isDbId(b.id) ? dbFeeCapState(b.id, paystackMode()).catch(() => null) : null,
+  ]);
   const problem = !state ? "demo" : !paystackConfigured() ? "not_enabled" : state.problem;
   // An account added with the other kind of Paystack key (test while trying it out, or live) can't
   // take payments here: ask for it again rather than show it as working.
@@ -42,12 +49,32 @@ async function GetPaid() {
   const closed = problem && CLOSED[problem];
   const canBank = paystackConfigured() && bankOpen(state);
   const live = !problem;
+  // The deposit picked in setup (or Booking settings): it starts by itself once the ID is approved and
+  // the bank account is in.
+  const dep = setup?.deposit && setup.deposit.mode !== "off" ? setup.deposit : null;
+  const depWords = dep ? depositText({ mode: dep.mode, percent: dep.percent, fixedKobo: dep.fixedKobo }) : "";
+  const depLine = !state
+    ? null
+    : !dep
+      ? "No deposit yet. Pick one in Booking settings and it starts once we've approved your ID."
+      : live && payout
+        ? `Your deposit: ${depWords}. Customers pay it when they book.`
+        : kyc?.status === "approved" || live
+          ? `Your deposit: ${depWords}, starts once your bank account is in.`
+          : `Your deposit: ${depWords}, starts when we approve your ID.`;
 
   return (
     <div className="grid gap-4">
       <p className="text-body text-ink-muted">
         When customers pay you through Tikka (deposits when they book, and payment links), the money goes straight to your bank account the next working day. Tikka never holds it.
       </p>
+      {depLine && !closed && (
+        <Link href="/app/bookings?edit=1" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+          <Wallet size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
+          <span className="text-body min-w-0 flex-1">{depLine}</span>
+          <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
+        </Link>
+      )}
       {closed ? (
         <section className="rounded-card border border-dashed border-line-strong bg-surface-raised p-4 sm:p-5">
           <p className="text-body">{closed}</p>
@@ -115,6 +142,16 @@ async function GetPaid() {
               <ul className="text-body mt-2 grid gap-1.5">
                 <li>Nothing to set up, nothing monthly.</li>
                 <li>On each payment: Paystack&apos;s fee (1.5% + ₦100, no more than ₦2,000) and 1% to Tikka.</li>
+                <li>
+                  Tikka&apos;s 1% stops at {naira(FEE_CAP_NAIRA)} a month. After that, Tikka takes nothing until the 1st.
+                  {feeCap && (
+                    <span className="block text-ink-muted">
+                      {feeCap.takenKobo >= feeCap.capKobo
+                        ? "You've reached it this month: Tikka takes nothing more until the 1st."
+                        : `This month so far: ${naira(feeCap.takenKobo / 100)} of ${naira(feeCap.capKobo / 100)}.`}
+                    </span>
+                  )}
+                </li>
                 <li>Example: a ₦5,000 payment pays you ₦4,775.</li>
                 <li>One payment can be up to {naira(state!.maxKobo / 100)}. Need more? Message Tikka.</li>
               </ul>

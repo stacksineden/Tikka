@@ -13,6 +13,7 @@ import { after } from "next/server";
 import { ensureStartingPin } from "@/lib/listing-db";
 import { BusinessSaveError, getBusiness, isDbId, saveBusiness, takenPrefixes, takenSlugs } from "@/lib/data";
 import { saveBookingSettings, saveDemoDeposit } from "@/lib/bookings-data";
+import { dbSaveDepositSettings } from "@/lib/bookings-db";
 import { checkBrandColor, parseColor, SWATCHES } from "@/lib/color";
 import { STATE_NAMES } from "@/lib/nigeria";
 import { isTrade, tradeCategory, type TradeId } from "@/lib/presets";
@@ -50,8 +51,11 @@ export interface StartPage {
 export interface StartMoney {
   /** The owner's name from the ID step, so the dashboard can greet them. */
   ownerName: string;
-  /** The demo only: real deposits are set on Get paid once the ID is approved. */
-  deposit?: { mode: "percent"; percent: number; counts: boolean } | { mode: "fixed"; amount: number; counts: boolean };
+  /**
+   * The deposit picked in setup. Real accounts save it now; it's charged from the moment Tikka approves
+   * their ID and their bank account is in (private.deposit_on()), with nothing more to switch on.
+   */
+  deposit?: { mode: "percent"; percent: number; counts: boolean } | { mode: "fixed"; amount: number; counts: boolean } | { mode: "off"; counts: boolean };
   rules: string[];
 }
 
@@ -217,12 +221,17 @@ export async function saveStartMoney(input: StartMoney): Promise<Result> {
   const real = isDbId(user.id);
   const b = await getBusiness(user);
   if (!b) return { ok: false, error: "Set up your page first." };
-  // Real deposits need an approved ID and a bank account first (Get paid), so only the demo saves one here.
   const d = input.deposit;
-  if (!real && d) {
-    await saveDemoDeposit(user, d.mode === "percent"
-      ? { mode: "percent", percent: Math.max(10, Math.min(100, Math.round(d.percent))), counts: d.counts }
-      : { mode: "fixed", fixedKobo: naira(d.amount) * 100, counts: d.counts });
+  if (d) {
+    const percent = d.mode === "percent" ? Math.max(10, Math.min(100, Math.round(d.percent))) : undefined;
+    const fixedKobo = d.mode === "fixed" ? Math.max(100_000, Math.min(100_000_000, naira(d.amount) * 100)) : undefined;
+    if (real) {
+      // Saved now, charged once the ID is approved and the bank account is in (no "switch on" later).
+      const kind = await dbSaveDepositSettings(b.id, { mode: d.mode, percent: percent ?? null, fixedKobo: fixedKobo ?? null, counts: d.counts, services: {} }).catch(() => "error");
+      if (kind !== "saved") return { ok: false, error: "We couldn't save your deposit. Try again." };
+    } else {
+      await saveDemoDeposit(user, d.mode === "off" ? { mode: "off", counts: d.counts } : d.mode === "percent" ? { mode: "percent", percent: percent!, counts: d.counts } : { mode: "fixed", fixedKobo: fixedKobo!, counts: d.counts });
+    }
   }
   const rules = input.rules.map((r) => r.trim().slice(0, 240)).filter(Boolean).slice(0, 10);
   try {

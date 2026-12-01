@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { headers } from "next/headers";
 import { getBusiness, isDbId } from "@/lib/data";
 import { createSubaccount, deactivateSubaccount, listBanks, paystackConfigured, paystackMode, resolveAccount, type Bank } from "@/lib/paystack";
-import { bankOpen, dbPayoutState, dbRemovePayout, dbSavePayout, dbSubmitKyc } from "@/lib/payouts-db";
+import { bankOpen, dbNoteDepositsLive, dbPayoutState, dbRemovePayout, dbSavePayout, dbSubmitKyc } from "@/lib/payouts-db";
+import { sendDepositsLiveAlert } from "@/lib/push";
 import { cacNumber, ID_TYPES, REGISTERED, type IdType, type Registered } from "@/lib/kyc";
 import { tooMany } from "@/lib/rate-limit";
 import { getOwnerUser } from "@/lib/session";
@@ -94,6 +96,9 @@ export async function savePayoutAction(bankCode: string, accountNumber: string):
     return { kind: saved.kind === "error" ? "failed" : "closed" };
   }
   if (saved.replaced && saved.replaced !== sub.code) await deactivateSubaccount(saved.replaced);
+  // Approved before the bank account came in: the deposit picked in setup starts now. Tell them once.
+  const businessId = o.business.id;
+  if (await dbNoteDepositsLive(businessId)) after(() => sendDepositsLiveAlert(businessId));
   revalidatePath("/app/settings/get-paid");
   revalidatePath("/app/settings");
   return { kind: "saved", name };

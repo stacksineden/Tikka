@@ -1,13 +1,15 @@
 "use server";
 
 // Booking settings in one place (hours, how many at once, how soon and how far ahead, where you
-// work and the travel fee, the deposit, rules and questions). Real businesses save to Supabase
+// work and the travel fee, no-show protection: the deposit, rules and paying in full after missed
+// bookings; and questions). Real businesses save to Supabase
 // (save_booking_settings(), save_deposit_settings(), the business and its services); the demo
 // business keeps its demo store. Owners only; the database checks again.
 
 import { revalidatePath } from "next/cache";
-import { getBookingSetup, removeWaitlist, saveBookingSettings, saveDemoDeposit } from "@/lib/bookings-data";
+import { getBookingSetup, removeWaitlist, saveBookingSettings, saveDemoDeposit, saveNoShowRule } from "@/lib/bookings-data";
 import { dbSaveDepositSettings } from "@/lib/bookings-db";
+import { dbNoteDepositsLive } from "@/lib/payouts-db";
 import { MAX_GAP } from "@/lib/bookings";
 import { getBusiness, isDbId, saveBusiness } from "@/lib/data";
 import { getOwnerUser } from "@/lib/session";
@@ -21,6 +23,7 @@ export type BookingPatch =
   | { kind: "place"; workPlace: WorkPlace; travelFee: number; travelReach: TravelReach }
   | { kind: "deposit"; mode: "percent" | "fixed" | "off"; percent?: number; amount?: number; counts: boolean }
   | { kind: "rules"; rules: string[] }
+  | { kind: "noshow"; on: boolean; limit: number }
   | { kind: "questions"; serviceId: string; questions: string[] }
   | { kind: "gap"; gapMinutes: number; homeGapMinutes: number; services: { id: string; gapMinutes: number | null }[] };
 
@@ -75,12 +78,23 @@ export async function saveBookingPatch(p: BookingPatch): Promise<{ ok: true } | 
           services: {},
         });
         if (kind !== "saved") return { ok: false, error: kind === "bad_percent" ? "Pick a percentage between 10% and 100%." : "Couldn't save the deposit. Try again." };
+        // Switched on by the owner after approval: note it quietly (no "You're approved" push later).
+        if (p.mode !== "off") await dbNoteDepositsLive(b.id).catch(() => false);
         break;
       }
       await saveDemoDeposit(
         user,
         p.mode === "off" ? { mode: "off", counts: p.counts } : p.mode === "fixed" ? { mode: "fixed", fixedKobo, counts: p.counts } : { mode: "percent", percent, counts: p.counts },
       );
+      break;
+    }
+    case "noshow": {
+      const limit = Math.round(Number(p.limit));
+      if (!(limit >= 1 && limit <= 5)) return { ok: false, error: "Pick between 1 and 5 missed bookings." };
+      // The rule lives on the booking settings: make them first if this is the owner's first change.
+      if (real && !setup.setUp) await saveBookingSettings(user, keep);
+      const kind = await saveNoShowRule(user, { on: !!p.on, limit });
+      if (kind !== "saved") return { ok: false, error: "Couldn't save that. Try again." };
       break;
     }
     case "rules":

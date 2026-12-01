@@ -2,6 +2,7 @@ import "server-only";
 
 import type { BookingChoice } from "./booking-price";
 import type { Booking, BookingRules, BookingSetup, DepositSettings, ServiceDepositMode } from "./bookings";
+import { DEFAULT_NO_SHOW_RULE, type NoShowRule, type NoShowStatus } from "./no-show";
 import { adminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
 
@@ -208,11 +209,17 @@ export interface ServerPrice {
   depositCounts: boolean;
   minutes: number;
   gapMinutes: number;
+  /** They missed bookings here before (no-show protection): the deposit is the full price. */
+  full: boolean;
 }
 
-/** price_booking(): what the sheet shows before Pay, the same sums book_time_v2() charges. Public. */
-export async function dbPriceBooking(businessId: string, serviceId: string, choice: ChoiceInput, mode: "test" | "live" | null): Promise<ServerPrice | null> {
-  const { data, error } = await adminClient().rpc("price_booking", { p_business: businessId, p_service: serviceId, p_choice: choice, p_mode: mode });
+/**
+ * price_booking(): what the sheet shows before Pay, the same sums book_time_v2() charges. With the
+ * customer's number (the 5-argument form, server only) it says whether they pay in full.
+ */
+export async function dbPriceBooking(businessId: string, serviceId: string, choice: ChoiceInput, mode: "test" | "live" | null, phone?: string | null): Promise<ServerPrice | null> {
+  const args = { p_business: businessId, p_service: serviceId, p_choice: choice, p_mode: mode };
+  const { data, error } = await adminClient().rpc("price_booking", phone ? { ...args, p_phone: phone } : args);
   if (error || !data) return null;
   const r = data as Row;
   return {
@@ -221,7 +228,40 @@ export async function dbPriceBooking(businessId: string, serviceId: string, choi
     depositCounts: r.deposit_counts === true,
     minutes: Number(r.minutes),
     gapMinutes: Number(r.gap_minutes ?? 0),
+    full: r.full === true,
   };
+}
+
+/* ------------------------------------------------------------ no-show protection (owners only) */
+
+export async function dbNoShowRule(businessId: string): Promise<NoShowRule> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("get_no_show_rule", { p_business: businessId });
+  if (error || !data) return DEFAULT_NO_SHOW_RULE;
+  const r = data as Row;
+  return { on: r.on !== false, limit: Number(r.limit ?? 2) };
+}
+
+export async function dbSetNoShowRule(businessId: string, rule: NoShowRule): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_no_show_rule", { p_business: businessId, p_on: rule.on, p_limit: rule.limit });
+  if (error) throw new Error("Only the owner changes no-show protection.");
+  return String(data);
+}
+
+export async function dbNoShowStatus(businessId: string, phone: string): Promise<NoShowStatus | null> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("no_show_status", { p_business: businessId, p_phone: phone });
+  if (error || !data) return null;
+  const r = data as Row;
+  return { count: Number(r.count ?? 0), rule: { on: r.on !== false, limit: Number(r.limit ?? 2) }, paysInFull: r.pays_in_full === true, forgivenAt: (r.forgiven_at as string | null) ?? undefined };
+}
+
+export async function dbForgiveNoShows(businessId: string, phone: string): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("forgive_no_shows", { p_business: businessId, p_phone: phone });
+  if (error) throw new Error("Only the owner forgives missed bookings.");
+  return String(data);
 }
 
 /** change_from_pass(): move (24 hours' notice, the deposit stays) or cancel (no refund). Server only. */

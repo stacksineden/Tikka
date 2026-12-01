@@ -67,6 +67,7 @@ import {
 import { initialsFrom, normalizeNgPhone, suggestPrefix } from "@/lib/setup";
 import type { OpeningHours, PortfolioPhoto, TravelReach, WorkPlace } from "@/lib/types";
 import { SharePage } from "@/components/page/SharePage";
+import { EVENTS, track } from "@/lib/analytics";
 
 const TRADE_ICONS: Record<TradeId, LucideIcon> = { hair: Scissors, makeup: Sparkles, nails: Hand, lashes: Eye, barber: UserRound, spa: Flower2, gele: Crown, photo: Camera, video: Video, content: Clapperboard };
 const BANKS = ["Access Bank", "First Bank", "GTBank", "Kuda", "Moniepoint", "Opay", "Palmpay", "UBA", "Zenith Bank"];
@@ -81,9 +82,10 @@ const SOCIALS: [SocialKey, string, string][] = [
 
 type Step = "trade" | "name" | "look" | "where" | "work" | "services" | "photos" | "hours" | "live" | "id" | "bank" | "deposit" | "rules" | "done";
 const STEPS: Step[] = ["trade", "name", "look", "where", "work", "services", "photos", "hours", "live", "id", "bank", "deposit", "rules", "done"];
-// Real accounts add their ID, bank and deposit on the real Get paid screens (an admin checks the ID),
-// so their setup goes from the live page straight to the booking rules.
-const REAL_STEPS: Step[] = STEPS.filter((s) => s !== "id" && s !== "bank" && s !== "deposit");
+// Real accounts add their ID and bank on the real Get paid screens (an admin checks the ID), so their
+// setup goes from the live page to the deposit (saved now, charged from the moment the ID is approved
+// and the bank account is in) and the booking rules.
+const REAL_STEPS: Step[] = STEPS.filter((s) => s !== "id" && s !== "bank");
 
 const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
 const digits = (s: string) => Number(s.replace(/\D/g, "")) || 0;
@@ -128,7 +130,8 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
   const [bank, setBank] = useState("");
   const [account, setAccount] = useState("");
   const [accountOk, setAccountOk] = useState(false);
-  const [depositMode, setDepositMode] = useState<"percent" | "fixed">("percent");
+  // Nothing pre-picked (18 Nov 2026): 30% is suggested, the owner taps it.
+  const [depositMode, setDepositMode] = useState<"percent" | "fixed" | "off" | null>(null);
   const [depositPercent, setDepositPercent] = useState(SUGGESTED_DEPOSIT_PERCENT);
   const [depositFixed, setDepositFixed] = useState(5000);
   const [counts, setCounts] = useState(true);
@@ -138,6 +141,8 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
   const go = (s: Step) => {
     setProblem(undefined);
     setStep(s);
+    track(EVENTS.setupStep, { step: s, real });
+    if (s === "live") track(EVENTS.pageLive, { real });
     window.scrollTo(0, 0);
   };
   const back = () => index > 0 && go(steps[index - 1]);
@@ -182,9 +187,17 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
 
   function saveMoney() {
     start(async () => {
-      const deposit = depositMode === "fixed" ? { mode: "fixed" as const, amount: depositFixed, counts } : { mode: "percent" as const, percent: depositPercent, counts };
-      const r = await saveStartMoney({ ownerName: idName, deposit: real ? undefined : deposit, rules: rules ?? [] });
+      const deposit =
+        depositMode === "fixed"
+          ? { mode: "fixed" as const, amount: depositFixed, counts }
+          : depositMode === "percent"
+            ? { mode: "percent" as const, percent: depositPercent, counts }
+            : depositMode === "off"
+              ? { mode: "off" as const, counts }
+              : undefined;
+      const r = await saveStartMoney({ ownerName: idName, deposit, rules: rules ?? [] });
       if (!r.ok) return setProblem(r.error);
+      if (deposit && deposit.mode !== "off") track(EVENTS.depositsOn, { where: "setup", mode: deposit.mode });
       go("done");
     });
   }
@@ -203,9 +216,7 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
         if (!rules) setRules(presetRules(workPlace ?? "shop", services.some((s) => s.on && s.item.eventDay)));
         return go("rules");
       case "live":
-        if (!real) return go("id");
-        if (!rules) setRules(presetRules(workPlace ?? "shop", services.some((s) => s.on && s.item.eventDay)));
-        return go("rules");
+        return go(real ? "deposit" : "id");
       case "rules":
         return saveMoney();
       default:
@@ -225,11 +236,11 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
     live: true,
     id: idName.trim().length > 2 && idPhoto,
     bank: accountOk,
-    deposit: depositMode === "fixed" ? depositFixed > 0 : depositPercent >= MIN_DEPOSIT_PERCENT,
+    deposit: depositMode === "off" || (depositMode === "fixed" ? depositFixed > 0 : depositMode === "percent" && depositPercent >= MIN_DEPOSIT_PERCENT),
     rules: true,
     done: true,
   };
-  const label: Partial<Record<Step, string>> = { live: real ? "Add my booking rules" : "Take deposits", id: "Send my ID", deposit: "Use this deposit", rules: "Save my rules", hours: "Put my page live" };
+  const label: Partial<Record<Step, string>> = { live: real ? "Set my deposit" : "Take deposits", id: "Send my ID", deposit: depositMode === "off" ? "Continue" : "Use this deposit", rules: "Save my rules", hours: "Put my page live" };
 
   async function addLogo(file: File | undefined) {
     if (!file) return;
@@ -282,6 +293,7 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
   const sampleSvc = useMemo(() => services.find((s) => s.on && !s.item.eventDay) ?? services.find((s) => s.on), [services]);
   const samplePrice = sampleSvc ? (sampleSvc.item.options ? sampleSvc.item.options[sampleSvc.item.options.length - 1].price : sampleSvc.item.price ?? 0) : 20000;
   const sampleDeposit = depositOn(samplePrice, depositMode === "fixed" ? { mode: "fixed", amount: depositFixed } : { mode: "percent", percent: depositPercent });
+  const depositWords = depositMode === "fixed" ? naira(depositFixed) : `${depositPercent}%`;
   // The owner's own name: from their account (real), or the demo's ID step.
   const firstName = (real ? ownerName.trim() : idName.trim()).split(/\s+/)[0] || "there";
   const noun = TRADES.find((t) => t.id === trades[0])?.noun ?? "beauty";
@@ -673,7 +685,10 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
             </div>
             <div className="flex items-center gap-2 rounded-pill border border-line bg-surface-raised py-1.5 pr-1.5 pl-4">
               <span className="text-code min-w-0 flex-1 truncate [contain:inline-size]">usetikka.com/{slug}</span>
-              <button type="button" className="btn min-h-10 rounded-pill" onClick={() => navigator.clipboard?.writeText(`https://usetikka.com/${slug}`).catch(() => undefined)}>
+              <button type="button" className="btn min-h-10 rounded-pill" onClick={() => {
+                  track(EVENTS.linkCopied, { where: "setup" });
+                  navigator.clipboard?.writeText(`https://usetikka.com/${slug}`).catch(() => undefined);
+                }}>
                 Copy
               </button>
             </div>
@@ -683,7 +698,7 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
             <SharePage slug={slug} name={name} compact />
             {real ? (
               <Note icon={ShieldCheck}>
-                <b>Next: your booking rules.</b> Customers see them before they book. Deposits come after, once we&apos;ve checked your ID.
+                <b>Next: stop no-shows.</b> Pick your deposit and booking rules. Deposits start once we&apos;ve checked your ID.
               </Note>
             ) : (
               <Note tone="gold" icon={ShieldCheck}>
@@ -789,28 +804,39 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
 
         {step === "deposit" && (
           <>
-            <Title title="How much deposit?" lead={`Most ${noun} businesses ask for ${SUGGESTED_DEPOSIT_PERCENT}%. You can change it any time.`} />
+            <Title
+              title="How much deposit?"
+              lead={`Customers pay it when they book. If they don't come, you keep it. Most ${noun} businesses ask for ${SUGGESTED_DEPOSIT_PERCENT}%. You can change it any time.`}
+            />
             <div className="flex flex-wrap gap-2">
               {[20, 30, 40, 50].map((p) => (
                 <Chip key={p} on={depositMode === "percent" && depositPercent === p} onClick={() => { setDepositMode("percent"); setDepositPercent(p); }}>
                   {p}%
-                  {p === SUGGESTED_DEPOSIT_PERCENT && <span className="ml-1 text-xs font-normal opacity-80">suggested</span>}
+                  {p === SUGGESTED_DEPOSIT_PERCENT && <span className="ml-1 text-xs font-normal opacity-80">most pick this</span>}
                 </Chip>
               ))}
               <Chip on={depositMode === "fixed"} onClick={() => setDepositMode("fixed")}>
                 Fixed amount
               </Chip>
+              {real && (
+                <Chip on={depositMode === "off"} onClick={() => setDepositMode("off")}>
+                  No deposit for now
+                </Chip>
+              )}
             </div>
+            {depositMode === "off" && <Note icon={Clock}>Without a deposit, people who book and don&apos;t come cost you the time. You can add one later in Booking settings.</Note>}
             {depositMode === "percent" ? (
               <Field id="s-dp" label="Or type your own">
                 <PercentInput id="s-dp" value={depositPercent} onChange={setDepositPercent} label="Deposit percentage" />
                 {depositPercent < MIN_DEPOSIT_PERCENT && <p className="text-caption mt-1.5 text-ink-muted">At least {MIN_DEPOSIT_PERCENT}%.</p>}
               </Field>
-            ) : (
+            ) : depositMode === "fixed" ? (
               <Field id="s-df" label="Deposit for every booking">
                 <Naira id="s-df" value={depositFixed} onChange={setDepositFixed} />
               </Field>
-            )}
+            ) : null}
+            {(depositMode === "percent" || depositMode === "fixed") && (
+            <>
             <div className="grid gap-1.5 rounded-card border border-line bg-surface-raised p-4">
               <span className="text-caption text-ink-muted">What your customer sees</span>
               <b className="text-[17px]">
@@ -835,6 +861,13 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
             </button>
             {services.some((s) => s.on && s.item.eventDay) && (
               <Note icon={Clock}>Event days (weddings, shoots) take {EVENT_DEPOSIT_PERCENT}% to hold the date.</Note>
+            )}
+            {real && (
+              <Note icon={ShieldCheck}>
+                <b>Starts when we approve your ID.</b> Add your ID and bank account in Get paid after setup. The moment we&apos;ve checked them, customers pay {depositWords} when they book. Nothing more to do.
+              </Note>
+            )}
+            </>
             )}
           </>
         )}
@@ -880,8 +913,10 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
                 `${photos.length} photos of your work`,
                 "Your working hours",
                 ...(real
-                  ? []
-                  : ["ID sent: we check it the same day", `Deposits: ${depositMode === "fixed" ? naira(depositFixed) : `${depositPercent}%`} to ${bank || "your bank"}`]),
+                  ? depositMode && depositMode !== "off"
+                    ? [`Your deposit: ${depositWords}, starts when we approve your ID`]
+                    : []
+                  : ["ID sent: we check it the same day", `Deposits: ${depositWords} to ${bank || "your bank"}`]),
                 "Your booking rules",
               ].map((t) => (
                 <li key={t} className="flex min-h-12 items-center gap-3">
@@ -895,10 +930,18 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
             {real ? (
               <>
                 <Note tone="gold" icon={ShieldCheck}>
-                  <b>Stop no-shows with deposits.</b> Add your ID and bank account. We check your ID the same day, then customers pay a deposit when they book.
+                  {depositMode && depositMode !== "off" ? (
+                    <>
+                      <b>Last step: your ID and bank.</b> We check your ID the same day. Then your {depositWords} deposit starts by itself.
+                    </>
+                  ) : (
+                    <>
+                      <b>Stop no-shows with deposits.</b> Add your ID and bank account. We check your ID the same day, then customers pay a deposit when they book.
+                    </>
+                  )}
                 </Note>
                 <Link href="/app/settings/get-paid" className="btn btn-lg w-full rounded-pill">
-                  Take deposits <ArrowRight aria-hidden="true" />
+                  {depositMode && depositMode !== "off" ? "Add my ID and bank" : "Take deposits"} <ArrowRight aria-hidden="true" />
                 </Link>
                 <Link href="/app" className="btn btn-secondary btn-lg w-full rounded-pill">
                   Go to my dashboard

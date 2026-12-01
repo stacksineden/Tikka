@@ -1,6 +1,7 @@
 import "server-only";
 
 import { adminClient } from "./supabase/admin";
+import { depositText } from "./lead-alert";
 import { createClient } from "./supabase/server";
 import type { IdType, KycStatus, Registered } from "./kyc";
 
@@ -148,11 +149,35 @@ export async function dbKycQueue(): Promise<KycQueueRow[]> {
 }
 
 /** Admin: approve (Verified, payments on, its maximum) or ask again with a reason the owner sees. */
-export async function dbReviewKyc(businessId: string, approve: boolean, note: string | null, maxKobo: number | null): Promise<string> {
+export async function dbReviewKyc(businessId: string, approve: boolean, note: string | null, maxKobo: number | null): Promise<{ kind: string; depositsLive: boolean }> {
   const sb = await createClient();
   const { data, error } = await sb.rpc("admin_review_kyc", { p_business: businessId, p_approve: approve, p_note: note, p_max_kobo: maxKobo });
-  if (error) return "error";
-  return String((data as { kind?: string } | null)?.kind ?? "error");
+  if (error) return { kind: "error", depositsLive: false };
+  const r = (data ?? {}) as { kind?: string; deposits_live?: boolean };
+  return { kind: String(r.kind ?? "error"), depositsLive: r.deposits_live === true };
+}
+
+/**
+ * Did deposits just go live (a deposit set, ID approved, bank account in)? True only the first time,
+ * so the "Deposits are on" push goes once. Server only, after the caller checked the owner.
+ */
+export async function dbNoteDepositsLive(businessId: string): Promise<boolean> {
+  const { data, error } = await adminClient().rpc("note_deposits_live", { p_business: businessId });
+  return !error && data === true;
+}
+
+/** The Today card after deposits went live, until the owner closes it (owner only). */
+export async function dbDepositLiveNotice(businessId: string): Promise<{ liveAt: string; deposit: string } | null> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("deposit_live_notice", { p_business: businessId });
+  if (error || !data) return null;
+  const r = data as { live_at: string; mode: string; percent: number | null; fixed_kobo: number | null };
+  return { liveAt: r.live_at, deposit: depositText({ mode: r.mode, percent: r.percent, fixedKobo: r.fixed_kobo }) };
+}
+
+export async function dbSeenDepositLive(businessId: string): Promise<void> {
+  const sb = await createClient();
+  await sb.rpc("seen_deposit_live", { p_business: businessId });
 }
 
 /** Saves the account once its subaccount exists (server only; the database checks the owner again). */
@@ -286,4 +311,13 @@ export async function dbAdminMoney(): Promise<AdminMoney | null> {
       lastPaidAt: (b.last_paid_at as string | null) ?? undefined,
     })),
   };
+}
+
+/** Tikka's fee this month so far and the cap (owner only, fee_cap_state()). */
+export async function dbFeeCapState(businessId: string, mode: "test" | "live" | null): Promise<{ capKobo: number; takenKobo: number } | null> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("fee_cap_state", { p_business: businessId, p_mode: mode ?? "" });
+  if (error || !data) return null;
+  const r = data as { cap_kobo: number; taken_kobo: number };
+  return { capKobo: Number(r.cap_kobo), takenKobo: Number(r.taken_kobo) };
 }

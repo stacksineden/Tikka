@@ -7,6 +7,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { PRICES_TAG } from "@/lib/admin-db";
 import { dbRedeemedOnPage } from "@/lib/team-db";
 import { after } from "next/server";
+import { sendDepositsLiveAlert } from "@/lib/push";
 import { VIDEO_UPLOADS } from "@/lib/features";
 import { fromStored } from "@/lib/media-path";
 import { PAGE_LIMITS } from "@/lib/page";
@@ -858,7 +859,9 @@ export async function adminReviewKycAction(id: string, form: FormData): Promise<
   const approve = form.get("decision") === "approve";
   const limit = limitFromInput(String(form.get("limit") ?? ""));
   const note = String(form.get("note") ?? "").trim().slice(0, 200);
-  await dbReviewKyc(id, approve, approve ? null : note || null, approve ? limit : null);
+  const r = await dbReviewKyc(id, approve, approve ? null : note || null, approve ? limit : null);
+  // The deposit they picked in setup starts now (if their bank account is in): tell them, after the response.
+  if (r.depositsLive) after(() => sendDepositsLiveAlert(id));
   revalidatePath("/admin", "layout");
 }
 

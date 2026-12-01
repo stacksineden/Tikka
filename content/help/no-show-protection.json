@@ -1,0 +1,40 @@
+{
+  "slug": "no-show-protection",
+  "title": "No-show protection",
+  "section": "bookings",
+  "order": 5,
+  "minutes": 2,
+  "summary": "Deposits, clear rules, and anyone who's missed before pays in full. Everything that stops people booking and not coming, in one place.",
+  "app": {
+    "href": "/app/bookings",
+    "label": "Open Calendar"
+  },
+  "steps": [
+    {
+      "title": "A deposit to hold the time",
+      "body": "Customers pay a deposit when they book: a percentage of the price or a fixed amount, at least ₦1,000. It goes straight to your bank. If they don't come, you keep it. Wedding and event days always take 50%. Set it in Booking settings under No-show protection → Deposit. Deposits start once your ID and bank account are approved in Get paid."
+    },
+    {
+      "title": "Booking rules they agree to",
+      "body": "Write your rules in plain words, like \"Come with your hair washed\" or \"More than 15 minutes late and we may not fit you in\". Customers see them before they pay, and paying means they agree."
+    },
+    {
+      "title": "Moving and cancelling",
+      "body": "A customer can move their booking from their booking pass with at least 24 hours' notice, and their deposit moves with it. If they cancel, the deposit isn't refunded. Less than 24 hours before, they message you."
+    },
+    {
+      "title": "Missed before? They pay in full",
+      "body": "When someone doesn't come, tap \"They didn't come\" on Calendar. Anyone who has missed 2 bookings with you in the last year pays the full price online to book again, instead of the deposit. They see why before they pay. You can change the number (1 to 5) or switch it off in Booking settings → Missed bookings."
+    },
+    {
+      "title": "Giving someone another chance",
+      "body": "Open the customer in Customers and tap \"Forgive missed bookings\". They pay the usual deposit again. Their history stays."
+    }
+  ],
+  "tips": [
+    "Bookings you add yourself never ask for a deposit or full payment.",
+    "Tikka doesn't refund payments. If you agree a refund with a customer, send it from your bank.",
+    "Only missed bookings in the last 12 months count."
+  ],
+  "published": true
+}

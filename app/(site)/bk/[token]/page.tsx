@@ -21,6 +21,7 @@ import { PassChange } from "@/components/bookings/PassChange";
 import { place } from "@/lib/format";
 import { bookingNumber } from "@/lib/page";
 import { LoadingGrid } from "@/components/ui/Loading";
+import { trackDepositReceived } from "@/lib/analytics-server";
 
 // The booking pass (docs/BOOKINGS.md journey 1): the customer's link after booking. The booking,
 // its code and "Message {business}" with the booking written out. Never the phone number. Tikka
@@ -46,7 +47,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
     if (v?.status === "success") {
       const r = await dbCompleteDeposit(reference, v.amountKobo, v.feeKobo, v.email);
       const id = r.id;
-      if (r.kind === "paid" && id) after(() => sendBookingAlert(id));
+      if (r.kind === "paid" && id) after(() => Promise.all([sendBookingAlert(id), trackDepositReceived(id)]));
     }
   }
   const pass = await getBookingPass(token);

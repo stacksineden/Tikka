@@ -272,7 +272,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         <Section
           id="money-h"
           title="Customer payments (pilot)"
-          note="Everything Tikka's Paystack account has collected in live mode: owners' drop payments, payment links and booking deposits. Paystack pays businesses directly; Tikka keeps 1%."
+          note="Everything Tikka's Paystack account has collected in live mode: owners' drop payments, payment links and booking deposits. Paystack pays businesses directly; Tikka keeps 1%, at most ₦8,000 per business a month."
         >
           {limit > 0 && (
             <div className={`${card} grid gap-2`}>

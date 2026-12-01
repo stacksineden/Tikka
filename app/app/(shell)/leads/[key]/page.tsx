@@ -10,6 +10,7 @@ import { payLinkLimit } from "@/lib/paylinks-data";
 import { getOwnerUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { billServices } from "@/lib/bill";
+import { getNoShowStatus } from "@/lib/bookings-data";
 
 export const metadata: Metadata = { title: "Customer" };
 
@@ -22,9 +23,11 @@ async function Customer({ params }: { params: PageProps<"/app/leads/[key]">["par
   await connection();
   const [found, limit] = await Promise.all([getClient(user, decodeURIComponent(key)), payLinkLimit(user)]);
   if (!found) notFound();
+  // No-show protection: whether they pay in full to book, and "Forgive missed bookings".
+  const noShow = found.client.phone ? await getNoShowStatus(user, found.client.phone).catch(() => null) : null;
   const matches = possibleMatches(found.client, found.all).map((m) => ({ key: m.key, name: m.name, phone: m.phone!, visits: m.visits }));
   // Pay links: real once payments are ready (lib/paylinks-data.ts), else the demo store.
-  return <ClientDetail client={found.client} matches={matches} businessName={b.name} now={new Date().toISOString()} payMaxKobo={limit.ready ? limit.maxKobo : undefined} services={billServices(b.services)} />;
+  return <ClientDetail client={found.client} matches={matches} businessName={b.name} now={new Date().toISOString()} payMaxKobo={limit.ready ? limit.maxKobo : undefined} services={billServices(b.services)} noShow={noShow ?? undefined} />;
 }
 
 export default function Page(props: PageProps<"/app/leads/[key]">) {

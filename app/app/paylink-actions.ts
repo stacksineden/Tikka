@@ -10,6 +10,8 @@ import { phoneKey } from "@/lib/clients";
 import { cancelDemoPayLink, createDemoPayLink, isDemoToken, payDemoLink } from "@/lib/paylinks-demo";
 import { getOwnerUser, getSessionUser } from "@/lib/session";
 import { siteUrl } from "@/lib/supabase/env";
+import { trackAction } from "@/lib/analytics-server";
+import { EVENTS } from "@/lib/analytics";
 
 // Pay links from the dashboard (REVENUE_PLAN 5.3). Owners only; the database checks again that
 // payments are open, the account matches this Paystack key, and the amount is within the maximum.
@@ -57,6 +59,7 @@ export async function createPayLinkAction(input: { naira: number; note: string; 
     phone,
   });
   if (r.kind !== "created") return { kind: String(r.kind), maxKobo: r.max_kobo == null ? undefined : Number(r.max_kobo) };
+  trackAction(user!, EVENTS.paymentLinkSent, { for: input.saleId ? "balance" : input.claimId ? "tikka" : "other" });
   revalidatePath("/app", "layout");
   return { kind: "created", url: `${siteUrl()}/pay/${String(r.token)}` };
 }

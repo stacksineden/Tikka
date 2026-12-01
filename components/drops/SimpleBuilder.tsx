@@ -3,7 +3,8 @@
 import { AlertTriangle, ArrowLeft, CalendarClock, Check, ChevronRight, HeartHandshake, Loader2, Palette, Repeat, Sparkles, UserPlus, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { EVENTS, track } from "@/lib/analytics";
 import { publishDrop, saveDrop } from "@/app/app/actions";
 import { ClaimPreview, type PreviewBusiness, type PreviewDrop } from "@/components/setup/ClaimPreview";
 import { TextInput } from "@/components/setup/Fields";
@@ -147,6 +148,8 @@ function Builder({
   const [pending, start] = useTransition();
   /** Publishing, not just saving a step (for the button's words). */
   const [publishing, setPublishing] = useState(false);
+  // Opening the builder is "drop started" (once per visit).
+  useEffect(() => track(EVENTS.dropStarted), []);
   const [openedAt] = useState(() => Date.now());
   const main = useRef<HTMLElement>(null);
 
@@ -281,6 +284,7 @@ function Builder({
           if (to.s !== screen) show(to.s, to.changing);
           return showErrors(res.errors);
         }
+        track(EVENTS.dropPublished, { paid: !res.published });
         router.push(res.published ? `/app/drops/${res.id}?published=1` : `/app/pay?payment=${res.paymentId}`);
       } catch {
         setPublishing(false);

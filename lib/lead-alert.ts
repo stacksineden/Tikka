@@ -53,3 +53,16 @@ export function payAlertText(a: { businessName: string; firstName: string; amoun
 
 /** Where a payment alert's tap goes. */
 export const PAY_ALERT_URL = "/app/money";
+
+/** "30%" or "₦5,000": the deposit as the owner set it. */
+export function depositText(d: { mode: string; percent?: number | null; fixedKobo?: number | null }): string {
+  return d.mode === "fixed" ? naira((d.fixedKobo ?? 0) / 100) : `${d.percent ?? 30}%`;
+}
+
+/** "You're approved. Deposits are on." / "Customers now pay 30% when they book Glow Studio. It goes to your bank." */
+export function depositsLiveText(a: { businessName: string; deposit: string }): { title: string; body: string } {
+  return { title: "You're approved. Deposits are on.", body: `Customers now pay ${a.deposit} when they book ${a.businessName}. It goes to your bank.` };
+}
+
+/** Where the "Deposits are on" tap goes: Today, which shows the card. */
+export const DEPOSITS_LIVE_URL = "/app";

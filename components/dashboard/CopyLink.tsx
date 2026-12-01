@@ -2,6 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { EVENTS, track } from "@/lib/analytics";
 
 /** Shows the link without "https://" and copies it with exactly one. */
 export function CopyLink({ url }: { url: string }) {
@@ -10,6 +11,7 @@ export function CopyLink({ url }: { url: string }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText("https://" + shown);
+      track(EVENTS.linkCopied, { where: "dashboard" });
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {}

@@ -5,7 +5,9 @@
 // sheet ("Bisi has ₦6,000 left to pay": Cash, Transfer, Send payment link), and anything they ask for
 // on the day goes on their bill ("Add to bill"), so "Paid in full" becomes "₦5,000 left to pay".
 
-import { Banknote, Car, Check, CircleCheck, Link2, Loader2, MapPin, Plus, Send, Smartphone, UserCheck } from "lucide-react";
+import { Banknote, Car, Check, CircleCheck, Link2, Loader2, MapPin, Plus, Send, Smartphone, Star, UserCheck } from "lucide-react";
+import { reviewAskMessage } from "@/lib/bookings";
+import { whatsappLink } from "@/lib/booking";
 import { useState, useTransition } from "react";
 import { addToBookingAction, addToSaleAction, arrivedAction, paidAction, payBalanceAction, payLinkTodayAction, removeSaleAction, setSaleTotalAction } from "@/app/app/today-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
@@ -37,6 +39,8 @@ export interface DayItem {
   linkKobo?: number;
   depositKobo: number;
   depositCounts: boolean;
+  /** A booking's pass: once they're done, "Ask for a review" links them to it. */
+  viewToken?: string;
 }
 
 const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
@@ -166,6 +170,12 @@ export function DayRow({
           {x.homeArea && x.state !== "done" && (
             <a className={SECOND} href={`https://www.google.com/maps/search/${encodeURIComponent(x.homeArea)}`} target="_blank" rel="noreferrer">
               <MapPin size={16} aria-hidden="true" /> Directions
+            </a>
+          )}
+          {x.state === "done" && x.kind === "booking" && x.phone && x.viewToken && (
+            // Tikka messages customers nothing: the owner asks from their own WhatsApp; the pass has the review box.
+            <a className={SECOND} href={whatsappLink(x.phone, reviewAskMessage(businessName, { firstName: first(x.name), service: x.what }, x.viewToken))} target="_blank" rel="noopener noreferrer">
+              <Star size={16} aria-hidden="true" /> Ask for a review
             </a>
           )}
           {x.state === "done" && x.saleId && x.paidKobo > 0 && <ReceiptButton saleId={x.saleId} name={x.name} phone={x.phone} item={x.what} businessName={businessName} />}

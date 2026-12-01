@@ -2,7 +2,7 @@ import "server-only";
 
 import webpush from "web-push";
 import { whenLabel } from "./bookings";
-import { BOOKING_ALERT_URL, bookingAlertText, LEAD_ALERT_URL, leadAlertText, PAY_ALERT_URL, payAlertText, testAlertText } from "./lead-alert";
+import { BOOKING_ALERT_URL, bookingAlertText, DEPOSITS_LIVE_URL, depositsLiveText, depositText, LEAD_ALERT_URL, leadAlertText, PAY_ALERT_URL, payAlertText, testAlertText } from "./lead-alert";
 import { adminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
 
@@ -86,6 +86,20 @@ export async function sendPayLinkAlert(linkId: string): Promise<void> {
     await sendAll(a.subscriptions, { ...text, tag: `paid-${linkId}`, url: PAY_ALERT_URL });
   } catch {
     // A payment never depends on its alert.
+  }
+}
+
+/** Deposits just went live (ID approved and bank account in, whichever came last): tell the owner(s). Never throws. */
+export async function sendDepositsLiveAlert(businessId: string): Promise<void> {
+  try {
+    if (!setup()) return;
+    const { data } = await adminClient().rpc("deposits_live_alert", { p_business: businessId });
+    const a = data as { business_name: string; mode: string; percent: number | null; fixed_kobo: number | null; subscriptions: Sub[] } | null;
+    if (!a || !a.subscriptions?.length || a.mode === "off") return;
+    const text = depositsLiveText({ businessName: a.business_name, deposit: depositText({ mode: a.mode, percent: a.percent, fixedKobo: a.fixed_kobo }) });
+    await sendAll(a.subscriptions, { ...text, tag: `deposits-${businessId}`, url: DEPOSITS_LIVE_URL });
+  } catch {
+    // Approval never depends on its alert.
   }
 }
 

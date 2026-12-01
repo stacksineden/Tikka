@@ -10,6 +10,8 @@ import { needsPrice } from "@/lib/page";
 import { startDepositCheckout } from "@/lib/deposit-checkout";
 import { paystackMode } from "@/lib/paystack";
 import { sendBookingAlert } from "@/lib/push";
+import { trackServer } from "@/lib/analytics-server";
+import { EVENTS } from "@/lib/analytics";
 import { tooMany } from "@/lib/rate-limit";
 import { demoAllowed } from "@/lib/session";
 import { normalizeNgPhone } from "@/lib/setup";
@@ -110,6 +112,8 @@ export async function POST(request: Request) {
   if (body.via === "search" && !tikka && bookedId && isDbId(bookedId) && (r.kind === "booked" || r.kind === "pay")) after(() => noteFoundVia(bookedId));
   // A deposit holds the time for 10 minutes: straight on to Paystack (REVENUE_PLAN 5.4).
   if (r.kind === "pay" && "token" in r) {
+    const businessId = found.business.id;
+    after(() => trackServer(businessId, EVENTS.bookingReceived, { deposit: true }));
     const start = await startDepositCheckout(r.token);
     if (start.kind !== "url") return fail(start.kind === "paystack" ? "paystack" : "closed");
     return withVisitor(NextResponse.json({ ok: true, pay: start.url, token: r.token }, { headers: noStore }));
@@ -118,5 +122,7 @@ export async function POST(request: Request) {
   // New booking alert to the owner's phone, after the response: it never slows or blocks the booking.
   const id = r.id;
   if (id && isDbId(id)) after(() => sendBookingAlert(id));
+  const businessId = found.business.id;
+  after(() => trackServer(businessId, EVENTS.bookingReceived, { tikka: !!tikka }));
   return withVisitor(NextResponse.json({ ok: true, token: r.token }, { headers: noStore }));
 }

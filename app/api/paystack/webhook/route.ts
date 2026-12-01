@@ -4,6 +4,7 @@ import { dbCompleteDeposit } from "@/lib/bookings-db";
 import { dbCompletePayLink } from "@/lib/paylinks-db";
 import { sendBookingAlert, sendPayLinkAlert } from "@/lib/push";
 import { verifySignature } from "@/lib/paystack";
+import { trackDepositReceived } from "@/lib/analytics-server";
 
 // Paystack webhook (TECH_PLAN §11). Only signed requests count; repeats are harmless because
 // complete_drop_payment is idempotent and checks the amount against the payment row.
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
       else if (event.data.reference.startsWith("bk_")) {
         const r = await dbCompleteDeposit(event.data.reference, event.data.amount, event.data.fees ?? 0, event.data.customer?.email ?? null);
         const id = r.id;
-        if (r.kind === "paid" && id) after(() => sendBookingAlert(id));
+        if (r.kind === "paid" && id) after(() => Promise.all([sendBookingAlert(id), trackDepositReceived(id)]));
       }
       else await completePaymentByReference(event.data.reference, event.data.amount);
     }

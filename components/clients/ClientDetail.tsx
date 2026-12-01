@@ -7,13 +7,14 @@ import { ArrowLeft, Banknote, CalendarPlus, Cake, Check, Loader2, MessageCircle,
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { matchWalkInAction, saveClientNoteAction } from "@/app/app/client-actions";
+import { forgiveNoShowsAction, matchWalkInAction, saveClientNoteAction } from "@/app/app/client-actions";
 import { PayLinkSheet } from "@/components/payments/PayLinkSheet";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/today/DayRow";
 import { formatPhone, payLinkReasons, phoneKey, relativeDay, tikkaUseBy, type Client } from "@/lib/clients";
 import { METHOD_LABEL, reminderText, waLink } from "@/lib/ledger";
 import { initials, Tag } from "./ClientList";
+import type { NoShowStatus } from "@/lib/no-show";
 
 const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -34,7 +35,10 @@ export function ClientDetail({
   now,
   payMaxKobo,
   services = [],
+  noShow,
 }: {
+  /** No-show protection: missed bookings that count, and whether they pay in full to book. */
+  noShow?: NoShowStatus;
   /** The price list for "Add to bill" (billServices()). */
   services?: { label: string; naira: number }[];
   client: Client;
@@ -57,6 +61,7 @@ export function ClientDetail({
   const [addTo, setAddTo] = useState<Client["history"][number] | null>(null);
   const [take, setTake] = useState<{ x: DayItem; later: boolean } | null>(null);
   const [added, setAdded] = useState("");
+  const [forgiven, setForgiven] = useState(false);
   const payLinks = payMaxKobo !== undefined;
   const owedFor = (h: Client["history"][number], extraKobo = 0, extra = ""): DayItem | null =>
     h.saleId && h.sale
@@ -90,13 +95,47 @@ export function ClientDetail({
           <p className="text-body text-ink-muted">{c.phone ? formatPhone(c.phone) : "No number saved"}</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {c.visits >= 5 && <Tag tone="ok">Regular</Tag>}
-            {c.noShows >= 2 && <Tag tone="gold">Didn&apos;t come {c.noShows}× · ask for a full deposit</Tag>}
+            {noShow?.paysInFull ? (
+              <Tag tone="gold">Pays in full to book</Tag>
+            ) : (
+              c.noShows > 0 && <Tag tone="gold">Didn&apos;t come {c.noShows}×</Tag>
+            )}
             {c.owedKobo > 0 && <Tag tone="bad">Owes {naira(c.owedKobo)}</Tag>}
           </div>
         </div>
       </div>
 
       {c.openTikka && <OpenTikkaCard t={c.openTikka} at={at} />}
+
+      {noShow?.paysInFull && c.phone && (
+        <section className="grid gap-2.5 rounded-card border border-line bg-gold-soft p-4">
+          <h2 className="text-title">Pays in full to book</h2>
+          <p className="text-body">
+            {first} missed {noShow.count === 1 ? "a booking" : `${noShow.count} bookings`} with you in the last year, so they pay the full price online to book again.
+          </p>
+          <button
+            type="button"
+            disabled={pending}
+            className="btn btn-secondary btn-lg justify-self-start rounded-pill"
+            onClick={() =>
+              start(async () => {
+                const r = await forgiveNoShowsAction(c.phone!);
+                if (r.ok) {
+                  setForgiven(true);
+                  router.refresh();
+                }
+              })
+            }
+          >
+            {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <UserCheck aria-hidden="true" />} Forgive missed bookings
+          </button>
+        </section>
+      )}
+      {forgiven && !noShow?.paysInFull && (
+        <p role="status" className="text-body rounded-md bg-success-soft px-4 py-3">
+          Forgiven. {first} pays the usual deposit again.
+        </p>
+      )}
 
       <div className="grid grid-cols-3 gap-2">
         <Stat label="Visits" value={String(c.visits)} />

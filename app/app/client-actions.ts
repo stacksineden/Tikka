@@ -6,6 +6,7 @@
 
 import { revalidatePath } from "next/cache";
 import { moveClientNote, saveClientNote } from "@/lib/clients-data";
+import { forgiveNoShows } from "@/lib/bookings-data";
 import { nameKey, phoneKey } from "@/lib/clients";
 import { matchWalkIn } from "@/lib/ledger-data";
 import { getOwnerUser } from "@/lib/session";
@@ -27,4 +28,14 @@ export async function matchWalkInAction(walkInKey: string, name: string, phone: 
   await moveClientNote(user, walkInKey, p);
   revalidatePath("/app", "layout");
   return { ok: true as const, key: p };
+}
+
+/** "Forgive missed bookings" (no-show protection): they pay the usual deposit again. Owners only. */
+export async function forgiveNoShowsAction(phone: string) {
+  const user = await getOwnerUser();
+  const p = phoneKey(phone);
+  if (!user || !p) return { ok: false as const };
+  const kind = await forgiveNoShows(user, p).catch(() => "error");
+  revalidatePath("/app/leads", "layout");
+  return { ok: kind === "saved" };
 }

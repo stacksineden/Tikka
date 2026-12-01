@@ -3,11 +3,14 @@ import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
 
 // PRD C1 (Nigeria Data Protection Act 2023). Cleared by Tikka's lawyer on 10 Nov 2026, to be
+// updated as Tikka grows. The "How we improve the dashboard" section (PostHog, 1 Dec 2026) goes to the
+// lawyer before session recordings are switched on (NEXT_PUBLIC_POSTHOG_RECORDINGS=on).
+// Earlier note: cleared on 10 Nov 2026, to be
 // updated as Tikka grows. The company is being registered as Tikka Limited: put the registered
 // address in once the CAC issues it. scripts/check-legal.ts refuses a production build if a
 // blank or the placeholder marker comes back.
 const DRAFT = false;
-const UPDATED = "10 November 2026";
+const UPDATED = "1 December 2026";
 const CONTACT = "hello@usetikka.com";
 
 export const metadata: Metadata = {
@@ -161,6 +164,24 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: "analytics",
+    title: "How we improve the dashboard",
+    body: (
+      <>
+        <p>
+          When you use the Tikka dashboard or set up your business, we record which screens you open and steps you take (for example, finishing setup, taking a
+          payment or sending a payment link), and any errors you run into, so we can see where Tikka is hard to use and fix problems before you have to tell us. We
+          use PostHog for this, with data stored in the European Union.
+        </p>
+        <p>
+          These records are tied to your business&apos;s Tikka ID only: never your name, email or phone number, and never your customers&apos; names or numbers. We
+          may also record how the dashboard is used on screen, with every text box and all the words on the screen hidden. None of this runs on the pages your
+          customers see, like your business page, drops or booking passes. We keep these records for up to 12 months.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "google",
     title: "If you sign in with Google",
     body: (
@@ -201,6 +222,7 @@ const sections: LegalSection[] = [
           <li>Meta (WhatsApp Business Platform): sends and receives WhatsApp messages.</li>
           <li>Paystack: takes payments from businesses.</li>
           <li>Google: sign-in with Google for businesses, and the fonts on our pages.</li>
+          <li>PostHog: how businesses use the dashboard, and errors (stored in the European Union).</li>
         </ul>
         <p>Some of these store data outside Nigeria. We only use providers whose contracts require them to protect your details and to use them only to provide their service to us.</p>
       </>

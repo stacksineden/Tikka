@@ -34,6 +34,8 @@ import { Chip, NairaInput, Sheet } from "./Sheet";
 
 export interface TodayAppt {
   id: string;
+  /** The booking pass, for "Ask for a review" once they've come in (owners only, like the number). */
+  viewToken?: string;
   /** When it starts (ISO), for putting the day in order. */
   at: string;
   /** "₦16,000 · ₦10,000 paid · ₦6,000 left" (lib/bill.ts), the same line as Calendar. */
@@ -340,7 +342,7 @@ function dayItems(d: TodayData): DayItem[] {
     const deposit = a.depositKobo;
     const counted = a.depositCounts ? deposit : 0;
     const what = a.detail ? `${a.service}, ${a.detail.toLowerCase()}` : a.service;
-    const base = { key: a.id, kind: "booking" as const, at: a.at, time: a.time, name: a.first, phone: a.phone, what, homeArea: a.homeArea, bookingId: a.id, depositKobo: deposit, depositCounts: a.depositCounts };
+    const base = { key: a.id, kind: "booking" as const, at: a.at, time: a.time, name: a.first, phone: a.phone, what, homeArea: a.homeArea, bookingId: a.id, depositKobo: deposit, depositCounts: a.depositCounts, viewToken: a.viewToken };
     if (a.status === "no_show") {
       out.push({ ...base, state: "noshow", totalKobo: a.priceKobo, paidKobo: counted, leftKobo: 0 });
     } else if (a.paid) {

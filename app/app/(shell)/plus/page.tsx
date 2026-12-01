@@ -14,6 +14,8 @@ import { PLUS_FEATURES, plusDaysLeft } from "@/lib/plus";
 import { dbPlusState } from "@/lib/plus-db";
 import { priceLabel } from "@/lib/pricing";
 import { getOwnerUser } from "@/lib/session";
+import { TrackOnce } from "@/components/analytics/TrackOnce";
+import { EVENTS } from "@/lib/analytics";
 
 // Tikka Plus (supabase/migrations/20261224140000_tikka_plus.sql): what it adds, the price from the
 // database, paying for a month (card or transfer, nothing charged again automatically), this
@@ -39,6 +41,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
         <p className="text-body mt-1 text-ink-muted">Everything you have now stays free. Plus helps bring you more customers.</p>
       </div>
 
+      {sp.paid === "1" && on && <TrackOnce event={EVENTS.plusBought} props={{ step: "paid" }} />}
       {sp.paid === "1" && on && (
         <p role="status" className="text-body flex items-center gap-2 rounded-md bg-success-soft px-4 py-3 text-success">
           <CircleCheck size={20} aria-hidden="true" /> Plus is on until {shortDate(state!.until!)}.

@@ -15,6 +15,11 @@ const LABEL: [string, string, string][] = [
   ["messages", "WhatsApp message", "WhatsApp messages"],
   ["claim_attempts", "claim attempt", "claim attempts"],
   ["feed_names", "name in a live feed", "names in live feeds"],
+  ["bookings", "booking", "bookings"],
+  ["waitlist", "waitlist place", "waitlist places"],
+  ["sales", "sale kept without their name", "sales kept without their name"],
+  ["client_notes", "customer note", "customer notes"],
+  ["forgiven", "forgiven missed-bookings record", "forgiven missed-bookings records"],
 ];
 
 /**

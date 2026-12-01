@@ -34,6 +34,9 @@ export const LIMITS = {
   // database also caps 3 upcoming bookings per number per business.
   book: [{ max: 6, seconds: 3600 }, { max: 60, seconds: 3600 }],
   book_day: [{ max: 12, seconds: 86_400 }, { max: 400, seconds: 86_400 }],
+  // The booking sheet's price once the number is typed (it says whether that number pays in full
+  // after missed bookings): a few per booking, so generous, but not a way to look numbers up.
+  book_price: [{ max: 40, seconds: 3600 }, { max: 600, seconds: 3600 }],
   // Joining a full day's waitlist (docs/DB_MOVE.md step 3): typed numbers, like bookings.
   waitlist: [{ max: 6, seconds: 3600 }, { max: 60, seconds: 3600 }],
   // Get paid: checking an account name at Paystack (per owner, per connection).

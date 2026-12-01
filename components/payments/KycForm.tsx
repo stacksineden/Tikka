@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from "react";
 import { submitKycAction } from "@/app/app/payout-actions";
 import { ID_TYPES, REGISTERED, type IdType, type Registered } from "@/lib/kyc";
 import { uploadKycPhoto } from "@/lib/media-client";
+import { EVENTS, track } from "@/lib/analytics";
 
 /**
  * Get paid, before the bank account: the owner's ID, then whether the business is registered (with
@@ -54,7 +55,10 @@ export function KycForm({ again = false }: { again?: boolean }) {
     setError("");
     start(async () => {
       const r = await submitKycAction({ idType, idName: name, idPhoto, registered, cacNumber: cac, cacPhoto });
-      if (r.kind === "submitted") return router.refresh();
+      if (r.kind === "submitted") {
+        track(EVENTS.idSent);
+        return router.refresh();
+      }
       setError(
         r.kind === "missing_file"
           ? "We couldn't find your photo. Add it again."

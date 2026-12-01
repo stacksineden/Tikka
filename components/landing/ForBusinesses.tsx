@@ -1,10 +1,11 @@
-import { CalendarCheck, Car, Check, Clock3, Globe, Layers, QrCode, ReceiptText, Smartphone, Users, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarCheck, Car, Check, Clock3, Globe, Layers, QrCode, ReceiptText, Smartphone, Users, UserX, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Tick } from "@/components/tikka/glyphs";
 import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./FeatureVisuals";
 import { HeroDemo } from "./HeroDemo";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
 import { PLUS_FEATURES } from "@/lib/plus";
+import { FEE_LINE } from "@/lib/fees";
 
 // "For businesses" (usetikka.com/business), the wording agreed in docs/BUSINESS_PAGE_COPY.md: the
 // website people book from, deposits, Today and Money, the customer list, drops for new customers,
@@ -165,10 +166,10 @@ export function BizFeatures() {
       />
       <Feature
         id="deposits"
-        eyebrow="Deposits"
+        eyebrow="No-show protection"
         title="No-shows stop costing you"
         body="Customers pay a small deposit to hold their time. It goes straight to your bank the next working day. If they don't come, the deposit is already yours."
-        small="Tikka takes 1% of each payment, and Paystack takes its fee. We check your ID before payments switch on."
+        small={`Tikka takes ${FEE_LINE} from what customers pay you, and Paystack takes its fee. We check your ID before payments switch on.`}
         Icon={Wallet}
         visual={<DepositVisual />}
         flip
@@ -176,6 +177,7 @@ export function BizFeatures() {
           { text: "You pick the deposit: a percentage or a fixed amount, at least ₦1,000", Icon: Wallet },
           { text: "Your booking rules show before they pay, so everyone knows where they stand", Icon: Check },
           { text: "They can move with 24 hours' notice and keep their deposit; cancelling doesn't refund it", Icon: Clock3 },
+          { text: "Anyone who's missed bookings with you pays in full to book again", Icon: UserX },
           { text: "Send a payment link for a balance or a custom job, from your phone", Icon: ReceiptText },
         ]}
       />
@@ -259,7 +261,7 @@ export function BizPricing({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: n
   const free = [
     "Your own website, with your prices and photos",
     "Customers book a time with you online",
-    "Take a deposit when they book, so people don\u2019t just disappear",
+    "No-show protection: deposits, clear rules, and anyone who\u2019s missed before pays in full",
     "See who\u2019s coming each day, and what you made each week",
     "Keep all your customers in one list",
     "Show up when people search for your service on Tikka",
@@ -312,7 +314,7 @@ export function BizPricing({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: n
           )}
         </div>
         <ul className="text-body mt-6 grid gap-2 text-ink-muted">
-          <li>When customers pay you online, Tikka keeps 1% (plus Paystack&apos;s fee). The rest goes straight to your bank.</li>
+          <li>When customers pay you online, Tikka keeps {FEE_LINE} (plus Paystack&apos;s fee). The rest goes straight to your bank.</li>
           {drop && (
             <li>
               Want new customers without Plus? Your first drop is free, then {priceLabel(drop.priceKobo)} each.{" "}
@@ -342,12 +344,13 @@ export function BizFaq({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: numbe
     ["How do I get paid?", "Add your ID and bank account in Get paid. Once we've checked your ID, deposits and payment links go straight to your bank the next working day. Tikka never holds your money."],
     ["Who refunds a deposit?", "Tikka doesn't refund payments. If you agree a refund with a customer, send it from your bank. Your booking rules say what happens when someone cancels."],
     ["Can I take bookings without deposits?", "Yes. Deposits are your choice, for every service or just some."],
+    ["What is no-show protection?", "No-show protection: deposits, clear rules, and anyone who's missed before pays in full. Customers can move a booking with 24 hours' notice and keep their deposit; cancelling doesn't refund it. You set it all in Booking settings."],
     ["I work from home, or I go to customers. Does it work?", "Yes. Set where you work, your travel fee and how far you go. Customers give their address when they book."],
     ["Can my staff use it?", "Yes. Invite them to check codes and mark who came. They never see customers' numbers or your money."],
     ["Can people in other cities book me?", "Yes. Tikka is for businesses anywhere in Nigeria, and customers search by city and area."],
     [
       "What does it cost?",
-      `Your website, bookings, deposits and daily tools are free. When customers pay you online, Tikka keeps 1% plus Paystack's fee.${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month if you want more customers.` : ""}${drop ? ` A single drop is ${priceLabel(drop.priceKobo)}, and your first one is free.` : ""}`,
+      `Your website, bookings, deposits and daily tools are free. When customers pay you online, Tikka keeps ${FEE_LINE}, plus Paystack's fee.${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month if you want more customers.` : ""}${drop ? ` A single drop is ${priceLabel(drop.priceKobo)}, and your first one is free.` : ""}`,
     ],
     ["What happens if I stop Tikka Plus?", "Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. You leave the top of search, the monthly drop stops and \u201cMade with Tikka\u201d comes back."],
     ["Can I use my own web address?", "Yes. Talk to us and we\u2019ll set it up for you, like yourbusiness.com. Your usetikka.com link keeps working too."],

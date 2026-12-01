@@ -15,6 +15,12 @@ import { isDbId } from "@/lib/data";
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
 import type { Business, SessionUser } from "@/lib/types";
 import { TodayScreen, type TodayData } from "./TodayScreen";
+import { DepositsLiveCard } from "./DepositsLiveCard";
+import { TrackOnce } from "@/components/analytics/TrackOnce";
+import { EVENTS } from "@/lib/analytics";
+import { getBookingSetup } from "@/lib/bookings-data";
+import { dbDepositLiveNotice, dbPayoutState } from "@/lib/payouts-db";
+import { depositText } from "@/lib/lead-alert";
 
 // Home becomes Today for every real business (docs/DB_MOVE.md step 8) and the new-setup demo ones.
 
@@ -67,6 +73,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       const due = Math.max(0, b.depositCounts === false ? price : price - deposit);
       return {
         id: b.id,
+        viewToken: b.viewToken,
         at: b.startsAt,
         time: timeLabel(b.startsAt),
         first: b.firstName,
@@ -122,12 +129,30 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     .filter((c) => c.openTikka?.expiresAt && tikkaUseBy(c.openTikka.expiresAt, now).soon)
     .map((c) => ({ key: c.key, name: c.name.split(" ")[0], when: tikkaUseBy(c.openTikka!.expiresAt!, now).text.replace("Use by ", ""), booked: c.openTikka!.booked }))
     .sort((a, b) => (a.when === b.when ? a.name.localeCompare(b.name) : a.when === "today" ? -1 : 1));
-  const prompts = missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0;
+  // Deposits: "You're approved. Deposits are on." once, or a nudge when the ID is approved but the
+  // bank account isn't in yet (the deposit picked in setup waits for it).
+  const real = isDbId(business.id);
+  const [liveNotice, payState, setup] = real
+    ? await Promise.all([dbDepositLiveNotice(business.id).catch(() => null), dbPayoutState(business.id).catch(() => null), getBookingSetup(user).catch(() => null)])
+    : [null, null, null];
+  const dep = setup?.deposit;
+  const needsBank = !!dep && dep.mode !== "off" && payState?.kyc?.status === "approved" && !payState.payout;
+  const prompts = missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || needsBank;
   return (
     <>
       {prompts && (
         // Setup prompts above Today, inside the same side margins.
         <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-5 sm:px-6 lg:px-8">
+        {liveNotice && <DepositsLiveCard deposit={liveNotice.deposit} />}
+        {needsBank && dep && (
+          <Link href="/app/settings/get-paid" className="flex items-center gap-3 rounded-card border-2 border-gold bg-gold-soft px-4 py-3.5">
+            <span className="min-w-0 flex-1">
+              <b className="block text-[17px]">Your ID is approved. Add your bank account</b>
+              <span className="text-caption text-ink-muted">Your {depositText({ mode: dep.mode, percent: dep.percent, fixedKobo: dep.fixedKobo })} deposit starts the moment it&apos;s in.</span>
+            </span>
+            <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
+          </Link>
+        )}
         {missing.length > 0 && (
           // A business set up the old way: three quick questions for the new screens (docs/DB_MOVE.md step 8).
           <Link href="/app/finish" className="flex items-center gap-3 rounded-card border-2 border-brand bg-brand-soft px-4 py-3.5">
@@ -187,6 +212,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         )}
         </div>
       )}
+      <TrackOnce event={EVENTS.todayOpened} />
       <TodayScreen d={data} />
     </>
   );

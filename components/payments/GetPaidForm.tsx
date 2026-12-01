@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { banksAction, checkAccountAction, removePayoutAction, savePayoutAction } from "@/app/app/payout-actions";
 import type { Bank } from "@/lib/paystack";
+import { EVENTS, track } from "@/lib/analytics";
 
 const PROBLEM: Record<string, string> = {
   not_found: "The bank couldn't find that account. Check the bank and the 10-digit number.",
@@ -91,6 +92,7 @@ export function GetPaidForm({ current }: { current: { bankName: string; last4: s
     start(async () => {
       const r = await savePayoutAction(bank, number);
       if (r.kind !== "saved") return setError(PROBLEM[r.kind] ?? "Something went wrong. Try again.");
+      track(EVENTS.bankAdded);
       setSaved(r.name);
       setEditing(false);
       router.refresh();
