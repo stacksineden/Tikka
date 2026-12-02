@@ -218,6 +218,24 @@
   .input[aria-invalid="true"] {
     border-color: var(--danger);
   }
+  /* iPhone Safari gives date and time fields their own minimum width, so
+     they spill out of narrow cards. Make them behave like every other field. */
+  .input[type="date"],
+  .input[type="time"],
+  .input[type="datetime-local"],
+  .input[type="month"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    line-height: 46px;
+  }
+  .input::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+  }
 
   /* Rarity badge: design/components/RarityBadge */
   .rarity {
