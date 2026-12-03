@@ -18,24 +18,36 @@ function loadImage(file: File): Promise<HTMLImageElement> {
   });
 }
 
-function toWebp(source: CanvasImageSource, sw: number, sh: number, sx: number, sy: number, w: number, h: number, quality = 0.82) {
+/**
+ * WebP where the browser can make it. Safari on iPhone can't: asked for WebP it quietly gives a PNG,
+ * which ignores quality and comes out several MB for a photo (uploads then hit the bucket's 2 MB limit
+ * or fail on mobile data). So without WebP, photos become JPEG; logos (`keepClear`) stay PNG for
+ * their transparent background.
+ */
+function encode(canvas: HTMLCanvasElement, quality: number, keepClear = false) {
+  const webp = canvas.toDataURL("image/webp", quality);
+  if (webp.startsWith("data:image/webp")) return webp;
+  return keepClear ? webp : canvas.toDataURL("image/jpeg", quality);
+}
+
+function toWebp(source: CanvasImageSource, sw: number, sh: number, sx: number, sy: number, w: number, h: number, quality = 0.82, keepClear = false) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(source, sx, sy, sw, sh, 0, 0, w, h);
-  return canvas.toDataURL("image/webp", quality);
+  return encode(canvas, quality, keepClear);
 }
 
 /** Centre-crops to the target aspect ratio and scales down. */
-function cropTo(img: HTMLImageElement, w: number, h: number) {
+function cropTo(img: HTMLImageElement, w: number, h: number, keepClear = false) {
   const target = w / h;
   const iw = img.naturalWidth;
   const ih = img.naturalHeight;
   const sw = iw / ih > target ? ih * target : iw;
   const sh = iw / ih > target ? ih : iw / target;
-  return toWebp(img, sw, sh, (iw - sw) / 2, (ih - sh) / 2, w, h);
+  return toWebp(img, sw, sh, (iw - sw) / 2, (ih - sh) / 2, w, h, 0.82, keepClear);
 }
 
 export async function prepareLogo(file: File): Promise<string> {
@@ -44,7 +56,7 @@ export async function prepareLogo(file: File): Promise<string> {
   if (Math.min(img.naturalWidth, img.naturalHeight) < LIMITS.logoMinPx) {
     throw new Error(`Use a logo at least ${LIMITS.logoMinPx}px wide so it stays sharp.`);
   }
-  return cropTo(img, 256, 256);
+  return cropTo(img, 256, 256, true);
 }
 
 export async function prepareCover(file: File): Promise<string> {
@@ -219,7 +231,9 @@ async function blurCopy(file: Blob): Promise<Blob | null> {
     canvas.height = h;
     canvas.getContext("2d")!.drawImage(bmp, 0, 0, w, h);
     bmp.close();
-    return await new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/webp", 0.6));
+    const webp = await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), "image/webp", 0.6));
+    if (webp?.type === "image/webp") return webp;
+    return await new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/jpeg", 0.6));
   } catch {
     return null;
   }
@@ -251,7 +265,7 @@ export async function uploadMedia(file: Blob, kind: MediaKind, name?: string): P
     // for a phone copy. Best effort: the photo works without it.
     if (bucket === "images" && BLURRED.includes(kind) && path.endsWith(".webp") && !path.endsWith(SMALL_SUFFIX)) {
       const xs = await blurCopy(file);
-      if (xs) await sb.storage.from(bucket).upload(path.slice(0, -".webp".length) + XS_SUFFIX, xs, { contentType: "image/webp", cacheControl: "31536000", upsert: true }).catch(() => null);
+      if (xs) await sb.storage.from(bucket).upload(path.slice(0, -".webp".length) + XS_SUFFIX, xs, { contentType: xs.type || "image/webp", cacheControl: "31536000", upsert: true }).catch(() => null);
     }
     return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
   }
@@ -289,7 +303,7 @@ export async function uploadKycPhoto(file: File, kind: "id" | "cac"): Promise<st
   if (!user) throw new Error("Sign in again to add your documents.");
   const path = `${user.id}/kyc/${kind}-${crypto.randomUUID()}.webp`;
   const blob = await (await fetch(data)).blob();
-  const { error } = await sb.storage.from("kyc").upload(path, blob, { contentType: "image/webp" });
+  const { error } = await sb.storage.from("kyc").upload(path, blob, { contentType: blob.type || "image/webp" });
   if (error) throw new Error(/size|large/i.test(error.message) ? "That photo is too big. Try another." : "That upload didn't go through. Try again.");
   return path;
 }
