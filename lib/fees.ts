@@ -1,7 +1,8 @@
 // Tikka's fees on customer payments (payment links and booking deposits paid online).
 //
 // From 4 Dec 2026 (decided 3 Dec, cleared by Tikka's lawyer): the customer pays a fee on top, 5% of
-// the payment, never more than ₦3,000, and the business keeps 100% of its amount. Paystack's fee comes
+// the payment, at least ₦150 (from 4 Dec 2026, so small payments cover Paystack's ₦100), never more than
+// ₦3,000, and the business keeps 100% of its amount. Paystack's fee comes
 // out of Tikka's 5%. It's switched on by Tikka admin (customer_fee_switch); private.customer_fee_kobo()
 // in supabase/migrations/20261229110000_customer_fee.sql must work it out the same way.
 //
@@ -10,15 +11,17 @@
 
 export const CUSTOMER_FEE_PERCENT = 5;
 export const CUSTOMER_FEE_CAP_NAIRA = 3_000;
+export const CUSTOMER_FEE_MIN_NAIRA = 150;
 
-/** The customer's fee on a payment, in kobo: 5% rounded to the naira, never more than ₦3,000. */
+/** The customer's fee on a payment, in kobo: 5% rounded to the naira, at least ₦150, never more than ₦3,000. */
 export function customerFeeKobo(kobo: number): number {
-  const naira = Math.round((Math.max(0, kobo) * CUSTOMER_FEE_PERCENT) / 100 / 100);
-  return Math.min(naira * 100, CUSTOMER_FEE_CAP_NAIRA * 100);
+  if (!(kobo > 0)) return 0;
+  const naira = Math.round((kobo * CUSTOMER_FEE_PERCENT) / 100 / 100);
+  return Math.min(Math.max(naira, CUSTOMER_FEE_MIN_NAIRA), CUSTOMER_FEE_CAP_NAIRA) * 100;
 }
 
-/** "5%, never more than ₦3,000" */
-export const CUSTOMER_FEE_LINE = `${CUSTOMER_FEE_PERCENT}%, never more than ₦${CUSTOMER_FEE_CAP_NAIRA.toLocaleString("en-NG")}`;
+/** "5%, at least ₦150, never more than ₦3,000" */
+export const CUSTOMER_FEE_LINE = `${CUSTOMER_FEE_PERCENT}%, at least ₦${CUSTOMER_FEE_MIN_NAIRA}, never more than ₦${CUSTOMER_FEE_CAP_NAIRA.toLocaleString("en-NG")}`;
 
 /** The line owners read wherever payments are sold (bold: it's the line that wins against others). */
 export const KEEP_ALL = "You keep 100% of every payment";

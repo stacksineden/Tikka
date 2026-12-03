@@ -70,7 +70,7 @@ const sections: LegalSection[] = [
       <ul>
         <li>
           When you pay a business online through Tikka (a booking deposit or a payment link), you pay Tikka a service fee on top of the business&apos;s amount: 5% of
-          it, never more than ₦3,000. You see the fee and the total before you pay.
+          it, at least ₦150 and never more than ₦3,000. You see the fee and the total before you pay.
         </li>
         <li>The business gets its whole amount, through Paystack. Tikka never holds the business&apos;s money.</li>
         <li>
@@ -140,7 +140,7 @@ const sections: LegalSection[] = [
       <ul>
         <li>
           You keep 100% of every payment your customers make through Tikka (deposits and payment links). Your customer pays Tikka&apos;s service fee on top: 5% of
-          the payment, never more than ₦3,000. Paystack&apos;s fee comes out of Tikka&apos;s fee.
+          the payment, at least ₦150 and never more than ₦3,000. Paystack&apos;s fee comes out of Tikka&apos;s fee.
         </li>
         <li>Payments made before 4 December 2026, or from links and bookings made before then, follow the old fee: 1% from you, never more than ₦8,000 a month.</li>
         <li>If you refund a customer, you refund your amount. Tikka&apos;s service fee isn&apos;t refunded.</li>
