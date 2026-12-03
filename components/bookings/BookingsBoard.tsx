@@ -330,7 +330,7 @@ export function BookingsBoard({
             </h2>
             {ahead.length ? (
               ahead.map((g) => (
-                <div key={g.day} className="grid gap-2">
+                <div key={g.day} id={`day-${g.day}`} className="grid scroll-mt-20 gap-2">
                   <h3 className="text-label text-ink-muted">
                     {g.label} · {g.items.length} {g.items.length === 1 ? "booking" : "bookings"}
                   </h3>

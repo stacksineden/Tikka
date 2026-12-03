@@ -8,11 +8,18 @@ import { getBusiness, isDbId } from "@/lib/data";
 import { moneyAlertFor, saveMoneyPhone, type MoneyAlert } from "@/lib/money-alert-data";
 import { dbSavePush } from "@/lib/push";
 import { getOwnerUser } from "@/lib/session";
+import { tomorrowReminderFor } from "@/lib/tomorrow-reminder-data";
 
 /** The alert as it would go out right now, for "Send it now". */
 export async function previewMoneyAlert(kind: "evening" | "weekly"): Promise<MoneyAlert | null> {
   const user = await getOwnerUser();
   return user ? moneyAlertFor(user, kind) : null;
+}
+
+/** Tomorrow's appointments as the 6pm reminder would say it now, for "Send it now" (null: nothing booked). */
+export async function previewTomorrowReminder(): Promise<{ title: string; body: string; url: string; tag: string } | null> {
+  const user = await getOwnerUser();
+  return user ? tomorrowReminderFor(user) : null;
 }
 
 /** Remembers this phone so the scheduled alerts reach it (needs the push keys to send). */

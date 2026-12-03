@@ -23,6 +23,11 @@ const phones: Map<string, Sub[]> = ((globalThis as { __tikkaMoneyPhones?: Map<st
 
 export type MoneyAlert = { title: string; body: string; url: string };
 
+/** The demo's phones with alerts on (owner id → phones), for the other scheduled alerts (tomorrow's appointments). */
+export function demoAlertPhones(): Map<string, Sub[]> {
+  return phones;
+}
+
 export async function moneyAlertFor(user: Pick<SessionUser, "id" | "role">, kind: "evening" | "weekly", now = new Date()): Promise<MoneyAlert | null> {
   if (user.role !== "owner") return null;
   const b = await getBusiness(user);

@@ -2,7 +2,7 @@
 
 import { BellRing, Check, Loader2, Share, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { pushStateAction, removePushAction, savePushAction, testPushAction } from "@/app/push-actions";
+import { pushStateAction, removePushAction, savePushAction, setTomorrowReminderAction, testPushAction, tomorrowReminderStateAction } from "@/app/push-actions";
 
 // New lead alerts on the owner's phone (web push). Owners only; the server checks again.
 // - Android (and desktop Chrome, Edge, Firefox): Turn on alerts → the phone asks Allow → done.
@@ -269,6 +269,7 @@ export function LeadAlertsSetting({ vapidKey }: { vapidKey: string }) {
             {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
             Send a test notification
           </button>
+          <TomorrowSwitch />
         </>
       )}
       {state === "ios-install" && <IosSteps />}
@@ -281,5 +282,76 @@ export function LeadAlertsSetting({ vapidKey }: { vapidKey: string }) {
       )}
       <p className="text-caption text-ink-muted">Each phone or tablet you sign in on is switched on separately.</p>
     </section>
+  );
+}
+
+/**
+ * Inside the alerts card once they're on: tomorrow's appointments at 6pm, on this phone (on by
+ * default). Its own switch, so an owner can keep lead alerts and drop the reminder, or the other way.
+ */
+function TomorrowSwitch() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string>();
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const sub = await (await registration()).pushManager.getSubscription();
+        const r = sub ? await tomorrowReminderStateAction(sub.endpoint) : { on: false };
+        if (live) setOn(r.on);
+      } catch {
+        if (live) setOn(false);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  async function flip() {
+    if (on === null) return;
+    setBusy(true);
+    setNote(undefined);
+    try {
+      const sub = await (await registration()).pushManager.getSubscription();
+      const r = sub ? await setTomorrowReminderAction(sub.endpoint, !on) : { ok: false };
+      if (r.ok) setOn(!on);
+      else setNote("That didn't go through. Try again.");
+    } catch {
+      setNote("That didn't go through. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-2 border-t border-line pt-3">
+      <div className="flex items-start gap-3">
+        <div className="grid flex-1 gap-1">
+          <h3 id="tomorrow-reminder-h" className="text-label">
+            Tomorrow&apos;s appointments, at 6pm
+          </h3>
+          <p className="text-caption text-ink-muted">Every evening you have bookings the next day, a notification with how many and who&apos;s first. Tap it to see the day.</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!on}
+          aria-labelledby="tomorrow-reminder-h"
+          disabled={busy || on === null}
+          onClick={flip}
+          className={`relative mt-1 h-8 w-13 shrink-0 rounded-pill transition-colors ${on ? "bg-brand" : "bg-line-strong"} disabled:opacity-40`}
+        >
+          <span className={`absolute top-1 size-6 rounded-pill bg-surface-raised transition-transform ${on ? "translate-x-6" : "translate-x-1"} left-0`} />
+        </button>
+      </div>
+      {note && (
+        <p role="alert" className="text-caption font-semibold text-danger">
+          {note}
+        </p>
+      )}
+    </div>
   );
 }

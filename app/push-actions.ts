@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { getBusiness, isDbId } from "@/lib/data";
 import { dbPushSubscribed, dbRemovePush, dbSavePush, pushConfigured, sendTestAlert, sendTestPayAlert } from "@/lib/push";
 import { getOwnerUser } from "@/lib/session";
+import { dbSetTomorrowReminder, dbTomorrowReminderOn } from "@/lib/tomorrow-reminder-data";
 
 // New lead alerts on the owner's phone (web push). Owners only: staff never get lead alerts (rule 4),
 // and the database checks again. The demo business has no real account, so alerts are off for it.
@@ -52,4 +53,18 @@ export async function testPayPushAction(): Promise<{ sent: number }> {
   const business = await ownerBusiness();
   if (!business) return { sent: 0 };
   return { sent: await sendTestPayAlert(business.id, business.name) };
+}
+
+/** Tomorrow's appointments at 6pm, on this phone: whether it's on (with alerts on, it is by default). */
+export async function tomorrowReminderStateAction(endpoint: string): Promise<{ on: boolean }> {
+  const business = await ownerBusiness();
+  if (!business || typeof endpoint !== "string" || !endpoint) return { on: false };
+  return { on: await dbTomorrowReminderOn(endpoint) };
+}
+
+/** Switch tomorrow's reminder on or off for this phone (the caller's own phone only, checked in SQL). */
+export async function setTomorrowReminderAction(endpoint: string, on: boolean): Promise<{ ok: boolean }> {
+  const business = await ownerBusiness();
+  if (!business || typeof endpoint !== "string" || !endpoint || typeof on !== "boolean") return { ok: false };
+  return { ok: await dbSetTomorrowReminder(endpoint, on) };
 }
