@@ -529,6 +529,7 @@ export function PortfolioEditor({
 
       {photo && (
         <PhotoSheet
+          plusUploads={!!plan.plus}
           key={photo.id}
           photo={photo}
           caption={captions[photo.id] ?? ""}
@@ -1074,6 +1075,7 @@ function PhotoSheet({
   onCover,
   onDone,
   onRemove,
+  plusUploads = false,
 }: {
   photo: PortfolioPhoto;
   caption: string;
@@ -1087,6 +1089,8 @@ function PhotoSheet({
   onCover: () => void;
   onDone: (caption: string) => void;
   onRemove: () => void;
+  /** Tikka Plus counts uploads, so removing one doesn't give it back this month. */
+  plusUploads?: boolean;
 }) {
   const [caption, setCaption] = useState(initialCaption);
   const [removing, setRemoving] = useState(false);
@@ -1102,6 +1106,7 @@ function PhotoSheet({
           {removing ? (
             <>
               <p className="text-body">Remove this {what} from your page?</p>
+              {plusUploads && <p className="text-caption text-ink-muted">Removing it won&apos;t give you an upload back this month.</p>}
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" className="btn btn-secondary min-h-12 rounded-pill" disabled={pending} onClick={() => setRemoving(false)}>
                   Keep it
