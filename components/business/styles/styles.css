@@ -84,16 +84,17 @@
 /* The viewer (StyleViewer): one photo or video, full screen. */
 .sv { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: 1fr auto; background: var(--sv-bg, rgba(8,8,8,.96)); color: var(--sv-fg, #f4f1ec); opacity: 0; transition: opacity .3s ease; }
 .sv-on { opacity: 1; }
-.sv-fig { min-height: 0; display: grid; place-items: center; padding: 64px 12px 8px; transform: scale(.96); transition: transform .5s var(--ease); animation: st-fade .35s ease both; }
+.sv-fig { --sv-pad: 64px 12px 8px; position: relative; min-height: 0; margin: 0; transform: scale(.96); transition: transform .5s var(--ease); animation: st-fade .35s ease both; }
 .sv-on .sv-fig { transform: none; }
-.sv-media { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+/* The photo fills the space above the counter and fits inside it whole, whatever its shape and the screen's. */
+.st .sv-media, .sv-media { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; padding: var(--sv-pad); object-fit: contain; }
 .sv-foot { display: flex; justify-content: space-between; gap: 16px; padding: 12px 20px calc(18px + env(safe-area-inset-bottom)); font-size: 13px; }
 .sv-cap { opacity: .8; }
 .sv-n { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; opacity: .7; }
 .sv-x { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; z-index: 2; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
 .sv-nav { position: absolute; top: 50%; width: 48px; height: 64px; margin-top: -32px; display: none; place-items: center; }
 .sv-prev { left: 8px; } .sv-next { right: 8px; }
-@media (min-width: 900px) { .sv-nav { display: grid; } .sv-fig { padding: 72px 80px 8px; } }
+@media (min-width: 900px) { .sv-nav { display: grid; } .sv-fig { --sv-pad: 72px 80px 8px; } }
 
 @media (prefers-reduced-motion: reduce) {
   .st *, .st *::before, .st *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .2s !important; transition-delay: 0s !important; }
