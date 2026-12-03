@@ -38,7 +38,7 @@ async function Hub() {
   const account: Row[] = [
     { href: "/app/settings/team", label: "Team", meta: "Staff who redeem codes at the counter", Icon: UsersRound },
     { href: "/app/settings/get-paid", label: "Get paid", meta: "The bank account customers' payments go to", Icon: Landmark },
-    { href: "/app/settings/payments", label: "Payments", meta: ((n) => (n ? `${n} drop${n === 1 ? "" : "s"} ready to publish` : "Drops ready to publish and what you've paid"))(dropsReady(vouchers, new Date())), Icon: Wallet },
+    { href: "/app/settings/payments", label: "Paid to Tikka", meta: ((n) => (n ? `${n} drop${n === 1 ? "" : "s"} ready to publish` : "Tikka Plus, drops and your receipts"))(dropsReady(vouchers, new Date())), Icon: Wallet },
     { href: "/app/settings/account", label: "Account", meta: "WhatsApp alerts, daily summary, sign-in", Icon: UserRound },
   ];
 
@@ -76,10 +76,10 @@ async function Hub() {
     ];
     const drops: Row[] = [
       { href: "/app/settings/card", label: "Card look", meta: "The card customers open in drops", Icon: Palette },
-      { href: "/app/settings/payments", label: "Drop payments", meta: ((n) => (n ? `${n} drop${n === 1 ? "" : "s"} ready to publish` : "Drops ready to publish and what you've paid"))(dropsReady(vouchers, new Date())), Icon: Wallet },
     ];
     const you: Row[] = [
       { href: "/app/settings/team", label: "Team", meta: "Staff who check codes", Icon: UsersRound },
+      { href: "/app/settings/payments", label: "Paid to Tikka", meta: ((n) => (n ? `${n} drop${n === 1 ? "" : "s"} ready to publish` : "Tikka Plus, drops and your receipts"))(dropsReady(vouchers, new Date())), Icon: Wallet },
       { href: "/app/settings/account", label: "Account", meta: "Alerts, daily summary, sign-in", Icon: UserRound },
     ];
     return (

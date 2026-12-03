@@ -297,7 +297,7 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
         { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText, badge: rating },
         {
           href: "/app/settings/payments",
-          label: "Payments",
+          label: "Paid to Tikka",
           Icon: Wallet,
           badge: account?.dropsReady ? `${account.dropsReady} ready` : undefined,
         },

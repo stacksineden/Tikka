@@ -13,7 +13,7 @@ import { getSessionUser } from "@/lib/session";
 import { PACK_MONTHS, voucherLines } from "@/lib/vouchers";
 import { LoadingGrid } from "@/components/ui/Loading";
 
-export const metadata: Metadata = { title: "Payments" };
+export const metadata: Metadata = { title: "Paid to Tikka" };
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   paid: { label: "Paid", cls: "bg-success-soft text-success" },
@@ -60,6 +60,9 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
         </p>
       )}
 
+      {/* Founding members buy single drops and packs here; everyone else runs drops with Tikka Plus (its own
+          page), so for them this page is drops they can still publish without paying, and their receipts. */}
+      {(business.foundingMember || ready.length > 0) && (
       <section className="flex items-start gap-3 rounded-card border border-line bg-surface-raised p-4 sm:p-6" aria-labelledby="ready-h">
         <span className="grid size-10 shrink-0 place-items-center rounded-md bg-brand-soft text-brand">
           <Gift size={20} aria-hidden="true" />
@@ -81,23 +84,11 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
                 : "None right now. Each month of Tikka Plus includes a drop."}
             </p>
           )}
-          <p className="text-caption mt-2 text-ink-muted">Your business page is always free.</p>
         </div>
       </section>
+      )}
 
-      {!business.foundingMember ? (
-        <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-6" aria-labelledby="price-h">
-          <h2 id="price-h" className="text-title text-[17px] leading-6">
-            Drops come with Tikka Plus
-          </h2>
-          <p className="text-body mt-1 text-ink-muted">
-            Your first drop is free. After that, each month of Tikka Plus includes a drop, and another drop that month costs less.
-          </p>
-          <Link href="/app/plus" className="btn btn-secondary mt-3 min-h-11 text-label">
-            See Tikka Plus
-          </Link>
-        </section>
-      ) : (
+      {business.foundingMember && (
       <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-6" aria-labelledby="price-h">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="price-h" className="text-title text-[17px] leading-6">
@@ -152,10 +143,17 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
 
       <section className="rounded-card border border-line bg-surface-raised" aria-labelledby="history-h">
         <h2 id="history-h" className="text-title px-4 pt-4 text-[17px] leading-6 sm:px-6">
-          Payment history
+          What you&apos;ve paid Tikka
         </h2>
         {payments.length === 0 ? (
-          <p className="text-body px-4 pb-5 pt-2 text-ink-muted sm:px-6">No payments yet.</p>
+          <p className="text-body px-4 pb-5 pt-2 text-ink-muted sm:px-6">
+            Nothing yet. When you pay for Tikka Plus{business.foundingMember ? " or a drop" : ""}, your receipt shows here.{" "}
+            {!business.foundingMember && (
+              <Link href="/app/plus" className="text-brand">
+                See Tikka Plus
+              </Link>
+            )}
+          </p>
         ) : (
           <ul className="mt-3 divide-y divide-line border-t border-line">
             {payments.map((p) => {
@@ -192,7 +190,7 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
 
 export default function PaymentsPage(props: PageProps<"/app/settings/payments">) {
   return (
-    <SettingsPage title="Payments" intro="Drops ready to publish, and everything you&apos;ve paid.">
+    <SettingsPage title="Paid to Tikka" intro="Tikka Plus, drops and your receipts. What your customers pay you is on Money.">
       <Suspense fallback={<LoadingGrid />}>
         <Payments searchParams={props.searchParams} />
       </Suspense>

@@ -8,6 +8,7 @@ import { Sheet } from "@/components/bookings/Sheet";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { whatsappLink } from "@/lib/booking";
 import { naira } from "@/lib/format";
+import { TRANSFER_REPLY_LABEL, transferReply } from "@/lib/transfer-reply";
 
 const PROBLEM: Record<string, string> = {
   too_small: "The smallest payment link is ₦100.",
@@ -92,6 +93,14 @@ export function SendPayLink({
               {copied ? "Copied" : "Copy link"}
             </button>
             <p className="text-caption break-all text-ink-muted">{url}</p>
+            <a
+              className="btn btn-ghost min-h-11"
+              target="_blank"
+              rel="noopener noreferrer"
+              href={claim?.phone ? whatsappLink(claim.phone, transferReply(first, url)) : `https://wa.me/?text=${encodeURIComponent(transferReply(first, url))}`}
+            >
+              {TRANSFER_REPLY_LABEL}
+            </a>
           </div>
         ) : (
           <form

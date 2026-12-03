@@ -14,6 +14,7 @@ import { Sheet } from "@/components/today/Sheet";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { payReasonNote, phoneKey, type PayReason } from "@/lib/clients";
 import { waLink } from "@/lib/ledger";
+import { TRANSFER_REPLY_LABEL, transferReply } from "@/lib/transfer-reply";
 
 const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
@@ -227,7 +228,18 @@ export function PayLinkReady({ url, message, amountKobo, note, first, phone, aft
       </button>
       <p className="text-caption break-all text-ink-muted">{url}</p>
       <p className="text-caption text-ink-muted">{after}</p>
+      <TransferReply first={first} phone={phone} url={url} />
     </div>
+  );
+}
+
+/** For a customer who asks to pay by transfer instead: the owner's reply, from their own WhatsApp. */
+export function TransferReply({ first, phone, url }: { first: string; phone?: string; url: string }) {
+  const message = transferReply(first, url);
+  return (
+    <a className="btn btn-ghost min-h-11" target="_blank" rel="noopener noreferrer" href={waLink(phone, message) ?? `https://wa.me/?text=${encodeURIComponent(message)}`}>
+      {TRANSFER_REPLY_LABEL}
+    </a>
   );
 }
 
