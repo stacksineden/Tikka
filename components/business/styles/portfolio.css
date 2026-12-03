@@ -226,3 +226,4 @@ a.pf-end-link:hover .pf-end-arrow { transform: translateX(12px) rotate(-45deg); 
   .pf-qs details p { padding-left: 74px; }
   .pf-foot { padding-bottom: 28px; }
 }
+.st-portfolio .vs { color: var(--ink); --vs-r: 3px; }

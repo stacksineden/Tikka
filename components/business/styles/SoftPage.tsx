@@ -1,7 +1,8 @@
 import "./styles.css";
 import "./soft.css";
-import { ArrowRight, ArrowUpRight, BadgeCheck, Clock, MapPin, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Clock, MapPin, Star } from "lucide-react";
 import Link from "next/link";
+import { VerifiedSeal } from "@/components/business/VerifiedSeal";
 import { hasPlus } from "@/lib/plus";
 import { ServiceTabs } from "./ServiceTabs";
 import { StyleMotion } from "./StyleMotion";
@@ -65,18 +66,19 @@ export function SoftPage(props: StylePageProps) {
           <div className="sf-hero-media">{d.hero ? <Pic url={d.hero} sizes="100vw" focal={d.heroPos} eager par={0.12} /> : <div className="sf-blank" />}</div>
           <div className="sf-hero-shade" aria-hidden="true" />
           <div className="sf-hero-in">
-            <p className="sf-chips sf-in" style={{ "--d": 0 } as React.CSSProperties}>
+            <div className="sf-chips sf-in" style={{ "--d": 0 } as React.CSSProperties}>
               {today && today !== "Closed" && (
                 <span className="sf-chip">
                   <i className="sf-dot" aria-hidden="true" /> Open {today}
                 </span>
               )}
-              {b.verified && (
+              {d.rating && (
                 <span className="sf-chip">
-                  <BadgeCheck size={14} aria-hidden="true" /> Verified
+                  <Star size={13} className="sf-star" aria-hidden="true" /> <b>{d.rating.value}</b> · {d.rating.label}
                 </span>
               )}
-            </p>
+              {b.verified && <VerifiedSeal id="sf-verified" name={b.name} className="vs-glass" />}
+            </div>
             <h1 id="sf-name" className="sf-h1" style={{ fontSize: nameSize(b.name, { fill: 82, max: 150, em: 0.5, vw: 17 }) }}>
               <Words text={b.name} start={1} />
             </h1>
@@ -99,11 +101,6 @@ export function SoftPage(props: StylePageProps) {
               )}
             </div>
           </div>
-          {d.rating && (
-            <span className="sf-sticker sf-st1" aria-hidden="true">
-              <Star size={14} className="sf-star" /> <b>{d.rating.value}</b> {d.rating.label}
-            </span>
-          )}
           {first && (
             <span className="sf-sticker sf-st2" aria-hidden="true">
               <small>{first.name}</small>

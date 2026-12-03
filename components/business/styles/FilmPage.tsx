@@ -1,7 +1,8 @@
 import "./styles.css";
 import "./film.css";
-import { ArrowRight, ArrowUpRight, BadgeCheck, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
 import Link from "next/link";
+import { VerifiedSeal } from "@/components/business/VerifiedSeal";
 import { hasPlus } from "@/lib/plus";
 import { ServiceTabs } from "./ServiceTabs";
 import { StyleMotion } from "./StyleMotion";
@@ -73,18 +74,16 @@ export function FilmPage(props: StylePageProps) {
             {d.intro}
           </p>
           {(d.rating || b.verified) && (
-            <p className="fm-meta fm-in" style={{ "--d": 7 } as React.CSSProperties}>
+            <div className="fm-meta fm-in" style={{ "--d": 7 } as React.CSSProperties}>
               {d.rating && (
                 <span>
                   <Stars n={b.rating!} /> {d.rating.value} · {d.rating.label}
                 </span>
               )}
               {b.verified && (
-                <span>
-                  <BadgeCheck size={14} aria-hidden="true" /> Verified on Tikka
-                </span>
+                <VerifiedSeal id="fm-verified" name={b.name} className="vs-glass" />
               )}
-            </p>
+            </div>
           )}
           <div className="fm-row fm-in" style={{ "--d": 8 } as React.CSSProperties}>
             {book && (

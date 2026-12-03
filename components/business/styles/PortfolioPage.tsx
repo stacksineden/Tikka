@@ -1,7 +1,8 @@
 import "./styles.css";
 import "./portfolio.css";
-import { ArrowRight, ArrowUpRight, BadgeCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { VerifiedSeal } from "@/components/business/VerifiedSeal";
 import { hasPlus } from "@/lib/plus";
 import { ServiceTabs } from "./ServiceTabs";
 import { StyleMotion } from "./StyleMotion";
@@ -76,18 +77,16 @@ export function PortfolioPage(props: StylePageProps) {
           <p className="pf-intro">{d.intro}</p>
           <div className="pf-line-r">
             {(d.rating || b.verified) && (
-              <p className="pf-meta">
+              <div className="pf-meta">
                 {d.rating && (
                   <span>
                     <Stars n={b.rating!} /> {d.rating.value} · {d.rating.label}
                   </span>
                 )}
                 {b.verified && (
-                  <span>
-                    <BadgeCheck size={14} aria-hidden="true" /> Verified on Tikka
-                  </span>
+                  <VerifiedSeal id="pf-verified" name={b.name} />
                 )}
-              </p>
+              </div>
             )}
             {book && (
               <a {...bookProps} className="pf-cta-link">

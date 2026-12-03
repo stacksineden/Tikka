@@ -247,3 +247,4 @@ a.sf-svc:hover .sf-svc-book { transform: rotate(45deg) scale(1.06); }
   .sf-panel-wide { grid-column: 1 / -1; }
   .sf-foot { padding-bottom: 48px; }
 }
+.st-soft .vs { --vs-r: 10px; }

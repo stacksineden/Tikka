@@ -219,3 +219,4 @@ a.fm-scene:hover .fm-scene-book svg { transform: translate(2px, -2px); }
   .fm-cols-wide { grid-column: 1 / -1; }
   .fm-foot { padding: 24px 32px; }
 }
+.st-film .vs { --vs-r: 2px; }

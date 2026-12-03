@@ -1,0 +1,76 @@
+/* "Verified on Tikka" (VerifiedSeal.tsx): a small ticket with punched notches. currentColor throughout;
+   each page style tunes it with --vs-bg (the fill), --vs-line (the edge) and --vs-blur. */
+
+.vs {
+  --vs-bg: transparent;
+  --vs-line: color-mix(in oklab, currentColor 38%, transparent);
+  --vs-blur: 0px;
+  --vs-h: 34px;
+  --vs-px: 34px; /* where the perforation sits */
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: var(--vs-h);
+  padding: 0 13px 0 0;
+  border: 1px solid var(--vs-line);
+  border-radius: var(--vs-r, 7px);
+  background: var(--vs-bg);
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(var(--vs-blur));
+  backdrop-filter: blur(var(--vs-blur));
+  /* The two notches, punched through at the perforation. */
+  -webkit-mask: radial-gradient(circle 5px at var(--vs-px) 0, transparent 96%, #000 100%), radial-gradient(circle 5px at var(--vs-px) 100%, transparent 96%, #000 100%);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle 5px at var(--vs-px) 0, transparent 96%, #000 100%), radial-gradient(circle 5px at var(--vs-px) 100%, transparent 96%, #000 100%);
+  mask-composite: intersect;
+  transition: transform .5s cubic-bezier(.16, 1, .3, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+/* A 44px tap area without a bigger seal. */
+.vs::after { content: ""; position: absolute; inset: -6px -4px; }
+.vs:hover { transform: translateY(-1px); }
+.vs:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+.vs-mark { display: grid; place-items: center; width: var(--vs-px); height: 100%; flex: none; }
+.vs-mark svg { width: 17px; height: 23px; display: block; }
+.vs-perf { align-self: stretch; width: 0; margin: 7px 0; border-left: 1.5px dashed color-mix(in oklab, currentColor 45%, transparent); flex: none; }
+.vs-text { display: inline-flex; align-items: center; gap: 5px; padding-left: 11px; white-space: nowrap; }
+.vs-word { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.vs-on { font-size: 11px; font-weight: 500; letter-spacing: .04em; opacity: .7; }
+.vs-tikka { display: block; width: 37px; height: 13px; margin-top: -2px; }
+
+/* The note it opens: a small card at the bottom of the screen, in the page's own ink. */
+.vs-note {
+  position: fixed;
+  inset: auto 12px max(12px, env(safe-area-inset-bottom)) 12px;
+  width: auto;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 22px 22px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: #FFFFFF;
+  color: #17151A;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .28);
+  text-align: left;
+}
+.vs-note::backdrop { background: rgba(0, 0, 0, .35); }
+.vs-note:popover-open { animation: vs-up .45s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes vs-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.vs-note-mark { display: block; width: 22px; height: 30px; }
+.vs-note-mark svg { width: 100%; height: 100%; display: block; }
+.vs-note-h { margin-top: 12px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.vs-note-p { margin-top: 6px; font-size: 14px; line-height: 1.5; color: #57535C; }
+.vs-note-close { margin-top: 16px; min-height: 44px; width: 100%; border-radius: 999px; background: #17151A; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vs { transition: none; }
+  .vs:hover { transform: none; }
+  .vs-note:popover-open { animation: none; }
+}
+
+/* Over a photo: a little glass behind it. */
+.vs.vs-glass { --vs-bg: rgba(255, 255, 255, .1); --vs-line: rgba(255, 255, 255, .42); --vs-blur: 10px; color: #FFFFFF; }

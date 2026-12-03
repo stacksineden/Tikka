@@ -57,7 +57,7 @@ A Tikka is co-branded: the business owns the face, Tikka owns the frame.
 
 The business page (`usetikka.com/[slug]`, its collection pages too) is the business's own website, not a Tikka screen. Tikka's colour rules don't apply there (decided 22 Nov 2026):
 
-- **Tikka shows in two places only:** "Made with Tikka" in the footer, and the live drop band's gold **Claim yours** button (the Tikka product inside their page, so a drop looks the same everywhere). The band itself takes the page's colours.
+- **Tikka shows in three places only:** "Made with Tikka" in the footer, the live drop band's gold **Claim yours** button (the Tikka product inside their page, so a drop looks the same everywhere), and, for a Verified business, the **Verified on Tikka** seal in the hero (`components/business/VerifiedSeal.tsx`: a small ticket with punched notches, the one-colour mark and the wordmark, in the page's own ink; tapping it says what Verified means). The band itself takes the page's colours.
 - **The gallery (Photography style)** is neutral black (`#0c0c0c`, the default) or soft white (`#f5f4f1`, text `#151515`), picked by the owner under "More options". Never Tikka's indigo: a colour cast around a photo changes how the photo looks. The room may shift a few percent towards the photo in front of you, no more.
 - **The business's own colour** is the only accent, used sparingly (small labels, italic words in headings).
 - No colour picker for backgrounds: two good choices keep every page professional.

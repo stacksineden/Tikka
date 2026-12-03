@@ -2,7 +2,8 @@ import { PageViewBeacon } from "@/components/business/PageViewBeacon";
 import "@/components/tikka/tikka.css";
 import "@/components/business/site.css";
 import type { Metadata } from "next";
-import { ArrowUpRight, BadgeCheck, CalendarDays, MapPin, Star } from "lucide-react";
+import { ArrowUpRight, CalendarDays, MapPin, Star } from "lucide-react";
+import { VerifiedSeal } from "@/components/business/VerifiedSeal";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { redirectIfMoved } from "@/lib/moved";
@@ -340,11 +341,9 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
             <div className="max-w-md">
               {/* Four levels: trust chips, the intro (the loudest), where, then the action. */}
               {(b.verified || b.rating) && (
-                <div className="mb-4 flex flex-wrap gap-2">
+                <div className="mb-4 flex flex-wrap items-center gap-2 text-on-night">
                   {b.verified && (
-                    <span className="biz-chip-solid">
-                      <BadgeCheck size={14} aria-hidden="true" /> Verified on Tikka
-                    </span>
+                    <VerifiedSeal id="biz-verified" name={b.name} className="vs-glass" />
                   )}
                   {b.rating ? (
                     <span className="biz-chip-glass">

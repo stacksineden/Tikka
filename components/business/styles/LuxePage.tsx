@@ -1,7 +1,8 @@
 import "./styles.css";
 import "./luxe.css";
-import { ArrowRight, ArrowUpRight, BadgeCheck, Clock, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Clock, MapPin } from "lucide-react";
 import Link from "next/link";
+import { VerifiedSeal } from "@/components/business/VerifiedSeal";
 import { hasPlus } from "@/lib/plus";
 import { ServiceTabs } from "./ServiceTabs";
 import { StyleMotion } from "./StyleMotion";
@@ -81,18 +82,16 @@ export function LuxePage(props: StylePageProps) {
             {d.intro}
           </p>
           {(b.verified || d.rating) && (
-            <p className="lx-meta lx-in" style={{ "--d": 7 } as React.CSSProperties}>
+            <div className="lx-meta lx-in" style={{ "--d": 7 } as React.CSSProperties}>
               {d.rating && (
                 <span>
                   <Stars n={b.rating!} /> <b>{d.rating.value}</b> · {d.rating.label}
                 </span>
               )}
               {b.verified && (
-                <span>
-                  <BadgeCheck size={14} aria-hidden="true" /> Verified on Tikka
-                </span>
+                <VerifiedSeal id="lx-verified" name={b.name} className="vs-glass" />
               )}
-            </p>
+            </div>
           )}
           <div className="lx-row lx-in" style={{ "--d": 8 } as React.CSSProperties}>
             {book && (

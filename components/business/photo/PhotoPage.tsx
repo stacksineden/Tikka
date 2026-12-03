@@ -1,5 +1,6 @@
 import "./photo.css";
-import { ArrowUpRight, BadgeCheck, CalendarDays, Play, Star } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Play, Star } from "lucide-react";
+import { VerifiedSeal } from "@/components/business/VerifiedSeal";
 import Link from "next/link";
 import { DropBand } from "@/components/business/DropBand";
 import { ACTION_LABEL, ActionIcon, actionHref } from "@/components/tikka/ActionIcon";
@@ -227,9 +228,7 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
           {(b.verified || b.rating) && (
             <div className="pg-chips">
               {b.verified && (
-                <span className="pg-chip">
-                  <BadgeCheck size={14} aria-hidden="true" /> Verified on Tikka
-                </span>
+                <VerifiedSeal id="pg-verified" name={b.name} className="vs-glass" />
               )}
               {b.rating ? (
                 <span className="pg-chip">
