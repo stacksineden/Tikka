@@ -12,6 +12,7 @@ import { whatsappLink } from "@/lib/booking";
 import { getBusinessBySlug } from "@/lib/data";
 import { naira, shortDate } from "@/lib/format";
 import { bookingNumber } from "@/lib/page";
+import { dbCustomerFeeFor } from "@/lib/customer-fee-db";
 import { dbCompletePayLink, dbPayPage } from "@/lib/paylinks-db";
 import { demoPayPage, isDemoToken } from "@/lib/paylinks-demo";
 import { DemoPayButton } from "@/components/payments/DemoPayButton";
@@ -62,6 +63,9 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
   const b = found.business;
   const number = bookingNumber(b);
   const amount = naira(link.amountKobo / 100);
+  // The customer's fee on top (lib/fees.ts), on links made after it was switched on. The business gets the amount.
+  const feeKobo = link.status === "open" && !isDemoToken(token) ? await dbCustomerFeeFor("pay_link", token) : 0;
+  const total = naira((link.amountKobo + feeKobo) / 100);
   const style = { "--biz": b.brandColor, "--on-biz": b.onBrandColor } as React.CSSProperties;
 
   return (
@@ -95,10 +99,26 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
           ) : (
             <>
               {link.customerName && <p className="text-body">Hi {link.customerName}, this is from {b.name}.</p>}
-              {isDemoToken(token) ? <DemoPayButton token={token} label={`Pretend it's paid (demo)`} /> : <PayButton token={token} label={`Pay ${amount}`} />}
+              {feeKobo > 0 && (
+                <dl className="text-body grid gap-1.5 rounded-md bg-surface-sunken px-4 py-3">
+                  <div className="flex justify-between gap-3">
+                    <dt>{link.note}</dt>
+                    <dd className="text-code">{amount}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3 text-ink-muted">
+                    <dt>Service fee</dt>
+                    <dd className="text-code">{naira(feeKobo / 100)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3 border-t border-line pt-1.5 font-bold">
+                    <dt>You pay</dt>
+                    <dd className="text-code">{total}</dd>
+                  </div>
+                </dl>
+              )}
+              {isDemoToken(token) ? <DemoPayButton token={token} label={`Pretend it's paid (demo)`} /> : <PayButton token={token} label={`Pay ${total}`} />}
               <p className="text-caption flex items-start gap-2 text-ink-muted">
                 <Lock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-                Paid securely through Tikka with Paystack: card, bank transfer or USSD. The money goes to {b.name}. Payments aren&apos;t refundable through Tikka; for anything about this payment, message {b.name}.
+                Paid securely through Tikka with Paystack: card, bank transfer or USSD. The money goes to {b.name}{feeKobo > 0 ? ", and the service fee to Tikka" : ""}. Payments aren&apos;t refundable through Tikka; for anything about this payment, message {b.name}.
               </p>
             </>
           )}

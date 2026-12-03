@@ -104,7 +104,7 @@ export function SendPayLink({
             <label className="grid gap-1">
               <span className="text-label">Amount (₦)</span>
               <input className="input font-mono text-[20px]" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, "").slice(0, 9))} placeholder="16000" required />
-              <span className="text-caption text-ink-muted">Up to {naira(maxKobo / 100)} for now. You get it less Paystack&apos;s fee and Tikka&apos;s 1% (never more than ₦8,000 a month).</span>
+              <span className="text-caption text-ink-muted">Up to {naira(maxKobo / 100)} for now. You get all of it: they pay a small service fee on top.</span>
             </label>
             <label className="grid gap-1">
               <span className="text-label">What it&apos;s for</span>

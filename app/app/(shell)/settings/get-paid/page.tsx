@@ -15,7 +15,8 @@ import { getBookingSetup } from "@/lib/bookings-data";
 import { depositText } from "@/lib/lead-alert";
 import { getOwnerUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
-import { FEE_CAP_NAIRA } from "@/lib/fees";
+import { CUSTOMER_FEE_LINE, FEE_CAP_NAIRA, KEEP_ALL } from "@/lib/fees";
+import { dbCustomerFeeState } from "@/lib/customer-fee-db";
 
 export const metadata: Metadata = { title: "Get paid" };
 
@@ -34,10 +35,11 @@ async function GetPaid() {
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
   if (!b) redirect("/app/setup");
-  const [state, setup, feeCap] = await Promise.all([
+  const [state, setup, feeCap, customerFee] = await Promise.all([
     isDbId(b.id) ? dbPayoutState(b.id) : null,
     getBookingSetup(user).catch(() => null),
     isDbId(b.id) ? dbFeeCapState(b.id, paystackMode()).catch(() => null) : null,
+    dbCustomerFeeState(),
   ]);
   const problem = !state ? "demo" : !paystackConfigured() ? "not_enabled" : state.problem;
   // An account added with the other kind of Paystack key (test while trying it out, or live) can't
@@ -139,6 +141,18 @@ async function GetPaid() {
           {live && (
             <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
               <h2 className="text-title text-[17px] leading-6">What it costs</h2>
+              {customerFee.on ? (
+                <>
+                  <p className="mt-2 text-[22px] leading-tight font-extrabold tracking-[-0.01em]">{KEEP_ALL}.</p>
+                  <ul className="text-body mt-2 grid gap-1.5">
+                    <li>Nothing to set up, nothing monthly.</li>
+                    <li>Your customer pays a service fee on top when they pay online: {CUSTOMER_FEE_LINE}. They see it before they pay.</li>
+                    <li>Paystack&apos;s fee comes out of Tikka&apos;s fee, not your money.</li>
+                    <li>Example: a ₦20,000 deposit. Your customer pays ₦21,000 and you get ₦20,000.</li>
+                    <li>One payment can be up to {naira(state!.maxKobo / 100)}. Need more? Message Tikka.</li>
+                  </ul>
+                </>
+              ) : (
               <ul className="text-body mt-2 grid gap-1.5">
                 <li>Nothing to set up, nothing monthly.</li>
                 <li>On each payment: Paystack&apos;s fee (1.5% + ₦100, no more than ₦2,000) and 1% to Tikka.</li>
@@ -155,6 +169,7 @@ async function GetPaid() {
                 <li>Example: a ₦5,000 payment pays you ₦4,775.</li>
                 <li>One payment can be up to {naira(state!.maxKobo / 100)}. Need more? Message Tikka.</li>
               </ul>
+              )}
             </section>
           )}
         </>

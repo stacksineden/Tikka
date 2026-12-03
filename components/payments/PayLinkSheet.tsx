@@ -158,7 +158,7 @@ export function PayLinkSheet({
                   />
                 </span>
                 <span className="text-caption text-ink-muted">
-                  {reason.kind === "balance" ? `They owe ${naira(reason.kobo)}. Ask for less to take part of it.` : `Up to ${naira(maxKobo)} for now.`} You get it less Paystack&apos;s fee and Tikka&apos;s 1% (never more than ₦8,000 a month).
+                  {reason.kind === "balance" ? `They owe ${naira(reason.kobo)}. Ask for less to take part of it.` : `Up to ${naira(maxKobo)} for now.`} You get all of it: they pay a small service fee on top.
                 </span>
               </label>
               {reason.kind === "deposit" ? (

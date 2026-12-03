@@ -146,14 +146,19 @@ export async function deactivateSubaccount(code: string): Promise<void> {
 /* ------------------------------------------------- Pay links (REVENUE_PLAN 5.3) */
 
 /**
- * A checkout split with the business's subaccount: Tikka's main account keeps `tikkaKobo` (1%),
- * the subaccount gets the rest less Paystack's fee (`bearer: subaccount`, so the business pays it).
+ * A checkout split with the business's subaccount: Tikka's main account keeps `tikkaKobo`, the
+ * subaccount gets the rest. With the customer's fee (lib/fees.ts) `amountKobo` is the business's amount
+ * plus the fee, `tikkaKobo` is the fee and `bearer` is "account": Paystack's fee comes out of Tikka's
+ * share, so the business receives exactly its amount. Without it (the old 1%), `bearer` is
+ * "subaccount" and the business pays Paystack's fee.
  */
 export async function initializeSplitTransaction(input: {
   email: string;
   amountKobo: number;
   tikkaKobo: number;
   subaccount: string;
+  /** Who pays Paystack's fee: Tikka ("account", with the customer's fee) or the business. */
+  bearer: "account" | "subaccount";
   reference: string;
   callbackUrl: string;
   metadata: Record<string, string>;
@@ -170,7 +175,7 @@ export async function initializeSplitTransaction(input: {
       // Capped at ₦8,000 a month per business (lib/fees.ts), so it can be 0: that overrides the
       // subaccount's 1% percentage_charge. Try a ₦0 split in Paystack's test mode before relying on it.
       transaction_charge: input.tikkaKobo,
-      bearer: "subaccount",
+      bearer: input.bearer,
       channels: ["card", "bank_transfer", "ussd"],
       metadata: input.metadata,
     }),

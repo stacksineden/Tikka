@@ -6,8 +6,8 @@ import { tooMany } from "@/lib/rate-limit";
 import { siteUrl } from "@/lib/supabase/env";
 
 // A customer starts paying a pay link (REVENUE_PLAN 5.3). The browser sends only the link and an
-// email for Paystack's receipt; the amount, Tikka's share and the business's subaccount come from
-// the database. Paystack pays the business; Tikka never holds the money.
+// email for Paystack's receipt; the amount, the customer's fee, Tikka's share and the business's
+// subaccount come from the database. Paystack pays the business; Tikka never holds the money.
 
 const fail = (reason: string, status = 409) => NextResponse.json({ ok: false, reason }, { status, headers: { "Cache-Control": "no-store" } });
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -32,9 +32,10 @@ export async function POST(request: Request) {
   try {
     const { authorizationUrl } = await initializeSplitTransaction({
       email,
-      amountKobo: co.amountKobo,
+      amountKobo: co.totalKobo,
       tikkaKobo: co.tikkaKobo,
       subaccount: co.subaccount,
+      bearer: co.customerFeeKobo > 0 ? "account" : "subaccount",
       reference,
       callbackUrl: `${siteUrl()}/pay/${token}`,
       metadata: { kind: "pay_link", token },

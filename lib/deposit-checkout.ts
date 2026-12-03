@@ -6,7 +6,8 @@ import { initializeSplitTransaction, paystackMode } from "./paystack";
 import { siteUrl } from "./supabase/env";
 
 // Starting (or restarting) a booking's deposit checkout (REVENUE_PLAN 5.4). Everything comes from
-// the booking: the amount, Tikka's 1%, the subaccount and the email given when the time was held.
+// the booking: the amount, the customer's fee (lib/fees.ts) or the old 1%, the subaccount and the
+// email given when the time was held.
 // A lapsed 10-minute hold is held again first, if the time is still free.
 
 export type StartResult = { kind: "url"; url: string } | { kind: "paid" | "taken" | "not_found" | "closed" | "paystack" };
@@ -25,9 +26,10 @@ export async function startDepositCheckout(token: string): Promise<StartResult> 
   try {
     const { authorizationUrl } = await initializeSplitTransaction({
       email: co.email,
-      amountKobo: co.depositKobo,
+      amountKobo: co.totalKobo,
       tikkaKobo: co.tikkaKobo,
       subaccount: co.subaccount,
+      bearer: co.customerFeeKobo > 0 ? "account" : "subaccount",
       reference: `bk_${token}_${randomBytes(4).toString("hex")}`,
       callbackUrl: `${siteUrl()}/bk/${token}`,
       metadata: { kind: "booking_deposit", token },

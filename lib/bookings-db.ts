@@ -539,6 +539,9 @@ export interface DepositCheckout {
   id: string;
   status: string;
   depositKobo: number;
+  /** The customer's fee on top (0 for a booking made before it was switched on), and what they pay. */
+  customerFeeKobo: number;
+  totalKobo: number;
   tikkaKobo: number;
   subaccount: string | null;
   mode: "test" | "live" | null;
@@ -558,6 +561,8 @@ export async function dbDepositCheckout(token: string): Promise<DepositCheckout 
     id: String(r.id),
     status: String(r.status),
     depositKobo: Number(r.deposit_kobo ?? 0),
+    customerFeeKobo: Number(r.customer_fee_kobo ?? 0),
+    totalKobo: Number(r.total_kobo ?? r.deposit_kobo ?? 0),
     tikkaKobo: Number(r.tikka_kobo ?? 0),
     subaccount: (r.subaccount as string | null) ?? null,
     mode: (r.mode as "test" | "live" | null) ?? null,

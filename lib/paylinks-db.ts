@@ -117,6 +117,9 @@ export async function dbPayPage(token: string): Promise<PayPage | null> {
 
 export interface PayCheckout {
   amountKobo: number;
+  /** The customer's fee on top (0 for a link made before it was switched on), and what they pay. */
+  customerFeeKobo: number;
+  totalKobo: number;
   tikkaKobo: number;
   status: PayLink["status"];
   subaccount: string;
@@ -133,6 +136,8 @@ export async function dbPayCheckout(token: string): Promise<PayCheckout | null> 
   const r = data as Row;
   return {
     amountKobo: Number(r.amount_kobo),
+    customerFeeKobo: Number(r.customer_fee_kobo ?? 0),
+    totalKobo: Number(r.total_kobo ?? r.amount_kobo),
     tikkaKobo: Number(r.tikka_kobo),
     status: r.status as PayLink["status"],
     subaccount: String(r.subaccount),

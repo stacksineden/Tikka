@@ -45,6 +45,8 @@ interface ServerPrice {
   minutes: number;
   /** They missed bookings here before (no-show protection): the deposit is the full price. */
   full?: boolean;
+  /** The booking fee the customer pays on top of the deposit (lib/fees.ts); 0 when it's off. */
+  feeKobo?: number;
 }
 
 /** "Book a time to use it": the claimer's Tikka, read on the server (getTikkaForBooking). */
@@ -208,6 +210,9 @@ export function BookingFlow({
   // Paid in full because of missed bookings (capped at the business's maximum, it's "more of it now").
   const noShow = full && (b.live || !!typed) && !tikka && !!price && price.depositNaira > 0;
   const allNow = noShow && price.restNaira === 0;
+  // The booking fee the customer pays on top (lib/fees.ts): only real businesses, only with the switch on.
+  const fee = local && b.live && server && !tikka && server.depositKobo > 0 ? (server.feeKobo ?? 0) / 100 : 0;
+  const payNow = (price?.depositNaira ?? 0) + fee;
 
   // Ask the server for the price once the picks are made (details and review), with the number once
   // it's typed, so someone who missed bookings here sees the full price before Pay.
@@ -658,6 +663,18 @@ export function BookingFlow({
                     <span className="text-caption opacity-80">
                       {allNow ? "Nothing more to pay at the appointment." : `${naira(price.restNaira)} to pay ${svc.eventDay ? "on the day" : "at the appointment"}.`} The {allNow ? "payment" : "deposit"} goes straight to {b.name}.
                     </span>
+                    {fee > 0 && (
+                      <div className="mt-1.5 grid gap-1 border-t border-surface/25 pt-2.5">
+                        <span className="text-caption flex justify-between gap-3 opacity-80">
+                          <span>Booking fee</span>
+                          <span className="font-mono">{naira(fee)}</span>
+                        </span>
+                        <span className="flex justify-between gap-3 font-bold">
+                          <span>You pay now</span>
+                          <span className="font-mono">{naira(payNow)}</span>
+                        </span>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <p className="text-body rounded-md bg-surface-sunken px-4 py-3">No deposit: pay {naira(price.totalNaira)} on the day.</p>
@@ -682,7 +699,8 @@ export function BookingFlow({
                 )}
                 {price.depositNaira > 0 && (
                   <p className="text-body flex gap-2.5 rounded-md bg-gold-soft px-4 py-3">
-                    <Info size={20} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" /> The {allNow ? "payment" : "deposit"} is not refundable. By paying, you agree to these rules.
+                    <Info size={20} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" /> The {allNow ? "payment" : "deposit"}
+                    {fee > 0 ? " and the booking fee are" : " is"} not refundable. By paying, you agree to these rules.
                   </p>
                 )}
               </>
@@ -725,7 +743,7 @@ export function BookingFlow({
                 disabled={!ready[step] || busy}
                 onClick={step === "review" ? (price.depositNaira > 0 && !b.live ? next : pay) : next}
               >
-                {step === "review" ? (price.depositNaira > 0 ? `Pay ${naira(price.depositNaira)}${allNow ? "" : " deposit"}` : "Book") : "Continue"}
+                {step === "review" ? (price.depositNaira > 0 ? fee > 0 ? `Pay ${naira(payNow)}` : `Pay ${naira(price.depositNaira)}${allNow ? "" : " deposit"}` : "Book") : "Continue"}
               </button>
             </div>
           )}

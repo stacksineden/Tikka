@@ -5,7 +5,7 @@ import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./Fea
 import { HeroDemo } from "./HeroDemo";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
 import { PLUS_FEATURES } from "@/lib/plus";
-import { FEE_LINE } from "@/lib/fees";
+import { CUSTOMER_FEE_LINE, KEEP_ALL, KEEP_ALL_HOW } from "@/lib/fees";
 
 // "For businesses" (usetikka.com/business), the wording agreed in docs/BUSINESS_PAGE_COPY.md: the
 // website people book from, deposits, Today and Money, the customer list, drops for new customers,
@@ -32,6 +32,10 @@ export function BizHero() {
         </h1>
         <p className="text-body-lg mt-4 max-w-lg text-on-night-muted sm:mt-5">
           A free website people book from, with deposits that stop no-shows.<span className="hidden sm:inline"> And knowing what you made each week. All from your phone.</span>
+        </p>
+        <p className="mt-4 inline-flex items-center gap-2 rounded-pill bg-night-raised px-3.5 py-2 text-[15px] font-extrabold whitespace-nowrap text-on-night ring-1 ring-on-night-muted/30 sm:mt-5 sm:text-lg">
+          <Tick className="size-5 shrink-0 text-gold" />
+          {KEEP_ALL}
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
           <Link href="/sign-up" className="btn btn-paper btn-lg">
@@ -76,6 +80,7 @@ function Feature({
   body,
   points,
   small,
+  lead,
   Icon,
   visual,
   flip = false,
@@ -86,6 +91,8 @@ function Feature({
   body: string;
   points: { text: string; Icon: LucideIcon }[];
   small?: string;
+  /** A bold line under the points, the one to remember. */
+  lead?: string;
   Icon: LucideIcon;
   /** A drawn screen of the feature (FeatureVisuals.tsx). */
   visual: React.ReactNode;
@@ -112,7 +119,8 @@ function Feature({
               </li>
             ))}
           </ul>
-          {small && <p className="text-caption mt-5 max-w-xl text-ink-muted">{small}</p>}
+          {lead && <p className="mt-6 max-w-xl text-[22px] leading-tight font-extrabold tracking-[-0.01em] sm:text-[26px]">{lead}</p>}
+          {small && <p className={`text-caption max-w-xl text-ink-muted ${lead ? "mt-2" : "mt-5"}`}>{small}</p>}
         </div>
         <div className="pt-3">{visual}</div>
       </div>
@@ -169,7 +177,8 @@ export function BizFeatures() {
         eyebrow="No-show protection"
         title="No-shows stop costing you"
         body="Customers pay a small deposit to hold their time. It goes straight to your bank the next working day. If they don't come, the deposit is already yours."
-        small={`Tikka takes ${FEE_LINE} from what customers pay you, and Paystack takes its fee. We check your ID before payments switch on.`}
+        lead={KEEP_ALL}
+        small={`${KEEP_ALL_HOW} We check your ID before payments switch on.`}
         Icon={Wallet}
         visual={<DepositVisual />}
         flip
@@ -277,7 +286,11 @@ export function BizPricing({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: n
       <div className="mx-auto max-w-5xl">
         <Eyebrow>Pricing</Eyebrow>
         <h2 className="mt-3 text-heading sm:text-display-lg">Simple pricing</h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
+        <div className="mt-6 rounded-card bg-ink p-5 text-surface sm:p-6">
+          <p className="text-[24px] leading-tight font-extrabold tracking-[-0.01em] sm:text-[30px]">{KEEP_ALL}.</p>
+          <p className="text-body mt-2 opacity-85">{KEEP_ALL_HOW} A ₦20,000 deposit reaches you as ₦20,000.</p>
+        </div>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="flex flex-col rounded-card border border-line bg-surface-raised p-6">
             <h3 className="text-title">Free</h3>
             <p className="text-body mt-1">
@@ -314,7 +327,7 @@ export function BizPricing({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: n
           )}
         </div>
         <ul className="text-body mt-6 grid gap-2 text-ink-muted">
-          <li>When customers pay you online, Tikka keeps {FEE_LINE} (plus Paystack&apos;s fee). The rest goes straight to your bank.</li>
+          <li>When customers pay you online, every naira goes straight to your bank. They pay Tikka&apos;s service fee on top: {CUSTOMER_FEE_LINE}.</li>
           {drop && (
             <li>
               Want new customers without Plus? Your first drop is free, then {priceLabel(drop.priceKobo)} each.{" "}
@@ -342,6 +355,7 @@ export function BizFaq({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: numbe
   const faqs: [string, string][] = [
     ["Do my customers need an app?", "No. They book on your page and get a booking pass. Drop offers arrive in WhatsApp."],
     ["How do I get paid?", "Add your ID and bank account in Get paid. Once we've checked your ID, deposits and payment links go straight to your bank the next working day. Tikka never holds your money."],
+    ["Do I pay anything when customers pay me online?", `No. ${KEEP_ALL}. ${KEEP_ALL_HOW} They see the fee before they pay.`],
     ["Who refunds a deposit?", "Tikka doesn't refund payments. If you agree a refund with a customer, send it from your bank. Your booking rules say what happens when someone cancels."],
     ["Can I take bookings without deposits?", "Yes. Deposits are your choice, for every service or just some."],
     ["What is no-show protection?", "No-show protection: deposits, clear rules, and anyone who's missed before pays in full. Customers can move a booking with 24 hours' notice and keep their deposit; cancelling doesn't refund it. You set it all in Booking settings."],
@@ -350,7 +364,7 @@ export function BizFaq({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: numbe
     ["Can people in other cities book me?", "Yes. Tikka is for businesses anywhere in Nigeria, and customers search by city and area."],
     [
       "What does it cost?",
-      `Your website, bookings, deposits and daily tools are free. When customers pay you online, Tikka keeps ${FEE_LINE}, plus Paystack's fee.${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month if you want more customers.` : ""}${drop ? ` A single drop is ${priceLabel(drop.priceKobo)}, and your first one is free.` : ""}`,
+      `Your website, bookings, deposits and daily tools are free. When customers pay you online, you keep 100%: they pay a small service fee on top (${CUSTOMER_FEE_LINE}).${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month if you want more customers.` : ""}${drop ? ` A single drop is ${priceLabel(drop.priceKobo)}, and your first one is free.` : ""}`,
     ],
     ["What happens if I stop Tikka Plus?", "Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. You leave the top of search, the monthly drop stops and \u201cMade with Tikka\u201d comes back."],
     ["Can I use my own web address?", "Yes. Talk to us and we\u2019ll set it up for you, like yourbusiness.com. Your usetikka.com link keeps working too."],

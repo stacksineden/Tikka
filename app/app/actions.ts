@@ -613,6 +613,18 @@ export async function adminSavePlusPriceAction(_prev: AdminFormState, form: Form
   return { savedAt: Date.now() };
 }
 
+/** The customer's fee (lib/fees.ts): on from now, or off. Links and bookings already made keep theirs. */
+export async function adminCustomerFeeAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(admin.id)) return { error: "Only Tikka admins can change this." };
+  const on = form.get("on") === "1";
+  const { dbSetCustomerFee } = await import("@/lib/customer-fee-db");
+  const state = await dbSetCustomerFee(on);
+  if (!state) return { error: "Couldn't save. Try again." };
+  revalidatePath("/admin", "layout");
+  return { savedAt: Date.now() };
+}
+
 /** "Their Tikka link is in their bio": Tikka's team ticks it after looking (the pilot's third check). */
 export async function adminBioLinkAction(businessId: string, on: boolean): Promise<void> {
   const admin = await getAdmin();

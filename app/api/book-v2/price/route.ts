@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { demoPaysInFull } from "@/lib/bookings-data";
 import { dbPriceBooking } from "@/lib/bookings-db";
+import { dbCustomerFeeState } from "@/lib/customer-fee-db";
+import { customerFeeKobo } from "@/lib/fees";
 import { VISITOR_COOKIE } from "@/lib/claim";
 import { getBusinessBySlug, isDbId } from "@/lib/data";
 import { paystackMode } from "@/lib/paystack";
@@ -12,7 +14,8 @@ import { normalizeNgPhone } from "@/lib/setup";
 
 // What the booking sheet shows before Book or Pay, for real businesses (docs/DB_MOVE.md step 2):
 // price_booking() works out the total and deposit with the same sums book_time_v2() charges.
-// Amounts only, never anyone's booking. The demo prices in the browser (lib/booking-price.ts).
+// With the customer's fee on (lib/fees.ts), it adds the booking fee the customer pays on top of the
+// deposit, as the checkout will charge it. Amounts only, never anyone's booking. The demo prices in the browser (lib/booking-price.ts).
 // With the customer's number (once typed) it also says whether they pay in full because they missed
 // bookings here before (no-show protection); that call is rate-limited like booking itself, since
 // it tells something about a number. Demo businesses answer only that.
@@ -41,5 +44,7 @@ export async function POST(request: Request) {
     paystackMode(),
     phone,
   );
-  return NextResponse.json({ price }, { status: price ? 200 : 404, headers: noStore });
+  if (!price) return NextResponse.json({ price }, { status: 404, headers: noStore });
+  const fee = price.depositKobo > 0 && (await dbCustomerFeeState()).on ? customerFeeKobo(price.depositKobo) : 0;
+  return NextResponse.json({ price: { ...price, feeKobo: fee } }, { headers: noStore });
 }

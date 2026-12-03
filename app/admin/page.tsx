@@ -13,7 +13,10 @@ import {
   adminDomainStatusAction,
   adminSavePlusPriceAction,
   adminBioLinkAction,
+  adminCustomerFeeAction,
 } from "@/app/app/actions";
+import { dbCustomerFeeState } from "@/lib/customer-fee-db";
+import { CUSTOMER_FEE_LINE } from "@/lib/fees";
 import { dbAdminActive } from "@/lib/pilot-db";
 import { dbAdminPlus, dbPlusPrice } from "@/lib/plus-db";
 import { PrivacyRequests } from "@/components/admin/PrivacyRequests";
@@ -105,9 +108,9 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
     real ? dbKycQueue() : Promise.resolve([]),
     real ? dbAdminLaunchWeek() : Promise.resolve([]),
   ]);
-  const [plus, plusPrice, activeRows] = real
-    ? await Promise.all([dbAdminPlus(), dbPlusPrice().catch(() => null), dbAdminActive()])
-    : [{ businesses: [], requests: [] }, null, []];
+  const [plus, plusPrice, activeRows, customerFee] = real
+    ? await Promise.all([dbAdminPlus(), dbPlusPrice().catch(() => null), dbAdminActive(), dbCustomerFeeState()])
+    : [{ businesses: [], requests: [] }, null, [], null];
   const activeCount = activeRows.filter((x) => x.active).length;
   const plusNow = plus.businesses.filter((x) => x.active);
   const kycWaiting = kycRows.filter((r) => r.kyc?.status === "submitted").length;
@@ -268,11 +271,28 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
       )}
       {tab === "money" && (
         <>
+      {customerFee && (
+        <Section
+          id="fee-h"
+          title="Customer's fee"
+          note={`Customers pay ${CUSTOMER_FEE_LINE} on top of every payment link and online deposit; the business keeps 100%. Paystack's fee comes out of it. Links and bookings made before it's on keep the old 1%.`}
+        >
+          <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+            <p className="text-body">
+              <b>{customerFee.on ? "On" : "Off"}</b>
+              {customerFee.on && customerFee.onFrom ? ` since ${shortDate(customerFee.onFrom)}` : " · businesses pay 1%, at most ₦8,000 a month"}
+            </p>
+            <ActionForm action={adminCustomerFeeAction} label={customerFee.on ? "Switch off" : "Switch on now"} buttonClassName={customerFee.on ? "btn btn-secondary min-h-11 px-4 text-label" : "btn btn-primary min-h-11 px-4 text-label"}>
+              <input type="hidden" name="on" value={customerFee.on ? "0" : "1"} />
+            </ActionForm>
+          </div>
+        </Section>
+      )}
       {cash && (
         <Section
           id="money-h"
           title="Customer payments (pilot)"
-          note="Everything Tikka's Paystack account has collected in live mode: owners' drop payments, payment links and booking deposits. Paystack pays businesses directly; Tikka keeps 1%, at most ₦8,000 per business a month."
+          note="Everything Tikka's Paystack account has collected in live mode: owners' drop payments, payment links and booking deposits. Paystack pays businesses directly. Tikka's share is the customer's fee, or 1% (at most ₦8,000 per business a month) on payments made before it."
         >
           {limit > 0 && (
             <div className={`${card} grid gap-2`}>
@@ -300,7 +320,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
               ["Drop payments", naira(cash.dropPaymentsKobo / 100)],
               ["Payment links", naira(cash.payLinksKobo / 100)],
               ["Deposits", naira(cash.depositsKobo / 100)],
-              ["Tikka's 1%", naira(cash.tikkaKobo / 100)],
+              ["Tikka's share", naira(cash.tikkaKobo / 100)],
             ].map(([label, value]) => (
               <div key={label} className={card}>
                 <dt className="text-caption text-ink-muted">{label}</dt>

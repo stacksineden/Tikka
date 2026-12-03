@@ -10,7 +10,7 @@ import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
 // address in once the CAC issues it. scripts/check-legal.ts refuses a production build if a
 // blank or the placeholder marker comes back.
 const DRAFT = false;
-const UPDATED = "1 December 2026";
+const UPDATED = "3 December 2026";
 const CONTACT = "hello@usetikka.com";
 
 export const metadata: Metadata = {
@@ -220,7 +220,7 @@ const sections: LegalSection[] = [
           <li>Supabase: our database, sign-in and file storage (stored in Ireland).</li>
           <li>Vercel: hosts the website.</li>
           <li>Meta (WhatsApp Business Platform): sends and receives WhatsApp messages.</li>
-          <li>Paystack: takes payments from businesses.</li>
+          <li>Paystack: takes payments from businesses, and from customers paying a business (deposits and payment links) with Tikka&apos;s service fee.</li>
           <li>Google: sign-in with Google for businesses, and the fonts on our pages.</li>
           <li>PostHog: how businesses use the dashboard, and errors (stored in the European Union).</li>
         </ul>

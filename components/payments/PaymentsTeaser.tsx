@@ -19,7 +19,7 @@ export function PaymentsCard() {
       </span>
       <p className="text-body">
         <span className="font-semibold">Take deposits when customers book,</span> so no-shows don&apos;t cost you. Add your bank account and the money
-        goes there the next working day. Tikka takes 1%, never more than ₦8,000 a month, only when customers pay you.
+        goes there the next working day. <b>You keep 100% of every payment:</b> customers pay a small service fee on top.
       </p>
       <Link href="/app/settings/get-paid" className="btn btn-secondary min-h-11 justify-self-start text-label">
         Set up deposits

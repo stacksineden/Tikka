@@ -7,7 +7,7 @@ import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
 // refund and liability wording is interim. scripts/check-legal.ts refuses a production build if a
 // blank or the placeholder marker comes back.
 const DRAFT = false;
-const UPDATED = "10 November 2026";
+const UPDATED = "3 December 2026";
 const CONTACT = "hello@usetikka.com";
 
 export const metadata: Metadata = {
@@ -64,6 +64,23 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: "paying-a-business",
+    title: "A. Paying a business through Tikka",
+    body: (
+      <ul>
+        <li>
+          When you pay a business online through Tikka (a booking deposit or a payment link), you pay Tikka a service fee on top of the business&apos;s amount: 5% of
+          it, never more than ₦3,000. You see the fee and the total before you pay.
+        </li>
+        <li>The business gets its whole amount, through Paystack. Tikka never holds the business&apos;s money.</li>
+        <li>
+          The service fee isn&apos;t refunded, including when a business refunds you. Anything about the service itself, including refunds, is between you and the
+          business.
+        </li>
+      </ul>
+    ),
+  },
+  {
     id: "business-account",
     title: "B. Business accounts",
     body: (
@@ -110,6 +127,20 @@ const sections: LegalSection[] = [
           The guarantee: if a paid drop brings fewer redemptions than the number shown when you bought it, your next drop is free. It applies once per business, to drops you paid for (not free, pack or gifted drops), and only if your drop was seen from at least 3 different places (for example your WhatsApp status, your Instagram and a QR poster) and was built from a ready-made offer or with no drop-check warnings ignored. We check once the drop has ended and every claimed Tikka is used or past its date.
         </li>
         <li>Refunds: if you paid for a drop and never published it, ask us within 7 days of paying and we&apos;ll refund it. Once a drop is published, it isn&apos;t refunded, including if you end it early.</li>
+      </ul>
+    ),
+  },
+  {
+    id: "customer-payments",
+    title: "B. Taking payments from customers",
+    body: (
+      <ul>
+        <li>
+          You keep 100% of every payment your customers make through Tikka (deposits and payment links). Your customer pays Tikka&apos;s service fee on top: 5% of
+          the payment, never more than ₦3,000. Paystack&apos;s fee comes out of Tikka&apos;s fee.
+        </li>
+        <li>Payments made before 4 December 2026, or from links and bookings made before then, follow the old fee: 1% from you, never more than ₦8,000 a month.</li>
+        <li>If you refund a customer, you refund your amount. Tikka&apos;s service fee isn&apos;t refunded.</li>
       </ul>
     ),
   },

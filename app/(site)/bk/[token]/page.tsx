@@ -12,6 +12,7 @@ import { after } from "next/server";
 import { FinishPaying } from "@/components/payments/FinishPaying";
 import { bookedMessage, dateBlock, leftToPay, lengthLabel } from "@/lib/bookings";
 import { dbCompleteDeposit } from "@/lib/bookings-db";
+import { dbCustomerFeeFor } from "@/lib/customer-fee-db";
 import { naira } from "@/lib/format";
 import { verifyPayment } from "@/lib/paystack";
 import { sendBookingAlert } from "@/lib/push";
@@ -183,15 +184,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
       )}
 
       {pass.status === "held" && pass.depositKobo ? (
-        <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4">
-          <p className="text-body">
-            {pass.holdLive
-              ? `Your time is held for a few minutes. Pay the ${naira(pass.depositKobo / 100)} deposit to book it.`
-              : `Your deposit wasn't paid, so the time isn't booked yet. Pay ${naira(pass.depositKobo / 100)} to book it if it's still free.`}
-          </p>
-          <FinishPaying token={token} label={`Pay ${naira(pass.depositKobo / 100)} deposit`} />
-          <p className="text-caption text-ink-muted">This deposit holds your time. It isn&apos;t refundable through Tikka. To move or cancel, message {b.name}.</p>
-        </section>
+        <HeldPay token={token} depositKobo={pass.depositKobo} holdLive={!!pass.holdLive} name={b.name} />
       ) : null}
 
       {pass.status === "held" ? null : cancelled ? (
@@ -230,5 +223,41 @@ export default function Page(props: PageProps<"/bk/[token]">) {
         <Pass params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </main>
+  );
+}
+
+// A held booking's deposit, with the booking fee on top when it carries one (lib/fees.ts).
+async function HeldPay({ token, depositKobo, holdLive, name }: { token: string; depositKobo: number; holdLive: boolean; name: string }) {
+  const feeKobo = await dbCustomerFeeFor("booking", token);
+  const deposit = naira(depositKobo / 100);
+  const total = naira((depositKobo + feeKobo) / 100);
+  return (
+    <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4">
+      <p className="text-body">
+        {holdLive
+          ? `Your time is held for a few minutes. Pay the ${deposit} deposit to book it.`
+          : `Your deposit wasn't paid, so the time isn't booked yet. Pay ${deposit} to book it if it's still free.`}
+      </p>
+      {feeKobo > 0 && (
+        <dl className="text-body grid gap-1.5 rounded-md bg-surface-sunken px-4 py-3">
+          <div className="flex justify-between gap-3">
+            <dt>Deposit</dt>
+            <dd className="text-code">{deposit}</dd>
+          </div>
+          <div className="flex justify-between gap-3 text-ink-muted">
+            <dt>Booking fee</dt>
+            <dd className="text-code">{naira(feeKobo / 100)}</dd>
+          </div>
+          <div className="flex justify-between gap-3 border-t border-line pt-1.5 font-bold">
+            <dt>You pay</dt>
+            <dd className="text-code">{total}</dd>
+          </div>
+        </dl>
+      )}
+      <FinishPaying token={token} label={feeKobo > 0 ? `Pay ${total}` : `Pay ${deposit} deposit`} />
+      <p className="text-caption text-ink-muted">
+        This deposit holds your time. {feeKobo > 0 ? "It and the booking fee aren't" : "It isn't"} refundable through Tikka. To move or cancel, message {name}.
+      </p>
+    </section>
   );
 }
