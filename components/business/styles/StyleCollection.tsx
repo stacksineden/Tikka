@@ -25,11 +25,11 @@ export type CollectionLook = "luxe" | "soft" | "portfolio" | "film";
 
 const PREFIX: Record<CollectionLook, string> = { luxe: "lx", soft: "sf", portfolio: "pf", film: "fm" };
 
-export function StyleCollection({ look, b, c, others, book, bookLabel, url, where, q = "" }: { look: CollectionLook; b: Business; c: ShownCollection; others: ShownCollection[]; book: string | null; bookLabel: string; url: string; where: string; /** "?preview=<style>" while the owner tries a style on. */ q?: string }) {
+export function StyleCollection({ look, b, c, others, book, bookAttrs = {}, bookLabel, url, where, q = "" }: { look: CollectionLook; b: Business; c: ShownCollection; others: ShownCollection[]; book: string | null; bookAttrs?: Record<string, string>; bookLabel: string; url: string; where: string; /** "?preview=<style>" while the owner tries a style on. */ q?: string }) {
   const style = { "--biz": b.brandColor, "--on-biz": b.onBrandColor } as React.CSSProperties;
   const n = c.photos.length;
   const p = PREFIX[look];
-  const bookProps = book ? { href: book, target: "_blank", rel: "noopener noreferrer" } : {};
+  const bookProps = book ? { href: book, target: "_blank", rel: "noopener noreferrer", ...bookAttrs } : {};
   const wa = b.actions.find((a) => a.kind === "whatsapp");
 
   return (

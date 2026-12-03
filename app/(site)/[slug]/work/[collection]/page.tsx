@@ -12,9 +12,10 @@ import { ShareButton } from "@/components/business/ShareButton";
 import { Logo } from "@/components/site/Logo";
 import { getBusinessBySlug } from "@/lib/data";
 import { place } from "@/lib/format";
-import { isPageStyle, pageStyle, priceText, showsLocation, whereLine } from "@/lib/page";
+import { isPageStyle, pageStyle, priceText, showsLocation, whereLine, withGroups } from "@/lib/page";
 import { StyleCollection } from "@/components/business/styles/StyleCollection";
-import { collectionBookingLink, collectionLine, portfolioView } from "@/lib/portfolio";
+import { collectionLine, portfolioView } from "@/lib/portfolio";
+import { collectionBooking } from "@/components/business/CollectionBooking";
 import { SITE } from "@/lib/qr";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { hasPlus } from "@/lib/plus";
@@ -29,10 +30,11 @@ async function find(params: Props["params"]) {
   const { slug, collection } = await params;
   const found = await getBusinessBySlug(slug);
   if (!found) return null;
-  const b = found.business;
+  // Services without a group show under "Other" once any has one, as on the business page.
+  const b = { ...found.business, services: withGroups(found.business.services) };
   const all = portfolioView(b).collections;
   const c = all.find((x) => x.slug === collection.toLowerCase());
-  return c ? { b, c, others: all.filter((x) => x.id !== c.id) } : null;
+  return c ? { b, c, others: all.filter((x) => x.id !== c.id), ownerId: found.ownerId } : null;
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
@@ -62,10 +64,7 @@ async function CollectionPage({ params, searchParams }: { params: Props["params"
     await redirectIfMoved(slug, (to) => `/${to}/work/${encodeURIComponent(collection)}`);
     notFound();
   }
-  const { b, c, others } = found;
-  // The owner's own booking link wins, as on the business page; else WhatsApp with this collection named.
-  const book = b.actions.find((a) => a.kind === "book")?.value.trim() || collectionBookingLink(b, c);
-  const bookLabel = c.service ? `Book ${c.service.name}` : "Book on WhatsApp";
+  const { b, c, others, ownerId } = found;
   const style = { "--biz": b.brandColor, "--on-biz": b.onBrandColor } as React.CSSProperties;
   const url = `${SITE}/${b.slug}/work/${c.slug}`;
   const where = showsLocation(b) ? place(b.area, b.city) : whereLine(b);
@@ -73,17 +72,25 @@ async function CollectionPage({ params, searchParams }: { params: Props["params"
   const preview = isPageStyle(sp.preview) ? sp.preview : null;
   const look = preview ?? pageStyle(b);
   const q = preview ? `?preview=${preview}` : "";
+  // Book opens the booking sheet, as on the business page (the owner's own link wins; WhatsApp only
+  // without online bookings).
+  const booking = await collectionBooking(ownerId, b, c, look);
+  const book = booking.href;
+  const bookAttrs = booking.attrs;
+  const bookLabel = c.service ? `Book ${c.service.name}` : "data-book" in bookAttrs ? "Book a time" : "Book on WhatsApp";
   if (look === "photography") {
     return (
       <div className={bizSerif.variable}>
-        <PhotoCollection b={b} c={c} others={others} book={book} bookLabel={bookLabel} url={url} where={where} q={q} />
+        <PhotoCollection b={b} c={c} others={others} book={book} bookAttrs={bookAttrs} bookLabel={bookLabel} url={url} where={where} q={q} />
+        {booking.sheets}
       </div>
     );
   }
   if (look === "luxe" || look === "soft" || look === "portfolio" || look === "film") {
     return (
       <div className={bizSerif.variable}>
-        <StyleCollection look={look} b={b} c={c} others={others} book={book} bookLabel={bookLabel} url={url} where={where} q={q} />
+        <StyleCollection look={look} b={b} c={c} others={others} book={book} bookAttrs={bookAttrs} bookLabel={bookLabel} url={url} where={where} q={q} />
+        {booking.sheets}
       </div>
     );
   }
@@ -122,7 +129,7 @@ async function CollectionPage({ params, searchParams }: { params: Props["params"
             {/* Phones book from the bar pinned to the bottom. */}
             {book && (
               <span className="hidden sm:block">
-                <a href={book} target="_blank" rel="noopener noreferrer" className="biz-btn bg-ink text-surface-raised">
+                <a href={book} target="_blank" rel="noopener noreferrer" {...bookAttrs} className="biz-btn bg-ink text-surface-raised">
                   <CalendarDays size={18} aria-hidden="true" />
                   {bookLabel}
                 </a>
@@ -178,12 +185,13 @@ async function CollectionPage({ params, searchParams }: { params: Props["params"
       {/* Phones: booking stays one tap away. */}
       {book && (
         <div className="fixed inset-x-0 bottom-0 z-20 bg-surface-raised/95 px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur sm:hidden">
-          <a href={book} target="_blank" rel="noopener noreferrer" className="biz-btn w-full bg-ink text-surface-raised">
+          <a href={book} target="_blank" rel="noopener noreferrer" {...bookAttrs} className="biz-btn w-full bg-ink text-surface-raised">
             <CalendarDays size={18} aria-hidden="true" />
             {bookLabel}
           </a>
         </div>
       )}
+      {booking.sheets}
     </div>
   );
 }

@@ -15,7 +15,7 @@ import { hasPlus } from "@/lib/plus";
 // style: an exhibition. A title, then each photo on its own, in its own shape, with its number and
 // camera settings; tap one for the full-screen viewer. The same Book and share as the classic page.
 
-export function PhotoCollection({ b, c, others, book, bookLabel, url, where, q = "" }: { b: Business; c: ShownCollection; others: ShownCollection[]; book: string | null; bookLabel: string; url: string; where: string; /** "?preview=<style>" while the owner tries a style on. */ q?: string }) {
+export function PhotoCollection({ b, c, others, book, bookAttrs = {}, bookLabel, url, where, q = "" }: { b: Business; c: ShownCollection; others: ShownCollection[]; book: string | null; bookAttrs?: Record<string, string>; bookLabel: string; url: string; where: string; /** "?preview=<style>" while the owner tries a style on. */ q?: string }) {
   const style = { "--biz": b.brandColor, "--on-biz": b.onBrandColor } as React.CSSProperties;
   const ratio = (p: ShownCollection["photos"][number]) => (p.width && p.height ? p.width / p.height : 0.8);
   const photos: StagePhoto[] = c.photos.map((p, i) => ({
@@ -41,7 +41,7 @@ export function PhotoCollection({ b, c, others, book, bookLabel, url, where, q =
           </Link>
           <span />
           {book && (
-            <a href={book} target="_blank" rel="noopener noreferrer" className="pg-btn pg-btn-paper">
+            <a href={book} target="_blank" rel="noopener noreferrer" {...bookAttrs} className="pg-btn pg-btn-paper">
               Book
             </a>
           )}
@@ -68,7 +68,7 @@ export function PhotoCollection({ b, c, others, book, bookLabel, url, where, q =
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 28 }}>
             {book && (
-              <a href={book} target="_blank" rel="noopener noreferrer" className="pg-btn pg-btn-paper">
+              <a href={book} target="_blank" rel="noopener noreferrer" {...bookAttrs} className="pg-btn pg-btn-paper">
                 <CalendarDays size={18} aria-hidden="true" />
                 {bookLabel}
               </a>
@@ -111,7 +111,7 @@ export function PhotoCollection({ b, c, others, book, bookLabel, url, where, q =
           </h2>
           <div className="acts" style={{ marginTop: 32 }}>
             {book && (
-              <a href={book} target="_blank" rel="noopener noreferrer" className="pg-btn pg-btn-paper">
+              <a href={book} target="_blank" rel="noopener noreferrer" {...bookAttrs} className="pg-btn pg-btn-paper">
                 <CalendarDays size={18} aria-hidden="true" />
                 {bookLabel}
               </a>
@@ -145,7 +145,7 @@ export function PhotoCollection({ b, c, others, book, bookLabel, url, where, q =
         </div>
       </footer>
 
-      <PhotoStage photos={photos} exhibitions={[]} book={book ? { href: book, target: "_blank", rel: "noopener noreferrer", label: bookLabel } : undefined} />
+      <PhotoStage photos={photos} exhibitions={[]} book={book ? { href: book, target: "_blank", rel: "noopener noreferrer", ...bookAttrs, label: bookLabel } : undefined} />
     </div>
   );
 }
