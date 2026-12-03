@@ -75,12 +75,29 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
               ))}
             </ul>
           ) : (
-            <p className="text-body mt-1 text-ink-muted">None right now. Each drop is paid when you publish{drop ? `, ${priceLabel(priceFor(drop, business.foundingMember))}` : ""}, by card or transfer.</p>
+            <p className="text-body mt-1 text-ink-muted">
+              {business.foundingMember
+                ? `None right now. Each drop is paid when you publish${drop ? `, ${priceLabel(priceFor(drop, true))}` : ""}, by card or transfer.`
+                : "None right now. Each month of Tikka Plus includes a drop."}
+            </p>
           )}
           <p className="text-caption mt-2 text-ink-muted">Your business page is always free.</p>
         </div>
       </section>
 
+      {!business.foundingMember ? (
+        <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-6" aria-labelledby="price-h">
+          <h2 id="price-h" className="text-title text-[17px] leading-6">
+            Drops come with Tikka Plus
+          </h2>
+          <p className="text-body mt-1 text-ink-muted">
+            Your first drop is free. After that, each month of Tikka Plus includes a drop, and another drop that month costs less.
+          </p>
+          <Link href="/app/plus" className="btn btn-secondary mt-3 min-h-11 text-label">
+            See Tikka Plus
+          </Link>
+        </section>
+      ) : (
       <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-6" aria-labelledby="price-h">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="price-h" className="text-title text-[17px] leading-6">
@@ -96,8 +113,10 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
           </p>
         )}
       </section>
+      )}
 
-      {packs.length > 0 && (
+      {/* Season packs: founding members only since 3 Dec 2026 (everyone else runs drops with Tikka Plus). */}
+      {packs.length > 0 && business.foundingMember && (
         <section className="grid gap-3" aria-labelledby="packs-h">
           <div className="px-1">
             <h2 id="packs-h" className="text-title text-[17px] leading-6">
@@ -173,7 +192,7 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
 
 export default function PaymentsPage(props: PageProps<"/app/settings/payments">) {
   return (
-    <SettingsPage title="Payments" intro="Drops ready to publish, season packs, and everything you've paid.">
+    <SettingsPage title="Payments" intro="Drops ready to publish, and everything you&apos;ve paid.">
       <Suspense fallback={<LoadingGrid />}>
         <Payments searchParams={props.searchParams} />
       </Suspense>

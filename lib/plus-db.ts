@@ -95,3 +95,18 @@ export async function dbPlusPrice(): Promise<number | null> {
   if (error) throw new Error("plus_prices");
   return data ? Number(data.price_kobo) : null;
 }
+
+/** The month's price and the price of another drop that month (Plus members), cached like dbPlusPrice(). */
+export async function dbPlusPrices(): Promise<{ monthKobo: number; extraKobo: number } | null> {
+  "use cache";
+  cacheTag(PRICES_TAG);
+  cacheLife("hours");
+  const { data, error } = await adminClient()
+    .from("plus_prices")
+    .select("price_kobo, extra_drop_kobo")
+    .eq("id", "monthly")
+    .eq("active", true)
+    .maybeSingle<{ price_kobo: number; extra_drop_kobo: number }>();
+  if (error) throw new Error("plus_prices");
+  return data ? { monthKobo: Number(data.price_kobo), extraKobo: Number(data.extra_drop_kobo) } : null;
+}

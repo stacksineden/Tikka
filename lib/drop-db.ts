@@ -104,7 +104,9 @@ export type DbPublishResult =
   | { kind: "published"; id: string }
   | { kind: "payment"; id: string; paymentId: string }
   | { kind: "problem"; problem: string }
-  | { kind: "contact"; max: number };
+  | { kind: "contact"; max: number }
+  /** No drop to use and no Plus: the draft is saved; drops run with Tikka Plus. */
+  | { kind: "plus"; id: string };
 
 /**
  * Publishing: saves the draft under its real address, then publish_drop() decides on the server:
@@ -122,6 +124,7 @@ export async function dbPublish(draft: DropDraft, now: Date): Promise<DbPublishR
   if (r.kind === "published") return { kind: "published", id };
   if (r.kind === "payment") return { kind: "payment", id, paymentId: r.payment_id! };
   if (r.kind === "contact") return { kind: "contact", max: r.max ?? 3000 };
+  if (r.kind === "plus") return { kind: "plus", id };
   return { kind: "problem", problem: r.problem ?? "unknown" };
 }
 

@@ -41,6 +41,20 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
         <p className="text-body mt-1 text-ink-muted">Everything you have now stays free. Plus helps bring you more customers.</p>
       </div>
 
+      {typeof sp.drop === "string" && /^[0-9a-f-]{36}$/.test(sp.drop) && (
+        <p role="status" className="text-body grid gap-2 rounded-md bg-gold-soft px-4 py-3">
+          <span>
+            <b>Your drop is saved.</b> Drops run with Tikka Plus, and each month of Plus includes one.{" "}
+            {on ? "Your drop for this month is ready:" : "Get Plus below, then publish it free."}
+          </span>
+          {on && (
+            <Link href={`/app/drops/new?draft=${sp.drop}&step=review`} className="btn btn-secondary min-h-11 justify-self-start text-label">
+              Publish your drop
+            </Link>
+          )}
+        </p>
+      )}
+
       {sp.paid === "1" && on && <TrackOnce event={EVENTS.plusBought} props={{ step: "paid" }} />}
       {sp.paid === "1" && on && (
         <p role="status" className="text-body flex items-center gap-2 rounded-md bg-success-soft px-4 py-3 text-success">

@@ -72,6 +72,8 @@ export function PortfolioEditor({
   slug: string;
 }) {
   const [photos, setPhotos] = useState(initial);
+  // Tikka Plus counts uploads, not what's on the page: removing one doesn't free an upload this month.
+  const [loadedIds] = useState(() => new Set(initial.map((p) => p.id)));
   const [collections, setCollections] = useState(initialCollections);
   const [captions, setCaptions] = useState<Record<string, string>>(() => Object.fromEntries(initial.map((p) => [p.id, p.caption ?? ""])));
   const [problem, setProblem] = useState<string>();
@@ -101,7 +103,9 @@ export function PortfolioEditor({
   const inNone = (p: PortfolioPhoto) => !p.collectionId || !known.has(p.collectionId);
   const unsorted = photos.filter(inNone);
   const videos = photos.filter((p) => p.kind === "video").length;
-  const room = Math.max(0, plan.items - photos.length);
+  const addedHere = photos.filter((p) => !loadedIds.has(p.id)).length;
+  const plusLeft = plan.plus ? plan.plus.perMonth - plan.plus.added - addedHere : Infinity;
+  const room = Math.max(0, Math.min(plan.items - photos.length, plan.plus ? plan.plus.max - photos.length : Infinity, plusLeft));
   const canVideo = VIDEO_UPLOADS && room > 0 && videos < plan.videos;
   const message = planMessage(plan, { items: photos.length, collections: collections.length });
   const tone = TONE[message.tone];
@@ -150,7 +154,11 @@ export function PortfolioEditor({
     setSaid("");
     const picked = [...files].slice(0, room);
     if (!picked.length) {
-      setProblem(`You have room for ${plan.items} photos and videos. Remove a few to add more.`);
+      setProblem(
+        plan.plus && plusLeft <= 0 && photos.length < plan.plus.max
+          ? `You've added your ${plan.plus.perMonth} new photos for this month of Plus. Your next month of Plus gives you ${plan.plus.perMonth} more.`
+          : `You have room for ${Math.max(plan.items, photos.length)} photos and videos. Remove a few to add more.`,
+      );
       return;
     }
     const before = new Set(photos.map((p) => p.id));
@@ -311,7 +319,7 @@ export function PortfolioEditor({
           onVideo={() => pickVideo(undefined)}
         />
         <p className="text-caption text-ink-muted">
-          {photos.length} of {Math.max(plan.items, photos.length)} used{VIDEO_UPLOADS ? ` · videos up to ${PAGE_LIMITS.videoSeconds} seconds, ${plan.videos} at most` : ""}. Pick several
+          {plan.plus ? `${photos.length} on your page · ${Math.max(0, plusLeft)} new this month` : `${photos.length} of ${Math.max(plan.items, photos.length)} used`}{VIDEO_UPLOADS ? ` · videos up to ${PAGE_LIMITS.videoSeconds} seconds, ${plan.videos} at most` : ""}. Pick several
           photos at once from your phone.
         </p>
       </div>

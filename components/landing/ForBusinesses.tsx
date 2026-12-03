@@ -330,7 +330,7 @@ export function BizPricing({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: n
           <li>When customers pay you online, every naira goes straight to your bank. They pay Tikka&apos;s service fee on top: {CUSTOMER_FEE_LINE}.</li>
           {drop && (
             <li>
-              Want new customers without Plus? Your first drop is free, then {priceLabel(drop.priceKobo)} each.{" "}
+              Want new customers? Your first drop is free, and every month of Tikka Plus includes another.{" "}
               <Link href="/sign-up" className="font-semibold text-brand underline underline-offset-4">
                 Create your account
               </Link>
@@ -364,7 +364,7 @@ export function BizFaq({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: numbe
     ["Can people in other cities book me?", "Yes. Tikka is for businesses anywhere in Nigeria, and customers search by city and area."],
     [
       "What does it cost?",
-      `Your website, bookings, deposits and daily tools are free. When customers pay you online, you keep 100%: they pay a small service fee on top (${CUSTOMER_FEE_LINE}).${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month if you want more customers.` : ""}${drop ? ` A single drop is ${priceLabel(drop.priceKobo)}, and your first one is free.` : ""}`,
+      `Your website, bookings, deposits and daily tools are free. When customers pay you online, you keep 100%: they pay a small service fee on top (${CUSTOMER_FEE_LINE}).${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month if you want more customers.` : ""}${drop ? " Your first drop is free, and each month of Plus includes one." : ""}`,
     ],
     ["What happens if I stop Tikka Plus?", "Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. You leave the top of search, the monthly drop stops and \u201cMade with Tikka\u201d comes back."],
     ["Can I use my own web address?", "Yes. Talk to us and we\u2019ll set it up for you, like yourbusiness.com. Your usetikka.com link keeps working too."],

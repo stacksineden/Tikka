@@ -7,7 +7,7 @@ import { count, dayMonthYear } from "./format";
 import type { DropPack, DropTier } from "./pricing";
 
 /** "paid": a drop paid for that couldn't go out when the money arrived (complete_payment). */
-export type VoucherSource = "signup" | "pack" | "guarantee" | "admin" | "paid";
+export type VoucherSource = "signup" | "pack" | "guarantee" | "admin" | "paid" | "plus";
 
 export interface Voucher {
   id: string;
@@ -92,6 +92,7 @@ export function voucherLines(vouchers: Voucher[], now: Date): string[] {
   lines.push(...left.filter((x) => x.source === "guarantee").map(() => "You've earned a free drop"));
   for (const v of left.filter((x) => x.source === "admin")) lines.push(`Tikka gave you a free drop${v.expiresAt ? ` (use by ${dayMonthYear(v.expiresAt)})` : ""}`);
   lines.push(...left.filter((x) => x.source === "paid").map(() => "A drop you've already paid for"));
+  for (const v of left.filter((x) => x.source === "plus")) lines.push(`This month's drop with Tikka Plus${v.expiresAt ? ` (use by ${dayMonthYear(v.expiresAt)})` : ""}`);
   return lines;
 }
 

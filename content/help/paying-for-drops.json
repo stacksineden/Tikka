@@ -4,10 +4,10 @@
   "section": "drops",
   "order": 6,
   "minutes": 2,
-  "summary": "Your first drop is free. After that, one price per drop whatever its size, or a season pack.",
+  "summary": "Your first drop is free. After that, drops come with Tikka Plus: one every month, and more that month for less.",
   "app": {
-    "href": "/app/settings/payments",
-    "label": "Open Payments"
+    "href": "/app/plus",
+    "label": "Open Tikka Plus"
   },
   "steps": [
     {
@@ -15,20 +15,21 @@
       "body": "Your page, bookings, Today and Money, your customer list, business cards and your team are free, always. So is your first drop."
     },
     {
-      "title": "After that, one price per drop",
-      "body": "Each drop after your first is ₦10,000, for 40 Tikkas or 900. You see the price on the publish button before you pay, like \"Pay ₦10,000 and publish\". Adding more Tikkas to a running drop is free, up to 1,000. For more than 1,000 Tikkas in one drop, talk to us."
+      "title": "After that, drops come with Tikka Plus",
+      "body": "Each month of Tikka Plus includes one drop, any size up to 1,000 Tikkas. The publish button says \"Publish free\". Plus also gives you room for 60 new photos a month and puts you at the top of search."
+    },
+    {
+      "title": "Another drop the same month",
+      "body": "Already used this month's drop? Another one costs less with Plus. You see the price on the publish button before you pay, like \"Pay ₦5,000 and publish\". Adding more Tikkas to a running drop is free, up to 1,000."
     },
     {
       "title": "Pay by card or bank transfer",
-      "body": "Tikka uses Paystack, so you can pay by card or bank transfer. Your drop goes live as soon as the payment comes through. Tikka never sees your card number."
-    },
-    {
-      "title": "Season packs",
-      "body": "A season pack is 3 drops paid at once: ₦25,000. Buy one in Settings, then Drop payments. Each drop you publish after that uses one, and the button says \"Publish with your season pack\"."
+      "body": "Tikka uses Paystack, so you can pay by card or bank transfer. Plus lasts 30 days and never renews by itself. Tikka never sees your card number."
     }
   ],
   "tips": [
-    "Every payment you've made for drops is listed in Settings, then Drop payments.",
+    "No Plus yet? Make your drop anyway: Tikka saves it, and once you have Plus you publish it free.",
+    "Founding members can still buy single drops and season packs at their founding prices, in Settings, then Drop payments.",
     "If a paid drop brings fewer than 10 customers, your next drop is free (once)."
   ],
   "published": true

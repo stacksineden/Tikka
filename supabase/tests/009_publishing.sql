@@ -19,6 +19,12 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a900-0000000
 insert into t select 'biz', public.create_business('Publish Test', 'publishtest', 'PU', 'Beauty', 'Lagos', 'Lagos', 'Yaba', '#9C3B5C', '#FFFFFF');
 reset role;
 insert into public.business_members (business_id, user_id, role) select v, '00000000-0000-4000-a900-000000000002', 'staff' from t where k = 'biz';
+-- Since 3 Dec 2026 single drops and season packs are sold only to founding members (test 040, 109).
+-- These checks are about publishing, not prices: this business is a founding member, with founding
+-- prices the same as the full ones (all rolled back).
+update public.business_private set founding_member = true where business_id = (select v from t where k = 'biz');
+update public.drop_tiers set price_kobo = 1000000, founding_price_kobo = 1000000 where id = 'medium';
+update public.drop_packs set price_kobo = 2500000, founding_price_kobo = 2500000 where id = 'medium3';
 
 -- Drafts: a 1 / 9 / rest mix.
 create function pg_temp.draft(p_slug text, p_total int, p_starts interval, p_days int) returns jsonb language sql as $$

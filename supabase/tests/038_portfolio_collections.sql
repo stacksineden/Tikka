@@ -69,11 +69,31 @@ begin
   assert not (public.portfolio_plan(biz) ->> 'open')::boolean, 'the free first drop opens nothing';
   perform public.end_drop_early(d);
 
-  -- A paid drop: nothing opens until the money arrives.
+end $$;
+
+-- A paid drop: nothing opens until the money arrives. Since 3 Dec 2026 single drops are sold only to
+-- founding members, so this business is one just while it publishes, at a founding price equal to
+-- the full one (all rolled back).
+reset role;
+update public.business_private set founding_member = true where business_id = (select v from t where k = 'biz');
+update public.drop_tiers set founding_price_kobo = price_kobo where id = 'medium';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-b700-000000000001","role":"authenticated"}', true);
+do $$
+declare
+  biz uuid := (select v from t where k = 'biz');
+  d uuid;
+begin
   d := public.save_drop_draft(biz, null, pg_temp.draft('paid', 250, 10));
   insert into t values ('paid', d);
   create temp table ref on commit drop as select public.publish_drop(d) ->> 'reference' as r;
-  assert not (public.portfolio_plan(biz) ->> 'open')::boolean, 'a pending payment opens nothing';
+end $$;
+reset role;
+update public.business_private set founding_member = false where business_id = (select v from t where k = 'biz');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-b700-000000000001","role":"authenticated"}', true);
+do $$ begin
+  assert not (public.portfolio_plan((select v from t where k = 'biz')) ->> 'open')::boolean, 'a pending payment opens nothing';
 end $$;
 
 reset role;
@@ -256,9 +276,16 @@ begin
 end $$;
 
 -- ------------------------------------------------- a season pack, and founding members
+-- Packs are sold only to founding members since 3 Dec 2026: one just while buying, at a founding
+-- price equal to the full one.
+reset role;
+update public.business_private set founding_member = true where business_id = (select v from t where k = 'biz');
+update public.drop_packs set founding_price_kobo = price_kobo where id = 'medium3';
+set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-b700-000000000001","role":"authenticated"}', true);
 create temp table packref on commit drop as select public.buy_pack((select v from t where k = 'biz'), 'medium3') ->> 'reference' as r;
 reset role;
+update public.business_private set founding_member = false where business_id = (select v from t where k = 'biz');
 do $$
 declare
   biz uuid := (select v from t where k = 'biz');

@@ -1,6 +1,8 @@
 -- Flat pricing: one paid level (₦10,000, founding ₦5,000) for any drop up to 1,000 Tikkas, the free
 -- first drop up to 1,000 too, the season pack at ₦25,000 (founding ₦12,000), adding Tikkas free up
--- to 1,000, and old Small and Large drops-without-paying filed under the one paid level.
+-- to 1,000, and old Small and Large drops-without-paying filed under the one paid level. Since 3 Dec
+-- 2026 (20261229120000_plus_room_and_drops.sql) single drops and packs are for founding members;
+-- anyone else is told to get Tikka Plus (test 109 covers Plus's extra drop).
 begin;
 
 create temp table t (k text primary key, v uuid);
@@ -63,9 +65,9 @@ begin
   assert (select tier_id = 'free' and tier_max_cards = 1000 from public.drops where id = d), 'with room to 1,000';
 
   q := public.quote_drop(biz, 40);
-  assert q ->> 'kind' = 'paid' and q ->> 'tier' = 'medium' and (q ->> 'amount_kobo')::int = 1000000, '40 Tikkas: ₦10,000: ' || q::text;
+  assert q ->> 'kind' = 'plus' and q ->> 'tier' = 'medium', 'no single drop without Plus: ' || q::text;
   q := public.quote_drop(biz, 900);
-  assert q ->> 'kind' = 'paid' and (q ->> 'amount_kobo')::int = 1000000, '900 Tikkas: ₦10,000 too: ' || q::text;
+  assert q ->> 'kind' = 'plus', 'at any size: ' || q::text;
 
   -- Adding Tikkas: free all the way to 1,000, then talk to us.
   q := public.add_tikkas(d, 900);
@@ -76,14 +78,11 @@ begin
   assert q ->> 'kind' = 'contact', 'past 1,000: talk to us: ' || q::text;
   assert not exists (select 1 from public.payments where drop_id = d and kind = 'upgrade'), 'never a charge for adding';
 
-  -- The pack, at the public price.
-  q := public.buy_pack(biz, 'medium3');
-  assert (q ->> 'amount_kobo')::int = 2500000, 'pack: ₦25,000: ' || q::text;
-  insert into refs values ('pack', q ->> 'reference');
+  -- Packs are for founding members only.
   begin
-    perform public.buy_pack(biz, 'small3');
-    raise exception 'bought a pack that''s off sale';
-  exception when no_data_found then null;
+    perform public.buy_pack(biz, 'medium3');
+    raise exception 'a pack sold to someone who isn''t a founding member';
+  exception when insufficient_privilege then null;
   end;
 end $$;
 
@@ -96,6 +95,12 @@ declare
 begin
   q := public.buy_pack(biz, 'medium3');
   assert (q ->> 'amount_kobo')::int = 1200000, 'founding pack: ₦12,000: ' || q::text;
+  insert into refs values ('pack', q ->> 'reference');
+  begin
+    perform public.buy_pack(biz, 'small3');
+    raise exception 'bought a pack that''s off sale';
+  exception when no_data_found then null;
+  end;
   perform public.publish_drop(public.save_drop_draft(biz, null, pg_temp.draft('ffirst', 50, interval '0')));
   q := public.quote_drop(biz, 900);
   assert q ->> 'kind' = 'paid' and (q ->> 'amount_kobo')::int = 500000, 'founding: ₦5,000 for 900: ' || q::text;
@@ -110,9 +115,9 @@ declare
   biz uuid := (select v from t where k = 'biz');
   v public.drop_vouchers%rowtype;
 begin
-  -- The pack arrives: three drops of the one paid level.
-  assert public.complete_payment((select ref from refs where k = 'pack'), 2500000) ->> 'kind' = 'pack', 'pack paid';
-  assert (select count(*) from public.drop_vouchers where business_id = biz and source = 'pack' and tier_id = 'medium') = 3, 'three drops';
+  -- The founding member's pack arrives: three drops of the one paid level.
+  assert public.complete_payment((select ref from refs where k = 'pack'), 1200000) ->> 'kind' = 'pack', 'pack paid';
+  assert (select count(*) from public.drop_vouchers where business_id = (select v from t where k = 'founder') and source = 'pack' and tier_id = 'medium') = 3, 'three drops';
 
   -- An old Small payment that's credited, an old Large gift, a guarantee on an old Small drop: all filed as Drop.
   insert into public.drop_vouchers (business_id, tier_id, source) values (biz, 'small', 'paid') returning * into v;

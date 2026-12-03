@@ -46,7 +46,7 @@ import {
 } from "@/lib/drop";
 import { applyFix, dropCheck, suggestedSize } from "@/lib/dropcheck";
 import { clockTime, count, shortDate } from "@/lib/format";
-import { coveredBy, guaranteeLine, maxSelfServe, overMaxLine, priceLabel, publishLabel, quoteDrop, quoteLine, type DropTier } from "@/lib/pricing";
+import { guaranteeLine, maxSelfServe, overMaxLine, priceLabel, publishLabel, quoteDrop, quoteLine, type DropTier, type PlusQuoteContext } from "@/lib/pricing";
 import { daysLabel, GOALS, type DropTemplate, type Goal } from "@/lib/templates";
 import type { Business, Tier } from "@/lib/types";
 import type { Voucher } from "@/lib/vouchers";
@@ -111,6 +111,7 @@ function Builder({
   templates,
   tiers,
   vouchers,
+  plus,
   pastSuggest,
   editing,
   spark,
@@ -126,6 +127,8 @@ function Builder({
   /** drop_tiers and this business's drops-without-paying, for the price preview. The server prices again at publish. */
   tiers: DropTier[];
   vouchers: Voucher[];
+  /** Tikka Plus: drops run with it (decided 3 Dec 2026). */
+  plus: PlusQuoteContext;
   /** A size suggested from the last drop's real numbers. */
   pastSuggest: { text: string; suggest: number } | null;
   editing: boolean;
@@ -161,7 +164,7 @@ function Builder({
   const face = useMemo(() => ({ ...faceFromBusiness(business), verified: business.verified, prefix: business.codePrefix }), [business]);
   const filled = useMemo(() => withThankYouFilled(draft), [draft]);
   const items = useMemo(() => dropItems(filled), [filled]);
-  const quote = quoteDrop(tiers, { vouchers, founding: business.foundingMember, now: new Date(openedAt) }, draft.total);
+  const quote = quoteDrop(tiers, { vouchers, founding: business.foundingMember, now: new Date(openedAt), plus }, draft.total);
   const opensLabel = draft.startMode === "later" && draft.startsAt ? `Opens ${whenLabel(watToIso(draft.startsAt))}` : undefined;
   const expiry = shortDate(new Date(openedAt + draft.validityDays * 86_400_000).toISOString()).replace(/^\w+ /, "");
   const previewDrop: PreviewDrop = {
@@ -284,6 +287,7 @@ function Builder({
           if (to.s !== screen) show(to.s, to.changing);
           return showErrors(res.errors);
         }
+        if ("needsPlus" in res) return router.push(`/app/plus?drop=${res.id}`);
         track(EVENTS.dropPublished, { paid: !res.published });
         router.push(res.published ? `/app/drops/${res.id}?published=1` : `/app/pay?payment=${res.paymentId}`);
       } catch {
@@ -385,6 +389,7 @@ function Builder({
                 errors={errors}
                 tiers={tiers}
                 vouchers={vouchers}
+                plus={plus}
                 business={business}
                 pastSuggest={pastSuggest}
                 openedAt={openedAt}
@@ -414,11 +419,18 @@ function Builder({
               )}
               <section className="grid gap-1 rounded-card border border-line bg-surface-raised p-4" aria-label="Price">
                 <p className="text-title text-[17px]">
-                  {quote.kind === "voucher" ? coveredBy(quote.voucher) : quote.kind === "paid" ? `${quote.tier.label} · ${priceLabel(quote.amountKobo)}` : "Talk to us"}
+                  {quote.kind === "contact" ? "Talk to us" : quoteLine(quote)}
                 </p>
                 <p className="text-caption text-ink-muted">
-                  {count(draft.total)} Tikkas{quote.kind === "paid" && business.foundingMember && quote.tier.foundingPriceKobo < quote.tier.priceKobo ? " · founding member price" : ""}
+                  {count(draft.total)} Tikkas{quote.kind === "paid" && !quote.plusExtra && business.foundingMember && quote.tier.foundingPriceKobo < quote.tier.priceKobo ? " · founding member price" : ""}
+                  {quote.kind === "paid" && quote.plusExtra ? " · your Plus drop this month is used" : ""}
                 </p>
+                {quote.kind === "plus" && (
+                  <p className="text-body mt-1">
+                    Tikka Plus{quote.plusKobo ? ` is ${priceLabel(quote.plusKobo)} a month` : ""} and includes a drop every month, room for 60 new photos and a place at the top of search.
+                    We&apos;ll save this drop: once you have Plus, publish it free.
+                  </p>
+                )}
                 {guaranteeLine(quote) && <p className="text-body mt-1">{guaranteeLine(quote)}</p>}
               </section>
               <details className="rounded-card border border-line bg-surface-raised lg:hidden">
@@ -668,6 +680,7 @@ function StepWhen({
   errors,
   tiers,
   vouchers,
+  plus,
   business,
   pastSuggest,
   openedAt,
@@ -679,6 +692,7 @@ function StepWhen({
   errors: Errors;
   tiers: DropTier[];
   vouchers: Voucher[];
+  plus: PlusQuoteContext;
   business: Business;
   pastSuggest: { text: string; suggest: number } | null;
   openedAt: number;
@@ -693,7 +707,7 @@ function StepWhen({
   const picks = [...new Set([...SIZE_PICKS, ...(suggest && suggest <= maxSelfServe(tiers) ? [suggest] : [])])].sort((a, b) => a - b);
   const [showExact, setShowExact] = useState(!picks.includes(draft.total));
   const setSize = (n: number) => update(setTotal(draft, n), ["total", "counts"]);
-  const ctx = { vouchers, founding: business.foundingMember, now };
+  const ctx = { vouchers, founding: business.foundingMember, now, plus };
   const q = draft.total >= LIMITS.minTotal ? quoteDrop(tiers, ctx, draft.total) : null;
   const restart = (d: DropDraft) => update(withDuration(d, d.durationDays, new Date()), ["startsAt", "endsAt"]);
 
@@ -795,7 +809,7 @@ function StepWhen({
         {q && q.kind !== "contact" && (
           <p className="text-body flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-card border border-line bg-surface-raised p-3">
             <span className="font-semibold">{quoteLine(q)}</span>
-            <span className="text-caption text-ink-muted">{q.kind === "voucher" ? "Any size up to 1,000" : "The same price for any size"}</span>
+            <span className="text-caption text-ink-muted">{q.kind === "voucher" ? "Any size up to 1,000" : q.kind === "plus" ? "Your drop is included every month" : "The same price for any size"}</span>
           </p>
         )}
         {draft.total >= LIMITS.minTotal && !errors.total && (

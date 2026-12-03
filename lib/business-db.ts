@@ -245,8 +245,14 @@ export async function dbPortfolioPlan(ownerId: string): Promise<PortfolioPlan | 
   if (!id) return null;
   const { data, error } = await sb.rpc("portfolio_plan", { p_business: id });
   if (error || !data) return null;
-  const p = data as { open: boolean; reason: PortfolioPlan["reason"] | null; until: string | null; items: number; videos: number; collections: number };
-  return { open: p.open, reason: p.reason ?? undefined, until: p.until ?? undefined, items: p.items, videos: p.videos, collections: p.collections };
+  const p = data as {
+    open: boolean; reason: PortfolioPlan["reason"] | null; until: string | null; items: number; videos: number; collections: number;
+    plus?: boolean; added?: number; per_month?: number; max?: number; month_ends?: string | null;
+  };
+  return {
+    open: p.open, reason: p.reason ?? undefined, until: p.until ?? undefined, items: p.items, videos: p.videos, collections: p.collections,
+    ...(p.plus ? { plus: { added: Number(p.added ?? 0), perMonth: Number(p.per_month ?? 60), max: Number(p.max ?? 300), monthEnds: p.month_ends ?? undefined } } : {}),
+  };
 }
 
 async function ownerCall(ownerId: string, fn: string, args: Record<string, unknown>): Promise<unknown> {

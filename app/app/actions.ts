@@ -278,6 +278,8 @@ export async function saveDrop(draft: DropDraft): Promise<DropResult> {
 export type PublishResult =
   | { ok: true; id: string; published: true }
   | { ok: true; id: string; published: false; paymentId: string }
+  /** Drops run with Tikka Plus (decided 3 Dec 2026): the draft is saved; get Plus, then publish it. */
+  | { ok: true; id: string; published: false; needsPlus: true }
   | { ok: false; errors: Errors };
 
 /**
@@ -311,6 +313,7 @@ export async function publishDrop(draft: DropDraft): Promise<PublishResult> {
       revalidatePath("/app", "layout");
       if (r.kind === "published") return { ok: true, id: r.id, published: true };
       if (r.kind === "payment") return { ok: true, id: r.id, published: false, paymentId: r.paymentId };
+      if (r.kind === "plus") return { ok: true, id: r.id, published: false, needsPlus: true };
       if (r.kind === "contact") return { ok: false, errors: { total: `For drops over ${r.max.toLocaleString("en-NG")} Tikkas, talk to us.` } };
       return { ok: false, errors: { form: PUBLISH_PROBLEMS[r.problem] ?? "We couldn't publish this drop. Check it and try again." } };
     } catch (e) {
@@ -318,6 +321,7 @@ export async function publishDrop(draft: DropDraft): Promise<PublishResult> {
       throw e;
     }
   }
+  if (quote.kind === "plus") return { ok: false, errors: { form: "Drops run with Tikka Plus. Get Plus, then publish this drop free." } };
   if (quote.kind === "voucher") {
     const id = await publishWithVoucher(user, filled, quote.voucher, now);
     revalidatePath("/app", "layout");
@@ -603,10 +607,12 @@ export async function adminSavePlusPriceAction(_prev: AdminFormState, form: Form
   const admin = await getAdmin();
   if (!admin || !isDbId(admin.id)) return { error: "Only Tikka admins can change prices." };
   const price = naira(form, "price");
+  const extra = naira(form, "extra");
   if (!Number.isFinite(price) || price <= 0) return { error: "Enter a price above \u20a60." };
+  if (!Number.isFinite(extra) || extra <= 0) return { error: "Enter a price above \u20a60 for another drop." };
   const { createClient } = await import("@/lib/supabase/server");
   const sb = await createClient();
-  const { error } = await sb.rpc("admin_save_plus_price", { p_price_kobo: Math.round(price * 100) });
+  const { error } = await sb.rpc("admin_save_plus_prices", { p_price_kobo: Math.round(price * 100), p_extra_drop_kobo: Math.round(extra * 100) });
   if (error) return { error: "Couldn't save. Try again." };
   updateTag(PRICES_TAG);
   revalidatePath("/admin", "layout");

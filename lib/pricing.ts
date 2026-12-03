@@ -72,24 +72,35 @@ export function overMaxLine(tiers: DropTier[]): string {
   return `For more than ${count(maxSelfServe(tiers))} Tikkas in one drop, talk to us.`;
 }
 
+/** Tikka Plus, for pricing a drop (decided 3 Dec 2026): has it now, its monthly price, the extra drop price. */
+export interface PlusQuoteContext {
+  active: boolean;
+  monthKobo: number | null;
+  extraKobo: number | null;
+}
+
 export interface QuoteContext {
   vouchers: Voucher[];
   founding: boolean;
   now: Date;
+  /** Without it (old callers), nobody has Plus. */
+  plus?: PlusQuoteContext;
 }
 
 export type DropQuote =
   /** Covered by one of the business's drops-without-paying (free first drop, season pack, earned, gifted). */
   | { kind: "voucher"; tier: DropTier; voucher: Voucher }
-  /** A paid tier. `freeMax` when the free first drop is still there but the drop is too big for it. */
-  | { kind: "paid"; tier: DropTier; amountKobo: number; freeMax?: number }
+  /** A paid tier: founding members at their price, Plus members at the extra drop price (`plusExtra`). */
+  | { kind: "paid"; tier: DropTier; amountKobo: number; freeMax?: number; plusExtra?: boolean }
+  /** No drop to use and no Plus: drops run with Tikka Plus. */
+  | { kind: "plus"; tier: DropTier; plusKobo: number | null }
   /** Bigger than the largest tier: Tikka sets it up by hand. */
   | { kind: "contact"; maxSelfServe: number };
 
 /**
- * Mirrors quote_drop(): use the smallest unused drop-without-paying that fits; otherwise the
- * smallest paid tier that fits, at the founding price for founding members. Over the largest
- * tier, talk to us.
+ * Mirrors quote_drop(): use an unused drop-without-paying that fits (the free first drop, the month's
+ * Plus drop, a pack, earned, gifted); otherwise founding members pay their founding price, Plus members
+ * the extra drop price, and anyone else is told to get Tikka Plus. Over the largest tier, talk to us.
  */
 export function quoteDrop(tiers: DropTier[], ctx: QuoteContext, total: number): DropQuote {
   const paid = paidTiers(tiers);
@@ -100,14 +111,18 @@ export function quoteDrop(tiers: DropTier[], ctx: QuoteContext, total: number): 
   const tier = paid.find((t) => total <= t.maxCards)!;
   const free = tiers.find((t) => t.id === FREE_TIER_ID);
   const freeLeft = ctx.vouchers.some((v) => v.source === "signup" && !v.usedByDropId);
-  return { kind: "paid", tier, amountKobo: priceFor(tier, ctx.founding), freeMax: freeLeft && free ? free.maxCards : undefined };
+  const freeMax = freeLeft && free ? free.maxCards : undefined;
+  if (ctx.founding) return { kind: "paid", tier, amountKobo: priceFor(tier, true), freeMax };
+  if (ctx.plus?.active && ctx.plus.extraKobo) return { kind: "paid", tier, amountKobo: ctx.plus.extraKobo, freeMax, plusExtra: true };
+  return { kind: "plus", tier, plusKobo: ctx.plus?.monthKobo ?? null };
 }
 
 /** "Drop · ₦10,000" / "Free (your first drop)". Never a number of Tikkas next to a price. */
 export function quoteLine(q: DropQuote): string {
   if (q.kind === "contact") return `For more than ${count(q.maxSelfServe)} Tikkas in one drop, talk to us`;
   if (q.kind === "voucher") return coveredBy(q.voucher);
-  return `${q.tier.label} · ${priceLabel(q.amountKobo)}`;
+  if (q.kind === "plus") return "Drops run with Tikka Plus";
+  return q.plusExtra ? `Another drop this month · ${priceLabel(q.amountKobo)}` : `${q.tier.label} · ${priceLabel(q.amountKobo)}`;
 }
 
 /** How a covered drop reads, never "voucher". */
@@ -123,6 +138,8 @@ export function coveredBy(v: Pick<Voucher, "source">): string {
       return "Free (a drop from Tikka)";
     case "paid":
       return "Already paid for";
+    case "plus":
+      return "Included with Tikka Plus";
   }
 }
 
@@ -130,6 +147,7 @@ export function coveredBy(v: Pick<Voucher, "source">): string {
 export function publishLabel(q: DropQuote): string {
   if (q.kind === "voucher") return q.voucher.source === "pack" ? "Publish with your season pack" : "Publish free";
   if (q.kind === "paid") return `Pay ${priceLabel(q.amountKobo)} and publish`;
+  if (q.kind === "plus") return "Get Tikka Plus to publish";
   return "Talk to us";
 }
 

@@ -25,7 +25,12 @@ export interface PortfolioPlan {
   items: number;
   videos: number;
   collections: number;
+  /** Tikka Plus: uploads this month (each month gives room for `perMonth` new ones, `max` in all). */
+  plus?: { added: number; perMonth: number; max: number; monthEnds?: string };
 }
+
+/** Tikka Plus (decided 3 Dec 2026): 60 new uploads each month, up to 300 in all. Mirrors private.portfolio_room(). */
+export const PLUS_ROOM = { perMonth: 60, max: 300 } as const;
 
 const closed: PortfolioPlan = { open: false, ...PORTFOLIO_FREE };
 const opened = (reason: PortfolioPlan["reason"], until?: string): PortfolioPlan => ({ open: true, reason, until, ...PORTFOLIO_OPEN });
@@ -123,11 +128,17 @@ export function collectionBookingLink(b: Pick<Business, "name" | "actions" | "ow
 /** The editor's banner: what the owner has right now, in plain words. */
 export function planMessage(plan: PortfolioPlan, used: { items: number; collections: number }): { tone: "open" | "free" | "locked"; title: string; body: string } {
   if (plan.open) {
-    if (plan.reason === "plus") {
+    if (plan.plus) {
+      const left = Math.max(0, plan.plus.perMonth - plan.plus.added);
+      const full = used.items >= plan.plus.max;
       return {
         tone: "open",
-        title: `Room for ${plan.items} photos with Tikka Plus`,
-        body: `${plan.items} photos and ${plan.videos} videos for as long as you have Plus.${plan.until ? ` Plus runs until ${shortDate(plan.until)}.` : ""}`,
+        title: full ? `${plan.plus.max} photos and videos, the most a page can hold` : `Tikka Plus: ${left} new photo${left === 1 ? "" : "s"} left this month`,
+        body: full
+          ? "Remove a few to add new ones."
+          : `Every month of Plus gives you room for ${plan.plus.perMonth} new photos and videos, on top of what's already there, up to ${plan.plus.max} in all.${
+              plan.plus.monthEnds && left === 0 ? ` Your next ${plan.plus.perMonth} come when your next month starts, ${shortDate(plan.plus.monthEnds)}.` : ""
+            }`,
       };
     }
     const title =
@@ -150,6 +161,6 @@ export function planMessage(plan: PortfolioPlan, used: { items: number; collecti
   return {
     tone: "free",
     title: `Free page: ${plan.items} photos and ${plan.videos} videos`,
-    body: `Sort them into collections like Bridal or Gele, each with its own link and Book button. Tikka Plus gives you room for ${PORTFOLIO_OPEN.items} photos and ${PORTFOLIO_OPEN.videos} videos.`,
+    body: `Sort them into collections like Bridal or Gele, each with its own link and Book button. Each month of Tikka Plus adds room for ${PLUS_ROOM.perMonth} more.`,
   };
 }

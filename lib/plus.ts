@@ -3,7 +3,7 @@
 
 import type { Business } from "./types";
 
-/** Has Plus right now: no "Made with Tikka" on their page, Featured in search, room for 60 photos. */
+/** Has Plus right now: no "Made with Tikka" on their page, Featured in search, 60 new photos a month, drops. */
 export function hasPlus(b: Pick<Business, "plusUntil">, now = new Date()): boolean {
   return !!b.plusUntil && new Date(b.plusUntil).getTime() > now.getTime();
 }
@@ -17,7 +17,7 @@ export function plusDaysLeft(until: string | undefined, now = new Date()): numbe
 /** What Plus adds, in owners' words (the pricing page, the Plus page). */
 export const PLUS_FEATURES = [
   "We put your business at the top when people search",
-  "A drop every month to bring in new customers",
-  "Up to 60 photos and videos of your work",
+  "A drop every month to bring in new customers, and extra drops that month for less",
+  "Room for 60 new photos and videos of your work every month",
   "No \u201cMade with Tikka\u201d on your page",
 ] as const;

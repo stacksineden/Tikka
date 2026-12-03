@@ -68,7 +68,8 @@ import dropTemplates from "./mock/drop_templates.json";
 import type { DropTemplate, TemplateCategory } from "./templates";
 import vouchers from "./mock/vouchers.json";
 import { abandonStale, assertCanReadLeads, completePayment, newReference, type Payment } from "./payments";
-import { packPrice, paidTier, quoteAddTikkas, quoteDrop, type DropPack, type DropQuote, type DropTier } from "./pricing";
+import { packPrice, paidTier, quoteAddTikkas, quoteDrop, type DropPack, type DropQuote, type DropTier, type PlusQuoteContext } from "./pricing";
+import { hasPlus } from "./plus";
 import { adminVoucher, guaranteeVoucher, packVouchers, signupVoucher, usable, type Voucher } from "./vouchers";
 import { collectionSlug, portfolioPlan, PORTFOLIO_FREE, PORTFOLIO_OPEN, type PortfolioPlan } from "./portfolio";
 import { platformStats, statsFromTotals, type PlatformStats, type StatsInput } from "./stats";
@@ -452,7 +453,14 @@ function addVouchers(ownerId: string, list: Voucher[]) {
 /** quote_drop for this business: its drops-without-paying and founding status, priced on the server. */
 export async function quoteForBusiness(user: Pick<SessionUser, "id">, total: number): Promise<DropQuote> {
   const b = await getBusiness(user);
-  return quoteDrop(await getDropTiers(), { vouchers: await getVouchers(user), founding: b?.foundingMember ?? false, now: new Date() }, total);
+  return quoteDrop(await getDropTiers(), { vouchers: await getVouchers(user), founding: b?.foundingMember ?? false, now: new Date(), plus: await plusQuoteContext(b) }, total);
+}
+
+/** Tikka Plus for pricing a drop: has it now, and its prices (admin sets them in /admin → Prices). */
+export async function plusQuoteContext(b: Pick<Business, "plusUntil"> | null): Promise<PlusQuoteContext> {
+  const { dbPlusPrices } = await import("./plus-db");
+  const prices = await dbPlusPrices().catch(() => null);
+  return { active: !!b && hasPlus(b), monthKobo: prices?.monthKobo ?? null, extraKobo: prices?.extraKobo ?? null };
 }
 
 /** Code prefixes other businesses already use (unique across Tikka). */
@@ -1126,7 +1134,7 @@ async function feeOf(ownerId: string, d: Drop): Promise<DropFee> {
   if (d.paidWith === "voucher" || vouchersUsed) {
     // Paid for earlier (it couldn't go out when the money arrived): that drop's price.
     if (vouchersUsed?.source === "paid") return { kind: "paid", amountKobo: tierStore.find((t) => t.id === vouchersUsed.tierId)?.priceKobo ?? 0 };
-    const kind = { signup: "free", pack: "pack", guarantee: "earned", admin: "gift" } as const;
+    const kind = { signup: "free", pack: "pack", guarantee: "earned", admin: "gift", plus: "pack" } as const;
     return { kind: kind[vouchersUsed?.source ?? "signup"] };
   }
   const paid = (paymentStore.get(ownerId) ?? []).filter((p) => p.dropId === d.id && p.status === "paid");

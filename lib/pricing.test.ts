@@ -40,12 +40,30 @@ describe("quoteDrop", () => {
     expect(guaranteeLine(q)).toBeNull();
   });
 
-  it("charges the same for 40 Tikkas or 900 once the free drop is used", () => {
-    for (const n of [40, 300, 900, 1000]) expect(quoteDrop(TIERS, usedUp, n)).toMatchObject({ kind: "paid", tier: { id: "medium" }, amountKobo: 1_000_000 });
-    const q = quoteDrop(TIERS, usedUp, 600);
-    expect(quoteLine(q)).toBe("Drop · ₦10,000");
-    expect(publishLabel(q)).toBe("Pay ₦10,000 and publish");
+  it("asks for Tikka Plus once the free drop is used (no single drops since 3 Dec 2026)", () => {
+    const plusCtx = { active: false, monthKobo: 1_000_000, extraKobo: 500_000 };
+    for (const n of [40, 300, 900, 1000]) expect(quoteDrop(TIERS, { ...usedUp, plus: plusCtx }, n)).toMatchObject({ kind: "plus", plusKobo: 1_000_000 });
+    const q = quoteDrop(TIERS, { ...usedUp, plus: plusCtx }, 600);
+    expect(quoteLine(q)).toBe("Drops run with Tikka Plus");
+    expect(publishLabel(q)).toBe("Get Tikka Plus to publish");
+    expect(guaranteeLine(q)).toBeNull();
+  });
+
+  it("charges Plus members the extra drop price, the same for 40 Tikkas or 900", () => {
+    const plusCtx = { active: true, monthKobo: 1_000_000, extraKobo: 500_000 };
+    for (const n of [40, 300, 900, 1000]) expect(quoteDrop(TIERS, { ...usedUp, plus: plusCtx }, n)).toMatchObject({ kind: "paid", amountKobo: 500_000, plusExtra: true });
+    const q = quoteDrop(TIERS, { ...usedUp, plus: plusCtx }, 600);
+    expect(quoteLine(q)).toBe("Another drop this month · ₦5,000");
+    expect(publishLabel(q)).toBe("Pay ₦5,000 and publish");
     expect(guaranteeLine(q)).toBe("If this drop brings fewer than 10 customers, your next one is free.");
+  });
+
+  it("covers a drop with the month's Plus drop before charging", () => {
+    const plusCtx = { active: true, monthKobo: 1_000_000, extraKobo: 500_000 };
+    const vouchers = [...usedUp.vouchers, { id: "vp", businessId: "b", tierId: "medium", source: "plus" as const, createdAt: usedUp.now.toISOString(), expiresAt: new Date(usedUp.now.getTime() + 86_400_000 * 20).toISOString() }];
+    const q = quoteDrop(TIERS, { ...usedUp, vouchers, plus: plusCtx }, 300);
+    expect(q.kind).toBe("voucher");
+    expect(quoteLine(q)).toBe("Included with Tikka Plus");
   });
 
   it("never puts a number of Tikkas next to a price", () => {

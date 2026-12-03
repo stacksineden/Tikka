@@ -18,7 +18,7 @@ import {
 import { dbCustomerFeeState } from "@/lib/customer-fee-db";
 import { CUSTOMER_FEE_LINE } from "@/lib/fees";
 import { dbAdminActive } from "@/lib/pilot-db";
-import { dbAdminPlus, dbPlusPrice } from "@/lib/plus-db";
+import { dbAdminPlus, dbPlusPrices } from "@/lib/plus-db";
 import { PrivacyRequests } from "@/components/admin/PrivacyRequests";
 import { SaveButton } from "@/components/admin/SaveButton";
 import { ActionForm } from "@/components/admin/ActionForm";
@@ -109,7 +109,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
     real ? dbAdminLaunchWeek() : Promise.resolve([]),
   ]);
   const [plus, plusPrice, activeRows, customerFee] = real
-    ? await Promise.all([dbAdminPlus(), dbPlusPrice().catch(() => null), dbAdminActive(), dbCustomerFeeState()])
+    ? await Promise.all([dbAdminPlus(), dbPlusPrices().catch(() => null), dbAdminActive(), dbCustomerFeeState()])
     : [{ businesses: [], requests: [] }, null, [], null];
   const activeCount = activeRows.filter((x) => x.active).length;
   const plusNow = plus.businesses.filter((x) => x.active);
@@ -401,11 +401,15 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           ))}
           {plusPrice !== null && (
             <li className={card}>
-              <ActionForm action={adminSavePlusPriceAction} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
-                <p className="text-body font-semibold sm:col-span-2">Tikka Plus · a month (30 days)</p>
+              <ActionForm action={adminSavePlusPriceAction} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <p className="text-body font-semibold sm:col-span-3">Tikka Plus · a month (30 days)</p>
                 <label className="grid gap-1">
                   <span className="text-caption text-ink-muted">Price (₦)</span>
-                  <input name="price" inputMode="numeric" defaultValue={koboToNaira(plusPrice)} className={field} />
+                  <input name="price" inputMode="numeric" defaultValue={koboToNaira(plusPrice.monthKobo)} className={field} />
+                </label>
+                <label className="grid gap-1">
+                  <span className="text-caption text-ink-muted">Another drop that month (₦)</span>
+                  <input name="extra" inputMode="numeric" defaultValue={koboToNaira(plusPrice.extraKobo)} className={field} />
                 </label>
               </ActionForm>
             </li>

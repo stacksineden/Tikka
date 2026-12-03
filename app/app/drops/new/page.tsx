@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SimpleBuilder } from "@/components/drops/SimpleBuilder";
-import { getBusiness, getDrop, getDrops, getDropTemplates, getDropTiers, getVouchers } from "@/lib/data";
+import { getBusiness, getDrop, getDrops, getDropTemplates, getDropTiers, getVouchers, plusQuoteContext } from "@/lib/data";
 import { blankDraft, copyDraft, setTotal, showsCardNudge, sizeAdvice } from "@/lib/drop";
 import { getSessionUser } from "@/lib/session";
 import { sparkState } from "@/lib/studio-db";
@@ -26,12 +26,13 @@ async function Builder({ searchParams }: { searchParams: PageProps<"/app/drops/n
   const fromId = typeof sp.from === "string" ? sp.from : undefined;
   await connection(); // dates and drafts are per request
   const now = new Date();
-  const [tiers, vouchers, templates, drops, spark] = await Promise.all([
+  const [tiers, vouchers, templates, drops, spark, plus] = await Promise.all([
     getDropTiers(),
     getVouchers(user),
     getDropTemplates(templateCategory(business.category)),
     getDrops(user, now),
     sparkState(business.id),
+    plusQuoteContext(business),
   ]);
 
   let initial = blankDraft(now);
@@ -70,6 +71,7 @@ async function Builder({ searchParams }: { searchParams: PageProps<"/app/drops/n
       templates={templates}
       tiers={tiers}
       vouchers={vouchers}
+      plus={plus}
       pastSuggest={pastSuggest}
       editing={editing}
       spark={spark.dismissed.includes("spark_builder") ? null : { onList: spark.onList }}
