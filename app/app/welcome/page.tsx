@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { WelcomeTour } from "@/components/dashboard/WelcomeTour";
-import { getBusiness, getDropTiers, isDbId } from "@/lib/data";
-import { fromPrice } from "@/lib/pricing";
+import { getBusiness, isDbId } from "@/lib/data";
+import { dbPlusPrices } from "@/lib/plus-db";
+import { priceLabel } from "@/lib/pricing";
 import { getSessionUser } from "@/lib/session";
 import { dbInviteAcceptPath } from "@/lib/team-db";
 
@@ -18,7 +19,8 @@ async function Tour() {
   if (invite) redirect(invite);
   // Real owners skip the old drops tour (docs/DB_MOVE.md step 8): the new setup, or their dashboard.
   if (isDbId(user.id) && user.role === "owner") redirect((await getBusiness(user)) ? "/app" : "/app/start");
-  return <WelcomeTour name={user.name} from={fromPrice(await getDropTiers())} />;
+  const plus = await dbPlusPrices().catch(() => null);
+  return <WelcomeTour name={user.name} from={plus ? priceLabel(plus.monthKobo) : ""} />;
 }
 
 export default function WelcomePage() {

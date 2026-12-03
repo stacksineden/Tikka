@@ -147,7 +147,7 @@ function CostDemo({ from }: { from: string }) {
       </div>
       <div className="rounded-md bg-on-night p-5 text-night">
         <div className="text-serial font-mono uppercase opacity-70">After that</div>
-        <p className="text-body-lg mt-2 font-semibold">{from} a drop, big or small.</p>
+        <p className="text-body-lg mt-2 font-semibold">Drops come with Tikka Plus{from ? `, ${from} a month` : ""}: a drop every month.</p>
         <p className="text-body mt-1 opacity-75">Every person who claims is yours to follow up.</p>
       </div>
     </div>
@@ -160,12 +160,12 @@ const SCREENS: { title: string; body: string; Visual: React.ComponentType<{ from
   { title: "How it works", body: "No app and no forms for your customers.", Visual: FlowDemo },
   {
     title: "What it costs",
-    body: "Your business page is free. Your first drop is free. After that, pay per drop. Every person who claims is yours to follow up.",
+    body: "Your business page is free. Your first drop is free. After that, drops come with Tikka Plus. Every person who claims is yours to follow up.",
     Visual: CostDemo,
   },
 ];
 
-/** `from` is the cheapest paid drop ("₦5,000"), read from drop_tiers on the server. */
+/** `from` is Tikka Plus's monthly price ("₦10,000"), read from plus_prices on the server; drops come with Plus. */
 export function WelcomeTour({ name, from }: { name: string; from: string }) {
   const [i, setI] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
