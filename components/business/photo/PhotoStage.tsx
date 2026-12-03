@@ -28,6 +28,8 @@ export interface StageCollection {
   line: string;
   /** Indexes into the photos. */
   ids: number[];
+  /** The collection's own page, to share. */
+  href?: string;
 }
 
 type BookLink = Record<string, string | undefined> & { label: string };
@@ -292,6 +294,11 @@ function Exhibition({ c, n, next, nextName, photos, ratios, book, onClose, onNex
         <div>
           <h3>{c.name}</h3>
           <span className="pg-mono pg-muted">{cur === 0 ? c.line : k >= c.ids.length ? "The end" : `${pad(k + 1)} / ${pad(c.ids.length)}`}</span>
+          {c.href && (
+            <a href={c.href} className="pg-ex-page pg-mono">
+              Its own page ↗
+            </a>
+          )}
         </div>
         <button type="button" className="pg-x" aria-label="Close" onClick={onClose} data-close>
           <X size={22} strokeWidth={1.5} />
@@ -337,6 +344,11 @@ function Exhibition({ c, n, next, nextName, photos, ratios, book, onClose, onNex
               <button type="button" className="pg-btn pg-btn-line" onClick={() => onNext(next)}>
                 Next: {nextName} →
               </button>
+            )}
+            {c.href && (
+              <a href={c.href} className="pg-btn pg-btn-line">
+                Its own page ↗
+              </a>
             )}
           </div>
         </section>

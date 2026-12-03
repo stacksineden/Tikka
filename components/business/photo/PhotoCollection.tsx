@@ -15,7 +15,7 @@ import { hasPlus } from "@/lib/plus";
 // style: an exhibition. A title, then each photo on its own, in its own shape, with its number and
 // camera settings; tap one for the full-screen viewer. The same Book and share as the classic page.
 
-export function PhotoCollection({ b, c, others, book, bookLabel, url, where }: { b: Business; c: ShownCollection; others: ShownCollection[]; book: string | null; bookLabel: string; url: string; where: string }) {
+export function PhotoCollection({ b, c, others, book, bookLabel, url, where, q = "" }: { b: Business; c: ShownCollection; others: ShownCollection[]; book: string | null; bookLabel: string; url: string; where: string; /** "?preview=<style>" while the owner tries a style on. */ q?: string }) {
   const style = { "--biz": b.brandColor, "--on-biz": b.onBrandColor } as React.CSSProperties;
   const ratio = (p: ShownCollection["photos"][number]) => (p.width && p.height ? p.width / p.height : 0.8);
   const photos: StagePhoto[] = c.photos.map((p, i) => ({
@@ -35,7 +35,7 @@ export function PhotoCollection({ b, c, others, book, bookLabel, url, where }: {
     <div id="biz" data-theme="light" className={`pg ${b.page?.galleryTone === "light" ? "pg-light" : ""}`} style={style}>
       <header className="pg-bar solid">
         <div className="pg-wrap">
-          <Link href={`/${b.slug}#exhibitions`} className="pg-logo" style={{ minHeight: 44 }}>
+          <Link href={`/${b.slug}${q}#exhibitions`} className="pg-logo" style={{ minHeight: 44 }}>
             <ArrowLeft size={18} aria-hidden="true" />
             <span className="pg-mono">{b.name}</span>
           </Link>
@@ -117,11 +117,11 @@ export function PhotoCollection({ b, c, others, book, bookLabel, url, where }: {
               </a>
             )}
             {others.map((o) => (
-              <Link key={o.id} href={`/${b.slug}/work/${o.slug}`} className="pg-btn pg-btn-line">
+              <Link key={o.id} href={`/${b.slug}/work/${o.slug}${q}`} className="pg-btn pg-btn-line">
                 {o.name}
               </Link>
             ))}
-            <Link href={`/${b.slug}`} className="pg-btn pg-btn-line">
+            <Link href={`/${b.slug}${q}`} className="pg-btn pg-btn-line">
               See the full page
             </Link>
           </div>

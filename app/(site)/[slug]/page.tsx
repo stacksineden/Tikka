@@ -10,8 +10,10 @@ import { Fragment, Suspense } from "react";
 import { BookingSheet } from "@/components/business/BookingSheet";
 import { DropBand } from "@/components/business/DropBand";
 import { PhotoPage } from "@/components/business/photo/PhotoPage";
-import { LuxePage, SoftPage } from "@/components/business/styles/BeautyStyles";
-import { FilmPage, PortfolioPage } from "@/components/business/styles/PhotoStyles";
+import { LuxePage } from "@/components/business/styles/LuxePage";
+import { SoftPage } from "@/components/business/styles/SoftPage";
+import { PortfolioPage } from "@/components/business/styles/PortfolioPage";
+import { FilmPage } from "@/components/business/styles/FilmPage";
 import { CalendarSheet } from "@/components/business/CalendarSheet";
 import { BookingFlow } from "@/components/business/BookingFlow";
 import { sheetTheme } from "@/lib/sheet-theme";
@@ -250,6 +252,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
     sheet,
     serviceLinks: b.services.map((s) => external ?? bookingLink(b, s) ?? (calendar ? "#book" : null)),
     deposits: deposits.services,
+    preview: isPageStyle(sp.preview) ? sp.preview : undefined,
   };
   const Other = look === "luxe" ? LuxePage : look === "soft" ? SoftPage : look === "portfolio" ? PortfolioPage : look === "film" ? FilmPage : null;
   if (Other) {
@@ -275,6 +278,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
           sheet={sheet}
           serviceLinks={b.services.map((s) => external ?? bookingLink(b, s) ?? (calendar ? "#book" : null))}
           deposits={deposits.services}
+          preview={isPageStyle(sp.preview) ? sp.preview : undefined}
         />
         {sheets}
       </div>
@@ -443,7 +447,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
               <ul data-reveal="up" className={`biz-covers mt-12 ${work.collections.length % 2 ? "biz-covers-odd" : ""}`}>
                 {work.collections.map((c) => (
                   <li key={c.id}>
-                    <Link href={`/${b.slug}/work/${c.slug}`} className="biz-cover group">
+                    <Link href={`/${b.slug}/work/${c.slug}${isPageStyle(sp.preview) ? `?preview=${sp.preview}` : ""}`} className="biz-cover group">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={c.cover.thumbUrl}

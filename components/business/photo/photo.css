@@ -173,6 +173,11 @@
 /* ---------- Exhibitions ---------- */
 .pg-wall { display: grid; gap: 56px; padding: 0 16px; }
 .pg-ex { display: block; width: 100%; text-align: left; }
+.pg-ex-open { display: block; width: 100%; text-align: left; }
+/* A collection's own page (shareable), under its exhibition. */
+.pg-ex-page { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--pg-muted); border-bottom: 1px solid var(--pg-rule); transition: color .3s; }
+.pg-ex-page:hover { color: var(--pg-fg); }
+.pg-ov-top .pg-ex-page { margin-left: 12px; min-height: 32px; }
 .pg-ex .frame { position: relative; overflow: hidden; aspect-ratio: 4 / 5; }
 .pg-ex .frame .pg-ph { position: absolute; inset: 0; transition: transform 1.4s var(--pg-ease); }
 .pg-ex .frame::after { content: "Open exhibition"; position: absolute; left: 50%; bottom: 18px; translate: -50% 0; padding: 12px 20px; border-radius: 999px; background: color-mix(in oklab, var(--pg-shade) 45%, transparent); color: var(--pg-on-photo); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: opacity 0.4s, translate 0.4s var(--pg-ease); }
@@ -191,7 +196,7 @@
   .pg-ex .frame { aspect-ratio: auto; height: 46vh; }
   .pg-ex:nth-child(even) { margin-top: 5vh; }
   .pg-ex .frame::after { opacity: 0; translate: -50% 8px; }
-  .pg-ex:hover .frame::after, .pg-ex:focus-visible .frame::after { opacity: 1; translate: -50% 0; }
+  .pg-ex:hover .frame::after, .pg-ex-open:focus-visible .frame::after { opacity: 1; translate: -50% 0; }
   .pg-pin.on .pg-wall-bar { position: relative; display: block; height: 1px; margin: 28px 40px 0; background: var(--pg-rule); }
   .pg-wall-bar i { position: absolute; inset: 0; background: var(--pg-fg); transform: scaleX(0); transform-origin: 0 50%; }
 }

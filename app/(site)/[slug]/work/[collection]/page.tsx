@@ -12,7 +12,8 @@ import { ShareButton } from "@/components/business/ShareButton";
 import { Logo } from "@/components/site/Logo";
 import { getBusinessBySlug } from "@/lib/data";
 import { place } from "@/lib/format";
-import { pageStyle, priceText, showsLocation, whereLine } from "@/lib/page";
+import { isPageStyle, pageStyle, priceText, showsLocation, whereLine } from "@/lib/page";
+import { StyleCollection } from "@/components/business/styles/StyleCollection";
 import { collectionBookingLink, collectionLine, portfolioView } from "@/lib/portfolio";
 import { SITE } from "@/lib/qr";
 import { LoadingGrid } from "@/components/ui/Loading";
@@ -34,7 +35,9 @@ async function find(params: Props["params"]) {
   return c ? { b, c, others: all.filter((x) => x.id !== c.id) } : null;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  // A style preview (?preview=luxe, from Your page) is never indexed.
+  const preview = isPageStyle((await searchParams).preview);
   const found = await find(params);
   if (!found) return { title: "Page not found" };
   const { b, c } = found;
@@ -47,12 +50,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: "website", images: [image] },
-    robots: { index: true, follow: true },
+    robots: preview ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
 
-async function CollectionPage({ params }: { params: Props["params"] }) {
+async function CollectionPage({ params, searchParams }: { params: Props["params"]; searchParams: Props["searchParams"] }) {
   const found = await find(params);
+  const sp = await searchParams;
   if (!found) {
     const { slug, collection } = await params;
     await redirectIfMoved(slug, (to) => `/${to}/work/${encodeURIComponent(collection)}`);
@@ -64,11 +68,22 @@ async function CollectionPage({ params }: { params: Props["params"] }) {
   const bookLabel = c.service ? `Book ${c.service.name}` : "Book on WhatsApp";
   const style = { "--biz": b.brandColor, "--on-biz": b.onBrandColor } as React.CSSProperties;
   const url = `${SITE}/${b.slug}/work/${c.slug}`;
-  // Collection pages: the gallery for photographers' styles, the editorial page for the rest.
-  if (["photography", "portfolio", "film"].includes(pageStyle(b))) {
+  const where = showsLocation(b) ? place(b.area, b.city) : whereLine(b);
+  // The page's own style, or the one the owner is trying on (?preview=, kept on every link).
+  const preview = isPageStyle(sp.preview) ? sp.preview : null;
+  const look = preview ?? pageStyle(b);
+  const q = preview ? `?preview=${preview}` : "";
+  if (look === "photography") {
     return (
       <div className={bizSerif.variable}>
-        <PhotoCollection b={b} c={c} others={others} book={book} bookLabel={bookLabel} url={url} where={showsLocation(b) ? place(b.area, b.city) : whereLine(b)} />
+        <PhotoCollection b={b} c={c} others={others} book={book} bookLabel={bookLabel} url={url} where={where} q={q} />
+      </div>
+    );
+  }
+  if (look === "luxe" || look === "soft" || look === "portfolio" || look === "film") {
+    return (
+      <div className={bizSerif.variable}>
+        <StyleCollection look={look} b={b} c={c} others={others} book={book} bookLabel={bookLabel} url={url} where={where} q={q} />
       </div>
     );
   }
@@ -77,7 +92,7 @@ async function CollectionPage({ params }: { params: Props["params"] }) {
     <div data-theme="light" className={`biz ${bizSerif.variable}`} style={style}>
       <header className="px-4 pt-5 sm:px-8 sm:pt-8">
         <div className="mx-auto max-w-7xl">
-          <Link href={`/${b.slug}#work`} className="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-ink">
+          <Link href={`/${b.slug}${q}#work`} className="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-ink">
             <ArrowLeft size={18} aria-hidden="true" />
             {b.name}
           </Link>
@@ -129,13 +144,13 @@ async function CollectionPage({ params }: { params: Props["params"] }) {
               <ul className="mt-5 flex flex-wrap gap-2">
                 {others.map((o) => (
                   <li key={o.id}>
-                    <Link href={`/${b.slug}/work/${o.slug}`} className="biz-btn border border-ink bg-transparent text-ink">
+                    <Link href={`/${b.slug}/work/${o.slug}${q}`} className="biz-btn border border-ink bg-transparent text-ink">
                       {o.name}
                     </Link>
                   </li>
                 ))}
                 <li>
-                  <Link href={`/${b.slug}`} className="biz-btn bg-transparent text-ink underline">
+                  <Link href={`/${b.slug}${q}`} className="biz-btn bg-transparent text-ink underline">
                     See the full page
                   </Link>
                 </li>
@@ -177,7 +192,7 @@ export default function Page(props: Props) {
   return (
     <main className="min-h-dvh bg-surface-raised">
       <Suspense fallback={<LoadingGrid className="mx-auto max-w-5xl px-4 py-8" />}>
-        <CollectionPage params={props.params} />
+        <CollectionPage params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </main>
   );

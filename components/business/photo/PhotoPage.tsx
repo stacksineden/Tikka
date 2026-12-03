@@ -10,7 +10,7 @@ import { cameraChips } from "@/lib/photo-meta";
 import { collectionLine, portfolioView, type ShownCollection } from "@/lib/portfolio";
 import { formatTime } from "@/lib/setup";
 import { isSocial } from "@/lib/social";
-import type { Business, OpeningHours, PortfolioPhoto, Review } from "@/lib/types";
+import type { Business, OpeningHours, PageStyle, PortfolioPhoto, Review } from "@/lib/types";
 import { PhotoStage, type StageCollection, type StagePhoto } from "./PhotoStage";
 import { blurBox } from "@/lib/blur";
 import { hasPlus } from "@/lib/plus";
@@ -40,6 +40,8 @@ export interface PhotoPageProps {
   /** Each service's own Book link, in b.services order. */
   serviceLinks: (string | null)[];
   deposits: Record<string, number>;
+  /** A style the owner is trying on (?preview=): collection links keep it. */
+  preview?: PageStyle;
 }
 
 const ratio = (p: PortfolioPhoto) => (p.width && p.height ? p.width / p.height : 0.8);
@@ -85,7 +87,7 @@ function Heading({ n, label, children, id }: { n: number; label: string; childre
   );
 }
 
-export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, sheet, serviceLinks, deposits, fromCard = false }: PhotoPageProps) {
+export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, sheet, serviceLinks, deposits, fromCard = false, preview }: PhotoPageProps) {
   const page = b.page ?? {};
   const work = portfolioView(b);
   const sets = work.collections.find((c) => SETS_NAME.test(c.name));
@@ -122,7 +124,9 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
     group: groupOf.get(p.id) ?? "More work",
     chips: cameraChips(p.camera),
   }));
-  const toStage = (c: ShownCollection): StageCollection => ({ name: c.name, line: collectionLine(c), ids: c.photos.map((p) => index.get(p.id)!) });
+  // Each collection's own page (shareable); a style preview stays on.
+  const pageOf = (c: ShownCollection) => `/${b.slug}/work/${c.slug}${preview ? `?preview=${preview}` : ""}`;
+  const toStage = (c: ShownCollection): StageCollection => ({ name: c.name, line: collectionLine(c), ids: c.photos.map((p) => index.get(p.id)!), href: pageOf(c) });
   const groups = [...new Set(stagePhotos.map((p) => p.group))];
   // The opening: up to 12 of their own frames on a contact sheet, the hero circled.
   const sheetFrames = photos.filter((p) => p.kind !== "video").slice(0, 12);
@@ -288,16 +292,21 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
               </div>
               <div className="pg-wall" data-pg-wall>
                 {exhibitions.map((c, i) => (
-                  <button key={c.id} type="button" className="pg-ex" data-ex={i} aria-label={`Open the ${c.name} exhibition`}>
-                    <div className="frame">
-                      <Ph p={c.cover} sizes="(min-width: 900px) 400px, 100vw" />
-                    </div>
-                    <div className="pg-ex-meta">
-                      <span className="pg-mono">{String(i + 1).padStart(2, "0")}</span>
-                      <h3>{c.name}</h3>
-                      <span>{c.photos.length} photos</span>
-                    </div>
-                  </button>
+                  <div key={c.id} className="pg-ex">
+                    <button type="button" className="pg-ex-open" data-ex={i} aria-label={`Open the ${c.name} exhibition`}>
+                      <div className="frame">
+                        <Ph p={c.cover} sizes="(min-width: 900px) 400px, 100vw" />
+                      </div>
+                      <div className="pg-ex-meta">
+                        <span className="pg-mono">{String(i + 1).padStart(2, "0")}</span>
+                        <h3>{c.name}</h3>
+                        <span>{c.photos.length} photos</span>
+                      </div>
+                    </button>
+                    <Link href={pageOf(c)} className="pg-ex-page pg-mono">
+                      Its own page <ArrowUpRight size={13} aria-hidden="true" />
+                    </Link>
+                  </div>
                 ))}
               </div>
               <div className="pg-wall-bar">
@@ -367,7 +376,10 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
                 Our <em>sets</em>
               </Heading>
               <p data-pg-r className="pg-lede">
-                Swipe through them.
+                Swipe through them.{" "}
+                <Link href={pageOf(sets)} className="pg-ex-page pg-mono">
+                  Its own page <ArrowUpRight size={13} aria-hidden="true" />
+                </Link>
               </p>
             </div>
             <div className="pg-sets">
