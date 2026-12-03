@@ -21,10 +21,13 @@
   cursor: pointer;
   -webkit-backdrop-filter: blur(var(--vs-blur));
   backdrop-filter: blur(var(--vs-blur));
-  /* The two notches, punched through at the perforation. */
-  -webkit-mask: radial-gradient(circle 5px at var(--vs-px) 0, transparent 96%, #000 100%), radial-gradient(circle 5px at var(--vs-px) 100%, transparent 96%, #000 100%);
+  /* The two notches, punched through on the perforation's line (1px border + the mark + half the
+     1.5px dashes). Their edge is drawn by .vs-perf::before/::after, so the outline follows the notch
+     instead of stopping at a hole. */
+  --vs-nx: calc(var(--vs-px) + 1.75px);
+  -webkit-mask: radial-gradient(circle 5px at var(--vs-nx) 0, transparent 96%, #000 100%), radial-gradient(circle 5px at var(--vs-nx) 100%, transparent 96%, #000 100%);
   -webkit-mask-composite: source-in;
-  mask: radial-gradient(circle 5px at var(--vs-px) 0, transparent 96%, #000 100%), radial-gradient(circle 5px at var(--vs-px) 100%, transparent 96%, #000 100%);
+  mask: radial-gradient(circle 5px at var(--vs-nx) 0, transparent 96%, #000 100%), radial-gradient(circle 5px at var(--vs-nx) 100%, transparent 96%, #000 100%);
   mask-composite: intersect;
   transition: transform .5s cubic-bezier(.16, 1, .3, 1);
   -webkit-tap-highlight-color: transparent;
@@ -37,6 +40,21 @@
 .vs-mark { display: grid; place-items: center; width: var(--vs-px); height: 100%; flex: none; }
 .vs-mark svg { width: 17px; height: 23px; display: block; }
 .vs-perf { align-self: stretch; width: 0; margin: 7px 0; border-left: 1.5px dashed color-mix(in oklab, currentColor 45%, transparent); flex: none; }
+/* Each notch's edge: a ring just outside the punched hole, centred on the seal's top and bottom edge;
+   the mask keeps only the half inside the seal, so the border curves into the notch. */
+.vs-perf { position: relative; }
+.vs-perf::before, .vs-perf::after {
+  content: "";
+  position: absolute;
+  left: -6.75px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--vs-line);
+  border-radius: 50%;
+}
+.vs-perf::before { top: -14px; }
+.vs-perf::after { bottom: -14px; }
 .vs-text { display: inline-flex; align-items: center; gap: 5px; padding-left: 11px; white-space: nowrap; }
 .vs-word { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .vs-on { font-size: 11px; font-weight: 500; letter-spacing: .04em; opacity: .7; }
