@@ -6,6 +6,14 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AskDomain, BuyPlus, InviteLink } from "@/components/plus/PlusActions";
 import { dbMyReferral } from "@/lib/pilot-db";
+
+/**
+ * "Get Plus free: invite a business" is off (4 Dec 2026): Tikka is replacing business-to-business
+ * invites with its partner programme (people and places that bring in businesses) and the Tikka Student
+ * Launch Programme. The backend stays: /join/<code>, record_referral() and the daily reward_referrals()
+ * still honour invites already shared. Switch this back on to show the card again.
+ */
+const INVITES_ON = false;
 import { siteUrl } from "@/lib/supabase/env";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { isDbId } from "@/lib/data";
@@ -29,7 +37,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
   if (!user) redirect("/app/redeem");
   const sp = await searchParams;
   const demo = !isDbId(user.id);
-  const [state, invite] = demo ? [null, null] : await Promise.all([dbPlusState(), dbMyReferral()]);
+  const [state, invite] = demo ? [null, null] : await Promise.all([dbPlusState(), INVITES_ON ? dbMyReferral() : null]);
   const price = state?.priceKobo ? priceLabel(state.priceKobo) : null;
   const on = !!state?.until;
   const left = plusDaysLeft(state?.until);
