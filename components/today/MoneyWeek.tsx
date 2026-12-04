@@ -1,4 +1,6 @@
 import { Bell, ChevronRight, CircleAlert, Moon } from "lucide-react";
+import { getClients } from "@/lib/clients-data";
+import { knownCustomers } from "@/lib/clients";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getBookings } from "@/lib/bookings-data";
@@ -27,12 +29,13 @@ export async function MoneyWeek({ user }: { user: SessionUser }) {
   const now = new Date();
   const from = weekStart(now);
   const to = new Date(from.getTime() + 7 * 86_400_000);
-  const [ledger, bookings, links, b, limit] = await Promise.all([
+  const [ledger, bookings, links, b, limit, clients] = await Promise.all([
     getLedger(user),
     getBookings(user, new Date(from.getTime() - 60 * 86_400_000), new Date(now.getTime() + 120 * 86_400_000)),
     ownerPayLinks(user),
     getBusiness(user),
     payLinkLimit(user),
+    getClients(user),
   ]);
   const deposits = depositsOf(bookings);
   const m = moneyBetween(ledger, deposits, from, to);
@@ -83,7 +86,7 @@ export async function MoneyWeek({ user }: { user: SessionUser }) {
         )}
         <PayLinkList businessName={b?.name ?? ""} links={waitingFirst(links).slice(0, 5)} empty="Send one for a balance, a custom job or paying ahead. You'll see it here as Waiting, then Paid." />
         {limit.ready ? (
-          <PayLinkSheet businessName={b?.name ?? "us"} maxKobo={limit.maxKobo} className="btn btn-secondary btn-lg rounded-pill" />
+          <PayLinkSheet businessName={b?.name ?? "us"} maxKobo={limit.maxKobo} customers={knownCustomers(clients)} className="btn btn-secondary btn-lg rounded-pill" />
         ) : (
           <PayLinksOff why={limit.why} />
         )}

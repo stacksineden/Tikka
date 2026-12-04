@@ -59,9 +59,28 @@ export async function saveClientNote(user: Pick<SessionUser, "id" | "role">, key
   }
   const mine = notes.get(user.id) ?? {};
   mine[key] = {
+    ...mine[key],
     notes: note.notes?.trim().slice(0, 500) || undefined,
     birthday: /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(note.birthday ?? "") ? note.birthday : undefined,
   };
+  notes.set(user.id, mine);
+  return true;
+}
+
+/** "Change their name to …": the one name for this number everywhere in the client book; empty goes back to the first one (save_client_name()). */
+export async function saveClientName(user: Pick<SessionUser, "id" | "role">, phone: string, name: string): Promise<boolean> {
+  if (user.role !== "owner" || !/^\+[1-9]\d{7,14}$/.test(phone)) return false;
+  const clean = name.trim().replace(/\s+/g, " ").slice(0, 30);
+  if (clean && clean.length < 2) return false;
+  if (isDbId(user.id)) {
+    const biz = await realBusiness(user);
+    if (!biz) return false;
+    const sb = await createClient();
+    const { data, error } = await sb.rpc("save_client_name", { p_business: biz, p_phone: phone, p_name: clean || null });
+    return !error && data === true;
+  }
+  const mine = notes.get(user.id) ?? {};
+  mine[phone] = { ...mine[phone], name: clean || undefined };
   notes.set(user.id, mine);
   return true;
 }

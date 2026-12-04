@@ -29,8 +29,8 @@ import { bookingBill } from "@/lib/bill";
 import { getLedger } from "@/lib/ledger-data";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { payLinkLimit } from "@/lib/paylinks-data";
-import { getClient } from "@/lib/clients-data";
-import { formatPhone, tikkaUseBy } from "@/lib/clients";
+import { getClients } from "@/lib/clients-data";
+import { formatPhone, knownCustomers, nameFor, namesByPhone, tikkaUseBy } from "@/lib/clients";
 
 /** Each day for the next two months: free times, full or closed, and how many are booked. */
 async function monthDays(ownerKey: string, b: Business, list: Booking[], now: Date): Promise<MonthDay[]> {
@@ -133,7 +133,10 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
 
   await connection();
   const now = new Date();
-  const list = await getBookings(user, new Date(now.getTime() - 30 * 86_400_000), new Date(now.getTime() + (setup.aheadDays + 1) * 86_400_000));
+  const [raw, clients] = await Promise.all([getBookings(user, new Date(now.getTime() - 30 * 86_400_000), new Date(now.getTime() + (setup.aheadDays + 1) * 86_400_000)), getClients(user)]);
+  // One name per number (the client book's), whatever was typed on the booking.
+  const names = namesByPhone(clients);
+  const list = raw.map((x) => ({ ...x, firstName: nameFor(names, x.phone, x.firstName) }));
   const lengths = serviceLengths(isDbId(b.id) ? b.id : user.id, b);
   // NEW DIRECTION: "See my calendar" for businesses from the new setup (demo only for now).
   const month = newExperience(b) ? await monthDays(user.id, b, list, now) : null;
@@ -144,11 +147,11 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
   // "Book them in" from a customer's page: Add a booking opens with their name and number, and their
   // Tikka (not used, not run out, not booked yet) to book it for. Owners only (getClient()).
   const forKey = typeof sp.for === "string" ? sp.for.slice(0, 80) : null;
-  const who = forKey ? (await getClient(user, forKey))?.client : null;
+  const who = forKey ? clients.find((c) => c.key === forKey) : null;
   const t = who?.openTikka && !who.openTikka.booked ? who.openTikka : null;
   const prefill = who
     ? {
-        name: who.name.split(" ")[0].slice(0, 30),
+        name: who.name.slice(0, 30),
         phone: who.phone ? formatPhone(who.phone) : "",
         tikka: t ? { claimId: t.claimId, reward: t.reward, useBy: t.expiresAt ? tikkaUseBy(t.expiresAt, now).text : null } : undefined,
       }
@@ -195,6 +198,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         payLinks={(await payLinkLimit(user)).ready}
         bills={bills}
         prefill={prefill}
+        customers={knownCustomers(clients)}
       />
     </>
   );

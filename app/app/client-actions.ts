@@ -5,7 +5,7 @@
 // set_customer_phone() (real accounts) or the demo store.
 
 import { revalidatePath } from "next/cache";
-import { moveClientNote, saveClientNote } from "@/lib/clients-data";
+import { moveClientNote, saveClientName, saveClientNote } from "@/lib/clients-data";
 import { forgiveNoShows } from "@/lib/bookings-data";
 import { nameKey, phoneKey } from "@/lib/clients";
 import { matchWalkIn } from "@/lib/ledger-data";
@@ -16,6 +16,16 @@ export async function saveClientNoteAction(key: string, note: { notes?: string; 
   if (!user) return { ok: false as const };
   const ok = await saveClientNote(user, key, note);
   revalidatePath("/app/leads", "layout");
+  return { ok };
+}
+
+/** "Change their name to Mofyn" (a known number typed with another name) or "Change name" on their page: one name for the number everywhere. */
+export async function saveClientNameAction(phone: string, name: string) {
+  const user = await getOwnerUser();
+  const p = phoneKey(phone);
+  if (!user || !p) return { ok: false as const };
+  const ok = await saveClientName(user, p, name);
+  revalidatePath("/app", "layout");
   return { ok };
 }
 

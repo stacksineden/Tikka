@@ -37,6 +37,8 @@ export interface ClientNote {
   notes?: string;
   /** "MM-DD" */
   birthday?: string;
+  /** The name the owner saved for this number ("Change their name to …"): shown everywhere instead of what was typed. */
+  name?: string;
 }
 
 export interface Client {
@@ -90,15 +92,20 @@ export const nameKey = (name: string) => `name:${name.trim().toLowerCase().repla
 
 export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims: TikkaClaim[]; notes: Record<string, ClientNote>; now: Date }): Client[] {
   const map = new Map<string, Client>();
-  const get = (phone: string | undefined, name: string) => {
+  // One name per number: the one the owner saved, else the name from their first booking, sale or
+  // Tikka (what was typed later, "Mofyn" for "Mofinyinfoluwa", doesn't change it).
+  const firstAt = new Map<string, string>();
+  const get = (phone: string | undefined, name: string, at: string) => {
     const key = phoneKey(phone) ?? nameKey(name);
     let c = map.get(key);
     if (!c) {
       c = { key, name: name.trim() || "Customer", phone: phoneKey(phone) ?? undefined, visits: 0, spentKobo: 0, owedKobo: 0, noShows: 0, sources: [], history: [], note: input.notes[key] ?? {} };
       map.set(key, c);
+      firstAt.set(key, at);
+    } else if (name.trim() && at < (firstAt.get(key) ?? "")) {
+      c.name = name.trim();
+      firstAt.set(key, at);
     }
-    // The longest name we've seen ("Ada Nwosu" over "Ada").
-    if (name.trim().length > c.name.length) c.name = name.trim();
     return c;
   };
   const add = (c: Client, s: Client["sources"][number]) => {
@@ -109,7 +116,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
   const now = input.now.getTime();
 
   for (const b of input.bookings) {
-    const c = get(b.phone, b.firstName);
+    const c = get(b.phone, b.firstName, b.createdAt || b.startsAt);
     add(c, "booking");
     const sale = salesByBooking.get(b.id);
     const deposit = b.depositPaidKobo ?? 0;
@@ -128,7 +135,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
 
   for (const s of input.sales) {
     if (s.bookingId) continue; // counted with its booking
-    const c = get(s.phone, s.name);
+    const c = get(s.phone, s.name, s.at);
     add(c, "walk_in");
     const paid = paidOf(s);
     const owed = owedOf(s);
@@ -142,7 +149,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
   // one visit and one row, and its amount only when that visit has none of its own.
   const bookingById = new Map(input.bookings.map((b) => [b.id, b]));
   for (const t of input.claims) {
-    const c = get(t.phone, t.name);
+    const c = get(t.phone, t.name, t.claimedAt);
     add(c, "drop");
     const linked = t.id ? c.history.find((h) => h.kind === "booking" && h.bookingId && bookingById.get(h.bookingId)?.claimId === t.id && h.status !== "cancelled" && !h.tikka) : undefined;
     const usedDay = t.redeemedAt ? watParts(t.redeemedAt).day : null;
@@ -174,13 +181,14 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
   // The Tikka "Book them in" books: not used, not run out, the one that runs out first.
   for (const t of [...input.claims].sort((a, b) => (a.expiresAt ?? "9").localeCompare(b.expiresAt ?? "9"))) {
     if (!t.id || t.redeemedAt || (t.expiresAt && new Date(t.expiresAt).getTime() <= now)) continue;
-    const c = get(t.phone, t.name);
+    const c = get(t.phone, t.name, t.claimedAt);
     if (c.openTikka) continue;
     const booked = input.bookings.some((b) => b.claimId === t.id && b.status !== "cancelled");
     c.openTikka = { claimId: t.id, reward: t.reward, expiresAt: t.expiresAt, extended: !!t.extendedAt, booked };
   }
 
   for (const c of map.values()) {
+    if (c.note.name) c.name = c.note.name;
     c.history.sort((a, b) => b.at.localeCompare(a.at));
     c.lastVisit = c.history.find((h) => (h.status === "came" || h.status === "paid" || h.status === "used") && new Date(h.at).getTime() <= now)?.at;
   }
@@ -267,6 +275,38 @@ export function formatPhone(e164: string | undefined): string {
   if (!k) return e164 ?? "";
   const d = "0" + k.slice(4);
   return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+}
+
+/** Every customer's one name, by number ("+234…" → "Mofinyinfoluwa"): what Today and Calendar show instead of what was typed. */
+export function namesByPhone(list: { name: string; phone?: string }[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const c of list) if (c.phone) out[c.phone] = c.name;
+  return out;
+}
+
+/** Customers with a number and their one name: what the forms check a typed number against. */
+export function knownCustomers(list: { name: string; phone?: string }[]): { name: string; phone: string }[] {
+  return list.filter((c) => c.phone).map((c) => ({ name: c.name, phone: c.phone! }));
+}
+
+/** The customer's one name for a number, else what was typed. */
+export function nameFor(names: Record<string, string>, phone: string | undefined, typed: string): string {
+  const p = phoneKey(phone);
+  return (p && names[p]) || typed;
+}
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, " ") === b.trim().toLowerCase().replace(/\s+/g, " ");
+
+/**
+ * A known number typed with another name ("Mofyn" for 0803 … saved as "Mofinyinfoluwa"): the
+ * customer, so the form asks "Use Mofinyinfoluwa" or "Change their name to Mofyn". Null when the
+ * number is new, the name matches, or nothing's typed yet.
+ */
+export function nameClash<C extends { name: string; phone?: string }>(list: C[], name: string, phone: string): C | null {
+  const p = phoneKey(phone);
+  if (!p || name.trim().length < 2) return null;
+  const c = list.find((x) => x.phone && phoneKey(x.phone) === p);
+  return c && !sameName(c.name, name) ? c : null;
 }
 
 /** "…0017": the last 4 digits, to tell two customers with the same name apart. */

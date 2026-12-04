@@ -9,7 +9,7 @@ import { getBookings } from "@/lib/bookings-data";
 import { dayLabel, timeLabel, todayKey, watInstant, watParts } from "@/lib/bookings";
 import { getLedger } from "@/lib/ledger-data";
 import { getClients } from "@/lib/clients-data";
-import { tikkaUseBy } from "@/lib/clients";
+import { nameFor, namesByPhone, tikkaUseBy } from "@/lib/clients";
 import { owedList, owedOf, paidOf } from "@/lib/ledger";
 import { isDbId } from "@/lib/data";
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
@@ -42,6 +42,9 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   // Sales with a pay link sent and not paid yet ("Pay link sent" instead of "Owes").
   const linkWaiting = new Map(links.filter((l) => l.status === "open" && l.for.kind === "balance").map((l) => [(l.for as { saleId: string }).saleId, l.amountKobo]));
   const tomorrowStart = new Date(start.getTime() + 86_400_000);
+  // One name per number (the client book's), whatever was typed on this booking or sale.
+  const names = namesByPhone(clients);
+  const who = (phone: string | undefined, typed: string) => nameFor(names, phone, typed);
   const paidFor = new Map(ledger.sales.filter((s) => s.bookingId).map((s) => [s.bookingId!, s]));
 
   const todays = bookings.filter((b) => new Date(b.startsAt) < tomorrowStart);
@@ -53,10 +56,10 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const bills = [
     ...todays
       .filter((b) => b.status !== "cancelled" && b.status !== "no_show")
-      .map((b) => ({ id: b.id, name: b.firstName, item: b.service, ...bookingBill(b, paidFor.get(b.id)) })),
+      .map((b) => ({ id: b.id, name: who(b.phone, b.firstName), item: b.service, ...bookingBill(b, paidFor.get(b.id)) })),
     ...ledger.sales
       .filter((x) => isToday(x.at) && !(x.bookingId && todayIds.has(x.bookingId)))
-      .map((x) => ({ id: x.id, name: x.name, item: x.item, totalKobo: x.totalKobo, paidKobo: paidOf(x), leftKobo: Math.max(0, owedOf(x)), saleId: x.id })),
+      .map((x) => ({ id: x.id, name: who(x.phone, x.name), item: x.item, totalKobo: x.totalKobo, paidKobo: paidOf(x), leftKobo: Math.max(0, owedOf(x)), saleId: x.id })),
   ];
 
   const data: TodayData = {
@@ -76,7 +79,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         viewToken: b.viewToken,
         at: b.startsAt,
         time: timeLabel(b.startsAt),
-        first: b.firstName,
+        first: who(b.phone, b.firstName),
         phone: b.phone,
         service: b.service,
         detail: b.detail,
@@ -93,9 +96,9 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     }),
     walkIns: ledger.sales
       .filter((s) => !s.bookingId && isToday(s.at))
-      .map((s) => ({ id: s.id, at: s.at, time: timeLabel(s.at), name: s.name, item: s.item, paidKobo: paidOf(s), method: s.payments[0]?.method ?? "cash", owedKobo: s.totalKobo - paidOf(s), linkKobo: linkWaiting.get(s.id), phone: s.phone })),
-    tomorrow: { count: tomorrows.length, first: tomorrows[0] ? `${timeLabel(tomorrows[0].startsAt)}, ${tomorrows[0].firstName} · ${tomorrows[0].service}` : undefined },
-    owed: owedList(ledger).map(({ sale, owedKobo }) => ({ saleId: sale.id, name: sale.name, item: sale.item, owedKobo, totalKobo: sale.totalKobo, paidKobo: paidOf(sale), phone: sale.phone, since: dayLabel(sale.at), linkKobo: linkWaiting.get(sale.id) })),
+      .map((s) => ({ id: s.id, at: s.at, time: timeLabel(s.at), name: who(s.phone, s.name), item: s.item, paidKobo: paidOf(s), method: s.payments[0]?.method ?? "cash", owedKobo: s.totalKobo - paidOf(s), linkKobo: linkWaiting.get(s.id), phone: s.phone })),
+    tomorrow: { count: tomorrows.length, first: tomorrows[0] ? `${timeLabel(tomorrows[0].startsAt)}, ${who(tomorrows[0].phone, tomorrows[0].firstName)} · ${tomorrows[0].service}` : undefined },
+    owed: owedList(ledger).map(({ sale, owedKobo }) => ({ saleId: sale.id, name: who(sale.phone, sale.name), item: sale.item, owedKobo, totalKobo: sale.totalKobo, paidKobo: paidOf(sale), phone: sale.phone, since: dayLabel(sale.at), linkKobo: linkWaiting.get(sale.id) })),
     // Options, per hour, per item, per person: one row, then "which one / how many" on New sale.
     services: business.services.map((s) =>
       needsChoice(s)

@@ -5,6 +5,7 @@
 // else. Then the amount and what it's for (filled in), then the link to send from the owner's own
 // WhatsApp. Real businesses keep SendPayLink; this sheet only shows for businesses from the new setup.
 
+import { useOneName, type KnownCustomer } from "@/components/clients/OneName";
 import { Banknote, CalendarCheck, Check, ChevronRight, Copy, Gift, Loader2, PenLine, Receipt } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -38,6 +39,7 @@ export function PayLinkSheet({
   businessName,
   maxKobo,
   customer,
+  customers,
   reasons = [{ kind: "other" }],
   label = "Send a payment link",
   className = "btn btn-lg rounded-pill",
@@ -46,6 +48,8 @@ export function PayLinkSheet({
   maxKobo: number;
   /** From a customer's page: who it goes to. */
   customer?: { name: string; phone?: string };
+  /** From Money: every customer with a number, for "is saved as …" when a known number gets another name. */
+  customers?: KnownCustomer[];
   reasons?: PayReason[];
   label?: string;
   className?: string;
@@ -61,6 +65,7 @@ export function PayLinkSheet({
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
+  const oneName = useOneName(customer ? [] : customers, name, phone, setName);
   const first = (customer?.name ?? name).trim().split(/\s+/)[0] ?? "";
   const choose = reasons.length > 1;
 
@@ -137,7 +142,7 @@ export function PayLinkSheet({
               className="grid gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                create();
+                if (!oneName.waiting) create();
               }}
             >
               {choose && (
@@ -178,12 +183,13 @@ export function PayLinkSheet({
                   </label>
                   <label className="grid gap-1">
                     <span className="text-label">Their WhatsApp number</span>
-                    <input className="input font-mono" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="0803 123 4567" autoComplete="off" required />
+                    <input className="input font-mono" value={phone} onChange={(e) => (setPhone(e.target.value), oneName.fillFrom(e.target.value))} inputMode="tel" placeholder="0803 123 4567" autoComplete="off" required />
                     {phone.trim() && !phoneKey(phone) && <span className="text-caption text-ink-muted">Type a Nigerian number, like 0803 123 4567.</span>}
                   </label>
+                  {oneName.ui}
                 </>
               )}
-              <button type="submit" className="btn btn-lg rounded-pill" disabled={pending || !amount || note.trim().length < 2 || (!customer && (name.trim().length < 2 || !phoneKey(phone)))}>
+              <button type="submit" className="btn btn-lg rounded-pill" disabled={pending || !amount || note.trim().length < 2 || (!customer && (name.trim().length < 2 || !phoneKey(phone) || oneName.waiting))}>
                 {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
                 {pending ? "Making the link…" : amount ? `Make a ${naira(amount * 100)} payment link` : "Make the link"}
               </button>

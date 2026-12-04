@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Booking } from "./bookings";
-import { buildClients, formatPhone, matchesSearch, payLinkReasons, payReasonNote, phoneKey, phoneTail, possibleMatches, relativeDay, repeatedNames, sortClients, tikkaUseBy } from "./clients";
+import { buildClients, formatPhone, nameClash, nameFor, namesByPhone, matchesSearch, payLinkReasons, payReasonNote, phoneKey, phoneTail, possibleMatches, relativeDay, repeatedNames, sortClients, tikkaUseBy } from "./clients";
 import type { Sale } from "./ledger";
 
 const now = new Date("2026-11-25T15:00:00Z");
@@ -23,7 +23,8 @@ describe("client book", () => {
       now,
     });
     const ada = clients.find((c) => c.phone === "+2348031110011")!;
-    expect(ada.name).toBe("Ada Nwosu");
+    // The name from her first visit, not what was typed later.
+    expect(ada.name).toBe("Ada");
     expect(ada.visits).toBe(2);
     expect(ada.spentKobo).toBe(800_000 + 1_850_000 + 400_000);
     expect(ada.owedKobo).toBe(200_000);
@@ -34,8 +35,8 @@ describe("client book", () => {
     expect(clients.find((c) => c.name === "Kemi")!.noShows).toBe(1);
     const ngozi = clients.find((c) => c.name === "Ngozi")!;
     expect(ngozi.key).toBe("name:ngozi");
-    expect(sortClients(clients, "owes").map((c) => c.name)).toEqual(["Ada Nwosu"]);
-    expect(sortClients(clients, "spent")[0].name).toBe("Ada Nwosu");
+    expect(sortClients(clients, "owes").map((c) => c.name)).toEqual(["Ada"]);
+    expect(sortClients(clients, "spent")[0].name).toBe("Ada");
   });
 
   it("offers matches for walk-ins without a number", () => {
@@ -102,7 +103,8 @@ describe("client book", () => {
       { id: "b", at: "2026-11-21T10:00:00Z", name: "Chioma", item: "Cornrows", totalKobo: 600_000, payments: [{ at: "2026-11-21T10:00:00Z", kobo: 600_000, method: "cash" }], phone: "0809 999 0099" },
       { id: "c", at: "2026-11-22T10:00:00Z", name: "Chioma Okafor", item: "Silk press", totalKobo: 900_000, payments: [{ at: "2026-11-22T10:00:00Z", kobo: 900_000, method: "cash" }], phone: "+234 803 111 0017" },
     ];
-    const list = buildClients({ bookings: [], sales, claims: [], notes: {}, now });
+    // The owner saved her full name ("Change their name to Chioma Okafor").
+    const list = buildClients({ bookings: [], sales, claims: [], notes: { "+2348031110017": { name: "Chioma Okafor" } }, now });
     expect(list).toHaveLength(2);
     const first = list.find((c) => c.phone === "+2348031110017")!;
     expect([first.name, first.visits, first.spentKobo]).toEqual(["Chioma Okafor", 2, 1_500_000]);
@@ -160,5 +162,23 @@ describe("client book", () => {
     expect(tikkaUseBy("2026-12-01T22:59:00Z", at)).toEqual({ text: "Use by tomorrow", soon: true, gone: false });
     expect(tikkaUseBy("2026-12-05T22:59:00Z", at).text).toBe("Use by Sat 5 Dec");
     expect(tikkaUseBy("2026-11-23T22:59:00Z", at)).toEqual({ text: "Ran out Mon 23 Nov", soon: false, gone: true });
+  });
+
+  it("keeps one name per number: the first one, or the one the owner saved", () => {
+    const sales: Sale[] = [
+      { id: "s1", at: "2026-11-20T10:00:00Z", name: "Mofinyinfoluwa", item: "Cornrows", totalKobo: 1, payments: [], phone: "0803 111 4417" },
+      { id: "s2", at: "2026-11-22T10:00:00Z", name: "Mofyn", item: "Cornrows", totalKobo: 1, payments: [], phone: "08031114417" },
+    ];
+    const first = buildClients({ bookings: [booking("b1", "+2348031114417", "Mofy", "2026-11-28T09:00:00Z", "booked")], sales, claims: [], notes: {}, now });
+    expect(first.map((c) => c.name)).toEqual(["Mofinyinfoluwa"]);
+    const saved = buildClients({ bookings: [], sales, claims: [], notes: { "+2348031114417": { name: "Mofyn" } }, now });
+    expect(saved[0].name).toBe("Mofyn");
+    const names = namesByPhone(first);
+    expect(nameFor(names, "0803 111 4417", "Mofy")).toBe("Mofinyinfoluwa");
+    expect(nameFor(names, "0809 000 0000", "Bisi")).toBe("Bisi");
+    expect(nameClash(first, "Mofyn", "0803 111 4417")?.name).toBe("Mofinyinfoluwa");
+    expect(nameClash(first, " mofinyinfoluwa ", "+234 803 111 4417")).toBeNull();
+    expect(nameClash(first, "Mofyn", "0809 000 0000")).toBeNull();
+    expect(nameClash(first, "M", "0803 111 4417")).toBeNull();
   });
 });

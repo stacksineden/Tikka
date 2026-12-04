@@ -7,7 +7,7 @@ import { ArrowLeft, Banknote, CalendarPlus, Cake, Check, Loader2, MessageCircle,
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { forgiveNoShowsAction, matchWalkInAction, saveClientNoteAction } from "@/app/app/client-actions";
+import { forgiveNoShowsAction, matchWalkInAction, saveClientNameAction, saveClientNoteAction } from "@/app/app/client-actions";
 import { PayLinkSheet } from "@/components/payments/PayLinkSheet";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/today/DayRow";
@@ -93,6 +93,7 @@ export function ClientDetail({
           {/* Wraps, so a long name shows in full and never widens the page. */}
           <h1 className="text-heading break-words">{c.name}</h1>
           <p className="text-body text-ink-muted">{c.phone ? formatPhone(c.phone) : "No number saved"}</p>
+          {c.phone && <ChangeName phone={c.phone} name={c.name} />}
           <div className="mt-1 flex flex-wrap gap-1.5">
             {c.visits >= 5 && <Tag tone="ok">Regular</Tag>}
             {noShow?.paysInFull ? (
@@ -334,6 +335,55 @@ function canAdd(h: Client["history"][number]): boolean {
   return !!h.saleId || (h.kind === "booking" && !!h.bookingId && (h.status === "booked" || h.status === "came"));
 }
 
+
+/** "Change name": the one name for this number, on Today, Calendar and Customers. */
+function ChangeName({ phone, name }: { phone: string; name: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(name);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  if (!open)
+    return (
+      <button type="button" className="text-label -ml-1 inline-flex min-h-11 items-center px-1 text-brand underline underline-offset-4" onClick={() => (setValue(name), setOpen(true))}>
+        Change name
+      </button>
+    );
+  return (
+    <form
+      className="mt-2 grid gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        start(async () => {
+          const r = await saveClientNameAction(phone, value).catch(() => ({ ok: false }));
+          if (!r.ok) return setError("Couldn't save. Type at least 2 letters and try again.");
+          setOpen(false);
+          router.refresh();
+        });
+      }}
+    >
+      <label className="grid gap-1">
+        <span className="text-label">What you call them</span>
+        <input className="input h-12" value={value} onChange={(e) => (setValue(e.target.value.slice(0, 30)), setError(""))} autoComplete="off" autoFocus />
+        <span className="text-caption text-ink-muted">Shows for this number on Today, Calendar and Customers.</span>
+      </label>
+      <div className="flex gap-2">
+        <button type="submit" className="btn min-h-11 flex-1 rounded-pill" disabled={pending || value.trim().length < 2}>
+          {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
+          Save
+        </button>
+        <button type="button" className="btn btn-ghost min-h-11 rounded-pill" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="text-caption text-danger">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
 
 function Stat({ label, value, small }: { label: string; value: string; small?: boolean }) {
   return (

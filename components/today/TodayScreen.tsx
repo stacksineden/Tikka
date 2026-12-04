@@ -2,6 +2,7 @@
 
 // NEW DIRECTION, stage 2 (docs/OWNER_JOURNEYS.md journeys 4 and 5): the owner's day on one screen.
 
+import { useOneName } from "@/components/clients/OneName";
 import {
   CalendarDays,
   ChevronRight,
@@ -488,6 +489,8 @@ function SaleSheet({ services, customers, owed, businessName, payLinks, onClose 
   // undefined: not asked yet; null: a separate sale.
   const [into, setInto] = useState<TodayData["owed"][number] | null | undefined>(undefined);
   const owing = phoneKey(phone) ? owed.find((o) => phoneKey(o.phone) === phoneKey(phone)) : undefined;
+  // One name per number: a known number typed with another name asks which.
+  const oneName = useOneName(picked ? [] : customers, name, phone, setName);
 
   if (link && svc) {
     const first = name.trim().split(/\s+/)[0] ?? "";
@@ -623,13 +626,14 @@ function SaleSheet({ services, customers, owed, businessName, payLinks, onClose 
         })()}
         {!picked && (
           <div>
-            <input aria-label="Their WhatsApp number" className="input h-12" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="Their WhatsApp number" autoComplete="off" />
+            <input aria-label="Their WhatsApp number" className="input h-12" value={phone} onChange={(e) => (setPhone(e.target.value), oneName.fillFrom(e.target.value))} inputMode="tel" placeholder="Their WhatsApp number" autoComplete="off" />
             <p className="text-caption mt-1.5 text-ink-muted">
               {phone.trim() && !phoneKey(phone) ? "Type a Nigerian number, like 0803 123 4567." : "Like 0803 123 4567. For receipts, reminders and your next offer."}
             </p>
           </div>
         )}
-        <button type="button" className="btn btn-lg w-full rounded-pill" disabled={name.trim().length < 2 || !phoneKey(phone)} onClick={() => setAskName(false)}>
+        {oneName.ui}
+        <button type="button" className="btn btn-lg w-full rounded-pill" disabled={name.trim().length < 2 || !phoneKey(phone) || oneName.waiting} onClick={() => setAskName(false)}>
           Next
         </button>
       </Sheet>

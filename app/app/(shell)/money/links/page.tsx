@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getClients } from "@/lib/clients-data";
+import { knownCustomers } from "@/lib/clients";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -29,7 +31,7 @@ async function Links() {
   if (!b) redirect("/app/setup");
   if (!newExperience(b)) redirect("/app/money");
   await connection();
-  const [links, limit] = await Promise.all([ownerPayLinks(user), payLinkLimit(user)]);
+  const [links, limit, clients] = await Promise.all([ownerPayLinks(user), payLinkLimit(user), getClients(user)]);
   const waiting = links.filter((l) => l.status === "open");
   const paid = links.filter((l) => l.status === "paid");
   // Grouped by the day they were sent, newest first.
@@ -56,7 +58,7 @@ async function Links() {
           <b className="text-code block text-[16px] text-success">{naira(paid.reduce((n, l) => n + l.amountKobo, 0))}</b>
         </div>
       </div>
-      {limit.ready ? <PayLinkSheet businessName={b.name} maxKobo={limit.maxKobo} /> : <PayLinksOff why={limit.why} />}
+      {limit.ready ? <PayLinkSheet businessName={b.name} maxKobo={limit.maxKobo} customers={knownCustomers(clients)} /> : <PayLinksOff why={limit.why} />}
       {links.length === 0 && <PayLinkList businessName={b.name} links={[]} empty="No payment links yet. Send one from here, from Today or from a customer's page." />}
       {[...days].map(([day, list]) => (
         <section key={day} className="grid gap-2">

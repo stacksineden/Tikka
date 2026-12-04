@@ -55,6 +55,7 @@ import { needsPrice, priceText } from "@/lib/page";
 import { billLine, billServices, type Bill } from "@/lib/bill";
 import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/today/DayRow";
 import type { ServiceItem } from "@/lib/types";
+import { useOneName, type KnownCustomer } from "@/components/clients/OneName";
 
 export interface BoardService {
   id: string;
@@ -115,7 +116,10 @@ export function BookingsBoard({
   payLinks = false,
   bills = {},
   prefill,
+  customers,
 }: {
+  /** Owners: every customer with a number and their one name, for "is saved as …" on Add a booking. */
+  customers?: KnownCustomer[];
   /** "Book them in" from a customer's page: Add a booking opens with their name and number, and their Tikka. */
   prefill?: AddPrefill;
   /** Each booking's money (owners): total, paid and left, by booking id (lib/bill.ts). */
@@ -377,6 +381,7 @@ export function BookingsBoard({
           <Sheet open={sheet?.kind === "add"} onClose={closeAdd} title={prefill ? `Book ${prefill.name} in` : "Add a booking"} sub="From WhatsApp, a DM, a call or a walk-in. The time is taken straight away.">
             <AddForm
               prefill={prefill}
+              customers={customers}
               services={services}
               rules={rulesFor()}
               pending={pending}
@@ -718,8 +723,10 @@ function AddForm({
   payLinks,
   onSubmit,
   prefill,
+  customers,
 }: {
   prefill?: AddPrefill;
+  customers?: KnownCustomer[];
   services: BoardService[];
   rules: BookingRules;
   pending: boolean;
@@ -737,6 +744,8 @@ function AddForm({
   // Booked for their Tikka: the name and number come from the Tikka, and it counts as one visit.
   const [forTikka, setForTikka] = useState(!!prefill?.tikka);
   const tikka = forTikka ? prefill?.tikka : undefined;
+  // One name per number: a known number typed with another name asks which (not for a Tikka's own name).
+  const oneName = useOneName(tikka ? [] : customers, name, phone, setName);
   // The deposit: none, one they already paid the owner, or a pay link to send them now.
   const [dep, setDep] = useState<"none" | "paid" | "link">("none");
   const paidAhead = dep === "paid";
@@ -757,7 +766,7 @@ function AddForm({
       className="mt-4 grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (at && depositOk) onSubmit({ serviceId, startsAt: at, name, phone, force, ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(listPrice != null || agreed != null ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}) });
+        if (at && depositOk && !oneName.waiting) onSubmit({ serviceId, startsAt: at, name, phone, force, ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(listPrice != null || agreed != null ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}) });
       }}
     >
       {prefill?.tikka && (
@@ -794,14 +803,15 @@ function AddForm({
       <ForceToggle force={force} setForce={(v) => (setForce(v), setAt(null))} />
       <TimePicker key={`${serviceId}-${force}`} rules={rules} minutes={minutes} force={force} onPick={setAt} />
       <label className="grid gap-1">
-        <span className="text-label">Their first name</span>
+        <span className="text-label">Their name</span>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required readOnly={!!tikka} />
       </label>
       <label className="grid gap-1">
         <span className="text-label">Their WhatsApp number</span>
-        <input className="input font-mono" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="0803 123 4567" required readOnly={!!tikka} />
+        <input className="input font-mono" value={phone} onChange={(e) => (setPhone(e.target.value), oneName.fillFrom(e.target.value))} inputMode="tel" placeholder="0803 123 4567" required readOnly={!!tikka} />
         <span className="text-caption text-ink-muted">{tikka ? "The number they claimed their Tikka with." : phone.trim() && !normalizeNgPhone(phone) ? "Type a Nigerian number, like 0803 123 4567." : "So you can remind them and send their pass."}</span>
       </label>
+      {oneName.ui}
       <div className="grid gap-2">
         <span className="text-label">Deposit</span>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Deposit">
@@ -831,7 +841,7 @@ function AddForm({
             </Link>
           </p>
         ))}
-      <button type="submit" className="btn min-h-12" disabled={pending || !at || !name.trim() || !normalizeNgPhone(phone) || !depositOk}>
+      <button type="submit" className="btn min-h-12" disabled={pending || !at || !name.trim() || !normalizeNgPhone(phone) || !depositOk || oneName.waiting}>
         {pending ? "Saving…" : !at ? "Pick a time" : dep === "link" && deposit ? `Book and make a ${naira(deposit)} link` : `Book ${whenLabel(at)}`}
       </button>
       <p role="alert" className="text-caption min-h-5 text-danger">
