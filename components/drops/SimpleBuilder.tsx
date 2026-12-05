@@ -1,5 +1,6 @@
 "use client";
 
+import { StudioNudge } from "@/components/studio/StudioNudge";
 import { AlertTriangle, ArrowLeft, CalendarClock, Check, ChevronRight, HeartHandshake, Loader2, Palette, Repeat, Sparkles, UserPlus, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -337,6 +338,7 @@ function Builder({
           {screen === "goal" && (
             <Heading title="What do you want this drop to do?" body="Pick one. We'll suggest offers that work for it.">
               <StepGoal goal={draft.goal} chosen={!!draft.id} pending={pending} onPick={pickGoal} />
+              <StudioNudge offer="drop" className="mt-4" />
             </Heading>
           )}
           {screen === "offer" && (

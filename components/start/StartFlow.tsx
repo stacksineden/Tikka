@@ -3,6 +3,7 @@
 // NEW DIRECTION, stage 1 (docs/OWNER_JOURNEYS.md journey 1, prototype design/prototypes/owner-v2.html):
 // one question per screen, filled in for the owner's trade and city. Demo store only for now.
 
+import { StudioNudge } from "@/components/studio/StudioNudge";
 import {
   ArmchairIcon,
   ArrowLeft,
@@ -412,6 +413,7 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
               <span className="text-label">Do you have a logo?</span>
               <Choice on={hasLogo === true} onClick={() => setHasLogo(true)} icon={ImagePlus} title="Yes, I have a logo" body="Add it and it shows on your page and cards" />
               <Choice on={hasLogo === false} onClick={() => setHasLogo(false)} icon={Type} title="Not yet" body={`Your initials show instead (${initialsFrom(name) || "AB"}). Add a logo any time.`} />
+              {hasLogo === false && <StudioNudge offer="logo" />}
               {hasLogo && (
                 <div className="flex items-center gap-3 rounded-card border border-line bg-surface-raised p-3">
                   <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-pill text-xl font-extrabold" style={{ background: brandColor, color: checkBrandColor(brandColor).on }}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { StudioNudge } from "@/components/studio/StudioNudge";
 import { Camera, Check, ChevronDown, ImageUp, Loader2, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { checkPrefix, checkSlug } from "@/app/app/actions";
@@ -302,6 +303,7 @@ export function LogoField({
         </div>
         <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => pick(e.target.files?.[0])} />
       </div>
+      {!value && <StudioNudge offer="logo" className="mt-1" />}
     </FieldShell>
   );
 }
