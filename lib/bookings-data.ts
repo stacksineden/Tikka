@@ -674,19 +674,37 @@ async function demoFor(user: Pick<SessionUser, "id" | "role" | "businessOwnerId"
 
 export async function addBooking(
   user: Pick<SessionUser, "id" | "role" | "businessOwnerId">,
-  b: { serviceId: string; startsAt: string; firstName: string; phone: string | null; force: boolean; claimId?: string; choice?: BookingChoice },
+  b: { serviceId: string | null; startsAt: string; firstName: string; phone: string | null; force: boolean; claimId?: string; choice?: BookingChoice; other?: { name: string; priceKobo: number } },
 ): Promise<Act> {
   const r = await demoFor(user, true);
   if ("err" in r) return r.err!;
   const { w, d } = r;
   if (!d) return (await dbAddBooking(w.key, b)) as Act;
+  const start = new Date(b.startsAt);
+  // A walk-in ("They're here now"): a forced start within the hour around now always goes in (add_booking() does the same).
+  const walkIn = b.force && Math.abs(start.getTime() - Date.now()) <= 60 * 60_000;
+  if (!b.serviceId) {
+    // "Something else": its own name and price, an hour long.
+    const name = (b.other?.name ?? "").trim().slice(0, 60);
+    const kobo = Math.round(Number(b.other?.priceKobo));
+    if (name.length < 2 || !Number.isFinite(kobo) || kobo < 0 || kobo > 1_000_000_000) return { kind: "bad_item" };
+    const problem = walkIn ? null : demoProblem(d, w.business, start, DEFAULT_MINUTES, null, b.force, {});
+    if (problem) return { kind: problem };
+    d.bookings.push({
+      id: `bk_${randomBytes(6).toString("hex")}`, service: name, minutes: DEFAULT_MINUTES, startsAt: start.toISOString(),
+      endsAt: new Date(start.getTime() + DEFAULT_MINUTES * 60_000).toISOString(), firstName: b.firstName, phone: b.phone ?? undefined,
+      source: "owner", status: "booked", code: demoCode(), viewToken: randomBytes(12).toString("hex"), moved: false,
+      createdAt: new Date().toISOString(), futureOffers: false, priceKobo: kobo, priceKind: "fixed",
+    });
+    const made = d.bookings[d.bookings.length - 1];
+    return { kind: "booked", id: made.id, token: made.viewToken };
+  }
   const svc = w.business.services.find((s) => s.id === b.serviceId);
   if (!svc) return { kind: "not_found" };
   // Options, per hour, per item, per person: priced like a customer booking (add_booking() does the same).
   const priced = svc.priceKind !== "ask" && (svc.options?.length || svc.unit) ? priceBooking(svc, b.choice ?? {}, 0, undefined) : null;
   const minutes = priced ? priced.minutes : (d.minutes[svc.id!] ?? DEFAULT_MINUTES);
-  const start = new Date(b.startsAt);
-  const problem = demoProblem(d, w.business, start, minutes, null, b.force, { serviceId: svc.id });
+  const problem = walkIn ? null : demoProblem(d, w.business, start, minutes, null, b.force, { serviceId: svc.id });
   if (problem) return { kind: problem };
   d.bookings.push({
     id: `bk_${randomBytes(6).toString("hex")}`, service: svc.name, serviceId: svc.id, minutes, startsAt: start.toISOString(),

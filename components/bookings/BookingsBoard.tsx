@@ -116,8 +116,11 @@ export function BookingsBoard({
   payLinks = false,
   bills = {},
   prefill,
+  openAdd = false,
   customers,
 }: {
+  /** "Another time" from Today's Add booking: open Add a booking straight away. */
+  openAdd?: boolean;
   /** Owners: every customer with a number and their one name, for "is saved as …" on Add a booking. */
   customers?: KnownCustomer[];
   /** "Book them in" from a customer's page: Add a booking opens with their name and number, and their Tikka. */
@@ -145,13 +148,19 @@ export function BookingsBoard({
   };
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(prefill ? { kind: "add" } : null);
+  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(prefill || openAdd ? { kind: "add" } : null);
+  // Pages stay alive between visits, so "Another time" from Today opens the form on every visit, not only the first.
+  const [addAsked, setAddAsked] = useState(openAdd);
+  if (openAdd !== addAsked) {
+    setAddAsked(openAdd);
+    if (openAdd) setSheet({ kind: "add" });
+  }
   const now = new Date();
   const today = todayKey(now);
   // Done with the customer they came for: drop ?for= so a refresh doesn't open the form again.
   const closeAdd = () => {
     setSheet(null);
-    if (prefill) router.replace("/app/bookings", { scroll: false });
+    if (prefill || openAdd) router.replace("/app/bookings", { scroll: false });
   };
 
   const rulesFor = (ignore?: string): BookingRules => ({
@@ -378,7 +387,7 @@ export function BookingsBoard({
 
       {!staff && (
         <>
-          <Sheet open={sheet?.kind === "add"} onClose={closeAdd} title={prefill ? `Book ${prefill.name} in` : "Add a booking"} sub="From WhatsApp, a DM, a call or a walk-in. The time is taken straight away.">
+          <Sheet open={sheet?.kind === "add"} onClose={closeAdd} title={prefill ? `Book ${prefill.name} in` : "Add a booking"} sub="For someone who booked with you on WhatsApp, a DM or a call. Bookings from your page come in by themselves. The time is taken straight away.">
             <AddForm
               prefill={prefill}
               customers={customers}
@@ -404,7 +413,7 @@ export function BookingsBoard({
                   } else {
                     // Booked: send them their booking pass from the owner's own WhatsApp.
                     const phone = normalizeNgPhone(v.phone);
-                    const service = services.find((x) => x.id === v.serviceId)?.name ?? "your appointment";
+                    const service = services.find((x) => x.id === v.serviceId)?.name ?? v.other?.label ?? "your appointment";
                     const href = phone && typeof r.token === "string" ? whatsappLink(phone, passMessage(businessName, { firstName: first, service, startsAt: v.startsAt }, r.token)) : null;
                     setSheet({
                       kind: "tell",
@@ -414,7 +423,7 @@ export function BookingsBoard({
                       note: r.depositNotSaved ? `The deposit didn't save. Tap Add deposit on ${first}'s booking to add it.` : href ? `Their pass shows the time, the service and any deposit, and ${v.depositFull ? "that it's paid in full" : "that the rest is paid at the visit"}.` : undefined,
                     });
                   }
-                  if (prefill) router.replace("/app/bookings", { scroll: false });
+                  if (prefill || openAdd) router.replace("/app/bookings", { scroll: false });
                   else router.refresh();
                 });
               }}
@@ -713,6 +722,9 @@ function ForceToggle({ force, setForce }: { force: boolean; setForce: (v: boolea
   );
 }
 
+/** The "Something else" row in Add a booking's service list. */
+const OTHER = "__other";
+
 export type AddPrefill = { name: string; phone: string; tikka?: { claimId: string; reward: string; useBy: string | null } };
 
 function AddForm({
@@ -732,9 +744,11 @@ function AddForm({
   pending: boolean;
   error: string;
   payLinks: boolean;
-  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; claimId?: string; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number }) => void;
+  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; claimId?: string; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number; other?: { label: string; naira: number } }) => void;
 }) {
-  const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
+  const [serviceId, setServiceId] = useState(services[0]?.id ?? OTHER);
+  // "Something else": not on the service list, with its own words (the price is the agreed price).
+  const [otherLabel, setOtherLabel] = useState("");
   const [choice, setChoice] = useState<BookingChoice>({});
   const [agreed, setAgreed] = useState<number | null>(null);
   const [at, setAt] = useState<string | null>(null);
@@ -754,19 +768,20 @@ function AddForm({
   const [paidOn, setPaidOn] = useState(() => todayKey(new Date()));
   const [more, setMore] = useState(true);
   const depositOk = dep === "none" || (dep === "paid" ? deposit > 0 && !!method : payLinks && deposit >= 100);
-  const svc = services.find((s) => s.id === serviceId);
-  if (!svc) return <p className="text-body mt-4">Add your services on your page first.</p>;
-  const asks = svc.item && needsChoice(svc.item) ? svc.item : null;
-  const minutes = asks ? priceBooking(asks, choice, 0, undefined).minutes : svc.minutes;
+  const isOther = serviceId === OTHER;
+  const svc = isOther ? undefined : services.find((s) => s.id === serviceId);
+  const asks = svc?.item && needsChoice(svc.item) ? svc.item : null;
+  const minutes = asks ? priceBooking(asks, choice, 0, undefined).minutes : (svc?.minutes ?? 60);
   // The agreed price: from the price list (and how many), changed when they agreed something else.
-  const listPrice = svc.item && !needsPrice(svc.item) ? (asks ? priceBooking(asks, choice, 0, undefined).totalNaira : (svc.item.price ?? 0)) : null;
+  const listPrice = svc?.item && !needsPrice(svc.item) ? (asks ? priceBooking(asks, choice, 0, undefined).totalNaira : (svc.item.price ?? 0)) : null;
   const price = agreed ?? listPrice ?? 0;
+  const otherOk = !isOther || (otherLabel.trim().length >= 2 && agreed != null && agreed > 0);
   return (
     <form
       className="mt-4 grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (at && depositOk && !oneName.waiting) onSubmit({ serviceId, startsAt: at, name, phone, force, ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(listPrice != null || agreed != null ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}) });
+        if (at && depositOk && otherOk && !oneName.waiting) onSubmit({ serviceId: isOther ? "" : serviceId, startsAt: at, name, phone, force, ...(isOther ? { other: { label: otherLabel.trim(), naira: price } } : {}), ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(listPrice != null || agreed != null ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}) });
       }}
     >
       {prefill?.tikka && (
@@ -788,8 +803,15 @@ function AddForm({
               {s.name} · {s.item && !needsPrice(s.item) ? priceText(s.item) : lengthLabel(s.minutes)}
             </option>
           ))}
+          <option value={OTHER}>Something else (not on your list)</option>
         </select>
       </label>
+      {isOther && (
+        <label className="grid gap-1">
+          <span className="text-label">What is it?</span>
+          <input className="input" value={otherLabel} onChange={(e) => setOtherLabel(e.target.value)} maxLength={60} placeholder="e.g. Hair oil, Extra edited photos" autoComplete="off" />
+        </label>
+      )}
       {asks && <ChoicePicker service={asks} choice={choice} onChange={(c) => (setChoice(c), setAgreed(null))} />}
       <div className="grid gap-1.5">
         <label htmlFor="bk-price" className="text-label">
@@ -841,7 +863,7 @@ function AddForm({
             </Link>
           </p>
         ))}
-      <button type="submit" className="btn min-h-12" disabled={pending || !at || !name.trim() || !normalizeNgPhone(phone) || !depositOk || oneName.waiting}>
+      <button type="submit" className="btn min-h-12" disabled={pending || !at || !name.trim() || !normalizeNgPhone(phone) || !depositOk || !otherOk || oneName.waiting}>
         {pending ? "Saving…" : !at ? "Pick a time" : dep === "link" && deposit ? `Book and make a ${naira(deposit)} link` : `Book ${whenLabel(at)}`}
       </button>
       <p role="alert" className="text-caption min-h-5 text-danger">

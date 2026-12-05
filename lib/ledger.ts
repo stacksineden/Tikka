@@ -153,8 +153,8 @@ export function moneyBetween(ledger: Ledger, deposits: DepositIn[], from: Date, 
 
   const came: MoneyLine[] = [
     { label: "Deposits and payment links", kobo: depositKobo + byMethod.pay_link, source: "auto", note: "Paid online, straight to your bank" },
-    { label: "Cash", kobo: byMethod.cash, source: "recorded", note: "When you tapped Paid or New sale, or added a deposit" },
-    { label: "Transfers and card", kobo: byMethod.transfer + byMethod.card, source: "recorded", note: "When you tapped Paid or New sale, or added a deposit" },
+    { label: "Cash", kobo: byMethod.cash, source: "recorded", note: "When you took a payment on Today, or added a deposit" },
+    { label: "Transfers and card", kobo: byMethod.transfer + byMethod.card, source: "recorded", note: "When you took a payment on Today, or added a deposit" },
   ];
 
   const spent: MoneyLine[] = [];

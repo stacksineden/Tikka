@@ -11,7 +11,7 @@ import { getLedger } from "@/lib/ledger-data";
 import { getClients } from "@/lib/clients-data";
 import { nameFor, namesByPhone, tikkaUseBy } from "@/lib/clients";
 import { owedList, owedOf, paidOf } from "@/lib/ledger";
-import { isDbId } from "@/lib/data";
+import { getDrops, isDbId } from "@/lib/data";
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
 import type { Business, SessionUser } from "@/lib/types";
 import { TodayScreen, type TodayData } from "./TodayScreen";
@@ -34,14 +34,17 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const start = new Date(watInstant(today, 0));
   const dayAfter = new Date(start.getTime() + 2 * 86_400_000);
   // Deposits paid today can be for any day's booking, so "taken today" reads a wider window.
-  const [bookings, ledger, clients, links, limit, nearby] = await Promise.all([
+  const [bookings, ledger, clients, links, limit, nearby, drops] = await Promise.all([
     getBookings(user, start, dayAfter),
     getLedger(user),
     getClients(user),
     ownerPayLinks(user),
     payLinkLimit(user),
     getBookings(user, new Date(start.getTime() - 60 * 86_400_000), new Date(start.getTime() + 180 * 86_400_000)),
+    getDrops(user, now).catch(() => []),
   ]);
+  // A drop running now: how it's going, one tap from its results.
+  const liveDrop = drops.find((x) => x.status === "live");
   // Sales with a pay link sent and not paid yet ("Pay link sent" instead of "Owes").
   const linkWaiting = new Map(links.filter((l) => l.status === "open" && l.for.kind === "balance").map((l) => [(l.for as { saleId: string }).saleId, l.amountKobo]));
   const tomorrowStart = new Date(start.getTime() + 86_400_000);
@@ -106,12 +109,30 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     services: business.services.map((s) =>
       needsChoice(s)
         ? {
+            id: s.id,
             label: s.name,
             naira: priceBooking(s, {}, 0, undefined).totalNaira,
             item: { name: s.name, price: s.price, priceKind: s.priceKind, minutes: s.minutes, options: s.options, perPerson: s.perPerson, eventDay: s.eventDay, unit: s.unit, unitLabel: s.unitLabel, unitMin: s.unitMin, unitMax: s.unitMax, unitMinutes: s.unitMinutes },
           }
-        : { label: s.name, naira: s.options?.[0]?.price ?? s.price ?? 0 },
+        : { id: s.id, label: s.name, naira: s.options?.[0]?.price ?? s.price ?? 0 },
     ),
+    upcoming: nearby
+      .filter((b) => b.phone && watParts(b.startsAt).day >= today && (b.status === "booked" || b.status === "arrived"))
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+      .map((b) => {
+        const day = watParts(b.startsAt).day;
+        const sale = paidFor.get(b.id);
+        return {
+          bookingId: b.id,
+          phone: b.phone!,
+          name: who(b.phone, b.firstName),
+          when: `${day === today ? "today" : day === todayKey(tomorrowStart) ? "tomorrow" : dayLabel(b.startsAt)}, ${timeLabel(b.startsAt)}`,
+          item: b.detail ? `${b.service} · ${b.detail}` : b.service,
+          billText: billLine(bookingBill(b, sale)),
+          saleId: sale?.id,
+          today: day === today,
+        };
+      }),
     takenTodayKobo: taken.totalKobo,
     takenBy: taken.by,
     bills,
@@ -148,13 +169,28 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const plusEnding = plusLeft > 0 && plusLeft <= 3;
   const dep = setup?.deposit;
   const needsBank = !!dep && dep.mode !== "off" && payState?.kyc?.status === "approved" && !payState.payout;
-  const prompts = missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || needsBank || askFee || plusEnding;
+  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || needsBank || askFee || plusEnding;
   return (
     <>
       {prompts && (
         // Setup prompts above Today, inside the same side margins.
         <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-5 sm:px-6 lg:px-8">
         {liveNotice && <DepositsLiveCard deposit={liveNotice.deposit} />}
+        {liveDrop && (
+          <Link href={`/app/drops/${liveDrop.id}`} className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+            <span className="relative grid size-10 shrink-0 place-items-center rounded-pill bg-gold-soft text-ink">
+              <Ticket size={20} aria-hidden="true" />
+              <span className="absolute -top-0.5 -right-0.5 size-3 rounded-pill border-2 border-surface-raised bg-success" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[17px]">Your drop is live</b>
+              <span className="text-caption text-ink-muted">
+                {liveDrop.claimed} claimed · {liveDrop.redeemed} came in · {Math.max(0, liveDrop.total - liveDrop.claimed)} left
+              </span>
+            </span>
+            <span className="text-label shrink-0 text-brand">See results</span>
+          </Link>
+        )}
         {askFee && <FeeChangedCard hasPayments={!!payState?.payout} />}
         {plusEnding && (
           <Link href="/app/plus" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">

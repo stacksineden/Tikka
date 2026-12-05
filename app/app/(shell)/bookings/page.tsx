@@ -201,6 +201,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         payLinks={(await payLinkLimit(user)).ready}
         bills={bills}
         prefill={prefill}
+        openAdd={sp.add === "1"}
         customers={knownCustomers(clients)}
       />
     </>

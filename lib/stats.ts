@@ -85,3 +85,24 @@ export function statsFromTotals(t: Omit<PlatformStats, "show" | "asOf">, now: Da
     asOf: now.toISOString(),
   };
 }
+
+/** The homepage's live totals, "so far on Tikka" (supabase/migrations/20261231190000_homepage_totals.sql). */
+export interface HomeTotals {
+  bookings: number;
+  /** Paid on those bookings, in kobo. */
+  bookingKobo: number;
+  tikkasClaimed: number;
+  /** What drops brought in for businesses, in kobo. */
+  dropKobo: number;
+}
+
+/** The numbers to show, in order; a zero is left out so the strip never shows "0". */
+export function homeTotalItems(t: HomeTotals): { key: keyof HomeTotals; value: string; label: string }[] {
+  const items: { key: keyof HomeTotals; value: string; label: string }[] = [
+    { key: "bookings", value: t.bookings.toLocaleString("en-NG"), label: "Bookings made" },
+    { key: "bookingKobo", value: "₦" + Math.round(t.bookingKobo / 100).toLocaleString("en-NG"), label: "Paid on bookings" },
+    { key: "tikkasClaimed", value: t.tikkasClaimed.toLocaleString("en-NG"), label: "Tikkas claimed" },
+    { key: "dropKobo", value: "₦" + Math.round(t.dropKobo / 100).toLocaleString("en-NG"), label: "Brought in by drops" },
+  ];
+  return items.filter((x) => t[x.key] > 0);
+}

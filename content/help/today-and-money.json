@@ -19,8 +19,8 @@
       "body": "When you tap Paid, pick how: cash, transfer, or a payment link they pay on their phone. If they pay part now, type what they paid: the rest shows under \"Still owed to you\"."
     },
     {
-      "title": "New sale",
-      "body": "Someone walked in, or bought a product? Tap \"New sale\", pick or add the customer with their WhatsApp number, say what they had and how they paid."
+      "title": "Someone walked in",
+      "body": "Tap \"Add booking\", then \"They're here now\". Pick what they're having (or \"Something else\" for a product or anything not on your list), pick or add the customer with their WhatsApp number, and say how they paid. It's saved as one visit. If they're already booked, Tikka asks to add it to that booking instead, so nobody is counted twice. Someone who booked for another day? Tap \"Another time\"."
     },
     {
       "title": "Still owed to you",

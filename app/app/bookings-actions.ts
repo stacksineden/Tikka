@@ -77,6 +77,14 @@ function paidAtFrom(day: unknown): string | undefined | null {
 }
 const METHODS: DepositMethodIn[] = ["cash", "transfer", "card"];
 
+/** "Something else" on Add booking: 2 to 60 characters and a price (naira, 0 to ₦10,000,000), in kobo. */
+function cleanOther(o: { label: string; naira: number } | undefined): { name: string; priceKobo: number } | undefined {
+  if (!o || typeof o.label !== "string") return undefined;
+  const name = o.label.trim().slice(0, 60);
+  const naira = Math.round(Number(o.naira));
+  return name.length >= 2 && Number.isFinite(naira) && naira >= 0 && naira <= 10_000_000 ? { name, priceKobo: naira * 100 } : undefined;
+}
+
 export async function addBookingAction(input: {
   serviceId: string;
   startsAt: string;
@@ -95,9 +103,13 @@ export async function addBookingAction(input: {
   depositFull?: boolean;
   /** The price the owner agreed with them (naira), when it differs from the service's. */
   priceNaira?: number;
+  /** "Something else": not on the service list, with its own words and price (naira); serviceId is "". */
+  other?: { label: string; naira: number };
 }): Promise<Act> {
   const u = await user();
   if (!isIso(input.startsAt) || typeof input.serviceId !== "string") return { kind: "bad_time" };
+  const other = input.serviceId ? undefined : cleanOther(input.other);
+  if (!input.serviceId && !other) return { kind: "bad_item" };
   const name = firstName(String(input.name ?? ""));
   // Every customer has a WhatsApp number; a booking for a Tikka brings the claimer's.
   const raw = String(input.phone ?? "").trim();
@@ -108,7 +120,7 @@ export async function addBookingAction(input: {
   if (deposit < 0 || deposit > 10_000_000 || (deposit > 0 && !METHODS.includes(input.depositMethod as DepositMethodIn))) return { kind: "bad_deposit" };
   const paidAt = paidAtFrom(input.depositPaidOn);
   if (paidAt === null) return { kind: "bad_deposit" };
-  const r = await addBooking(u, { serviceId: input.serviceId, startsAt: new Date(input.startsAt).toISOString(), firstName: name, phone, force: input.force === true, claimId: input.claimId, choice: cleanChoice(input.choice) });
+  const r = await addBooking(u, { serviceId: input.serviceId || null, startsAt: new Date(input.startsAt).toISOString(), firstName: name, phone, force: input.force === true, claimId: input.claimId, choice: cleanChoice(input.choice), other });
   // The agreed price first, so a deposit and "paid in full" work from it.
   const price = Math.round(Number(input.priceNaira));
   if (r.kind === "booked" && typeof r.id === "string" && Number.isFinite(price) && price >= 0 && price <= 10_000_000 && input.priceNaira != null) {

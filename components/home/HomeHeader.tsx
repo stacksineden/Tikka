@@ -7,7 +7,7 @@ export function HomeHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <Link href="/find" aria-label="Find a business on Tikka" className="shrink-0">
+        <Link href="/" aria-label="Tikka home" className="shrink-0">
           <Logo priority />
         </Link>
         <span className="flex-1" />

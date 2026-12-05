@@ -4,7 +4,10 @@
 // for real accounts (docs/DB_MOVE.md step 4), and so do pay links from Today (step 6).
 
 import { revalidatePath } from "next/cache";
-import { addToBooking, markBooking, seedDemoDay } from "@/lib/bookings-data";
+import { addBooking, addToBooking, markBooking, seedDemoDay, setBookingPrice } from "@/lib/bookings-data";
+import { normalizeNgPhone } from "@/lib/setup";
+import { PROBLEM_TEXT } from "@/lib/bookings";
+import type { BookingChoice } from "@/lib/booking-price";
 import { phoneKey } from "@/lib/clients";
 import { getBusiness, isDbId } from "@/lib/data";
 import { addExpense, addToSale, removeSale, setSaleTotal,
@@ -194,4 +197,66 @@ export async function seenDepositLiveAction(): Promise<void> {
   const b = user ? await getBusiness(user) : null;
   if (!b || !isDbId(b.id)) return;
   await dbSeenDepositLive(b.id).catch(() => undefined);
+}
+
+/* ------------------------------------------------- Add booking on Today (replaces New sale) */
+
+/**
+ * "They're here now" on Today's Add booking: one booking for now, marked Arrived, with the agreed
+ * price, then how they paid: cash, transfer or card (any amount; the rest stays to pay on Today), a
+ * payment link (the link is returned to send from the owner's WhatsApp), or later. A service from the
+ * list (with its choice), or "Something else" with its own words and price. One booking, one visit.
+ */
+export async function hereNowAction(input: {
+  serviceId?: string;
+  choice?: BookingChoice;
+  other?: { label: string; naira: number };
+  /** What it was, for the bill ("Knotless braids · Medium"). */
+  item: string;
+  /** The agreed price (naira). */
+  totalNaira: number;
+  name: string;
+  phone: string;
+  pay: { how: "cash" | "transfer" | "card"; paidNaira: number } | { how: "link"; linkNaira: number } | { how: "later" };
+}): Promise<{ ok: true; url?: string } | { ok: false; error: string }> {
+  const user = await getOwnerUser();
+  if (!user) return { ok: false, error: "That didn't work. Try again." };
+  const name = String(input.name ?? "").trim().slice(0, 30);
+  const phone = normalizeNgPhone(String(input.phone ?? ""));
+  if (name.length < 2 || !phone) return { ok: false, error: "Add their name and WhatsApp number first." };
+  const total = Math.round(Number(input.totalNaira));
+  if (!Number.isFinite(total) || total < 0 || total > 10_000_000) return { ok: false, error: "Check the price." };
+  const item = String(input.item ?? "").trim().slice(0, 80) || "Visit";
+  const serviceId = typeof input.serviceId === "string" && input.serviceId ? input.serviceId : null;
+  let other: { name: string; priceKobo: number } | undefined;
+  if (!serviceId) {
+    const label = String(input.other?.label ?? "").trim().slice(0, 60);
+    if (label.length < 2) return { ok: false, error: "Say what it is." };
+    other = { name: label, priceKobo: total * 100 };
+  }
+  const pay = input.pay;
+  if (!pay || !["cash", "transfer", "card", "link", "later"].includes(pay.how)) return { ok: false, error: "Pick how they paid." };
+
+  const r = await addBooking(user, { serviceId, startsAt: new Date().toISOString(), firstName: name, phone, force: true, choice: serviceId ? input.choice : undefined, other });
+  if (r.kind !== "booked" || typeof r.id !== "string") return { ok: false, error: PROBLEM_TEXT[r.kind] ?? "That didn't work. Try again." };
+  const bookingId = r.id;
+  if (serviceId) await setBookingPrice(user, bookingId, total * 100);
+  await markBooking(user, bookingId, "arrived");
+  trackAction(user, EVENTS.theyreHere, { walkIn: true });
+
+  if (pay.how === "link") {
+    const l = await payLinkTodayAction({ booking: { bookingId, name, item, totalNaira: total, paidNaira: 0, phone }, linkNaira: Number(pay.linkNaira), note: item });
+    // Booked and here either way; the link can be sent again from Take payment.
+    if (!l.ok) return { ok: false, error: `${name} is booked and marked here, but the payment link didn't work: ${l.error}` };
+    return { ok: true, url: l.url };
+  }
+  if (pay.how !== "later") {
+    const paid = Math.round(Number(pay.paidNaira));
+    if (Number.isFinite(paid) && paid > 0) {
+      await recordSale(user, { bookingId, name, item, totalNaira: total, paidNaira: Math.min(paid, total), method: pay.how, phone }, new Date());
+      trackAction(user, EVENTS.takePayment, { method: pay.how, walkIn: true });
+    }
+  }
+  revalidatePath("/app", "layout");
+  return { ok: true };
 }

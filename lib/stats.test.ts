@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { platformStats, THRESHOLDS, type StatsInput } from "./stats";
+import { homeTotalItems, platformStats, THRESHOLDS, type StatsInput } from "./stats";
 
 const now = new Date("2026-10-21T12:00:00+01:00");
 const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000).toISOString();
@@ -54,5 +54,16 @@ describe("landing numbers", () => {
     expect(s.show.strip).toBe(true);
     expect(s.dropsLive).toBe(6);
     expect(platformStats(world({ businesses: 5, liveDrops: 5 }), now).show.strip).toBe(false);
+  });
+});
+
+describe("homepage live totals", () => {
+  it("shows each total in ₦ or as a count, and leaves zeros out", () => {
+    expect(homeTotalItems({ bookings: 23, bookingKobo: 30_070_000, tikkasClaimed: 1280, dropKobo: 0 })).toEqual([
+      { key: "bookings", value: "23", label: "Bookings made" },
+      { key: "bookingKobo", value: "₦300,700", label: "Paid on bookings" },
+      { key: "tikkasClaimed", value: "1,280", label: "Tikkas claimed" },
+    ]);
+    expect(homeTotalItems({ bookings: 0, bookingKobo: 0, tikkasClaimed: 0, dropKobo: 0 })).toEqual([]);
   });
 });

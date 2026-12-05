@@ -72,6 +72,8 @@ export interface AccountSummary {
   reviewCount?: number;
   /** Drops the business can publish without paying (never called vouchers in the UI). */
   dropsReady?: number;
+  /** A drop is running now: "Live" on Drops in the More sheet. */
+  dropLive?: boolean;
   staff?: boolean;
   /** DEMO: profiles.is_admin; shows the Admin link. */
   admin?: boolean;
@@ -262,6 +264,15 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
   // without scrolling and the close button never leaves the screen.
   const groups: Group[] = account?.newDirection ? [
     {
+      // Drops first: the way to bring in new customers (with Tikka Plus), live or not.
+      title: "Get more customers",
+      rows: [
+        { href: "/app/drops", label: "Drops", Icon: Layers, badge: account?.dropLive ? "Live" : undefined },
+        { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
+        { href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin },
+      ],
+    },
+    {
       title: "Your business",
       rows: [
         { href: "/app/page", label: "Your page", Icon: Globe },
@@ -270,14 +281,6 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
         { href: "/app/redeem", label: "Check a code", Icon: ScanLine },
         { href: "/app/settings/team", label: "Team", Icon: UsersRound },
         { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText, badge: rating },
-      ],
-    },
-    {
-      title: "Get more customers",
-      rows: [
-        { href: "/app/drops", label: "Drops", Icon: Layers },
-        { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
-        { href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin },
       ],
     },
     {
@@ -292,7 +295,7 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
   ] : [
     {
       rows: [
-        { href: "/app/drops", label: "Drops", Icon: Layers },
+        { href: "/app/drops", label: "Drops", Icon: Layers, badge: account?.dropLive ? "Live" : undefined },
         { href: "/app/money", label: "Money", Icon: Banknote },
         { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText, badge: rating },
         {
@@ -362,7 +365,14 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
                       >
                         <Icon size={22} strokeWidth={1.75} className={active ? "text-brand" : "text-ink-muted"} aria-hidden="true" />
                         <span className="text-[13px] font-semibold leading-tight">{label}</span>
-                        {badge && <span className="text-[11px] leading-none text-ink-muted">{badge}</span>}
+                        {badge === "Live" ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] leading-none font-semibold text-success">
+                            <span className="size-1.5 rounded-pill bg-success" aria-hidden="true" />
+                            Live
+                          </span>
+                        ) : (
+                          badge && <span className="text-[11px] leading-none text-ink-muted">{badge}</span>
+                        )}
                       </Link>
                     </li>
                   );

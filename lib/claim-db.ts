@@ -133,7 +133,7 @@ export async function dbSetVisitPlan(viewToken: string, date: string, part: stri
 }
 
 /** The landing page's live numbers: real businesses only, counts and the ticker (no names). */
-export async function dbPlatformTotals(): Promise<{ businesses: number; drops_live: number; tikkas_claimed: number; recorded_sales_kobo: number; recent: { id: string; city: string; tier: string; business_name: string; at: string }[] } | null> {
+export async function dbPlatformTotals(): Promise<{ businesses: number; drops_live: number; tikkas_claimed: number; recorded_sales_kobo: number; bookings?: number; booking_kobo?: number; drop_kobo?: number; recent: { id: string; city: string; tier: string; business_name: string; at: string }[] } | null> {
   const { data } = await adminClient().rpc("platform_stats");
   return data ?? null;
 }

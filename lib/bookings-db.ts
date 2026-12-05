@@ -427,7 +427,7 @@ export async function dbRecordBookingDeposit(businessId: string, bookingId: stri
   return error || !data ? "error" : String(data);
 }
 
-export const dbAddBooking = (businessId: string, b: { serviceId: string; startsAt: string; firstName: string; phone: string | null; force: boolean; claimId?: string; choice?: BookingChoice }) =>
+export const dbAddBooking = (businessId: string, b: { serviceId: string | null; startsAt: string; firstName: string; phone: string | null; force: boolean; claimId?: string; choice?: BookingChoice; other?: { name: string; priceKobo: number } }) =>
   call("add_booking", {
     p_business: businessId,
     p_service: b.serviceId,
@@ -438,6 +438,8 @@ export const dbAddBooking = (businessId: string, b: { serviceId: string; startsA
     p_claim: b.claimId ?? null,
     // Only sent with a choice, so the call still works before 20261226100000_exact_prices.sql.
     ...(b.choice ? { p_choice: b.choice } : {}),
+    // "Something else" (20261231200000_add_booking_today.sql): its own name and price, no service.
+    ...(b.other ? { p_other: { name: b.other.name, price_kobo: b.other.priceKobo } } : {}),
   });
 
 export const dbMoveBooking = (businessId: string, id: string, startsAt: string, force: boolean) =>

@@ -1,8 +1,10 @@
 import { BizDrops, BizFaq, BizFeatures, BizFinal, BizHero, BizPricing, BizProblem, BizSteps } from "@/components/landing/ForBusinesses";
+import { LiveTotals } from "@/components/landing/LiveTotals";
 import { StudioStrip } from "@/components/landing/StudioAndSpark";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { getDropTiers } from "@/lib/data";
 import { dbPlusPrice } from "@/lib/plus-db";
+import { Suspense } from "react";
 
 // The business page (docs/BUSINESS_PAGE_COPY.md). Since 5 Dec 2026 it is usetikka.com itself and
 // usetikka.com/business shows exactly the same (flyers print /business); the customer search is at
@@ -21,6 +23,9 @@ export async function BusinessLanding() {
       <main className="overflow-x-clip">
         <div className="stage bg-night">
           <BizHero />
+          <Suspense fallback={null}>
+            <LiveTotals />
+          </Suspense>
         </div>
         <BizProblem />
         <BizDrops />

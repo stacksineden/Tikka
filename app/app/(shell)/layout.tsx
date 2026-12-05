@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { signOut } from "@/app/(auth)/actions";
 import { BottomBar, BottomNav, BusinessAvatar, MobileHeader, SideNav, SideNavList, type AccountSummary } from "@/components/dashboard/Nav";
 import { Logo } from "@/components/site/Logo";
-import { getBusiness, getVouchers } from "@/lib/data";
+import { getBusiness, getDrops, getVouchers } from "@/lib/data";
 import { dropsReady } from "@/lib/vouchers";
 import { getSessionUser } from "@/lib/session";
 import { newExperience } from "@/lib/experience";
@@ -11,7 +11,8 @@ import { newExperience } from "@/lib/experience";
 async function getAccount(): Promise<AccountSummary | null> {
   const user = await getSessionUser();
   if (!user) return null;
-  const [b, vouchers] = await Promise.all([getBusiness(user), user.role === "owner" ? getVouchers(user) : []]);
+  const owner = user.role === "owner";
+  const [b, vouchers, drops] = await Promise.all([getBusiness(user), owner ? getVouchers(user) : [], owner ? getDrops(user).catch(() => []) : []]);
   const staff = user.role === "staff";
   if (!b) return { businessName: null, initials: (user.name[0] ?? "T").toUpperCase(), email: user.email, staff };
   return {
@@ -24,6 +25,7 @@ async function getAccount(): Promise<AccountSummary | null> {
     rating: b.rating,
     reviewCount: b.reviewCount,
     dropsReady: dropsReady(vouchers, new Date()),
+    dropLive: drops.some((x) => x.status === "live"),
     admin: !!user.isAdmin,
     staff,
     newDirection: newExperience(b),

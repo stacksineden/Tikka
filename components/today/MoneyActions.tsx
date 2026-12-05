@@ -31,7 +31,7 @@ export function HowWeCount() {
             {(
               [
                 ["auto", "Deposits and payment links. Customers pay online, so Tikka knows straight away. You do nothing."],
-                ["recorded", "Cash and transfers. Counted when you tap Paid on Today, or New sale for a walk-in."],
+                ["recorded", "Cash and transfers. Counted when you take a payment on Today, or add a walk-in with Add booking."],
                 ["added", "What you spent. Tikka can't see this, so you add it. The evening reminder makes it quick."],
                 ["regular", "Costs like rent or your helper. Add them once and Tikka counts them every week or month."],
               ] as const
