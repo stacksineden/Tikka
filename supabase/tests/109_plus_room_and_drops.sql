@@ -4,6 +4,9 @@
 -- (and not a founding member) publishing says get Plus; Plus's own drop goes first; another drop that
 -- month costs the extra drop price; season packs are for founding members only.
 begin;
+-- The free first drop is off by default since 20261231120000_drops_with_plus.sql (test 114); this
+-- test checks that path with the /admin switch on.
+update public.app_switches set first_drop_free = true;
 
 create temp table t (k text primary key, v uuid);
 grant all on t to anon, authenticated, service_role;
@@ -199,7 +202,8 @@ begin
 end $$;
 reset role;
 
--- A founding member pays the founding price and can buy a pack, Plus or not.
+-- Since 20261231120000_drops_with_plus.sql a founding member is like everyone: Plus's extra drop
+-- price, and no season packs.
 update public.business_private set founding_member = true where business_id = (select v from t where k = 'biz');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-c109-000000000001","role":"authenticated"}', true);
@@ -207,8 +211,12 @@ do $$
 declare
   biz uuid := (select v from t where k = 'biz');
 begin
-  assert (public.quote_drop(biz, 40) ->> 'amount_kobo')::int = 500000 and public.quote_drop(biz, 40) ->> 'plus_extra' is null, 'founding price';
-  assert (public.buy_pack(biz, 'medium3') ->> 'amount_kobo')::int = (select coalesce(founding_price_kobo, price_kobo) from public.drop_packs where id = 'medium3'), 'founding pack';
+  assert (public.quote_drop(biz, 40) ->> 'amount_kobo')::int = 500000 and (public.quote_drop(biz, 40) ->> 'plus_extra')::boolean, 'founding members pay the Plus extra price';
+  begin
+    perform public.buy_pack(biz, 'medium3');
+    assert false, 'a pack for a founding member';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 
 -- Admin sets both Plus prices; owners can't.

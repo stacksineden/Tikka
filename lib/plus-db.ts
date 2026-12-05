@@ -18,8 +18,12 @@ export interface PlusState {
   until?: string;
   priceKobo: number;
   days: number;
+  /** 3 months of Plus (null if not on sale): price, days and drops included. */
+  quarter: { priceKobo: number; days: number; drops: number } | null;
   /** This month's drop hasn't been used yet. */
   dropLeft: boolean;
+  /** Plus drops not used yet (3 months gives 3). */
+  dropsLeft: number;
   /** Their open request for their own web address. */
   domain?: { domain?: string; status: "new" | "contacted"; at: string };
 }
@@ -43,16 +47,20 @@ export async function dbPlusState(): Promise<PlusState | null> {
     until: (r.until as string | null) ?? undefined,
     priceKobo: Number(r.price_kobo ?? 0),
     days: Number(r.days ?? 30),
+    quarter: r.quarter_kobo ? { priceKobo: Number(r.quarter_kobo), days: Number(r.quarter_days ?? 90), drops: Number(r.quarter_drops ?? 3) } : null,
     dropLeft: r.drop_left === true,
+    dropsLeft: Number(r.drops_left ?? (r.drop_left === true ? 1 : 0)),
     domain: d ? { domain: (d.domain as string | null) ?? undefined, status: d.status as "new" | "contacted", at: String(d.at) } : undefined,
   };
 }
 
-/** buy_plus(): a pending payment for a month, at the server's price. */
-export async function dbBuyPlus(): Promise<Payment | null> {
+export type PlusPlan = "monthly" | "quarter";
+
+/** buy_plus(): a pending payment for a month or 3 months, at the server's price. */
+export async function dbBuyPlus(plan: PlusPlan = "monthly"): Promise<Payment | null> {
   const { sb, businessId } = await mine();
   if (!businessId) return null;
-  const { data, error } = await sb.rpc("buy_plus", { p_business: businessId });
+  const { data, error } = await sb.rpc("buy_plus", { p_business: businessId, p_plan: plan });
   if (error || !data) return null;
   return dbPayment((data as { payment_id: string }).payment_id);
 }
@@ -97,16 +105,18 @@ export async function dbPlusPrice(): Promise<number | null> {
 }
 
 /** The month's price and the price of another drop that month (Plus members), cached like dbPlusPrice(). */
-export async function dbPlusPrices(): Promise<{ monthKobo: number; extraKobo: number } | null> {
+export async function dbPlusPrices(): Promise<{ monthKobo: number; extraKobo: number; quarterKobo: number | null } | null> {
   "use cache";
   cacheTag(PRICES_TAG);
   cacheLife("hours");
   const { data, error } = await adminClient()
     .from("plus_prices")
-    .select("price_kobo, extra_drop_kobo")
-    .eq("id", "monthly")
+    .select("id, price_kobo, extra_drop_kobo")
+    .in("id", ["monthly", "quarter"])
     .eq("active", true)
-    .maybeSingle<{ price_kobo: number; extra_drop_kobo: number }>();
+    .returns<{ id: string; price_kobo: number; extra_drop_kobo: number }[]>();
   if (error) throw new Error("plus_prices");
-  return data ? { monthKobo: Number(data.price_kobo), extraKobo: Number(data.extra_drop_kobo) } : null;
+  const month = data?.find((r) => r.id === "monthly");
+  const quarter = data?.find((r) => r.id === "quarter");
+  return month ? { monthKobo: Number(month.price_kobo), extraKobo: Number(month.extra_drop_kobo), quarterKobo: quarter ? Number(quarter.price_kobo) : null } : null;
 }

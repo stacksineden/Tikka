@@ -515,6 +515,30 @@ export async function adminGrantDropAction(id: string, form: FormData): Promise<
   revalidatePath("/admin", "layout");
 }
 
+/** Gift a month of Plus with its drop (partners and ambassadors bring businesses in). */
+export async function adminGiftPlusAction(id: string, form: FormData): Promise<void> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(admin.id)) return;
+  const days = Math.round(Number(form.get("days") ?? 30));
+  const note = String(form.get("note") ?? "").slice(0, 200);
+  const { createClient } = await import("@/lib/supabase/server");
+  const sb = await createClient();
+  await sb.rpc("admin_gift_plus", { p_business: id, p_days: Number.isFinite(days) && days > 0 ? days : 30, p_note: note || null });
+  revalidatePath("/admin", "layout");
+}
+
+/** "First drop free" for new businesses: off since 5 Dec 2026, back on if Tikka wants a push. */
+export async function adminFirstDropFreeAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(admin.id)) return { error: "Only Tikka admins can change this." };
+  const { createClient } = await import("@/lib/supabase/server");
+  const sb = await createClient();
+  const { error } = await sb.rpc("admin_set_first_drop_free", { p_on: form.get("on") === "1" });
+  if (error) return { error: "Couldn't save. Try again." };
+  revalidatePath("/admin", "layout");
+  return { savedAt: Date.now() };
+}
+
 const naira = (form: FormData, key: string) => Number(String(form.get(key) ?? "").replace(/[^\d.]/g, ""));
 
 export async function adminSaveTierAction(id: string, _prev: AdminFormState, form: FormData): Promise<AdminFormState> {
@@ -610,9 +634,11 @@ export async function adminSavePlusPriceAction(_prev: AdminFormState, form: Form
   const extra = naira(form, "extra");
   if (!Number.isFinite(price) || price <= 0) return { error: "Enter a price above \u20a60." };
   if (!Number.isFinite(extra) || extra <= 0) return { error: "Enter a price above \u20a60 for another drop." };
+  const quarter = naira(form, "quarter");
+  if (!Number.isFinite(quarter) || quarter <= 0) return { error: "Enter a price above \u20a60 for 3 months." };
   const { createClient } = await import("@/lib/supabase/server");
   const sb = await createClient();
-  const { error } = await sb.rpc("admin_save_plus_prices", { p_price_kobo: Math.round(price * 100), p_extra_drop_kobo: Math.round(extra * 100) });
+  const { error } = await sb.rpc("admin_save_plus_prices", { p_price_kobo: Math.round(price * 100), p_extra_drop_kobo: Math.round(extra * 100), p_quarter_kobo: Math.round(quarter * 100) });
   if (error) return { error: "Couldn't save. Try again." };
   updateTag(PRICES_TAG);
   revalidatePath("/admin", "layout");
@@ -626,6 +652,18 @@ export async function adminCustomerFeeAction(_prev: AdminFormState, form: FormDa
   const on = form.get("on") === "1";
   const { dbSetCustomerFee } = await import("@/lib/customer-fee-db");
   const state = await dbSetCustomerFee(on);
+  if (!state) return { error: "Couldn't save. Try again." };
+  revalidatePath("/admin", "layout");
+  return { savedAt: Date.now() };
+}
+
+/** The December 2026 fee (3%, the owner chooses who pays): on from now for new links and bookings, or off. */
+export async function adminFeeChoiceAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(admin.id)) return { error: "Only Tikka admins can change this." };
+  const on = form.get("on") === "1";
+  const { dbSetFeeChoice } = await import("@/lib/customer-fee-db");
+  const state = await dbSetFeeChoice(on);
   if (!state) return { error: "Couldn't save. Try again." };
   revalidatePath("/admin", "layout");
   return { savedAt: Date.now() };

@@ -106,8 +106,20 @@ where user_id = (select id from auth.users where email = 'you@example.com');
 ## 7. Final checks (commands)
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm test && pnpm test:db
+pnpm lint && pnpm typecheck && pnpm test && pnpm test:db --test
 ```
+
+**Test database copy (since 5 Dec 2026):** database changes are tried on a free second Supabase project,
+`tikka-test`, before the live one. Its connection link (Session pooler, with its own password) is in
+`.env.test.local` as `TEST_DB_URL=…` (never committed). Load new migrations there first, then test, then
+push to the live database:
+
+```bash
+set -a; . ./.env.test.local; set +a; supabase db push --db-url "$TEST_DB_URL"
+```
+
+Test 017 needs Realtime awake on the project it runs on, so it can fail on tikka-test without anything
+being wrong.
 
 ```bash
 TIKKA_REQUIRE_LEGAL=1 pnpm build

@@ -35,6 +35,8 @@ export interface Business {
   about?: string;
   hours?: OpeningHours;
   verified: boolean;
+  /** "ID checked by Tikka": the owner's ID check is approved (businesses.id_checked). */
+  idChecked?: boolean;
   rating?: number;
   reviewCount: number;
   actions: { kind: ActionKind; value: string }[];
@@ -354,7 +356,7 @@ export interface ClaimedCard {
 }
 
 /** Link activity (TECH_PLAN §12). */
-export type EventKind = "view" | "unwrap" | "claim_tap" | "claim_continue" | "claim_completed" | "redeemed" | "reviewed" | "followup_tap";
+export type EventKind = "view" | "unwrap" | "claim_tap" | "claim_continue" | "claim_completed" | "redeemed" | "reviewed" | "followup_tap" | "share";
 
 /** Where a claimed card stands, for the card page and the claim page. */
 export interface CardStatus {

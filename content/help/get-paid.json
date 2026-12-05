@@ -28,7 +28,7 @@
     }
   ],
   "tips": [
-    "You keep 100% of every payment. Your customer pays a service fee on top (5%, at least ₦150, never more than ₦3,000), and Paystack's fee comes out of it.",
+    "Tikka's fee is 3% of each payment, at least ₦200, never more than ₦2,500, and Paystack's fee comes out of it. You choose who pays it in Get paid: your customer pays it on top, or it comes out of the payment. Until you choose, you pay it.",
     "Tikka never holds your money. Paystack sends each payment to your bank the next working day.",
     "Your ID is only seen by Tikka's team, to check your business."
   ],

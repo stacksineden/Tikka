@@ -70,7 +70,7 @@ import vouchers from "./mock/vouchers.json";
 import { abandonStale, assertCanReadLeads, completePayment, newReference, type Payment } from "./payments";
 import { packPrice, paidTier, quoteAddTikkas, quoteDrop, type DropPack, type DropQuote, type DropTier, type PlusQuoteContext } from "./pricing";
 import { hasPlus } from "./plus";
-import { adminVoucher, guaranteeVoucher, packVouchers, signupVoucher, usable, type Voucher } from "./vouchers";
+import { adminVoucher, guaranteeVoucher, packVouchers, usable, type Voucher } from "./vouchers";
 import { collectionSlug, portfolioPlan, PORTFOLIO_FREE, PORTFOLIO_OPEN, type PortfolioPlan } from "./portfolio";
 import { platformStats, statsFromTotals, type PlatformStats, type StatsInput } from "./stats";
 
@@ -418,11 +418,8 @@ export async function getDropPacks(): Promise<DropPack[]> {
 
 /** Card setup and Settings. Throws BusinessSaveError when the database refuses (say a page address was just taken). */
 export async function saveBusiness(user: Pick<SessionUser, "id">, next: Business): Promise<Business> {
-  // A new business gets its first drop free (TECH_PLAN §3: one 'signup' voucher). The database
-  // adds its own in create_business; DEMO: the pay screens still read this store.
-  if (!store.has(user.id) && !mockBusiness(user.id) && !(voucherStore.get(user.id)?.length)) {
-    voucherStore.set(user.id, [signupVoucher(user.id, new Date())]);
-  }
+  // No free first drop since 5 Dec 2026 (docs/PLAN_DEC_2026.md): drops come with Tikka Plus. The
+  // database drops create_business()'s 'signup' voucher unless Tikka admin switches it back on.
   return putBusiness(user.id, next);
 }
 
@@ -1134,7 +1131,7 @@ async function feeOf(ownerId: string, d: Drop): Promise<DropFee> {
   if (d.paidWith === "voucher" || vouchersUsed) {
     // Paid for earlier (it couldn't go out when the money arrived): that drop's price.
     if (vouchersUsed?.source === "paid") return { kind: "paid", amountKobo: tierStore.find((t) => t.id === vouchersUsed.tierId)?.priceKobo ?? 0 };
-    const kind = { signup: "free", pack: "pack", guarantee: "earned", admin: "gift", plus: "pack" } as const;
+    const kind = { signup: "free", pack: "pack", guarantee: "earned", admin: "gift", plus: "plus" } as const;
     return { kind: kind[vouchersUsed?.source ?? "signup"] };
   }
   const paid = (paymentStore.get(ownerId) ?? []).filter((p) => p.dropId === d.id && p.status === "paid");
@@ -1170,7 +1167,8 @@ export async function getDropReport(user: Pick<SessionUser, "id" | "role">, drop
       claims.push({ kind: "drop", redeemed: true, billKobo: bill, customerStatus: i % 10 < 7 ? "new" : "returning", reward: rewardFromLabel(mock, r.label) });
     }
   }
-  return dropReport({ goal: d.goal, validWeekdays: d.validWeekdays }, claims, await feeOf(user.id, d));
+  const shares = (eventStore.get(d.id) ?? []).filter((e) => e.kind === "share").length;
+  return dropReport({ goal: d.goal, validWeekdays: d.validWeekdays }, claims, await feeOf(user.id, d), 0, { shares });
 }
 
 /* --------------------------------------------------------------- admin */
@@ -2397,6 +2395,7 @@ export async function recordEvent(dropId: string, kind: EventKind, source: Sourc
     viewTotals.set(dropId, (viewTotals.get(dropId) ?? 0) + 1);
     if (list.some((e) => e.kind === "view" && e.visitorHash === hash)) return;
   }
+  if (kind === "share" && list.some((e) => e.kind === "share" && e.visitorHash === hash)) return;
   eventStore.set(dropId, [...list, { kind, source, posterId: source === "qr" ? posterId : undefined, visitorHash: hash, at: now.toISOString() }]);
 }
 

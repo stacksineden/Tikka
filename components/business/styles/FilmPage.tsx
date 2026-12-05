@@ -73,15 +73,15 @@ export function FilmPage(props: StylePageProps) {
           <p className="fm-lede fm-in" style={{ "--d": 6 } as React.CSSProperties}>
             {d.intro}
           </p>
-          {(d.rating || b.verified) && (
+          {(d.rating || (b.verified || b.idChecked)) && (
             <div className="fm-meta fm-in" style={{ "--d": 7 } as React.CSSProperties}>
               {d.rating && (
                 <span>
                   <Stars n={b.rating!} /> {d.rating.value} · {d.rating.label}
                 </span>
               )}
-              {b.verified && (
-                <VerifiedSeal id="fm-verified" name={b.name} className="vs-glass" />
+              {(b.verified || b.idChecked) && (
+                <VerifiedSeal id="fm-verified" name={b.name} idChecked={b.idChecked} className="vs-glass" />
               )}
             </div>
           )}

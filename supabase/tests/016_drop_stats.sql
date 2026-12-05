@@ -1,6 +1,9 @@
 -- The drop dashboard's numbers: the funnel from link activity and claims, sources and posters,
 -- what's left of each reward (counts only), the report's inputs and fee; owners only.
 begin;
+-- The free first drop is off by default since 20261231120000_drops_with_plus.sql (test 114); this
+-- test checks that path with the /admin switch on.
+update public.app_switches set first_drop_free = true;
 
 insert into auth.users (id, email, aud, role) values
   ('00000000-0000-4000-b200-000000000001', 'owner16@test.tikka', 'authenticated', 'authenticated'),

@@ -541,11 +541,12 @@ export function ClaimFlow({
 
         {(beat === "sealed" || beat === "opening") && (
           <div className="tk-copy">
-            <h1 className="tk-h">{face.name} has something for you</h1>
+            {/* "Free gift from …" (docs/PLAN_DEC_2026.md, Step 11): most visitors don't know the business or Tikka yet. */}
+            <h1 className="tk-h">Free gift from {face.name}</h1>
             <p className="tk-p">
               {status === "scheduled"
                 ? `This drop opens ${shortDate(drop.startsAt)}, ${clockTime(drop.startsAt)}. Tear it open to meet them now.`
-                : "Tear it open. Every Tikka holds something."}
+                : "Tear it open. It's free, and every Tikka holds something."}
             </p>
           </div>
         )}
@@ -733,13 +734,14 @@ export function ClaimFlow({
               Book your next visit
             </a>
           ) : beat === "revealed" ? (
-            <button type="button" className="tk-btn tk-btn-gold" onClick={() =>
+            <button type="button" className="tk-btn tk-btn-gold" onClick={() => {
+                beacon("share");
                 share(
                   status === "live"
                     ? `I got a Tikka from ${face.name}. Every Tikka holds something: open yours.`
                     : `I got a Tikka from ${face.name}. Catch their next drop:`,
-                )
-              }>
+                );
+              }}>
               <ShareIcon />
               Share my Tikka
             </button>
@@ -873,12 +875,10 @@ export function ClaimFlow({
                 <b>Only {face.name} sees your number.</b> Tikka never sells it or gives it to other businesses.
               </span>
             </p>
-            {(!onPage || counterCheck) && (
-              <label className="tk-check">
-                <input type="checkbox" checked={futureDrops} onChange={(e) => setFutureDrops(e.target.checked)} />
-                <span>Send me future drops from {face.name}</span>
-              </label>
-            )}
+            <label className="tk-check">
+              <input type="checkbox" checked={futureDrops} onChange={(e) => setFutureDrops(e.target.checked)} />
+              <span>Send me future drops from {face.name}</span>
+            </label>
             {/* Takes no room unless Cloudflare needs the person to tick a box. */}
             {onPage && turnstileSiteKey && <div ref={turnstile.ref} />}
             <p className="tk-consent">

@@ -160,7 +160,7 @@ const SCREENS: { title: string; body: string; Visual: React.ComponentType<{ from
   { title: "How it works", body: "No app and no forms for your customers.", Visual: FlowDemo },
   {
     title: "What it costs",
-    body: "Your business page is free. Your first drop is free. After that, drops come with Tikka Plus. Every person who claims is yours to follow up.",
+    body: "Your business page is free. Drops come with Tikka Plus: one every month. Every person who claims is yours to follow up.",
     Visual: CostDemo,
   },
 ];

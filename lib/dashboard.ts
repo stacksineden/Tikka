@@ -30,7 +30,7 @@ export function funnel(counts: { opened: number; tore: number; tapped: number; c
     ["opened", "Opened the link", counts.opened],
     ["tore", "Tore open the wrapper", counts.tore],
     ["tapped", "Tapped Claim", counts.tapped],
-    ["continued", "Continued to WhatsApp", counts.continued],
+    ["continued", "Went on to claim", counts.continued],
     ["claimed", "Claimed", counts.claimed],
     ["redeemed", "Redeemed", counts.redeemed],
     ["followedUp", "Followed up", counts.followedUp],

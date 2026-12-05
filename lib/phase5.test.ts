@@ -156,3 +156,17 @@ describe("daily summary", () => {
     expect(worthSending({ newClaims: 0, planningTomorrow: 0, expiringSoon: 0 }, "December is here.")).toBe(true);
   });
 });
+
+describe("drop results, December 2026", () => {
+  const used = (bill: number): ReportClaim => ({ kind: "drop", redeemed: true, billKobo: bill, customerStatus: "new", reward: { type: "naira_off", value: 5000 } });
+  it("says a Plus drop came with Plus, and counts booking money and shares", () => {
+    const r = dropReport({ goal: "new_customers" }, [used(20_000_00), used(0)], { kind: "plus" }, 0, { bookingKobo: 30_000_00, bookings: 2, shares: 3 });
+    expect(r.feeLabel).toBe("With Tikka Plus");
+    expect(r.headline).toBe("2 new customers · ₦50,000 recorded");
+    expect(r.gaveLine).toBe("You gave ₦10,000 in gifts, they spent ₦50,000");
+    expect(r).toMatchObject({ bookingKobo: 30_000_00, bookings: 2, shares: 3 });
+  });
+  it("has no gave line before anyone came in", () => {
+    expect(dropReport({ goal: "new_customers" }, [], { kind: "plus" }).gaveLine).toBeNull();
+  });
+});

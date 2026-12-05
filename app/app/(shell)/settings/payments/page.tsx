@@ -13,6 +13,9 @@ import { getSessionUser } from "@/lib/session";
 import { PACK_MONTHS, voucherLines } from "@/lib/vouchers";
 import { LoadingGrid } from "@/components/ui/Loading";
 
+
+/** Single drops and season packs aren't sold any more, founding members included (decided 5 Dec 2026; buy_pack() refuses). */
+const SINGLE_DROPS_ON = false;
 export const metadata: Metadata = { title: "Paid to Tikka" };
 
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -60,9 +63,9 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
         </p>
       )}
 
-      {/* Founding members buy single drops and packs here; everyone else runs drops with Tikka Plus (its own
-          page), so for them this page is drops they can still publish without paying, and their receipts. */}
-      {(business.foundingMember || ready.length > 0) && (
+      {/* Since 5 Dec 2026 drops come only with Tikka Plus, founding members too (docs/PLAN_DEC_2026.md): this
+          page is drops they can still publish without paying (packs already bought, gifts), and receipts. */}
+      {ready.length > 0 && (
       <section className="flex items-start gap-3 rounded-card border border-line bg-surface-raised p-4 sm:p-6" aria-labelledby="ready-h">
         <span className="grid size-10 shrink-0 place-items-center rounded-md bg-brand-soft text-brand">
           <Gift size={20} aria-hidden="true" />
@@ -79,16 +82,14 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
             </ul>
           ) : (
             <p className="text-body mt-1 text-ink-muted">
-              {business.foundingMember
-                ? `None right now. Each drop is paid when you publish${drop ? `, ${priceLabel(priceFor(drop, true))}` : ""}, by card or transfer.`
-                : "None right now. Each month of Tikka Plus includes a drop."}
+              None right now. Each month of Tikka Plus includes a drop.
             </p>
           )}
         </div>
       </section>
       )}
 
-      {business.foundingMember && (
+      {SINGLE_DROPS_ON && business.foundingMember && (
       <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-6" aria-labelledby="price-h">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="price-h" className="text-title text-[17px] leading-6">
@@ -107,7 +108,7 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
       )}
 
       {/* Season packs: founding members only since 3 Dec 2026 (everyone else runs drops with Tikka Plus). */}
-      {packs.length > 0 && business.foundingMember && (
+      {SINGLE_DROPS_ON && packs.length > 0 && business.foundingMember && (
         <section className="grid gap-3" aria-labelledby="packs-h">
           <div className="px-1">
             <h2 id="packs-h" className="text-title text-[17px] leading-6">

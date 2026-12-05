@@ -23,6 +23,8 @@ describe("the guarantee", () => {
 
   it("is never earned for a drop that wasn't paid for", () => {
     expect(evaluateGuarantee({ ...base, paidWith: "voucher" }, after)).toMatchObject({ earned: false, reason: "not_paid" });
+    expect(evaluateGuarantee({ ...base, paidWith: "voucher", voucherSource: "pack" }, after)).toMatchObject({ earned: false, reason: "not_paid" });
+    expect(evaluateGuarantee({ ...base, paidWith: "voucher", voucherSource: "plus" }, after)).toMatchObject({ earned: true });
   });
 
   it("is once per business", () => {

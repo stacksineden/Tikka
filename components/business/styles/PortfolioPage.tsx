@@ -76,15 +76,15 @@ export function PortfolioPage(props: StylePageProps) {
         <div className="pf-line pf-in" style={{ "--d": 4 } as React.CSSProperties}>
           <p className="pf-intro">{d.intro}</p>
           <div className="pf-line-r">
-            {(d.rating || b.verified) && (
+            {(d.rating || (b.verified || b.idChecked)) && (
               <div className="pf-meta">
                 {d.rating && (
                   <span>
                     <Stars n={b.rating!} /> {d.rating.value} · {d.rating.label}
                   </span>
                 )}
-                {b.verified && (
-                  <VerifiedSeal id="pf-verified" name={b.name} />
+                {(b.verified || b.idChecked) && (
+                  <VerifiedSeal id="pf-verified" name={b.name} idChecked={b.idChecked} />
                 )}
               </div>
             )}

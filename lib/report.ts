@@ -18,7 +18,14 @@ export interface ReportClaim {
 }
 
 /** What the drop cost in Tikka fees: a payment, or one of the ways to publish without paying. */
-export type DropFee = { kind: "paid"; amountKobo: number } | { kind: "free" | "pack" | "earned" | "gift" };
+export type DropFee = { kind: "paid"; amountKobo: number } | { kind: "free" | "pack" | "earned" | "gift" | "plus" };
+
+/** More from the database: money from bookings made with the drop's Tikkas, and "Share my Tikka" taps. */
+export interface ReportExtra {
+  bookingKobo?: number;
+  bookings?: number;
+  shares?: number;
+}
 
 export interface DropReport {
   headline: string;
@@ -28,6 +35,14 @@ export interface DropReport {
   recordedSalesKobo: number;
   /** Paid online for the drop's Tikkas (pay links from Leads), live only. */
   paidOnlineKobo?: number;
+  /** Paid on bookings made with the drop's Tikkas (deposits and what was paid at the visit). */
+  bookingKobo: number;
+  /** Bookings made with the drop's Tikkas (not cancelled). */
+  bookings: number;
+  /** "Share my Tikka" taps (one per person per day). */
+  shares: number;
+  /** "You gave ₦35,000 in gifts, they spent ₦208,000": once anyone came in. */
+  gaveLine: string | null;
   estimatedRewardCostKobo: number;
   /** Free items with no cost entered, left out of the estimate. */
   freeItemsWithoutCost: number;
@@ -61,9 +76,11 @@ const FEE_LABEL: Record<Exclude<DropFee["kind"], "paid">, string> = {
   pack: "Season pack",
   earned: "Free (the drop you earned)",
   gift: "Free (a drop from Tikka)",
+  plus: "With Tikka Plus",
 };
 
-export function dropReport(drop: { goal?: Goal; validWeekdays?: number[] | null }, claims: ReportClaim[], fee: DropFee, paidOnlineKobo = 0): DropReport {
+export function dropReport(drop: { goal?: Goal; validWeekdays?: number[] | null }, claims: ReportClaim[], fee: DropFee, paidOnlineKobo = 0, extra: ReportExtra = {}): DropReport {
+  const bookingKobo = extra.bookingKobo ?? 0;
   const used = claims.filter((c) => c.kind === "drop" && c.redeemed);
   const customers = used.length;
   const newCustomers = used.filter((c) => c.customerStatus !== "returning").length;
@@ -78,8 +95,10 @@ export function dropReport(drop: { goal?: Goal; validWeekdays?: number[] | null 
   const feeKobo = fee.kind === "paid" ? fee.amountKobo : 0;
   const perNew = drop.goal === "new_customers";
   const base = perNew ? newCustomers : customers;
-  // What it brought in: what staff typed at the counter, plus what was paid online for its Tikkas.
-  const recorded = `${naira((sales + paidOnlineKobo) / 100)} recorded`;
+  // What it brought in: what staff typed at the counter, what was paid online for its Tikkas, and
+  // what was paid on bookings made with them.
+  const brought = sales + paidOnlineKobo + bookingKobo;
+  const recorded = `${naira(brought / 100)} recorded`;
   const headline =
     drop.goal === "bring_back"
       ? `${count(customers)} customer${customers === 1 ? "" : "s"} came back · ${recorded}`
@@ -93,6 +112,10 @@ export function dropReport(drop: { goal?: Goal; validWeekdays?: number[] | null 
     returningCustomers: customers - newCustomers,
     recordedSalesKobo: sales,
     paidOnlineKobo,
+    bookingKobo,
+    bookings: extra.bookings ?? 0,
+    shares: extra.shares ?? 0,
+    gaveLine: customers > 0 ? `You gave ${naira(cost / 100)} in gifts, they spent ${naira(brought / 100)}` : null,
     estimatedRewardCostKobo: cost,
     freeItemsWithoutCost: unknown,
     feeKobo,

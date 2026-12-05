@@ -1,6 +1,9 @@
 -- Pricing tests: prices are public, money is owner-only, nobody writes directly, and a new
 -- business gets exactly one free first drop.
 begin;
+-- The free first drop is off by default since 20261231120000_drops_with_plus.sql (test 114); this
+-- test checks that path with the /admin switch on.
+update public.app_switches set first_drop_free = true;
 
 create temp table t (k text primary key, v uuid);
 grant all on t to anon, authenticated;

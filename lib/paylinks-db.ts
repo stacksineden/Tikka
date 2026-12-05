@@ -18,6 +18,8 @@ export interface PayLink {
   paidKobo?: number;
   feeKobo?: number;
   tikkaKobo?: number;
+  /** What came out of the business's own money on a paid link (0 when the customer paid the fee). */
+  ownerFeeKobo?: number;
   paidAt?: string;
   createdAt: string;
   claimId?: string;
@@ -70,6 +72,7 @@ export async function dbPayLinks(businessId: string): Promise<PayLink[]> {
     paidKobo: r.paid_kobo == null ? undefined : Number(r.paid_kobo),
     feeKobo: r.fee_kobo == null ? undefined : Number(r.fee_kobo),
     tikkaKobo: r.tikka_kobo == null ? undefined : Number(r.tikka_kobo),
+    ownerFeeKobo: r.owner_fee_kobo == null ? undefined : Number(r.owner_fee_kobo),
     paidAt: (r.paid_at as string | null) ?? undefined,
     createdAt: String(r.created_at),
     claimId: (r.claim_id as string | null) ?? undefined,
@@ -121,6 +124,8 @@ export interface PayCheckout {
   customerFeeKobo: number;
   totalKobo: number;
   tikkaKobo: number;
+  /** Who pays Paystack's fee: Tikka ("account", every link from December 2026 and the 5% fee) or the business (the old 1%). */
+  bearer: "account" | "subaccount";
   status: PayLink["status"];
   subaccount: string;
   mode: "test" | "live";
@@ -139,6 +144,7 @@ export async function dbPayCheckout(token: string): Promise<PayCheckout | null> 
     customerFeeKobo: Number(r.customer_fee_kobo ?? 0),
     totalKobo: Number(r.total_kobo ?? r.amount_kobo),
     tikkaKobo: Number(r.tikka_kobo),
+    bearer: r.bearer === "account" || (r.bearer == null && Number(r.customer_fee_kobo ?? 0) > 0) ? "account" : "subaccount",
     status: r.status as PayLink["status"],
     subaccount: String(r.subaccount),
     mode: r.mode as "test" | "live",

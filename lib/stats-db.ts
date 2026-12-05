@@ -71,7 +71,11 @@ export async function dbDropFeed(dropId: string, limit = 20): Promise<ActivityEv
 
 interface ReportData {
   claims: { kind: "drop" | "bounce_back"; redeemed: boolean; bill_kobo: number | null; customer_status: "new" | "returning" | null; reward_kind: string; reward_value: number | string | null; cost_kobo: number | null }[];
-  fee: { kind: "paid"; amount_kobo: number } | { kind: "free" | "pack" | "earned" | "gift" };
+  fee: { kind: "paid"; amount_kobo: number } | { kind: "free" | "pack" | "earned" | "gift" | "plus" };
+  /** Added by 20261231160000_drop_results.sql. */
+  booking_kobo?: number;
+  bookings?: number;
+  shares?: number;
 }
 
 export async function dbDropReport(drop: Drop): Promise<DropReport | null> {
@@ -94,5 +98,9 @@ export async function dbDropReport(drop: Drop): Promise<DropReport | null> {
   const fee: DropFee = r.fee.kind === "paid" ? { kind: "paid", amountKobo: r.fee.amount_kobo } : { kind: r.fee.kind };
   // Paid online for this drop's Tikkas (pay links from Leads); nothing before that migration is live.
   const online = await sb.rpc("drop_paid_online", { p_drop: drop.id });
-  return dropReport({ goal: drop.goal, validWeekdays: drop.validWeekdays }, claims, fee, online.error ? 0 : Number(online.data ?? 0));
+  return dropReport({ goal: drop.goal, validWeekdays: drop.validWeekdays }, claims, fee, online.error ? 0 : Number(online.data ?? 0), {
+    bookingKobo: Number(r.booking_kobo ?? 0),
+    bookings: Number(r.bookings ?? 0),
+    shares: Number(r.shares ?? 0),
+  });
 }

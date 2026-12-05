@@ -50,6 +50,7 @@ export async function collectionBooking(ownerId: string, b: Business, c: ShownCo
           gapMinutes: b.gapMinutes,
           homeGapMinutes: b.homeGapMinutes,
           live: isDbId(ownerId),
+          idChecked: b.idChecked,
         }}
         services={bookable}
         theme={sheetTheme(look, b.page?.galleryTone, b.brandColor, b.onBrandColor)}

@@ -77,7 +77,7 @@ export function SoftPage(props: StylePageProps) {
                   <Star size={13} className="sf-star" aria-hidden="true" /> <b>{d.rating.value}</b> · {d.rating.label}
                 </span>
               )}
-              {b.verified && <VerifiedSeal id="sf-verified" name={b.name} className="vs-glass" />}
+              {(b.verified || b.idChecked) && <VerifiedSeal id="sf-verified" name={b.name} idChecked={b.idChecked} className="vs-glass" />}
             </div>
             <h1 id="sf-name" className="sf-h1" style={{ fontSize: nameSize(b.name, { fill: 82, max: 150, em: 0.5, vw: 17 }) }}>
               <Words text={b.name} start={1} />

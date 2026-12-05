@@ -116,7 +116,7 @@ async function Listing({ params }: { params: PageProps<"/book/[slug]">["params"]
     <>
       <div className="mx-auto max-w-6xl px-4 pt-4 pb-28 sm:px-6 lg:pb-16">
         <nav aria-label="Breadcrumb" className="text-caption flex flex-wrap items-center gap-1.5 text-ink-muted">
-          <Link href="/" className="hover:text-ink">
+          <Link href="/find" className="hover:text-ink">
             Home
           </Link>
           <span aria-hidden="true">·</span>
@@ -375,6 +375,7 @@ async function Listing({ params }: { params: PageProps<"/book/[slug]">["params"]
             gapMinutes: b.gapMinutes,
             homeGapMinutes: b.homeGapMinutes,
             live: isDbId(found.ownerId),
+            idChecked: b.idChecked,
           }}
           services={bookable}
           theme={sheetTheme(pageStyle(b), b.page?.galleryTone, b.brandColor, b.onBrandColor)}

@@ -98,9 +98,10 @@ export type DropQuote =
   | { kind: "contact"; maxSelfServe: number };
 
 /**
- * Mirrors quote_drop(): use an unused drop-without-paying that fits (the free first drop, the month's
- * Plus drop, a pack, earned, gifted); otherwise founding members pay their founding price, Plus members
- * the extra drop price, and anyone else is told to get Tikka Plus. Over the largest tier, talk to us.
+ * Mirrors quote(): use an unused drop-without-paying that fits (the month's Plus drop, a pack already
+ * bought, earned, gifted, a free first drop given before 5 Dec 2026); otherwise Plus members pay the
+ * extra drop price and anyone else, founding members included, is told to get Tikka Plus. Over the
+ * largest tier, talk to us.
  */
 export function quoteDrop(tiers: DropTier[], ctx: QuoteContext, total: number): DropQuote {
   const paid = paidTiers(tiers);
@@ -112,7 +113,6 @@ export function quoteDrop(tiers: DropTier[], ctx: QuoteContext, total: number): 
   const free = tiers.find((t) => t.id === FREE_TIER_ID);
   const freeLeft = ctx.vouchers.some((v) => v.source === "signup" && !v.usedByDropId);
   const freeMax = freeLeft && free ? free.maxCards : undefined;
-  if (ctx.founding) return { kind: "paid", tier, amountKobo: priceFor(tier, true), freeMax };
   if (ctx.plus?.active && ctx.plus.extraKobo) return { kind: "paid", tier, amountKobo: ctx.plus.extraKobo, freeMax, plusExtra: true };
   return { kind: "plus", tier, plusKobo: ctx.plus?.monthKobo ?? null };
 }

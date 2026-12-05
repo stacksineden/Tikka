@@ -19,7 +19,7 @@ export function PaymentsCard() {
       </span>
       <p className="text-body">
         <span className="font-semibold">Take deposits when customers book,</span> so no-shows don&apos;t cost you. Add your bank account and the money
-        goes there the next working day. <b>You keep 100% of every payment:</b> customers pay a small service fee on top.
+        goes there the next working day. <b>Tikka&apos;s fee is 3%, and you choose who pays it.</b>
       </p>
       <Link href="/app/settings/get-paid" className="btn btn-secondary min-h-11 justify-self-start text-label">
         Set up deposits

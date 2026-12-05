@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendCounts, apportion, buildDeck, CHUNK, seededRng, serials } from "./deck";
+import { appendCounts, apportion, buildDeck, CHUNK, goodCardEarly, seededRng, serials } from "./deck";
 
 const balanced = [
   { id: "legendary", count: 10 },
@@ -84,5 +84,22 @@ describe("serials and appending", () => {
     const add = appendCounts(balanced, 300);
     expect(add.reduce((a, r) => a + r.count, 0)).toBe(300);
     expect(add.map((r) => r.count)).toEqual([5, 15, 10, 270]);
+  });
+});
+
+describe("a good card early", () => {
+  it("puts a Rare or Legendary in the first 3 whenever the drop has one, totals unchanged", () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const deck = buildDeck([{ id: "L", count: 1 }, { id: "R", count: 2 }, { id: "T", count: 297 }], seededRng(seed), CHUNK, new Set(["L", "R"]));
+      expect(deck.slice(0, 3).some((x) => x === "L" || x === "R")).toBe(true);
+      expect(deck.filter((x) => x === "L")).toHaveLength(1);
+      expect(deck.filter((x) => x === "R")).toHaveLength(2);
+      expect(deck).toHaveLength(300);
+    }
+  });
+
+  it("leaves a deck alone when it already has one early, or has none", () => {
+    expect(goodCardEarly(["R", "T", "T", "T"], new Set(["R"]), seededRng(1))).toEqual(["R", "T", "T", "T"]);
+    expect(goodCardEarly(["T", "T", "T"], new Set(["R"]), seededRng(1))).toEqual(["T", "T", "T"]);
   });
 });

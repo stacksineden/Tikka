@@ -1,6 +1,9 @@
 -- Tikka admin: admins only; flags, prices, the moderation queue, hiding and pinning drops; no
 -- claimer's phone number in anything it returns.
 begin;
+-- The free first drop is off by default since 20261231120000_drops_with_plus.sql (test 114); this
+-- test checks that path with the /admin switch on.
+update public.app_switches set first_drop_free = true;
 
 insert into auth.users (id, email, aud, role) values
   ('00000000-0000-4000-b600-000000000001', 'owner20@test.tikka', 'authenticated', 'authenticated'),

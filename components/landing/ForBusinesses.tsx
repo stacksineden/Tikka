@@ -5,7 +5,7 @@ import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./Fea
 import { HeroDemo } from "./HeroDemo";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
 import { PLUS_FEATURES } from "@/lib/plus";
-import { CUSTOMER_FEE_LINE, KEEP_ALL, KEEP_ALL_HOW } from "@/lib/fees";
+import { FEE_HEADLINE, FEE_HOW, TIKKA_FEE_LINE } from "@/lib/fees";
 
 // "For businesses" (usetikka.com/business), the wording agreed in docs/BUSINESS_PAGE_COPY.md: the
 // website people book from, deposits, Today and Money, the customer list, drops for new customers,
@@ -28,14 +28,14 @@ export function BizHero() {
           <span className="hidden sm:inline">For hair, makeup, nails, lashes and photographers across Nigeria</span>
         </Eyebrow>
         <h1 className="mt-3 text-[34px] leading-[38px] sm:mt-4 font-extrabold tracking-[-0.03em] text-on-night sm:text-display-xl sm:leading-[58px] sm:tracking-[-0.025em]">
-          Turn &ldquo;How much?&rdquo; into a paid booking
+          Turn the people who watch your posts into customers
         </h1>
         <p className="text-body-lg mt-4 max-w-lg text-on-night-muted sm:mt-5">
-          A free website people book from, with deposits that stop no-shows.<span className="hidden sm:inline"> And knowing what you made each week. All from your phone.</span>
+          Drops bring your followers through the door. A free booking page with deposits keeps them coming.<span className="hidden sm:inline"> All from your phone.</span>
         </p>
         <p className="mt-4 inline-flex items-center gap-2 rounded-pill bg-night-raised px-3.5 py-2 text-[15px] font-extrabold whitespace-nowrap text-on-night ring-1 ring-on-night-muted/30 sm:mt-5 sm:text-lg">
           <Tick className="size-5 shrink-0 text-gold" />
-          {KEEP_ALL}
+          You choose who pays the fee
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
           <Link href="/sign-up" className="btn btn-paper btn-lg">
@@ -177,8 +177,8 @@ export function BizFeatures() {
         eyebrow="No-show protection"
         title="No-shows stop costing you"
         body="Customers pay a small deposit to hold their time. It goes straight to your bank the next working day. If they don't come, the deposit is already yours."
-        lead={KEEP_ALL}
-        small={`${KEEP_ALL_HOW} We check your ID before payments switch on.`}
+        lead={FEE_HEADLINE}
+        small={`${FEE_HOW} We check your ID before payments switch on.`}
         Icon={Wallet}
         visual={<DepositVisual />}
         flip
@@ -232,13 +232,17 @@ export function BizDrops() {
           <Eyebrow onNight>Drops</Eyebrow>
           <h2 className="mt-3 text-heading text-on-night sm:text-display-lg">Bring in new customers with a drop</h2>
           <p className="text-body-lg mt-4 max-w-xl text-on-night-muted">
-            A drop is a limited batch of offers from you: a few big ones, some good ones, and a small thank-you for everyone else. People open one on your link, it lands on their WhatsApp, and they show it at your counter. You get every claimer&apos;s number, and you see what the drop brought in, in naira.
+            A drop is a limited batch of gifts from you, for a few days: a few big ones, some good ones, and a small thank-you for everyone else. People open one on your link and show it at your counter. You get every claimer&apos;s number, and you see what the drop brought in, in naira.
+          </p>
+          <p className="mt-5 max-w-xl rounded-card bg-night-raised p-4 text-on-night ring-1 ring-on-night-muted/30">
+            <span className="text-label block text-gold">One salon&apos;s drop</span>
+            <span className="text-body-lg mt-1 block font-bold">21 people claimed, 8 came in, and they spent ₦208,000. The gifts cost about ₦35,000.</span>
           </p>
           <ul className="mt-6 grid gap-2.5">
             {[
               { t: "Ready-made offers for your trade, so you don't start from nothing", I: Layers },
               { t: "One link for your bio and status, and a QR poster for your counter", I: QrCode },
-              { t: "On Tikka's homepage under “Offers near you”", I: Globe },
+              { t: "Listed under Offers on Tikka, for people near you", I: Globe },
             ].map(({ t, I }) => (
               <li key={t} className="text-body flex items-start gap-3 text-on-night">
                 <I size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
@@ -287,8 +291,8 @@ export function BizPricing({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: n
         <Eyebrow>Pricing</Eyebrow>
         <h2 className="mt-3 text-heading sm:text-display-lg">Simple pricing</h2>
         <div className="mt-6 rounded-card bg-ink p-5 text-surface sm:p-6">
-          <p className="text-[24px] leading-tight font-extrabold tracking-[-0.01em] sm:text-[30px]">{KEEP_ALL}.</p>
-          <p className="text-body mt-2 opacity-85">{KEEP_ALL_HOW} A ₦20,000 deposit reaches you as ₦20,000.</p>
+          <p className="text-[24px] leading-tight font-extrabold tracking-[-0.01em] sm:text-[30px]">{FEE_HEADLINE}</p>
+          <p className="text-body mt-2 opacity-85">{FEE_HOW} On a ₦10,000 deposit: your customer pays ₦10,300 and you get ₦10,000, or they pay ₦10,000 and you get ₦9,700.</p>
         </div>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="flex flex-col rounded-card border border-line bg-surface-raised p-6">
@@ -327,10 +331,10 @@ export function BizPricing({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: n
           )}
         </div>
         <ul className="text-body mt-6 grid gap-2 text-ink-muted">
-          <li>When customers pay you online, every naira goes straight to your bank. They pay Tikka&apos;s service fee on top: {CUSTOMER_FEE_LINE}.</li>
+          <li>When customers pay you online, the money goes straight to your bank. Tikka&apos;s fee is {TIKKA_FEE_LINE}, and you choose who pays it.</li>
           {drop && (
             <li>
-              Want new customers? Your first drop is free, and every month of Tikka Plus includes another.{" "}
+              Want new customers? Every month of Tikka Plus includes a drop.{" "}
               <Link href="/sign-up" className="font-semibold text-brand underline underline-offset-4">
                 Create your account
               </Link>
@@ -355,7 +359,7 @@ export function BizFaq({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: numbe
   const faqs: [string, string][] = [
     ["Do my customers need an app?", "No. They book on your page and get a booking pass. Drop offers arrive in WhatsApp."],
     ["How do I get paid?", "Add your ID and bank account in Get paid. Once we've checked your ID, deposits and payment links go straight to your bank the next working day. Tikka never holds your money."],
-    ["Do I pay anything when customers pay me online?", `No. ${KEEP_ALL}. ${KEEP_ALL_HOW} They see the fee before they pay.`],
+    ["Do I pay anything when customers pay me online?", `${FEE_HOW} If your customer pays it, they see it before they pay.`],
     ["Who refunds a deposit?", "Tikka doesn't refund payments. If you agree a refund with a customer, send it from your bank. Your booking rules say what happens when someone cancels."],
     ["Can I take bookings without deposits?", "Yes. Deposits are your choice, for every service or just some."],
     ["What is no-show protection?", "No-show protection: deposits, clear rules, and anyone who's missed before pays in full. Customers can move a booking with 24 hours' notice and keep their deposit; cancelling doesn't refund it. You set it all in Booking settings."],
@@ -364,7 +368,7 @@ export function BizFaq({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: numbe
     ["Can people in other cities book me?", "Yes. Tikka is for businesses anywhere in Nigeria, and customers search by city and area."],
     [
       "What does it cost?",
-      `Your website, bookings, deposits and daily tools are free. When customers pay you online, you keep 100%: they pay a small service fee on top (${CUSTOMER_FEE_LINE}).${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month if you want more customers.` : ""}${drop ? " Your first drop is free, and each month of Plus includes one." : ""}`,
+      `Your website, bookings, deposits and daily tools are free. When customers pay you online, Tikka's fee is ${TIKKA_FEE_LINE}, and you choose who pays it.${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month if you want more customers.` : ""}${drop ? " Each month of Plus includes a drop." : ""}`,
     ],
     ["What happens if I stop Tikka Plus?", "Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. You leave the top of search, the monthly drop stops and \u201cMade with Tikka\u201d comes back."],
     ["Can I use my own web address?", "Yes. Talk to us and we\u2019ll set it up for you, like yourbusiness.com. Your usetikka.com link keeps working too."],

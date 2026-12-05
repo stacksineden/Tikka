@@ -48,8 +48,8 @@ async function Money() {
   const mode = paystackMode();
   // This month, in this Paystack mode: pay links and booking deposits.
   const paid = [
-    ...links.filter((l) => l.status === "paid" && l.paidAt && month(l.paidAt) === month(now) && l.mode === mode).map((l) => ({ gross: l.paidKobo ?? 0, fees: (l.feeKobo ?? 0) + (l.tikkaKobo ?? 0) })),
-    ...deposits.filter((d) => month(d.paidAt) === month(now) && d.mode === mode).map((d) => ({ gross: d.paidKobo, fees: d.feeKobo + d.tikkaKobo })),
+    ...links.filter((l) => l.status === "paid" && l.paidAt && month(l.paidAt) === month(now) && l.mode === mode).map((l) => ({ gross: l.paidKobo ?? 0, fees: l.ownerFeeKobo ?? (l.feeKobo ?? 0) + (l.tikkaKobo ?? 0) })),
+    ...deposits.filter((d) => month(d.paidAt) === month(now) && d.mode === mode).map((d) => ({ gross: d.paidKobo, fees: d.ownerFeeKobo })),
   ];
   const gross = paid.reduce((a, l) => a + l.gross, 0);
   const fees = paid.reduce((a, l) => a + l.fees, 0);
@@ -106,7 +106,8 @@ async function Money() {
           <ul className="divide-y divide-line">
             {links.map((l) => {
               const [label, cls] = STATUS[l.status];
-              const net = (l.paidKobo ?? 0) - (l.feeKobo ?? 0) - (l.tikkaKobo ?? 0);
+              const ownerFee = l.ownerFeeKobo ?? (l.feeKobo ?? 0) + (l.tikkaKobo ?? 0);
+              const net = (l.paidKobo ?? 0) - ownerFee;
               return (
                 <li key={l.id} className="grid gap-2 px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
@@ -124,7 +125,7 @@ async function Money() {
                       <span className={`tag ${cls}`}>{label}</span>
                     </div>
                   </div>
-                  {l.status === "paid" && <p className="text-caption text-ink-muted">To your bank: {naira(net / 100)} (Paystack {naira((l.feeKobo ?? 0) / 100)}, Tikka {naira((l.tikkaKobo ?? 0) / 100)})</p>}
+                  {l.status === "paid" && <p className="text-caption text-ink-muted">To your bank: {naira(net / 100)}{ownerFee > 0 ? ` (fee ${naira(ownerFee / 100)})` : " (your customer paid the fee)"}</p>}
                   {l.status === "open" && <PayLinkActions id={l.id} url={`${siteUrl()}/pay/${l.token}`} />}
                 </li>
               );
@@ -150,7 +151,7 @@ async function Money() {
                     {d.status === "cancelled" ? " · booking cancelled" : ""}
                     {d.mode === "test" && mode === "live" ? " · test" : ""}
                   </p>
-                  <p className="text-caption text-ink-muted">To your bank: {naira((d.paidKobo - d.feeKobo - d.tikkaKobo) / 100)}</p>
+                  <p className="text-caption text-ink-muted">To your bank: {naira((d.paidKobo - d.ownerFeeKobo) / 100)}</p>
                 </div>
                 <p className="shrink-0 text-[16px] font-bold tabular-nums">{naira(d.paidKobo / 100)}</p>
               </li>

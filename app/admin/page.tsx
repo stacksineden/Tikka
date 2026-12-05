@@ -14,9 +14,11 @@ import {
   adminSavePlusPriceAction,
   adminBioLinkAction,
   adminCustomerFeeAction,
+  adminFeeChoiceAction,
+  adminFirstDropFreeAction,
 } from "@/app/app/actions";
-import { dbCustomerFeeState } from "@/lib/customer-fee-db";
-import { CUSTOMER_FEE_LINE } from "@/lib/fees";
+import { dbCustomerFeeState, dbFirstDropFree } from "@/lib/customer-fee-db";
+import { CUSTOMER_FEE_LINE, TIKKA_FEE_LINE } from "@/lib/fees";
 import { dbAdminActive } from "@/lib/pilot-db";
 import { dbAdminPlus, dbPlusPrices } from "@/lib/plus-db";
 import { PrivacyRequests } from "@/components/admin/PrivacyRequests";
@@ -108,8 +110,8 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
     real ? dbKycQueue() : Promise.resolve([]),
     real ? dbAdminLaunchWeek() : Promise.resolve([]),
   ]);
-  const [plus, plusPrice, activeRows, customerFee] = real
-    ? await Promise.all([dbAdminPlus(), dbPlusPrices().catch(() => null), dbAdminActive(), dbCustomerFeeState()])
+  const [plus, plusPrice, activeRows, customerFee, firstDropFree] = real
+    ? await Promise.all([dbAdminPlus(), dbPlusPrices().catch(() => null), dbAdminActive(), dbCustomerFeeState(), dbFirstDropFree()])
     : [{ businesses: [], requests: [] }, null, [], null];
   const activeCount = activeRows.filter((x) => x.active).length;
   const plusNow = plus.businesses.filter((x) => x.active);
@@ -271,6 +273,35 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
       )}
       {tab === "money" && (
         <>
+      {firstDropFree !== null && firstDropFree !== undefined && (
+        <Section id="first-drop-h" title="First drop free" note="Off since 5 Dec 2026: drops come with Tikka Plus. Switch on to give each new business one free drop (businesses that signed up while it was off don't get one). Gift Plus to one business from its page instead.">
+          <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+            <p className="text-body">
+              <b>{firstDropFree ? "On" : "Off"}</b>
+            </p>
+            <ActionForm action={adminFirstDropFreeAction} label={firstDropFree ? "Switch off" : "Switch on"} buttonClassName="btn btn-secondary min-h-11 px-4 text-label">
+              <input type="hidden" name="on" value={firstDropFree ? "0" : "1"} />
+            </ActionForm>
+          </div>
+        </Section>
+      )}
+      {customerFee && (
+        <Section
+          id="fee-choice-h"
+          title="The fee, December 2026"
+          note={`${TIKKA_FEE_LINE} on every payment link and online deposit, Paystack's fee paid out of it. Each owner picks who pays it in Get paid; until they pick, the business pays. Switch on only once the lawyer has cleared the new terms. Links and bookings made before keep their old fee.`}
+        >
+          <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+            <p className="text-body">
+              <b>{customerFee.choiceOn ? "On" : "Off"}</b>
+              {customerFee.choiceOn && customerFee.choiceFrom ? ` since ${shortDate(customerFee.choiceFrom)} (the customer's fee below no longer applies to new payments)` : ""}
+            </p>
+            <ActionForm action={adminFeeChoiceAction} label={customerFee.choiceOn ? "Switch off" : "Switch on now"} buttonClassName={customerFee.choiceOn ? "btn btn-secondary min-h-11 px-4 text-label" : "btn btn-primary min-h-11 px-4 text-label"}>
+              <input type="hidden" name="on" value={customerFee.choiceOn ? "0" : "1"} />
+            </ActionForm>
+          </div>
+        </Section>
+      )}
       {customerFee && (
         <Section
           id="fee-h"
@@ -401,8 +432,8 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           ))}
           {plusPrice !== null && (
             <li className={card}>
-              <ActionForm action={adminSavePlusPriceAction} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                <p className="text-body font-semibold sm:col-span-3">Tikka Plus · a month (30 days)</p>
+              <ActionForm action={adminSavePlusPriceAction} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+                <p className="text-body font-semibold sm:col-span-4">Tikka Plus · a month (30 days, 1 drop) and 3 months (90 days, 3 drops)</p>
                 <label className="grid gap-1">
                   <span className="text-caption text-ink-muted">Price (₦)</span>
                   <input name="price" inputMode="numeric" defaultValue={koboToNaira(plusPrice.monthKobo)} className={field} />
@@ -410,6 +441,10 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
                 <label className="grid gap-1">
                   <span className="text-caption text-ink-muted">Another drop that month (₦)</span>
                   <input name="extra" inputMode="numeric" defaultValue={koboToNaira(plusPrice.extraKobo)} className={field} />
+                </label>
+                <label className="grid gap-1">
+                  <span className="text-caption text-ink-muted">3 months (₦)</span>
+                  <input name="quarter" inputMode="numeric" defaultValue={plusPrice.quarterKobo ? koboToNaira(plusPrice.quarterKobo) : "25000"} className={field} />
                 </label>
               </ActionForm>
             </li>

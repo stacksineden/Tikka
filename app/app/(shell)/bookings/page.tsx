@@ -18,6 +18,7 @@ import { dbPayoutState, payReady } from "@/lib/payouts-db";
 import { dbBookingSetup } from "@/lib/bookings-db";
 import { MonthCalendar, type MonthDay } from "@/components/today/MonthCalendar";
 import { BookingSettingsV2 } from "@/components/settings/BookingSettingsV2";
+import { dbGetFeePayer } from "@/lib/customer-fee-db";
 import { WaitlistList } from "@/components/today/WaitlistList";
 import { START_HOURS } from "@/lib/presets";
 import { getBookingRules, getNoShowRule, getWaitlist } from "@/lib/bookings-data";
@@ -69,9 +70,10 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
   if (editing && newExperience(b)) {
     const dep = setup.deposit;
     // Deposits only charge customers once payments are on (ID and bank approved in Get paid).
-    const [depositsLive, noShow] = await Promise.all([
+    const [depositsLive, noShow, feeChoice] = await Promise.all([
       isDbId(b.id) ? dbPayoutState(b.id).catch(() => null).then((s) => payReady(s, paystackMode()).ready) : true,
       getNoShowRule(user),
+      isDbId(b.id) ? dbGetFeePayer(b.id).catch(() => null) : null,
     ]);
     return (
       <>
@@ -100,6 +102,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
             gapMinutes: b.gapMinutes ?? 0,
             homeGapMinutes: b.homeGapMinutes ?? 0,
             depositsLive,
+            feePayer: feeChoice?.live ? feeChoice.feePayer : null,
             noShow,
           }}
         />

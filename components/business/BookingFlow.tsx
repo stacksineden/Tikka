@@ -9,7 +9,7 @@
 // It wears the page's colours (lib/sheet-theme.ts), and from a Tikka's card ("Book a time to use it",
 // ?tikka=) it opens by itself and books for that Tikka: before its use-by, no details, no deposit.
 
-import { ArrowLeft, CalendarX, Check, ChevronLeft, ChevronRight, Info, Loader2, Lock, X } from "lucide-react";
+import { ArrowLeft, CalendarX, Check, ChevronLeft, ChevronRight, Info, Loader2, Lock, ShieldCheck, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { slotLabel } from "@/lib/booking";
@@ -35,6 +35,8 @@ export interface FlowBusiness {
   homeGapMinutes?: number;
   /** A real business: the server prices the booking (price_booking()) and the deposit is paid on Paystack. */
   live?: boolean;
+  /** "ID checked by Tikka" (businesses.id_checked): shown beside the deposit before paying. */
+  idChecked?: boolean;
 }
 
 /** price_booking()'s answer, in kobo. */
@@ -701,6 +703,11 @@ export function BookingFlow({
                   <p className="text-body flex gap-2.5 rounded-md bg-gold-soft px-4 py-3">
                     <Info size={20} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" /> The {allNow ? "payment" : "deposit"}
                     {fee > 0 ? " and the booking fee are" : " is"} not refundable. By paying, you agree to these rules.
+                  </p>
+                )}
+                {price.depositNaira > 0 && b.idChecked && (
+                  <p className="text-caption flex items-center gap-2 text-ink-muted">
+                    <ShieldCheck size={18} className="shrink-0" aria-hidden="true" /> ID checked by Tikka: we checked the ID of the person who runs {b.name}.
                   </p>
                 )}
               </>

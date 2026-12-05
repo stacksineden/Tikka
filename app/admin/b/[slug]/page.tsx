@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { adminBioLinkAction, adminGrantDropAction, adminSetBusinessAction, adminSetPaymentsAction } from "@/app/app/actions";
+import { adminBioLinkAction, adminGrantDropAction, adminGiftPlusAction, adminSetBusinessAction, adminSetPaymentsAction } from "@/app/app/actions";
 import { SaveButton } from "@/components/admin/SaveButton";
 import { Logo } from "@/components/site/Logo";
 import { LoadingGrid } from "@/components/ui/Loading";
@@ -267,6 +267,19 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
             <input type="date" name="expiresOn" className={field} />
           </label>
           <SaveButton className="btn btn-secondary min-h-11 px-4 text-label">Give drop</SaveButton>
+        </form>
+
+        <form action={adminGiftPlusAction.bind(null, b.id)} className={`${card} grid gap-2 sm:grid-cols-[auto_1fr_auto] sm:items-end`}>
+          <label className="grid gap-1">
+            <span className="text-caption text-ink-muted">Gift Tikka Plus (days)</span>
+            <input name="days" inputMode="numeric" defaultValue="30" className={`${field} w-24`} />
+          </label>
+          <label className="grid gap-1">
+            <span className="text-caption text-ink-muted">Why (e.g. which partner)</span>
+            <input name="note" maxLength={200} className={field} />
+          </label>
+          <SaveButton className="btn btn-secondary min-h-11 px-4 text-label">Gift Plus</SaveButton>
+          <p className="text-caption text-ink-muted sm:col-span-3">Adds the days and that month&apos;s drop, which ends with it.</p>
         </form>
       </Section>
     </div>

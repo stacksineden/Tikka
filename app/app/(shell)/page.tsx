@@ -281,7 +281,7 @@ function GettingStarted({ name, business, today }: { name: string; business: Bus
         </div>
       </div>
       <ul className="text-label flex flex-wrap gap-x-6 gap-y-2 text-ink-muted">
-        {["Your business page is free", "Your first drop is free", "Every claimer is yours to follow up"].map((t) => (
+        {["Your business page is free", "Drops come with Tikka Plus", "Every claimer is yours to follow up"].map((t) => (
           <li key={t} className="flex items-center gap-1.5">
             <Check size={16} className="text-success" aria-hidden="true" />
             {t}

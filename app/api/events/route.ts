@@ -6,8 +6,9 @@ import { tooMany } from "@/lib/rate-limit";
 import { getSessionUser } from "@/lib/session";
 
 // Link activity beacons from the claim page (TECH_PLAN §12). `view` is written by the page
-// itself and `claim_completed` by the claim, so only these three come from the browser.
-const BEACONS: EventKind[] = ["unwrap", "claim_tap", "claim_continue"];
+// itself and `claim_completed` by the claim, so only these come from the browser. "share" is a
+// "Share my Tikka" tap (docs/PLAN_DEC_2026.md, Step 12).
+const BEACONS: EventKind[] = ["unwrap", "claim_tap", "claim_continue", "share"];
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { dropId?: string; kind?: string; source?: string } | null;

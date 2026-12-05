@@ -333,3 +333,39 @@ export function matchesSearch(c: { name: string; phone?: string }, q: string): b
   if (d.startsWith("0")) d = d.slice(1);
   return c.phone.replace(/\D/g, "").slice(3).includes(d);
 }
+
+// "Bring them back" (docs/PLAN_DEC_2026.md, Step 9; Tikka Plus): three lists of people worth a
+// message from the owner's own WhatsApp. Only customers with a number, and never someone already
+// booked in.
+
+const DAY_MS = 86_400_000;
+
+/** Came in before, but not in the last `days` days, and nothing booked: most visits first. */
+export function notBackSince(clients: Client[], days: number, now: Date): Client[] {
+  const cutoff = now.getTime() - days * DAY_MS;
+  return clients
+    .filter((c) => c.phone && !c.next && c.lastVisit && new Date(c.lastVisit).getTime() < cutoff)
+    .sort((a, b) => b.visits - a.visits || b.spentKobo - a.spentKobo || (a.lastVisit ?? "").localeCompare(b.lastVisit ?? ""));
+}
+
+/** Birthday this month (WAT), in date order; the ones already past this month last. */
+export function birthdaysThisMonth(clients: Client[], now: Date): Client[] {
+  const today = watParts(now).day; // YYYY-MM-DD
+  const month = today.slice(5, 7);
+  const day = today.slice(8, 10);
+  return clients
+    .filter((c) => c.phone && c.note.birthday?.slice(0, 2) === month)
+    .sort((a, b) => {
+      const da = a.note.birthday!.slice(3), db = b.note.birthday!.slice(3);
+      const pa = da < day ? 1 : 0, pb = db < day ? 1 : 0;
+      return pa - pb || da.localeCompare(db);
+    });
+}
+
+/** Claimed a Tikka but never came in (no visit at all) and nothing booked: newest claim first. */
+export function claimedNeverCame(clients: Client[]): Client[] {
+  const lastClaim = (c: Client) => c.history.find((h) => h.kind === "tikka")?.at ?? "";
+  return clients
+    .filter((c) => c.phone && c.visits === 0 && !c.next && c.history.some((h) => h.kind === "tikka" && h.status === "claimed"))
+    .sort((a, b) => lastClaim(b).localeCompare(lastClaim(a)));
+}

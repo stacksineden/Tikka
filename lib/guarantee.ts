@@ -9,8 +9,10 @@ export interface GuaranteeClaim {
 }
 
 export interface GuaranteeInput {
-  /** How the drop was paid for: only paid drops are covered. */
+  /** How the drop was paid for: drops paid for, and drops that came with Tikka Plus, are covered. */
   paidWith?: "voucher" | "payment";
+  /** The voucher's source when paidWith is "voucher" ('plus' is covered since 5 Dec 2026). */
+  voucherSource?: string;
   guaranteeUsed: boolean;
   /** The tier's promise; null for the free tier. */
   minRedemptions: number | null;
@@ -45,13 +47,18 @@ export function evaluateGuarantee(i: GuaranteeInput, now: Date): GuaranteeResult
   const redemptions = redemptionsForGuarantee(i.claims);
   const no = (reason: Exclude<GuaranteeResult, { earned: true }>["reason"]) => ({ earned: false as const, reason, redemptions });
   if (!guaranteeDue(i, now)) return no("not_due");
-  if (i.paidWith !== "payment") return no("not_paid");
+  if (!(i.paidWith === "payment" || (i.paidWith === "voucher" && i.voucherSource === "plus"))) return no("not_paid");
   if (i.guaranteeUsed) return no("already_used");
   if (!i.minRedemptions) return no("no_promise");
   if (redemptions >= i.minRedemptions) return no("enough_customers");
   if (i.sourcesWithViews < 3) return no("few_sources");
   if (!i.fromTemplate && i.ignoredWarnings.length > 0) return no("ignored_warnings");
   return { earned: true, redemptions };
+}
+
+/** The promise in one sentence, with its conditions, wherever it's sold (5 Dec 2026). */
+export function guaranteeTerms(min: number): string {
+  return `If a drop brings fewer than ${min} customers who come in and use their Tikka, your next drop is free. Once per business, for drops shared in at least 3 places (your link, status, posters), made from a ready-made offer or with none of the drop check's warnings skipped.`;
 }
 
 /** "Your drop brought fewer customers than we promised. Your next drop is on us." */

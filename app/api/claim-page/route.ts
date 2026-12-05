@@ -51,10 +51,11 @@ export async function POST(request: Request) {
 
   const source = parseSource(body.source);
   const posterId = source === "qr" ? await posterOf(body.business, body.posterId) : undefined;
-  // The future-drops tick is only recorded on drops with the WhatsApp check at the counter: an
-  // unproven number gets no drop alerts until it passes the check (claim_on_page clears the opt-in;
-  // confirm_redemption brings it back). Rule 12.
-  const futureDrops = body.futureDrops === true && found.drop.counterCheck;
+  // The future-drops tick is shown on every page claim and kept on the intent (docs/PLAN_DEC_2026.md,
+  // Step 11). It only takes effect once the number is proven: claim_on_page never changes a lead's
+  // opt-in, and confirm_redemption brings the tick back after the WhatsApp check at the counter.
+  // Rule 12.
+  const futureDrops = body.futureDrops === true;
   const intent = await dbCreateIntent(found.drop.id, name, futureDrops, visitorId, source, posterId);
   if (intent.kind !== "intent") return fail(intent.kind);
 

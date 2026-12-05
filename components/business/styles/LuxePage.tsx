@@ -81,15 +81,15 @@ export function LuxePage(props: StylePageProps) {
           <p className="lx-lede lx-in" style={{ "--d": 6 } as React.CSSProperties}>
             {d.intro}
           </p>
-          {(b.verified || d.rating) && (
+          {((b.verified || b.idChecked) || d.rating) && (
             <div className="lx-meta lx-in" style={{ "--d": 7 } as React.CSSProperties}>
               {d.rating && (
                 <span>
                   <Stars n={b.rating!} /> <b>{d.rating.value}</b> · {d.rating.label}
                 </span>
               )}
-              {b.verified && (
-                <VerifiedSeal id="lx-verified" name={b.name} className="vs-glass" />
+              {(b.verified || b.idChecked) && (
+                <VerifiedSeal id="lx-verified" name={b.name} idChecked={b.idChecked} className="vs-glass" />
               )}
             </div>
           )}

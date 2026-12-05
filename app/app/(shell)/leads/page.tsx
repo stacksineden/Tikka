@@ -18,7 +18,11 @@ import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { whatsappLink } from "@/lib/booking";
 import { whenLabel, type BookingRules } from "@/lib/bookings";
 import { ClientList } from "@/components/clients/ClientList";
+import { BringBack, BringBackCard, type BringBackData } from "@/components/clients/BringBack";
 import { getClients } from "@/lib/clients-data";
+import { birthdaysThisMonth, claimedNeverCame, notBackSince } from "@/lib/clients";
+import { BRING_BACK_DAYS } from "@/lib/bring-back";
+import { hasPlus } from "@/lib/plus";
 import { getBookingLeads, getBookings, getBookingSetup, serviceLengths, type BookingLead } from "@/lib/bookings-data";
 import { isDbId } from "@/lib/data";
 import { getBusiness, getDrops, getFollowups, getLeads, getReviewAsks, leadsNow } from "@/lib/data";
@@ -71,6 +75,15 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
   // NEW DIRECTION: the client book for businesses from the new setup (demo only for now).
   if (newExperience(b) && sp.view !== "drops") {
     await connection();
+    const clients = await getClients(user);
+    const at = new Date();
+    // "Bring them back" (Plus): the names only reach the page with Plus; without it, counts and a pitch.
+    const lists = { away: notBackSince(clients, BRING_BACK_DAYS, at), birthday: birthdaysThisMonth(clients, at), never: claimedNeverCame(clients) };
+    const back: BringBackData = hasPlus(b, at)
+      ? { plus: true, lists }
+      : { plus: false, counts: { away: lists.away.length, birthday: lists.birthday.length, never: lists.never.length } };
+    const backTotal = lists.away.length + lists.birthday.length + lists.never.length;
+    if (sp.view === "back") return <BringBack data={back} businessName={b.name} link={`${siteUrl()}/${b.slug}`} now={at} />;
     return (
       <>
         <div>
@@ -93,7 +106,8 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
             <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
           </Link>
         )}
-        <ClientList clients={await getClients(user)} now={new Date().toISOString()} />
+        <BringBackCard total={backTotal} />
+        <ClientList clients={clients} now={at.toISOString()} />
       </>
     );
   }

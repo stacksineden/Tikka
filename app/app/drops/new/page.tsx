@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SPARK_TEASERS } from "@/lib/features";
 import { claimMode } from "@/lib/claim-mode";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -74,7 +75,7 @@ async function Builder({ searchParams }: { searchParams: PageProps<"/app/drops/n
       plus={plus}
       pastSuggest={pastSuggest}
       editing={editing}
-      spark={spark.dismissed.includes("spark_builder") ? null : { onList: spark.onList }}
+      spark={!SPARK_TEASERS || spark.dismissed.includes("spark_builder") ? null : { onList: spark.onList }}
       pageClaims={claimMode() === "page"}
       cardNudge={showsCardNudge(drops, business.background)}
     />

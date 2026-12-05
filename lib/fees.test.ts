@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerFeeKobo, CUSTOMER_FEE_LINE } from "./fees";
+import { customerFeeKobo, CUSTOMER_FEE_LINE, feeSplit, TIKKA_FEE_LINE, tikkaFeeKobo } from "./fees";
 
 describe("customerFeeKobo", () => {
   it("is 5% to the naira", () => {
@@ -27,5 +27,34 @@ describe("customerFeeKobo", () => {
 
   it("reads in plain words", () => {
     expect(CUSTOMER_FEE_LINE).toBe("5%, at least ₦150, never more than ₦3,000");
+  });
+});
+
+describe("tikkaFeeKobo (December 2026)", () => {
+  it("is 3% to the naira", () => {
+    expect(tikkaFeeKobo(1_000_000)).toBe(30_000); // ₦10,000 → ₦300
+    expect(tikkaFeeKobo(5_000_000)).toBe(150_000); // ₦50,000 → ₦1,500
+    expect(tikkaFeeKobo(1_001_700)).toBe(30_100); // ₦10,017 → ₦300.51 → ₦301, as the database rounds
+  });
+
+  it("is never less than ₦200 nor more than ₦2,500", () => {
+    expect(tikkaFeeKobo(200_000)).toBe(20_000); // ₦2,000 → ₦200
+    expect(tikkaFeeKobo(500_000)).toBe(20_000); // ₦5,000 → ₦200
+    expect(tikkaFeeKobo(10_000_000)).toBe(250_000); // ₦100,000 → ₦2,500
+    expect(tikkaFeeKobo(50_000_000)).toBe(250_000);
+  });
+
+  it("is nothing on nothing", () => {
+    expect(tikkaFeeKobo(0)).toBe(0);
+    expect(tikkaFeeKobo(-1)).toBe(0);
+  });
+
+  it("splits by who pays", () => {
+    expect(feeSplit(1_000_000, "customer")).toEqual({ feeKobo: 30_000, customerPaysKobo: 1_030_000, ownerGetsKobo: 1_000_000 });
+    expect(feeSplit(1_000_000, "business")).toEqual({ feeKobo: 30_000, customerPaysKobo: 1_000_000, ownerGetsKobo: 970_000 });
+  });
+
+  it("reads in plain words", () => {
+    expect(TIKKA_FEE_LINE).toBe("3%, at least ₦200, never more than ₦2,500");
   });
 });

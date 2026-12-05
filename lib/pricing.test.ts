@@ -72,9 +72,8 @@ describe("quoteDrop", () => {
     }
   });
 
-  it("gives founding members ₦5,000 a drop", () => {
-    expect(quoteDrop(TIERS, { ...usedUp, founding: true }, 40)).toMatchObject({ amountKobo: 500_000 });
-    expect(quoteDrop(TIERS, { ...usedUp, founding: true }, 900)).toMatchObject({ amountKobo: 500_000 });
+  it("sends founding members to Tikka Plus like everyone (5 Dec 2026)", () => {
+    expect(quoteDrop(TIERS, { ...usedUp, founding: true }, 40)).toMatchObject({ kind: "plus" });
   });
 
   it("uses the free first drop before a pack, then the pack", () => {

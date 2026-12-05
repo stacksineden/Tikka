@@ -8,6 +8,7 @@ import { processQueue } from "@/lib/whatsapp/send";
 import { dbRewardReferrals } from "@/lib/pilot-db";
 import { isMondayWat } from "@/lib/page-visits";
 import { sendVisitDigests } from "@/lib/push";
+import { sendPlusReminders } from "@/lib/plus-reminder-data";
 
 // The scheduler (Supabase pg_cron, see the scheduler migration) at 07:00 UTC (8:00 WAT): owner
 // daily summaries with the seasonal "Run it again" line (TECH_PLAN §5). In production only the
@@ -28,5 +29,7 @@ export async function GET(request: Request) {
   const referralsRewarded = await dbRewardReferrals().catch(() => -1);
   // Mondays: each owner with alerts on hears how many people opened their page last week.
   const visitDigests = isMondayWat(now) ? await sendVisitDigests() : 0;
-  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests });
+  // Tikka Plus ends in 3 days, or today: a reminder to the owners' phones.
+  const plusReminders = await sendPlusReminders();
+  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests, plusReminders });
 }

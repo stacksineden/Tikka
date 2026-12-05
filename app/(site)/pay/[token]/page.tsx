@@ -1,6 +1,6 @@
 import "@/components/business/site.css";
 import type { Metadata } from "next";
-import { BadgeCheck, Lock } from "lucide-react";
+import { BadgeCheck, Lock, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
@@ -120,6 +120,12 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
                 <Lock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
                 Paid securely through Tikka with Paystack: card, bank transfer or USSD. The money goes to {b.name}{feeKobo > 0 ? ", and the service fee to Tikka" : ""}. Payments aren&apos;t refundable through Tikka; for anything about this payment, message {b.name}.
               </p>
+              {b.idChecked && (
+                <p className="text-caption flex items-start gap-2 text-ink-muted">
+                  <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  ID checked by Tikka: we checked the ID of the person who runs {b.name}.
+                </p>
+              )}
             </>
           )}
         </div>

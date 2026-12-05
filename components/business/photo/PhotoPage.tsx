@@ -225,10 +225,10 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
           )}
         </div>
         <div className="pg-wrap pg-hero-in">
-          {(b.verified || b.rating) && (
+          {((b.verified || b.idChecked) || b.rating) && (
             <div className="pg-chips">
-              {b.verified && (
-                <VerifiedSeal id="pg-verified" name={b.name} className="vs-glass" />
+              {(b.verified || b.idChecked) && (
+                <VerifiedSeal id="pg-verified" name={b.name} idChecked={b.idChecked} className="vs-glass" />
               )}
               {b.rating ? (
                 <span className="pg-chip">

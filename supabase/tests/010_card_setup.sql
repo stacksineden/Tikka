@@ -2,6 +2,9 @@
 -- owner edits the card's columns (never verified, suspended or rating), adds posters and sets
 -- their line; staff and other owners can't.
 begin;
+-- The free first drop is off by default since 20261231120000_drops_with_plus.sql (test 114); this
+-- test checks that path with the /admin switch on.
+update public.app_switches set first_drop_free = true;
 
 create temp table t (k text primary key, v uuid);
 grant all on t to anon, authenticated;

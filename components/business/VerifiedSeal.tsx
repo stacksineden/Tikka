@@ -48,7 +48,7 @@ export function TikkaWordMono({ className }: { className?: string }) {
  * The seal. `id` must be unique on the page (it names the note it opens). `className` lets a page
  * style set its own look through the --vs-* variables in verified-seal.css.
  */
-export function VerifiedSeal({ id, name, className = "" }: { id: string; name: string; className?: string }) {
+export function VerifiedSeal({ id, name, idChecked, className = "" }: { id: string; name: string; idChecked?: boolean; className?: string }) {
   const note = `${id}-note`;
   return (
     <>
@@ -70,7 +70,11 @@ export function VerifiedSeal({ id, name, className = "" }: { id: string; name: s
         <p id={`${note}-h`} className="vs-note-h">
           Verified on Tikka
         </p>
-        <p className="vs-note-p">Tikka has checked who runs {name}, so you know who you&rsquo;re booking with.</p>
+        <p className="vs-note-p">
+          {idChecked
+            ? <>ID checked by Tikka: we checked the ID of the person who runs {name}, so you know who you&rsquo;re booking and paying.</>
+            : <>Tikka has checked who runs {name}, so you know who you&rsquo;re booking with.</>}
+        </p>
         <button type="button" className="vs-note-close" popoverTarget={note} popoverTargetAction="hide">
           Got it
         </button>

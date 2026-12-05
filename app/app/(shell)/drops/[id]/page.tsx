@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SPARK_TEASERS } from "@/lib/features";
 import { Bell, ChevronLeft, ExternalLink, Info, PartyPopper, RotateCcw, Sparkles, Store } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -176,10 +177,10 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
             <LiveFeed dropId={drop.id} initial={feed ?? []} now={now.toISOString()} live={drop.status === "live"} />
           </div>
 
-          {report && drop.status !== "scheduled" && <ResultsCard report={report} />}
+          {report && drop.status !== "scheduled" && <ResultsCard report={report} posters={stats.qrByPoster} />}
 
           {/* Spark isn't built yet: a "coming soon" card only (PRD B12), hidden once dismissed. */}
-          {!spark.dismissed.includes("spark_dashboard") && (
+          {SPARK_TEASERS && !spark.dismissed.includes("spark_dashboard") && (
             <SparkCard
               teaser="spark_dashboard"
               text="Spark's read on this drop. Coming soon: what worked, what didn't and what to try next."

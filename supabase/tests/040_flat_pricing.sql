@@ -4,6 +4,9 @@
 -- 2026 (20261229120000_plus_room_and_drops.sql) single drops and packs are for founding members;
 -- anyone else is told to get Tikka Plus (test 109 covers Plus's extra drop).
 begin;
+-- The free first drop is off by default since 20261231120000_drops_with_plus.sql (test 114); this
+-- test checks that path with the /admin switch on.
+update public.app_switches set first_drop_free = true;
 
 create temp table t (k text primary key, v uuid);
 create temp table refs (k text primary key, ref text);
@@ -86,26 +89,23 @@ begin
   end;
 end $$;
 
--- Founding members: ₦5,000 a drop, ₦12,000 the pack.
+-- Founding members: no packs or single drops any more.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-c040-000000000002","role":"authenticated"}', true);
 do $$
 declare
   biz uuid := (select v from t where k = 'founder');
   q jsonb;
 begin
-  q := public.buy_pack(biz, 'medium3');
-  assert (q ->> 'amount_kobo')::int = 1200000, 'founding pack: ₦12,000: ' || q::text;
-  insert into refs values ('pack', q ->> 'reference');
+  -- Since 20261231120000_drops_with_plus.sql founding members are like everyone: no packs, and a
+  -- drop after the free one needs Plus.
   begin
-    perform public.buy_pack(biz, 'small3');
-    raise exception 'bought a pack that''s off sale';
-  exception when no_data_found then null;
+    perform public.buy_pack(biz, 'medium3');
+    raise exception 'a pack sold to a founding member';
+  exception when insufficient_privilege then null;
   end;
   perform public.publish_drop(public.save_drop_draft(biz, null, pg_temp.draft('ffirst', 50, interval '0')));
   q := public.quote_drop(biz, 900);
-  assert q ->> 'kind' = 'paid' and (q ->> 'amount_kobo')::int = 500000, 'founding: ₦5,000 for 900: ' || q::text;
-  q := public.quote_drop(biz, 40);
-  assert (q ->> 'amount_kobo')::int = 500000, 'and for 40';
+  assert q ->> 'kind' = 'plus', 'founding: get Plus: ' || q::text;
 end $$;
 reset role;
 
@@ -115,9 +115,9 @@ declare
   biz uuid := (select v from t where k = 'biz');
   v public.drop_vouchers%rowtype;
 begin
-  -- The founding member's pack arrives: three drops of the one paid level.
-  assert public.complete_payment((select ref from refs where k = 'pack'), 1200000) ->> 'kind' = 'pack', 'pack paid';
-  assert (select count(*) from public.drop_vouchers where business_id = (select v from t where k = 'founder') and source = 'pack' and tier_id = 'medium') = 3, 'three drops';
+  -- A pack bought before still works: its drops publish without paying.
+  insert into public.drop_vouchers (business_id, tier_id, source) values ((select t.v from t where t.k = 'founder'), 'medium', 'pack');
+  assert private.quote((select t.v from t where t.k = 'founder'), 300) ->> 'source' = 'pack', 'a pack already bought still works';
 
   -- An old Small payment that's credited, an old Large gift, a guarantee on an old Small drop: all filed as Drop.
   insert into public.drop_vouchers (business_id, tier_id, source) values (biz, 'small', 'paid') returning * into v;

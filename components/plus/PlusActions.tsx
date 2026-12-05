@@ -7,7 +7,7 @@ import { buyPlusAction, requestDomainAction } from "@/app/app/plus-actions";
 import { EVENTS, track } from "@/lib/analytics";
 
 /** "Get Plus" / "Add another month": opens the payment, then the pay page (card or transfer). */
-export function BuyPlus({ label, disabled }: { label: string; disabled?: boolean }) {
+export function BuyPlus({ label, disabled, plan = "monthly", secondary = false }: { label: string; disabled?: boolean; plan?: "monthly" | "quarter"; secondary?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -19,13 +19,13 @@ export function BuyPlus({ label, disabled }: { label: string; disabled?: boolean
         onClick={() =>
           start(async () => {
             setError("");
-            const r = await buyPlusAction();
+            const r = await buyPlusAction(plan);
             if (!r.ok) return setError(r.error);
-            track(EVENTS.plusBought, { step: "checkout" });
+            track(EVENTS.plusBought, { step: "checkout", plan });
             router.push(`/app/pay?payment=${encodeURIComponent(r.paymentId)}`);
           })
         }
-        className="btn btn-lg w-full rounded-pill"
+        className={`btn btn-lg w-full rounded-pill ${secondary ? "btn-secondary" : ""}`}
       >
         {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />} {label}
       </button>

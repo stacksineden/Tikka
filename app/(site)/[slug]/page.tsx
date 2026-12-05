@@ -222,6 +222,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
             gapMinutes: b.gapMinutes,
             homeGapMinutes: b.homeGapMinutes,
             live: isDbId(found.ownerId),
+            idChecked: b.idChecked,
           }}
           services={bookable}
           theme={sheetTheme(look, b.page?.galleryTone, b.brandColor, b.onBrandColor)}
@@ -340,10 +341,10 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
           <div className="biz-fade-in biz-hero-text mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-x-8 gap-y-3">
             <div className="max-w-md">
               {/* Four levels: trust chips, the intro (the loudest), where, then the action. */}
-              {(b.verified || b.rating) && (
+              {((b.verified || b.idChecked) || b.rating) && (
                 <div className="mb-4 flex flex-wrap items-center gap-2 text-on-night">
-                  {b.verified && (
-                    <VerifiedSeal id="biz-verified" name={b.name} className="vs-glass" />
+                  {(b.verified || b.idChecked) && (
+                    <VerifiedSeal id="biz-verified" name={b.name} idChecked={b.idChecked} className="vs-glass" />
                   )}
                   {b.rating ? (
                     <span className="biz-chip-glass">

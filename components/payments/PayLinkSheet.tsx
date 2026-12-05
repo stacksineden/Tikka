@@ -1,5 +1,7 @@
 "use client";
 
+import { FEE_SHEET_LINE } from "@/lib/fees";
+
 // NEW DIRECTION: "Send a pay link" on Money and on a customer's page. From a customer it first asks
 // what it's for, as Leads did for a Tikka: a balance they owe, a Tikka they haven't used, or something
 // else. Then the amount and what it's for (filled in), then the link to send from the owner's own
@@ -164,7 +166,7 @@ export function PayLinkSheet({
                   />
                 </span>
                 <span className="text-caption text-ink-muted">
-                  {reason.kind === "balance" ? `They owe ${naira(reason.kobo)}. Ask for less to take part of it.` : `Up to ${naira(maxKobo)} for now.`} You get all of it: they pay a small service fee on top.
+                  {reason.kind === "balance" ? `They owe ${naira(reason.kobo)}. Ask for less to take part of it.` : `Up to ${naira(maxKobo)} for now.`} {FEE_SHEET_LINE}
                 </span>
               </label>
               {reason.kind === "deposit" ? (

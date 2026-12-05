@@ -52,6 +52,8 @@ export interface BusinessRow {
   listing_terms_at?: string | null;
   listing_grace_until?: string | null;
   plus_until?: string | null;
+  /** Added by 20261231170000_id_checked.sql: the owner's ID is approved (nothing else about it). */
+  id_checked?: boolean;
   languages?: string[] | null;
 }
 
@@ -367,6 +369,7 @@ export function businessFrom(
     listingTermsAt: b.listing_terms_at ?? undefined,
     listingGraceUntil: b.listing_grace_until ?? undefined,
     plusUntil: b.plus_until ?? undefined,
+    idChecked: b.id_checked === true,
     languages: b.languages ?? undefined,
   };
 }

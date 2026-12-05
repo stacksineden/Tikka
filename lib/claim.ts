@@ -76,6 +76,11 @@ export function seedOf(s: string): number {
  * DEMO: decks are rebuilt from a seed; the real one is stored at publish and read with
  * FOR UPDATE SKIP LOCKED.
  */
+/** The deck ids (reward indexes) of Rare and Legendary rewards: one of them comes early. */
+function goodIds(rewards: Reward[]): Set<string> {
+  return new Set(rewards.flatMap((r, i) => (r.tier === "rare" || r.tier === "legendary" ? [String(i)] : [])));
+}
+
 export function cardAt(dropId: string, rewards: Reward[], index: number, batches: number[][] = []): { reward: Reward; serial: number } | null {
   const parts = [rewards.map((r) => r.count), ...batches];
   const total = parts.reduce((a, p) => a + p.reduce((x, y) => x + y, 0), 0);
@@ -87,6 +92,8 @@ export function cardAt(dropId: string, rewards: Reward[], index: number, batches
       const deck = buildDeck(
         parts[b].map((count, i) => ({ id: String(i), count })),
         seededRng(seedOf(b === 0 ? dropId : `${dropId}:add${b}`)),
+        undefined,
+        b === 0 ? goodIds(rewards) : undefined,
       );
       // Serials run on across batches: the first 600 are 1–600 shuffled, the next 500 are 601–1100.
       const serial = offset + serials(size, seededRng(seedOf(b === 0 ? `${dropId}:serials` : `${dropId}:serials${b}`)))[index - offset];
@@ -106,6 +113,8 @@ export function dealtCounts(dropId: string, rewards: Reward[], n: number, batche
     const deck = buildDeck(
       parts[b].map((count, i) => ({ id: String(i), count })),
       seededRng(seedOf(b === 0 ? dropId : `${dropId}:add${b}`)),
+      undefined,
+      b === 0 ? goodIds(rewards) : undefined,
     );
     for (const id of deck.slice(0, left)) out[Number(id)]++;
     left -= deck.length;

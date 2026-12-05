@@ -32,6 +32,8 @@ export interface BookingSettingsData {
   homeGapMinutes: number;
   /** Payments are on (ID and bank approved), so a deposit is actually charged. */
   depositsLive?: boolean;
+  /** Who pays the fee on online deposits (lib/fees.ts), once the December 2026 fee is on; changed in Get paid. */
+  feePayer?: "customer" | "business" | null;
   /** No-show protection: anyone who has missed bookings pays in full to book again. */
   noShow?: NoShowRule;
 }
@@ -109,6 +111,9 @@ export function BookingSettingsV2({ d }: { d: BookingSettingsData }) {
         </div>
         <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface-raised">
           <SettingRow icon={Wallet} title="Deposit" value={`${depositText}${d.deposit.mode !== "off" ? (d.depositsLive === false ? " · starts once Get paid is approved" : d.deposit.counts ? " · counts towards the bill" : " · on top of the bill") : ""}`} onClick={() => setOpen("deposit")} />
+          {d.feePayer && d.deposit.mode !== "off" && (
+            <SettingRow icon={Wallet} title="Who pays the fee" value={d.feePayer === "customer" ? "Your customer, on top of the deposit" : "You: it comes out of the deposit"} onClick={() => router.push("/app/settings/get-paid")} />
+          )}
           <SettingRow icon={ScrollText} title="Booking rules" value={d.rules.length ? `${d.rules.length} rules customers see before they pay` : "No rules yet"} onClick={() => setOpen("rules")} />
           <SettingRow icon={UserX} title="Missed bookings" value={noShow.on ? `${noShowRuleText(noShow.limit)}${d.depositsLive === false ? " · starts once Get paid is approved" : ""}` : "Off: everyone pays the usual deposit"} onClick={() => setOpen("noshow")} />
         </ul>

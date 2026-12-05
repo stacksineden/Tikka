@@ -19,6 +19,7 @@ import { LoadingGrid } from "@/components/ui/Loading";
 import { isDbId } from "@/lib/data";
 import { shortDate } from "@/lib/format";
 import { PLUS_FEATURES, plusDaysLeft } from "@/lib/plus";
+import { guaranteeTerms } from "@/lib/guarantee";
 import { dbPlusState } from "@/lib/plus-db";
 import { priceLabel } from "@/lib/pricing";
 import { getOwnerUser } from "@/lib/session";
@@ -31,6 +32,15 @@ import { EVENTS } from "@/lib/analytics";
 
 export const metadata: Metadata = { title: "Tikka Plus" };
 
+/** The guarantee's line (drop_tiers.guarantee_min_redemptions, 5 since 5 Dec 2026). */
+const GUARANTEE_MIN = 5;
+
+/** Tikka's WhatsApp for Plus members' help (NEXT_PUBLIC_TIKKA_WHATSAPP), or none. */
+function founderWhatsApp(): string | null {
+  const n = (process.env.NEXT_PUBLIC_TIKKA_WHATSAPP ?? "").replace(/\D/g, "");
+  return n ? `https://wa.me/${n}?text=${encodeURIComponent("Hi Samuel, I'd like help with my drop on Tikka.")}` : null;
+}
+
 async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["searchParams"] }) {
   await connection();
   const user = await getOwnerUser();
@@ -39,15 +49,24 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
   const demo = !isDbId(user.id);
   const [state, invite] = demo ? [null, null] : await Promise.all([dbPlusState(), INVITES_ON ? dbMyReferral() : null]);
   const price = state?.priceKobo ? priceLabel(state.priceKobo) : null;
+  const quarter = state?.quarter ? { ...state.quarter, label: priceLabel(state.quarter.priceKobo) } : null;
   const on = !!state?.until;
   const left = plusDaysLeft(state?.until);
+  const help = founderWhatsApp();
 
   return (
     <div className="mx-auto grid max-w-xl gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
       <div>
         <h1 className="text-heading">Tikka Plus</h1>
-        <p className="text-body mt-1 text-ink-muted">Everything you have now stays free. Plus helps bring you more customers.</p>
+        <p className="text-body mt-1 text-ink-muted">A drop every month to bring your followers through the door. Everything you have now stays free.</p>
       </div>
+
+      {/* The drop first: what it did for a real salon, and the promise (docs/PLAN_DEC_2026.md, Step 8). */}
+      <section className="grid gap-3 rounded-card bg-night p-5 text-on-night" data-theme="light">
+        <p className="text-label text-gold">One salon&apos;s drop</p>
+        <p className="text-[20px] leading-snug font-bold">21 people claimed, 8 came in, and they spent ₦208,000. The gifts cost about ₦35,000.</p>
+        <p className="text-body text-on-night-muted">{guaranteeTerms(GUARANTEE_MIN)}</p>
+      </section>
 
       {typeof sp.drop === "string" && /^[0-9a-f-]{36}$/.test(sp.drop) && (
         <p role="status" className="text-body grid gap-2 rounded-md bg-gold-soft px-4 py-3">
@@ -73,7 +92,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
       <section className={`grid gap-4 rounded-card border-2 p-5 ${on ? "border-success bg-surface-raised" : "border-brand bg-brand-soft"}`}>
         <div className="flex items-baseline justify-between gap-3">
           <b className="text-title">{on ? "You have Plus" : "Tikka Plus"}</b>
-          {price && (
+          {price && !quarter && (
             <span className="text-body">
               <b className="font-mono text-[20px]">{price}</b> <span className="text-ink-muted">a month</span>
             </span>
@@ -96,9 +115,12 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
           <p className="text-caption text-ink-muted">Tikka Plus isn&apos;t in the demo.</p>
         ) : price ? (
           <>
-            <BuyPlus label={on ? `Add another month · ${price}` : `Get Plus · ${price}`} />
+            {quarter && (
+              <BuyPlus plan="quarter" label={`${on ? "Add 3 months" : "3 months"} · ${quarter.label} · ${quarter.drops} drops`} />
+            )}
+            <BuyPlus plan="monthly" secondary={!!quarter} label={`${on ? "Add a month" : "1 month"} · ${price} · 1 drop`} />
             <p className="text-caption -mt-2 text-ink-muted">
-              Pay by card or bank transfer. It lasts 30 days{on ? " from when your current month ends" : ""}. Nothing is charged again unless you pay for another month.
+              Pay by card or bank transfer.{on ? " It adds on from when your Plus ends." : ""} Drops can be run any time while Plus lasts. Nothing is charged again unless you pay again.
             </p>
           </>
         ) : (
@@ -110,7 +132,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
         <Link href="/app/drops/new" className="flex items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3.5">
           <Layers size={20} className="shrink-0 text-brand" aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <b className="block">This month&apos;s drop is ready</b>
+            <b className="block">{state.dropsLeft > 1 ? `${state.dropsLeft} drops ready` : "Your drop is ready"}</b>
             <span className="text-caption text-ink-muted">Use it before {shortDate(state.until!)}. Make it now →</span>
           </span>
         </Link>
@@ -126,6 +148,15 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
           </div>
           <InviteLink url={`${siteUrl()}/join/${invite.code}`} joined={invite.joined} rewarded={invite.rewarded} />
         </section>
+      )}
+
+      {help && (
+        <a href={help} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+          <span className="text-body min-w-0 flex-1">
+            <b className="block">Help from Samuel on WhatsApp</b>
+            <span className="text-caption text-ink-muted">Tikka&apos;s founder helps you plan your drop and get it in front of people.</span>
+          </span>
+        </a>
       )}
 
       <section className="grid gap-2 rounded-card border border-line bg-surface-raised p-5">

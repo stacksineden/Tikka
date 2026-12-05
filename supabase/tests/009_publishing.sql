@@ -2,6 +2,9 @@
 -- completion (idempotent, wrong amounts refused), one live plus one scheduled (rule 13), more
 -- Tikkas, season packs, end and extend, and the guarantee.
 begin;
+-- The free first drop is off by default since 20261231120000_drops_with_plus.sql (test 114); this
+-- test checks that path with the /admin switch on.
+update public.app_switches set first_drop_free = true;
 
 create temp table t (k text primary key, v uuid);
 create temp table drafts (k text primary key, j jsonb);
@@ -44,6 +47,10 @@ insert into drafts values
   ('late', pg_temp.draft('late', 250, interval '30 days', 3));
 
 -- ------------------------------------------------- drafts and the price
+-- Since 20261231120000_drops_with_plus.sql a drop after the free one is Plus's extra drop: give the
+-- business Plus, at the old drop price so the payment checks below stay the same.
+update public.businesses set plus_until = now() + interval '30 days' where id = (select v from t where k = 'biz');
+update public.plus_prices set extra_drop_kobo = 1000000 where id = 'monthly';
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a900-000000000002","role":"authenticated"}', true);
 do $$ begin
@@ -212,8 +219,9 @@ begin
   assert public.add_tikkas((select v from t where k = 'next'), 601) ->> 'kind' = 'contact', 'past 1,000: talk to us';
   assert public.add_tikkas((select v from t where k = 'next'), 0) ->> 'problem' = 'not_live', 'nothing to add';
 
-  q := public.buy_pack(biz, 'medium3');
-  assert (q ->> 'amount_kobo')::int = 2500000, 'the pack''s price';
+  -- Packs aren't sold since 20261231120000_drops_with_plus.sql: a month of Plus instead.
+  q := public.buy_plus(biz);
+  assert (q ->> 'amount_kobo')::int = 1000000, 'Plus''s price';
   insert into refs values ('pack', q ->> 'reference');
 
   assert public.extend_drop((select v from t where k = 'next'), (select starts_at + interval '31 days' from public.drops where id = (select v from t where k = 'next'))) ->> 'problem' = 'too_long', '30 days at most';
@@ -236,9 +244,8 @@ begin
   update public.payments set created_at = now() - interval '2 hours' where paystack_reference = (select ref from refs where k = 'pack');
   assert public.abandon_stale_payments() >= 1, 'stale payments abandoned';
   assert (select status from public.payments where paystack_reference = (select ref from refs where k = 'pack')) = 'abandoned', 'abandoned';
-  assert public.complete_payment((select ref from refs where k = 'pack'), 2500000) ->> 'kind' = 'pack', 'the money arrived anyway';
-  assert (select count(*) from public.drop_vouchers where business_id = biz and source = 'pack' and tier_id = 'medium'
-          and expires_at = now() + interval '12 months' and used_by_drop_id is null) = 3, 'three drops, for a year';
+  assert public.complete_payment((select ref from refs where k = 'pack'), 1000000) ->> 'kind' = 'plus', 'the money arrived anyway';
+  assert (select count(*) from public.drop_vouchers where business_id = biz and source = 'plus' and used_by_drop_id is null) = 1, 'the month''s drop';
 end $$;
 
 set local role authenticated;
@@ -247,7 +254,7 @@ do $$
 declare q jsonb;
 begin
   q := public.quote_drop((select v from t where k = 'biz'), 250);
-  assert q ->> 'kind' = 'voucher' and q ->> 'source' in ('paid', 'pack'), 'covered now: ' || q::text;
+  assert q ->> 'kind' = 'voucher' and q ->> 'source' in ('paid', 'pack', 'plus'), 'covered now: ' || q::text;
   perform public.end_drop_early((select v from t where k = 'first'));
   assert (select status = 'ended_early' and ends_at <= now() + interval '1 second' from public.drops where id = (select v from t where k = 'first')), 'ended early';
   begin

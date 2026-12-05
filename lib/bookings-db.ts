@@ -543,6 +543,8 @@ export interface DepositCheckout {
   customerFeeKobo: number;
   totalKobo: number;
   tikkaKobo: number;
+  /** Who pays Paystack's fee (see PayCheckout.bearer). */
+  bearer: "account" | "subaccount";
   subaccount: string | null;
   mode: "test" | "live" | null;
   email: string | null;
@@ -564,6 +566,7 @@ export async function dbDepositCheckout(token: string): Promise<DepositCheckout 
     customerFeeKobo: Number(r.customer_fee_kobo ?? 0),
     totalKobo: Number(r.total_kobo ?? r.deposit_kobo ?? 0),
     tikkaKobo: Number(r.tikka_kobo ?? 0),
+    bearer: r.bearer === "account" || (r.bearer == null && Number(r.customer_fee_kobo ?? 0) > 0) ? "account" : "subaccount",
     subaccount: (r.subaccount as string | null) ?? null,
     mode: (r.mode as "test" | "live" | null) ?? null,
     email: (r.email as string | null) ?? null,
@@ -611,6 +614,8 @@ export interface DepositPaid {
   paidKobo: number;
   feeKobo: number;
   tikkaKobo: number;
+  /** What came out of the business's own money (0 when the customer paid the fee). */
+  ownerFeeKobo: number;
   paidAt: string;
   mode: "test" | "live";
 }
@@ -629,6 +634,7 @@ export async function dbDeposits(businessId: string): Promise<DepositPaid[]> {
     paidKobo: Number(r.paid_kobo ?? 0),
     feeKobo: Number(r.fee_kobo ?? 0),
     tikkaKobo: Number(r.tikka_kobo ?? 0),
+    ownerFeeKobo: r.owner_fee_kobo == null ? Number(r.fee_kobo ?? 0) + Number(r.tikka_kobo ?? 0) : Number(r.owner_fee_kobo),
     paidAt: String(r.paid_at),
     mode: (r.mode as "test" | "live") ?? "live",
   }));

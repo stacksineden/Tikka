@@ -4,6 +4,9 @@
 -- removed and collections still change, but the free limits are back. Removing a photo always
 -- works. Only the owner changes them, and never another business's.
 begin;
+-- The free first drop is off by default since 20261231120000_drops_with_plus.sql (test 114); this
+-- test checks that path with the /admin switch on.
+update public.app_switches set first_drop_free = true;
 
 create temp table t (k text primary key, v uuid);
 grant all on t to anon, authenticated;
@@ -43,7 +46,7 @@ declare
   plan jsonb := public.portfolio_plan(biz);
   d uuid;
 begin
-  assert plan = '{"open": false, "reason": null, "until": null, "items": 20, "videos": 3, "collections": 8}', 'free: ' || plan::text;
+  assert plan = '{"open": false, "plus": false, "reason": null, "until": null, "items": 20, "videos": 3, "collections": 8}', 'free: ' || plan::text;
   perform pg_temp.photos(biz, 1, 17);
   insert into public.business_portfolio (business_id, kind, image_path, thumb_path, duration_s, bytes)
   select biz, 'video', 'v' || g || '.mp4', 'v' || g || '.webp', 10, 1000 from generate_series(1, 3) g;
@@ -71,12 +74,11 @@ begin
 
 end $$;
 
--- A paid drop: nothing opens until the money arrives. Since 3 Dec 2026 single drops are sold only to
--- founding members, so this business is one just while it publishes, at a founding price equal to
--- the full one (all rolled back).
+-- A paid drop: nothing opens until the money arrives. Since 20261231120000_drops_with_plus.sql a paid drop is Plus's extra drop: the business has Plus just
+-- while it publishes, and the extra drop costs the full price (all rolled back).
 reset role;
-update public.business_private set founding_member = true where business_id = (select v from t where k = 'biz');
-update public.drop_tiers set founding_price_kobo = price_kobo where id = 'medium';
+update public.businesses set plus_until = now() + interval '30 days' where id = (select v from t where k = 'biz');
+update public.plus_prices set extra_drop_kobo = (select price_kobo from public.drop_tiers where id = 'medium') where id = 'monthly';
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-b700-000000000001","role":"authenticated"}', true);
 do $$
@@ -89,7 +91,7 @@ begin
   create temp table ref on commit drop as select public.publish_drop(d) ->> 'reference' as r;
 end $$;
 reset role;
-update public.business_private set founding_member = false where business_id = (select v from t where k = 'biz');
+update public.businesses set plus_until = null where id = (select v from t where k = 'biz');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-b700-000000000001","role":"authenticated"}', true);
 do $$ begin
@@ -276,22 +278,14 @@ begin
 end $$;
 
 -- ------------------------------------------------- a season pack, and founding members
--- Packs are sold only to founding members since 3 Dec 2026: one just while buying, at a founding
--- price equal to the full one.
+-- Packs aren't sold since 20261231120000_drops_with_plus.sql; one bought before still keeps it open.
 reset role;
-update public.business_private set founding_member = true where business_id = (select v from t where k = 'biz');
-update public.drop_packs set founding_price_kobo = price_kobo where id = 'medium3';
-set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-b700-000000000001","role":"authenticated"}', true);
-create temp table packref on commit drop as select public.buy_pack((select v from t where k = 'biz'), 'medium3') ->> 'reference' as r;
-reset role;
-update public.business_private set founding_member = false where business_id = (select v from t where k = 'biz');
 do $$
 declare
   biz uuid := (select v from t where k = 'biz');
   plan jsonb;
 begin
-  perform public.complete_payment((select r from packref), 2500000);
+  insert into public.drop_vouchers (business_id, tier_id, source, expires_at) values (biz, 'medium', 'pack', now() + interval '12 months');
   select * into plan from to_jsonb(private.portfolio_window(biz));
   assert (plan ->> 'is_open')::boolean and plan ->> 'reason' = 'pack', 'a season pack keeps it open: ' || plan::text;
   -- A pack that ran out of time opens nothing.

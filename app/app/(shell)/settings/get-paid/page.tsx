@@ -15,8 +15,9 @@ import { getBookingSetup } from "@/lib/bookings-data";
 import { depositText } from "@/lib/lead-alert";
 import { getOwnerUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
-import { CUSTOMER_FEE_LINE, FEE_CAP_NAIRA, KEEP_ALL } from "@/lib/fees";
-import { dbCustomerFeeState } from "@/lib/customer-fee-db";
+import { CUSTOMER_FEE_LINE, FEE_CAP_NAIRA } from "@/lib/fees";
+import { dbCustomerFeeState, dbGetFeePayer } from "@/lib/customer-fee-db";
+import { FeeChoice } from "@/components/payments/FeeChoice";
 
 export const metadata: Metadata = { title: "Get paid" };
 
@@ -35,11 +36,12 @@ async function GetPaid() {
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
   if (!b) redirect("/app/setup");
-  const [state, setup, feeCap, customerFee] = await Promise.all([
+  const [state, setup, feeCap, customerFee, feeChoice] = await Promise.all([
     isDbId(b.id) ? dbPayoutState(b.id) : null,
     getBookingSetup(user).catch(() => null),
     isDbId(b.id) ? dbFeeCapState(b.id, paystackMode()).catch(() => null) : null,
     dbCustomerFeeState(),
+    isDbId(b.id) ? dbGetFeePayer(b.id).catch(() => null) : null,
   ]);
   const problem = !state ? "demo" : !paystackConfigured() ? "not_enabled" : state.problem;
   // An account added with the other kind of Paystack key (test while trying it out, or live) can't
@@ -141,9 +143,17 @@ async function GetPaid() {
           {live && (
             <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
               <h2 className="text-title text-[17px] leading-6">What it costs</h2>
-              {customerFee.on ? (
+              {customerFee.choiceOn && feeChoice ? (
+                <div className="mt-2 grid gap-3">
+                  <FeeChoice feePayer={feeChoice.feePayer} chosen={feeChoice.chosen} />
+                  <ul className="text-body grid gap-1.5">
+                    <li>Nothing to set up, nothing monthly.</li>
+                    <li>One payment can be up to {naira(state!.maxKobo / 100)}. Need more? Message Tikka.</li>
+                  </ul>
+                </div>
+              ) : customerFee.on ? (
                 <>
-                  <p className="mt-2 text-[22px] leading-tight font-extrabold tracking-[-0.01em]">{KEEP_ALL}.</p>
+                  <p className="mt-2 text-[22px] leading-tight font-extrabold tracking-[-0.01em]">You keep 100% of every payment.</p>
                   <ul className="text-body mt-2 grid gap-1.5">
                     <li>Nothing to set up, nothing monthly.</li>
                     <li>Your customer pays a service fee on top when they pay online: {CUSTOMER_FEE_LINE}. They see it before they pay.</li>

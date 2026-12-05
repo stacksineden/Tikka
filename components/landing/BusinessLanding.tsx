@@ -1,0 +1,37 @@
+import { BizDrops, BizFaq, BizFeatures, BizFinal, BizHero, BizPricing, BizProblem, BizSteps } from "@/components/landing/ForBusinesses";
+import { StudioStrip } from "@/components/landing/StudioAndSpark";
+import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
+import { getDropTiers } from "@/lib/data";
+import { dbPlusPrice } from "@/lib/plus-db";
+
+// The business page (docs/BUSINESS_PAGE_COPY.md). Since 5 Dec 2026 it is usetikka.com itself and
+// usetikka.com/business shows exactly the same (flyers print /business); the customer search is at
+// /find (docs/PLAN_DEC_2026.md, Step 2b).
+
+export const BUSINESS_TITLE = "Tikka for businesses · Turn the people who watch your posts into customers";
+export const BUSINESS_DESCRIPTION = "Drops that bring your followers through the door, and a free booking page with deposits that stop no-shows. For hair, makeup, nails, lashes and photographers across Nigeria.";
+
+export async function BusinessLanding() {
+  const [tiers, plusKobo] = await Promise.all([getDropTiers(), dbPlusPrice().catch(() => null)]);
+  return (
+    <>
+      <div className="stage bg-night">
+        <SiteHeader />
+      </div>
+      <main className="overflow-x-clip">
+        <div className="stage bg-night">
+          <BizHero />
+        </div>
+        <BizProblem />
+        <BizDrops />
+        <BizSteps />
+        <BizFeatures />
+        <BizPricing tiers={tiers} plusKobo={plusKobo} />
+        <BizFaq tiers={tiers} plusKobo={plusKobo} />
+        <StudioStrip />
+        <BizFinal />
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

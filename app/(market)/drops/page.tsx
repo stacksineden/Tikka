@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Activity, CalendarClock, Flame, Gem, LayoutGrid, MapPin, Search, Store, Trophy } from "lucide-react";
 import Link from "next/link";
+import { CLAIM_TICKER } from "@/lib/features";
 import { Suspense } from "react";
 import { CityChips } from "@/components/market/CityChips";
 import { DropTile } from "@/components/market/DropTile";
@@ -66,7 +67,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/drops">["searc
     <>
       {/* The live hero: ticker, headline numbers and the featured carousel, on the night stage. */}
       <div className="stage bg-night text-on-night" data-theme="light">
-        <Ticker claims={claims} now={now} />
+        {CLAIM_TICKER && <Ticker claims={claims} now={now} />}
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 pb-8 pt-6 sm:px-6">
           <div>
             <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-on-night-muted">
@@ -161,9 +162,11 @@ async function Home({ searchParams }: { searchParams: PageProps<"/drops">["searc
           </div>
 
           <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" aria-label="Around the marketplace">
-            <Panel title="Just claimed" icon={<Activity size={18} className="text-success" aria-hidden="true" />} action={<span className="counter__dot" aria-hidden="true" />}>
-              <JustClaimed claims={claims} now={now} />
-            </Panel>
+            {CLAIM_TICKER && (
+              <Panel title="Just claimed" icon={<Activity size={18} className="text-success" aria-hidden="true" />} action={<span className="counter__dot" aria-hidden="true" />}>
+                <JustClaimed claims={claims} now={now} />
+              </Panel>
+            )}
             <Panel title="Top cities today" icon={<MapPin size={18} className="text-brand" aria-hidden="true" />}>
               <TopCities cities={topCities(all)} />
             </Panel>

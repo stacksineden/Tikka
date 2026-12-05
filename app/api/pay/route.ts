@@ -35,7 +35,7 @@ export async function POST(request: Request) {
       amountKobo: co.totalKobo,
       tikkaKobo: co.tikkaKobo,
       subaccount: co.subaccount,
-      bearer: co.customerFeeKobo > 0 ? "account" : "subaccount",
+      bearer: co.bearer,
       reference,
       callbackUrl: `${siteUrl()}/pay/${token}`,
       metadata: { kind: "pay_link", token },

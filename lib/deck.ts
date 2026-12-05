@@ -61,7 +61,7 @@ export const CHUNK = 50;
  * Rare and legendary cards end up spread through the drop instead of clumping.
  * Returns one reward id per card, in deck order.
  */
-export function buildDeck(rewards: DeckReward[], rng: Rng, chunk = CHUNK): string[] {
+export function buildDeck(rewards: DeckReward[], rng: Rng, chunk = CHUNK, good?: ReadonlySet<string>): string[] {
   const total = rewards.reduce((a, r) => a + r.count, 0);
   if (total === 0) return [];
   const chunks = Math.ceil(total / chunk);
@@ -81,6 +81,21 @@ export function buildDeck(rewards: DeckReward[], rng: Rng, chunk = CHUNK): strin
     deck.push(...shuffle(part, rng));
   }
   if (cardsLeft !== 0 || remaining.some((r) => r !== 0)) throw new Error("deck totals don't add up");
+  if (good) goodCardEarly(deck, good, rng);
+  return deck;
+}
+
+/**
+ * A good card early (docs/PLAN_DEC_2026.md, Step 10; mirrors private.build_deck()): if the first 3
+ * cards hold no `good` (Rare or Legendary) one and the deck has one, the first one found swaps into
+ * a random place among the first 3. Everything else stays where the spread shuffle put it.
+ */
+export function goodCardEarly(deck: string[], good: ReadonlySet<string>, rng: Rng): string[] {
+  if (deck.length < 2 || deck.slice(0, 3).some((id) => good.has(id))) return deck;
+  const at = deck.findIndex((id) => good.has(id));
+  if (at < 0) return deck;
+  const target = Math.floor(rng() * Math.min(3, deck.length));
+  [deck[at], deck[target]] = [deck[target], deck[at]];
   return deck;
 }
 

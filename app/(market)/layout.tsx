@@ -12,7 +12,7 @@ export default function MarketLayout({ children }: LayoutProps<"/">) {
             <img src="/brand/tikka-lockup-reversed.svg" alt="Tikka" width={82} height={24} />
             <span className="rounded-pill bg-night-raised px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-on-night-muted">Drops</span>
           </Link>
-          <Link href="/business" className="text-label rounded-md px-2 py-2.5 text-on-night">
+          <Link href="/" className="text-label rounded-md px-2 py-2.5 text-on-night">
             For businesses
           </Link>
         </div>

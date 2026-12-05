@@ -29,7 +29,7 @@ export async function startDepositCheckout(token: string): Promise<StartResult> 
       amountKobo: co.totalKobo,
       tikkaKobo: co.tikkaKobo,
       subaccount: co.subaccount,
-      bearer: co.customerFeeKobo > 0 ? "account" : "subaccount",
+      bearer: co.bearer,
       reference: `bk_${token}_${randomBytes(4).toString("hex")}`,
       callbackUrl: `${siteUrl()}/bk/${token}`,
       metadata: { kind: "booking_deposit", token },
