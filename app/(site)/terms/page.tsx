@@ -7,7 +7,7 @@ import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
 // refund and liability wording is interim. scripts/check-legal.ts refuses a production build if a
 // blank or the placeholder marker comes back.
 const DRAFT = false;
-const UPDATED = "3 December 2026";
+const UPDATED = "5 December 2026";
 const CONTACT = "hello@usetikka.com";
 
 export const metadata: Metadata = {
@@ -69,10 +69,11 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>
-          When you pay a business online through Tikka (a booking deposit or a payment link), you pay Tikka a service fee on top of the business&apos;s amount: 5% of
-          it, at least ₦150 and never more than ₦3,000. You see the fee and the total before you pay.
+          When you pay a business online through Tikka (a booking deposit or a payment link), Tikka charges a service fee of 3% of the payment, at least ₦200 and
+          never more than ₦2,500. The business chooses whether you pay it on top of its amount or it comes out of its amount. If you pay it, you see the fee and the
+          total before you pay.
         </li>
-        <li>The business gets its whole amount, through Paystack. Tikka never holds the business&apos;s money.</li>
+        <li>The business gets its amount, less the service fee if it chose to pay it, through Paystack. Tikka never holds the business&apos;s money.</li>
         <li>
           The service fee isn&apos;t refunded, including when a business refunds you. Anything about the service itself, including refunds, is between you and the
           business.
@@ -121,13 +122,14 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>
-          Your first drop is free. After that, drops come with Tikka Plus: each month of Plus includes one drop, and another drop that month costs a set price.
-          Prices are shown before you pay, in naira (₦). Plus lasts 30 days and never renews by itself.
+          Drops come with Tikka Plus: ₦10,000 for 30 days with one drop, or ₦25,000 for 90 days with three drops you can use any time while Plus lasts. Another
+          drop while Plus lasts costs a set price. Prices are shown before you pay, in naira (₦). Plus never renews by itself;
+          drops that come with it that you haven&apos;t used end when it ends.
         </li>
         <li>Payments go through Paystack. A drop goes live once its payment is confirmed.</li>
-        <li>Founding members can also buy single drops and season packs, and keep their founding prices for them for as long as they use Tikka.</li>
+        <li>Single drops and season packs aren&apos;t sold any more, including to founding members. Drops and packs already paid for still work.</li>
         <li>
-          The guarantee: if a paid drop brings fewer redemptions than the number shown when you bought it, your next drop is free. It applies once per business, to drops you paid for (not free, pack or gifted drops), and only if your drop was seen from at least 3 different places (for example your WhatsApp status, your Instagram and a QR poster) and was built from a ready-made offer or with no drop-check warnings ignored. We check once the drop has ended and every claimed Tikka is used or past its date.
+          The guarantee: if a drop brings fewer than 5 customers who come in and use their Tikka, your next drop is free. It applies once per business, to drops you paid for or that came with Tikka Plus (not free, pack or gifted drops), and only if your drop was shared in at least 3 places (for example your link, your WhatsApp status and a QR poster) and was made from a ready-made offer or with none of the drop check&apos;s warnings skipped. We check once the drop has ended and every claimed Tikka is used or past its date.
         </li>
         <li>Refunds: if you paid for a drop and never published it, ask us within 7 days of paying and we&apos;ll refund it. Once a drop is published, it isn&apos;t refunded, including if you end it early.</li>
       </ul>
@@ -139,11 +141,13 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>
-          You keep 100% of every payment your customers make through Tikka (deposits and payment links). Your customer pays Tikka&apos;s service fee on top: 5% of
-          the payment, at least ₦150 and never more than ₦3,000. Paystack&apos;s fee comes out of Tikka&apos;s fee.
+          Tikka&apos;s service fee on every payment your customers make through Tikka (deposits and payment links) is 3% of the payment, at least ₦200 and never
+          more than ₦2,500. Paystack&apos;s fee comes out of Tikka&apos;s fee. You choose in Get paid whether your customer pays it on top or it comes out of the
+          payment; until you choose, it comes out of the payment. A payment link or booking keeps the choice that applied when it was made.
         </li>
         <li>Payments made before 4 December 2026, or from links and bookings made before then, follow the old fee: 1% from you, never more than ₦8,000 a month.</li>
-        <li>If you refund a customer, you refund your amount. Tikka&apos;s service fee isn&apos;t refunded.</li>
+        <li>Payments from links and bookings made between 4 December 2026 and 5 December 2026, when this fee started, follow the fee then: 5% paid by the customer on top.</li>
+        <li>If you refund a customer, you refund what they paid for your service. Tikka&apos;s service fee isn&apos;t refunded, whoever paid it.</li>
       </ul>
     ),
   },

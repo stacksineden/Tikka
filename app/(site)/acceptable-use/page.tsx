@@ -7,7 +7,7 @@ import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
 // payments only after an ID check (supabase/migrations/20261129100000_id_verification.sql), money
 // split straight to the business's own Paystack subaccount, Tikka never refunds (REVENUE_PLAN 5.2).
 // To be checked by Tikka's lawyer like the terms and privacy policy.
-const UPDATED = "3 December 2026";
+const UPDATED = "5 December 2026";
 const CONTACT = "hello@usetikka.com";
 
 export const metadata: Metadata = {
@@ -101,7 +101,7 @@ const sections: LegalSection[] = [
         </p>
         <ul>
           <li>Deposits are shown to customers as not refundable before they pay. That doesn&apos;t apply if you cancel, or don&apos;t provide the service: then you must refund the customer.</li>
-          <li>Your customer pays Tikka&apos;s service fee on top of your amount. If you refund them, you refund your amount; the service fee isn&apos;t refunded.</li>
+          <li>If you refund a customer, you refund what they paid for your service. Tikka&apos;s service fee isn&apos;t refunded, whoever paid it.</li>
           <li>If a customer contacts Tikka about a payment, we&apos;ll contact you, share the records we hold (the booking, the payment and whether they came in) and help you settle it.</li>
           <li>
             If a customer disputes a payment with their bank (a chargeback), you&apos;re responsible for it. Send us or Paystack the evidence you have, such as the

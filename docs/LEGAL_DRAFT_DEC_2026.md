@@ -1,7 +1,9 @@
 # For Tikka's lawyer: changes from the December 2026 plan
 
-Drafted 5 Dec 2026 (docs/PLAN_DEC_2026.md). The live terms, privacy policy and acceptable use are
-**not** changed until you clear these. Each item says what changes, the current wording, and the
+Drafted 5 Dec 2026 (docs/PLAN_DEC_2026.md). **Cleared by the lawyer on 5 Dec 2026** ("proceed"): items 1–3
+are live in the terms and acceptable use. Item 4 (how cards are dealt) needed no change to the terms.
+Item 5 (deleting inactive accounts) waits for the founder's yes before it's built or added.
+Originally: the live terms, privacy policy and acceptable use are not changed until you clear these. Each item says what changes, the current wording, and the
 proposed wording.
 
 ## 1. The payment fee (terms A and B, acceptable use)
