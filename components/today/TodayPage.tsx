@@ -11,7 +11,8 @@ import { getLedger } from "@/lib/ledger-data";
 import { getClients } from "@/lib/clients-data";
 import { nameFor, namesByPhone, tikkaUseBy } from "@/lib/clients";
 import { owedList, owedOf, paidOf } from "@/lib/ledger";
-import { getDrops, isDbId } from "@/lib/data";
+import { getDrops, getLeads, isDbId } from "@/lib/data";
+import { shortDate } from "@/lib/format";
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
 import type { Business, SessionUser } from "@/lib/types";
 import { TodayScreen, type TodayData } from "./TodayScreen";
@@ -45,6 +46,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   ]);
   // A drop running now: how it's going, one tap from its results.
   const liveDrop = drops.find((x) => x.status === "live");
+  // Today, for that drop: who claimed, who came in, and who is booked in with their Tikka.
+  const dropLeads = liveDrop ? (await getLeads(user).catch(() => [])).filter((l) => l.dropId === liveDrop.id) : [];
   // Sales with a pay link sent and not paid yet ("Pay link sent" instead of "Owes").
   const linkWaiting = new Map(links.filter((l) => l.status === "open" && l.for.kind === "balance").map((l) => [(l.for as { saleId: string }).saleId, l.amountKobo]));
   const tomorrowStart = new Date(start.getTime() + 86_400_000);
@@ -57,6 +60,14 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const tomorrows = bookings.filter((b) => new Date(b.startsAt) >= tomorrowStart && b.status !== "cancelled");
   const isToday = (iso: string) => watParts(iso).day === today;
   const taken = takenOn(isToday, ledger.sales, nearby);
+  const dropClaims = new Set(dropLeads.map((l) => l.id));
+  const dropToday = liveDrop
+    ? {
+        claimed: dropLeads.filter((l) => isToday(l.claimedAt)).length,
+        cameIn: dropLeads.filter((l) => l.redeemedAt && isToday(l.redeemedAt)).length,
+        booked: todays.filter((b) => b.claimId && dropClaims.has(b.claimId) && b.status !== "cancelled" && b.status !== "no_show").length,
+      }
+    : null;
   // Today's bills: each of today's bookings (from its bill) and each sale made today without one of them.
   const todayIds = new Set(todays.map((b) => b.id));
   const bills = [
@@ -176,20 +187,42 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         // Setup prompts above Today, inside the same side margins.
         <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-5 sm:px-6 lg:px-8">
         {liveNotice && <DepositsLiveCard deposit={liveNotice.deposit} />}
-        {liveDrop && (
-          <Link href={`/app/drops/${liveDrop.id}`} className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
-            <span className="relative grid size-10 shrink-0 place-items-center rounded-pill bg-gold-soft text-ink">
-              <Ticket size={20} aria-hidden="true" />
-              <span className="absolute -top-0.5 -right-0.5 size-3 rounded-pill border-2 border-surface-raised bg-success" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <b className="block text-[17px]">Your drop is live</b>
-              <span className="text-caption text-ink-muted">
-                {liveDrop.claimed} claimed · {liveDrop.redeemed} came in · {Math.max(0, liveDrop.total - liveDrop.claimed)} left
+        {liveDrop && dropToday && (
+          <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4" aria-labelledby="t-drop">
+            <div className="flex items-center gap-3">
+              <span className="relative grid size-10 shrink-0 place-items-center rounded-pill bg-gold-soft text-ink">
+                <Ticket size={20} aria-hidden="true" />
+                <span className="absolute -top-0.5 -right-0.5 size-3 rounded-pill border-2 border-surface-raised bg-success" aria-hidden="true" />
               </span>
-            </span>
-            <span className="text-label shrink-0 text-brand">See results</span>
-          </Link>
+              <span className="min-w-0 flex-1">
+                <b id="t-drop" className="block text-[17px] leading-snug">Your drop is live</b>
+                <span className="text-caption text-ink-muted">
+                  {liveDrop.name} · ends {shortDate(liveDrop.endsAt)}
+                </span>
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  [dropToday.claimed, "claimed today"],
+                  [dropToday.cameIn, "came in today"],
+                  [dropToday.booked, "booked for today"],
+                ] as const
+              ).map(([n, label]) => (
+                <span key={label} className="rounded-md bg-surface-sunken px-3 py-2.5 text-[13px] leading-tight text-ink-muted">
+                  <b className="block font-mono text-[22px] leading-tight font-bold text-ink">{n}</b>
+                  {label}
+                </span>
+              ))}
+            </div>
+            <p className="text-caption text-ink-muted">
+              So far: {liveDrop.claimed} claimed · {liveDrop.redeemed} came in · {Math.max(0, liveDrop.total - liveDrop.claimed)} of {liveDrop.total} left
+            </p>
+            <Link href={`/app/drops/${liveDrop.id}`} className="btn btn-secondary min-h-11">
+              See how your drop is doing
+              <ChevronRight size={18} aria-hidden="true" />
+            </Link>
+          </section>
         )}
         {askFee && <FeeChangedCard hasPayments={!!payState?.payout} />}
         {plusEnding && (
