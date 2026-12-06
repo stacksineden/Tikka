@@ -33,6 +33,7 @@ import type { ServiceItem } from "@/lib/types";
 import { TAKEN_LABEL, type TakenHow } from "@/lib/bill";
 import { Chip, NairaInput, Sheet } from "./Sheet";
 import { WhenComing } from "@/components/bookings/WhenComing";
+import type { LoyaltyOffer } from "./DayRow";
 
 export interface TodayAppt {
   id: string;
@@ -61,6 +62,8 @@ export interface TodayAppt {
 }
 
 export interface TodayData {
+  /** Loyalty rewards waiting, by customer's number (lib/loyalty.ts): Take payment offers them. */
+  rewards: Record<string, LoyaltyOffer[]>;
   /** Pay links can be sent (payments are ready for the business). */
   payLinks: boolean;
   greetingName: string;
@@ -232,6 +235,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
             <DayRow
               key={x.key}
               x={x}
+              rewards={x.phone && x.bookingId && !x.saleId ? d.rewards[x.phone] : undefined}
               businessName={d.businessName}
               onTake={() => setOpen({ kind: "take", x })}
               onAdd={() => setOpen({ kind: "add", x })}
@@ -322,7 +326,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
         </div>
       )}
 
-      {open?.kind === "take" && <TakeSheet x={open.x} businessName={d.businessName} payLinks={d.payLinks} onClose={() => setOpen(null)} onDone={said} />}
+      {open?.kind === "take" && <TakeSheet x={open.x} businessName={d.businessName} payLinks={d.payLinks} rewards={open.x.phone && open.x.bookingId && !open.x.saleId ? d.rewards[open.x.phone] : undefined} onClose={() => setOpen(null)} onDone={said} />}
       {open?.kind === "add" && <AddSheet x={open.x} services={d.services.map((s) => ({ label: s.label, naira: s.naira }))} onClose={() => setOpen(null)} onDone={said} />}
       {open?.kind === "end" && <EndOfDaySheet d={d} items={items} onTake={(x) => setOpen({ kind: "take", x })} onSpent={(k) => setOpen({ kind: "expense", expense: k })} onClose={() => setOpen(null)} />}
       {open?.kind === "remind" && (

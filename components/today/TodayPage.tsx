@@ -25,6 +25,7 @@ import { EVENTS } from "@/lib/analytics";
 import { getBookingSetup } from "@/lib/bookings-data";
 import { dbDepositLiveNotice, dbPayoutState } from "@/lib/payouts-db";
 import { depositText } from "@/lib/lead-alert";
+import { getLoyalty, loyaltyRows } from "@/lib/loyalty-data";
 
 // Home becomes Today for every real business (docs/DB_MOVE.md step 8) and the new-setup demo ones.
 
@@ -44,6 +45,14 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     getBookings(user, new Date(start.getTime() - 60 * 86_400_000), new Date(start.getTime() + 180 * 86_400_000)),
     getDrops(user, now).catch(() => []),
   ]);
+  // Loyalty rewards waiting for today's customers (Take payment offers them).
+  const loyalty = await getLoyalty(user).catch(() => null);
+  const rewardsByPhone: TodayData["rewards"] = {};
+  if (loyalty?.program) {
+    for (const row of loyaltyRows(clients, loyalty, business, now)) {
+      if (row.state.ready.length) rewardsByPhone[row.client.phone!] = row.state.ready.map((r) => ({ slot: r.slot, card: r.card, referralId: r.referralId, label: r.label, reward: r.reward, friendName: r.friendName }));
+    }
+  }
   // A drop running now: how it's going, one tap from its results.
   const liveDrop = drops.find((x) => x.status === "live");
   // Today, for that drop: who claimed, who came in, and who is booked in with their Tikka.
@@ -80,6 +89,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   ];
 
   const data: TodayData = {
+    rewards: rewardsByPhone,
     payLinks: limit.ready,
     greetingName: user.name && user.name !== "there" ? user.name : "",
     businessName: business.name,

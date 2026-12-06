@@ -18,6 +18,7 @@ import { siteUrl } from "@/lib/supabase/env";
 import { EXPENSE_KINDS, type ExpenseKind, type PayMethod } from "@/lib/ledger";
 import { getOwnerUser } from "@/lib/session";
 import { dbSeenDepositLive } from "@/lib/payouts-db";
+import { afterVisit, applyRewards, type RewardPick } from "@/lib/loyalty-data";
 import { trackAction } from "@/lib/analytics-server";
 import { EVENTS } from "@/lib/analytics";
 
@@ -52,7 +53,9 @@ export async function paidAction(input: {
   phone?: string;
   /** Added on the day (a booked visit only), already in totalNaira. */
   added?: { label: string; naira: number };
-}) {
+  /** Loyalty rewards ticked (a booked visit only): checked on the server, then taken off the total. */
+  rewards?: RewardPick[];
+}): Promise<{ ok: true; loyalty?: string; offNaira?: number } | { ok: false }> {
   const user = await getOwnerUser();
   if (!user || !METHODS.includes(input.method)) return { ok: false as const };
   // Every customer has a WhatsApp number: a booking brings its own; a New sale must give one.
@@ -60,9 +63,24 @@ export async function paidAction(input: {
   if (!input.bookingId && (!phone || String(input.name ?? "").trim().length < 2)) return { ok: false as const };
   if (input.bookingId) await markBooking(user, input.bookingId, "arrived");
   const added = input.bookingId ? cleanAdded(input.added) : undefined;
-  const ok = await recordSale(user, { ...input, added, phone: phone ?? input.phone }, new Date());
-  if (ok) trackAction(user, input.bookingId ? EVENTS.takePayment : EVENTS.newSale, { method: input.method });
-  return ok ? done() : { ok: false as const };
+  const b = await getBusiness(user);
+  let { totalNaira, paidNaira, item } = input;
+  let offNaira = 0;
+  if (input.bookingId && b && input.rewards?.length) {
+    const r = await applyRewards(user, b, phone, input.rewards, Math.round(Number(totalNaira) * 100), input.bookingId);
+    if (r.offKobo > 0) {
+      offNaira = Math.round(r.offKobo / 100);
+      totalNaira = Math.max(0, Math.round(Number(totalNaira)) - offNaira);
+      paidNaira = Math.min(Math.round(Number(paidNaira)), totalNaira);
+      item = `${item} · ${r.labels.join(" · ")}`.slice(0, 80);
+    }
+  }
+  const ok = await recordSale(user, { ...input, totalNaira, paidNaira, item, added, phone: phone ?? input.phone }, new Date());
+  if (!ok) return { ok: false as const };
+  trackAction(user, input.bookingId ? EVENTS.takePayment : EVENTS.newSale, { method: input.method });
+  const loyalty = b ? await afterVisit(user, b, phone).catch(() => undefined) : undefined;
+  revalidatePath("/app", "layout");
+  return { ok: true as const, loyalty, offNaira: offNaira || undefined };
 }
 
 /**
@@ -72,7 +90,7 @@ export async function paidAction(input: {
 export async function payLinkTodayAction(input: {
   saleId?: string;
   /** A booked customer (with bookingId) or a New sale: saved as owed until the link is paid. */
-  booking?: { bookingId?: string; name: string; item: string; totalNaira: number; paidNaira?: number; method?: PayMethod; phone?: string; added?: { label: string; naira: number } };
+  booking?: { bookingId?: string; name: string; item: string; totalNaira: number; paidNaira?: number; method?: PayMethod; phone?: string; added?: { label: string; naira: number }; rewards?: RewardPick[] };
   linkNaira: number;
   note: string;
 }): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
@@ -88,7 +106,16 @@ export async function payLinkTodayAction(input: {
     if (!bk.bookingId && (!phoneKey(bk.phone) || String(bk.name ?? "").trim().length < 2)) return { ok: false, error: "Add their name and WhatsApp number first." };
     if (bk.bookingId) await markBooking(user, String(bk.bookingId), "arrived");
     const method = bk.method && METHODS.includes(bk.method) && bk.method !== "pay_link" ? bk.method : "cash";
-    saleId = await recordSale(user, { bookingId: bk.bookingId ? String(bk.bookingId) : undefined, name: bk.name.trim(), item: bk.item, totalNaira: bk.totalNaira, paidNaira: Math.max(0, Number(bk.paidNaira) || 0), method, phone: phoneKey(bk.phone) ?? bk.phone, added: bk.bookingId ? cleanAdded(bk.added) : undefined }, now);
+    // Loyalty rewards ticked come off before the link is made for the rest.
+    let bkItem = bk.item;
+    if (bk.bookingId && bk.rewards?.length) {
+      const r = await applyRewards(user, b, phoneKey(bk.phone) ?? undefined, bk.rewards, Math.round(Number(bk.totalNaira) * 100), String(bk.bookingId));
+      if (r.offKobo > 0) {
+        bk.totalNaira = Math.max(0, Math.round(Number(bk.totalNaira)) - Math.round(r.offKobo / 100));
+        bkItem = `${bk.item} · ${r.labels.join(" · ")}`.slice(0, 80);
+      }
+    }
+    saleId = await recordSale(user, { bookingId: bk.bookingId ? String(bk.bookingId) : undefined, name: bk.name.trim(), item: bkItem, totalNaira: bk.totalNaira, paidNaira: Math.max(0, Number(bk.paidNaira) || 0), method, phone: phoneKey(bk.phone) ?? bk.phone, added: bk.bookingId ? cleanAdded(bk.added) : undefined }, now);
     name = bk.name;
     phone = bk.phone;
   } else if (saleId) {

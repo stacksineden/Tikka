@@ -5,7 +5,7 @@
 // sheet ("Bisi has ₦6,000 left to pay": Cash, Transfer, Send payment link), and anything they ask for
 // on the day goes on their bill ("Add to bill"), so "Paid in full" becomes "₦5,000 left to pay".
 
-import { Banknote, Car, Check, CircleCheck, Link2, Loader2, MapPin, Plus, Send, Smartphone, Star, UserCheck } from "lucide-react";
+import { Banknote, Car, Check, CircleCheck, Gift, Link2, Loader2, MapPin, Plus, Send, Smartphone, Star, UserCheck } from "lucide-react";
 import { reviewAskMessage } from "@/lib/bookings";
 import { whatsappLink } from "@/lib/booking";
 import { useState, useTransition } from "react";
@@ -13,9 +13,20 @@ import { addToBookingAction, addToSaleAction, arrivedAction, paidAction, payBala
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import type { PayMethod } from "@/lib/ledger";
+import { rewardsOff, type LoyaltyReward, type LoyaltySlot } from "@/lib/loyalty";
 import { Chip, NairaInput, Sheet } from "./Sheet";
 
 export type DayState = "coming" | "left" | "noprice" | "paidfull" | "done" | "noshow";
+
+/** A loyalty reward waiting for this customer (lib/loyalty.ts ReadyReward, as Today needs it). */
+export interface LoyaltyOffer {
+  slot: LoyaltySlot;
+  card?: number;
+  referralId?: string;
+  label: string;
+  reward: LoyaltyReward;
+  friendName?: string;
+}
 
 /** One customer today (or someone who owes): what Today needs to show and act on. */
 export interface DayItem {
@@ -75,6 +86,7 @@ export function stateLine(x: DayItem): string {
 
 export function DayRow({
   x,
+  rewards,
   businessName,
   onTake,
   onAdd,
@@ -82,6 +94,8 @@ export function DayRow({
   onDone,
 }: {
   x: DayItem;
+  /** Loyalty rewards waiting for them: shown on the card, offered at Take payment. */
+  rewards?: LoyaltyOffer[];
   businessName: string;
   onTake: () => void;
   onAdd: () => void;
@@ -109,7 +123,7 @@ export function DayRow({
     start(async () => {
       if (!x.bookingId) return;
       const r = await paidAction({ bookingId: x.bookingId, name: x.name, item: x.what, totalNaira: 0, paidNaira: 0, method: "cash", phone: x.phone });
-      onDone(r.ok ? `${first(x.name)} is done. Paid in full.` : "That didn't work. Try again.");
+      onDone(r.ok ? `${first(x.name)} is done. Paid in full.${r.loyalty ? ` ${r.loyalty}` : ""}` : "That didn't work. Try again.");
     });
   return (
     <div className="grid gap-2.5 rounded-card border border-line bg-surface-raised px-4 py-3.5">
@@ -130,6 +144,11 @@ export function DayRow({
             {x.state === "done" && <CircleCheck size={16} className="mr-1 inline align-[-3px]" aria-hidden="true" />}
             {stateLine(x)}
           </span>
+          {rewards?.length && x.state !== "done" ? (
+            <span className="text-caption mt-0.5 inline-flex w-fit items-center gap-1 rounded-pill bg-gold-soft px-2.5 py-0.5 font-semibold text-gold-text">
+              <Gift size={12} aria-hidden="true" /> {rewards.length === 1 ? `${rewards[0].label} ready` : `${rewards.length} loyalty rewards ready`}
+            </span>
+          ) : null}
           {x.linkKobo ? (
             <span className="text-caption inline-flex items-center gap-1 font-semibold text-gold-text">
               <Link2 size={12} aria-hidden="true" /> Payment link sent · {naira(x.linkKobo)} · waiting for them to pay
@@ -192,6 +211,7 @@ export function DayRow({
  */
 export function TakeSheet({
   x,
+  rewards,
   businessName,
   payLinks,
   onClose,
@@ -199,6 +219,8 @@ export function TakeSheet({
   onLater,
 }: {
   x: DayItem;
+  /** Loyalty rewards waiting (a booked visit not marked paid yet): ticked ones come off the bill. */
+  rewards?: LoyaltyOffer[];
   businessName: string;
   payLinks: boolean;
   onClose: () => void;
@@ -215,7 +237,13 @@ export function TakeSheet({
   const [other, setOther] = useState(false);
   const [amount, setAmount] = useState(Math.round(x.leftKobo / 100));
   const [everything, setEverything] = useState<boolean | null>(null);
-  const leftNaira = noPrice ? Math.max(0, price - counted) : Math.round(x.leftKobo / 100);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const offerKey = (r: LoyaltyOffer) => `${r.slot}:${r.card ?? r.referralId}`;
+  const usable = !noPrice && !x.saleId && x.bookingId ? (rewards ?? []) : [];
+  const picked = usable.filter((r) => ticked.includes(offerKey(r)));
+  const billNaira = Math.round(x.leftKobo / 100);
+  const offNaira = Math.round(rewardsOff(picked.map((r) => r.reward), billNaira * 100) / 100);
+  const leftNaira = noPrice ? Math.max(0, price - counted) : billNaira - offNaira;
   const payNow = other ? amount : leftNaira;
   const name = first(x.name);
   const note = x.what.slice(0, 80);
@@ -229,6 +257,7 @@ export function TakeSheet({
       if (other && everything === null) return setError("Say whether that's everything, or they'll pay the rest later.");
       // What the bill comes to now: as it was, or what they paid if that's everything.
       const settles = other && everything === true;
+      let loyaltyLine = "";
       if (x.saleId) {
         // A sale already: payments go on it; "that's everything" sets its total to what's paid.
         if (settles) {
@@ -243,18 +272,21 @@ export function TakeSheet({
         }
         if (payNow > 0) await payBalanceAction(x.saleId, payNow, method);
       } else if (x.bookingId) {
-        const total = settles ? amount : leftNaira;
+        // The server takes the ticked rewards off what the bill was (it checks them again).
+        const total = settles ? amount + offNaira : billNaira;
+        const picks = picked.map((r) => ({ slot: r.slot, card: r.card, referralId: r.referralId }));
         if (method === "pay_link") {
-          const r = await payLinkTodayAction({ booking: { bookingId: x.bookingId, name: x.name, item: x.what, totalNaira: total, phone: x.phone }, linkNaira: payNow, note });
+          const r = await payLinkTodayAction({ booking: { bookingId: x.bookingId, name: x.name, item: x.what, totalNaira: noPrice ? leftNaira : total, phone: x.phone, rewards: picks }, linkNaira: payNow, note });
           if (!r.ok) return setError(r.error);
           setLink({ url: r.url, kobo: payNow * 100 });
           return;
         }
-        const r = await paidAction({ bookingId: x.bookingId, name: x.name, item: x.what, totalNaira: total, paidNaira: payNow, method, phone: x.phone });
+        const r = await paidAction({ bookingId: x.bookingId, name: x.name, item: x.what, totalNaira: noPrice ? leftNaira : total, paidNaira: payNow, method, phone: x.phone, rewards: picks });
         if (!r.ok) return setError("That didn't work. Try again.");
+        loyaltyLine = [picked.length ? `${name} used ${picked.map((p) => p.label.toLowerCase()).join(" and ")}.` : "", r.loyalty ?? ""].filter(Boolean).join(" ");
       }
       const rest = settles ? 0 : leftNaira - payNow;
-      onDone(`Saved. ${name} paid ${naira(payNow * 100)} by ${method === "transfer" ? "transfer" : method === "card" ? "card" : "cash"}.${rest > 0 ? ` ${naira(rest * 100)} still to pay.` : " Paid in full."}`);
+      onDone(`Saved. ${name} paid ${naira(payNow * 100)} by ${method === "transfer" ? "transfer" : method === "card" ? "card" : "cash"}.${rest > 0 ? ` ${naira(rest * 100)} still to pay.` : " Paid in full."}${loyaltyLine ? ` ${loyaltyLine}` : ""}`);
     });
 
   if (link)
@@ -307,7 +339,31 @@ export function TakeSheet({
           </span>
         </div>
       )}
-      <p className="text-label">{other ? `How did they pay the ${naira(amount * 100)}?` : `How did they pay${noPrice ? "" : ` the ${naira(x.leftKobo)}`}?`}</p>
+      {usable.length > 0 && (
+        <div className="grid gap-2">
+          <span className="text-label">Loyalty rewards waiting</span>
+          {usable.map((r) => {
+            const k = offerKey(r);
+            const on = ticked.includes(k);
+            return (
+              <label key={k} className={`flex min-h-14 items-center gap-3 rounded-card border-2 px-4 py-3 ${on ? "border-gold bg-gold-soft" : "border-line bg-surface-raised"}`}>
+                <input type="checkbox" className="size-6 shrink-0 accent-brand" checked={on} onChange={() => setTicked(on ? ticked.filter((t) => t !== k) : [...ticked, k])} />
+                <span className="grid gap-0.5">
+                  <b>Use their {r.label.toLowerCase()}</b>
+                  <span className="text-caption text-ink-muted">{r.slot === "friend" ? `Thank-you for bringing ${r.friendName ?? "a friend"}` : r.slot === "half" ? "Halfway reward on their loyalty card" : "Their full loyalty card"}</span>
+                </span>
+              </label>
+            );
+          })}
+          {offNaira > 0 && (
+            <p className="text-body flex items-center justify-between rounded-md bg-surface-sunken px-4 py-2.5">
+              <span className="text-ink-muted">Left to pay now</span>
+              <b className="text-[19px]">{naira(leftNaira * 100)}</b>
+            </p>
+          )}
+        </div>
+      )}
+      <p className="text-label">{other ? `How did they pay the ${naira(amount * 100)}?` : `How did they pay${noPrice ? "" : ` the ${naira(leftNaira * 100)}`}?`}</p>
       <div className="grid gap-2.5">
         {(
           [

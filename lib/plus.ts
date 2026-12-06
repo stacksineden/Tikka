@@ -18,6 +18,7 @@ export function plusDaysLeft(until: string | undefined, now = new Date()): numbe
 export const PLUS_FEATURES = [
   "A drop every month to bring in new customers, with the results in naira",
   "If a drop brings fewer than 5 customers, your next one is free",
+  "A loyalty card on their phone: visits fill it, rewards bring them back, and friends they bring earn a thank-you",
   "Bring them back: who hasn't come in lately, this month's birthdays, and who claimed but never came, each one tap to WhatsApp",
   "We put your business at the top when people search",
   "Room for 60 new photos and videos of your work every month",

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Check, ChevronRight, Download, Layers, Search, ShieldCheck } from "lucide-react";
+import { Check, ChevronRight, Download, Layers, Search, ShieldCheck, Stamp } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -107,6 +107,7 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
           </Link>
         )}
         <BringBackCard total={backTotal} />
+        <LoyaltyLink regulars={clients.filter((c) => c.phone && c.visits >= 3).length} plus={hasPlus(b, at) || !isDbId(b.id)} />
         <ClientList clients={clients} now={at.toISOString()} />
       </>
     );
@@ -426,5 +427,23 @@ export default function Page(props: PageProps<"/app/leads">) {
         <Leads searchParams={props.searchParams} />
       </Suspense>
     </div>
+  );
+}
+
+/** The loyalty card (Tikka Plus), one tap from Customers: a pitch with their own number without Plus. */
+function LoyaltyLink({ regulars, plus }: { regulars: number; plus: boolean }) {
+  return (
+    <Link href="/app/loyalty" className={`flex items-center gap-3 rounded-card border-2 px-4 py-3.5 ${plus ? "border-line bg-surface-raised" : "border-gold bg-gold-soft"}`}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-pill bg-brand text-on-brand">
+        <Stamp size={20} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block text-[17px]">Loyalty card</b>
+        <span className="text-caption text-ink-muted">
+          {plus ? "Their visits fill their card. See who's close to a reward." : regulars ? `${regulars} of your customers have come 3 or more times. Give them a reason to come back.` : "Give your customers a reason to come back. With Tikka Plus."}
+        </span>
+      </span>
+      <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
+    </Link>
   );
 }

@@ -81,6 +81,18 @@ account), so you see what a new owner sees.
 - [ ] Try **They'll pay later**: the card shows **Take ₦X**.
 - [ ] With a drop running, Today shows **"Your drop is live"** with claimed and came in; **More** shows **Drops** first with a green **Live**.
 
+## 7b. The loyalty card (needs Tikka Plus)
+
+- [ ] **More → Loyalty card**. Without Plus it shows how many of your customers came 3+ times and "See Tikka Plus".
+- [ ] With Plus: pick **4 visits**, halfway **₦2,000 off**, full card **a free service**, friend **₦2,000 off**. Tap **Turn on loyalty card**.
+- [ ] On Today, take a payment for a customer with a number. The message ends "Loyalty card: 1 of 4. ₦2,000 off next visit."
+- [ ] Take another payment for them the **same day**: no second stamp.
+- [ ] Take a **part payment** for someone else (they still owe): the message says "the visit counts when the ₦X is paid". Take the rest: the stamp shows.
+- [ ] **Loyalty card** lists them under "Close to a reward". Tap **Send**: WhatsApp opens with their card link. Open the link on your phone: their card in your colours, Book, Bring a friend.
+- [ ] Their next visit: **Take payment** shows "Use their ₦2,000 off". Tick it: the amount drops by ₦2,000.
+- [ ] Open **Bring a friend** on their card, book from that link with **a new number**, then take payment for the friend. Their card shows "{friend} came in. Thank you!" and ₦2,000 off waiting.
+- [ ] A friend who has booked with you before earns nothing.
+
 ## 8. Small things
 
 - [ ] On a customer's page, **Change name**, empty the box and save: no error.

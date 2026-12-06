@@ -29,6 +29,8 @@ export interface ClientVisit {
   /** A Tikka: when it runs out, and whether the owner gave it more time. */
   expiresAt?: string;
   extended?: boolean;
+  /** Nothing left to pay for this visit (false: a booking they came to that hasn't been settled on Today yet). The loyalty card stamps only settled visits. */
+  settled?: boolean;
   /** The Tikka that went with this booking or sale (booked for it, or used the same day): one visit, not two. */
   tikka?: { reward: string; used: boolean };
 }
@@ -125,7 +127,9 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     const past = new Date(b.startsAt).getTime() < now;
     const came = b.status === "arrived" || !!sale;
     const status: ClientVisit["status"] = b.status === "cancelled" ? "cancelled" : b.status === "no_show" ? "no_show" : came ? "came" : "booked";
-    c.history.push({ at: b.startsAt, kind: "booking", title: b.service, detail: b.detail, paidKobo: paid, owedKobo: owed, status, methods: sale ? [...new Set(sale.payments.map((p) => p.method))] : [], saleId: sale?.id, bookingId: b.id, depositKobo: deposit, sale: sale ? { totalKobo: sale.totalKobo, paidKobo: paidOf(sale), item: sale.item } : undefined });
+    // Settled: Take payment (or Finish) left nothing owed, or the deposit already covered the whole price.
+    const settled = sale ? owed <= 0 : !!b.paidInFull || (!!b.priceKobo && deposit >= b.priceKobo);
+    c.history.push({ at: b.startsAt, kind: "booking", title: b.service, detail: b.detail, paidKobo: paid, owedKobo: owed, settled, status, methods: sale ? [...new Set(sale.payments.map((p) => p.method))] : [], saleId: sale?.id, bookingId: b.id, depositKobo: deposit, sale: sale ? { totalKobo: sale.totalKobo, paidKobo: paidOf(sale), item: sale.item } : undefined });
     c.spentKobo += paid;
     c.owedKobo += owed;
     if (status === "no_show") c.noShows++;

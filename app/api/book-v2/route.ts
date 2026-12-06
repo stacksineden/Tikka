@@ -15,6 +15,7 @@ import { EVENTS } from "@/lib/analytics";
 import { tooMany } from "@/lib/rate-limit";
 import { demoAllowed } from "@/lib/session";
 import { normalizeNgPhone } from "@/lib/setup";
+import { recordReferral } from "@/lib/loyalty-data";
 
 // The booking sheet with choices (docs/OWNER_JOURNEYS.md journeys 2 and 3). Real businesses
 // (docs/DB_MOVE.md step 2): rate-limited like /api/book, book_time_v2() prices the picks and works
@@ -47,6 +48,8 @@ export async function POST(request: Request) {
     tikka?: string;
     /** Booked from Tikka's listing page (/book/[slug]). */
     via?: string;
+    /** A friend's loyalty card link ("Bring a friend"): their card token. */
+    ref?: string;
   } | null;
   if (!body?.slug || !body.serviceId || !body.startsAt || Number.isNaN(Date.parse(body.startsAt))) return fail("not_found", 400);
   const found = await getBusinessBySlug(body.slug);
@@ -69,8 +72,10 @@ export async function POST(request: Request) {
   const area = typeof body.area === "string" ? body.area.slice(0, 60) : undefined;
   const answers = typeof body.answers === "string" ? body.answers.slice(0, 300) : undefined;
 
+  const ref = !tikka && typeof body.ref === "string" && /^[\w-]{8,40}$/.test(body.ref) ? body.ref : undefined;
   if (!real) {
     const r = await bookTimeV2(body.slug, { serviceId: body.serviceId, startsAt, choice, firstName: name, phone, address, area, answers, tikka });
+    if (r.kind === "booked" && ref) await recordReferral(ref, { phone, name });
     if ((r.kind === "booked" || r.kind === "already") && "token" in r) return NextResponse.json({ ok: true, token: r.token, already: r.kind === "already" }, { headers: noStore });
     return fail(r.kind);
   }
@@ -110,6 +115,8 @@ export async function POST(request: Request) {
   // Booked from Tikka's listing page: note that Tikka found it, after the response (never blocks).
   const bookedId = "id" in r ? r.id : undefined;
   if (body.via === "search" && !tikka && bookedId && isDbId(bookedId) && (r.kind === "booked" || r.kind === "pay")) after(() => noteFoundVia(bookedId));
+  // Booked through a friend's loyalty card link: the friend gets a thank-you once this one comes in and pays.
+  if (ref && bookedId && isDbId(bookedId) && (r.kind === "booked" || r.kind === "pay")) after(() => recordReferral(ref, { id: bookedId }));
   // A deposit holds the time for 10 minutes: straight on to Paystack (REVENUE_PLAN 5.4).
   if (r.kind === "pay" && "token" in r) {
     const businessId = found.business.id;

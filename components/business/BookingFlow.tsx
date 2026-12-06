@@ -303,7 +303,7 @@ export function BookingFlow({
           area,
           address,
           answers: [...(svc.questions ?? []).map((q, i) => (answers[i]?.trim() ? `${q} ${answers[i].trim()}` : "")), note.trim()].filter(Boolean).join(" · "),
-          ...(tikka ? { tikka: tikka.token } : { name, phone, futureOffers: offers, email: needsEmail ? email.trim() : undefined, via }),
+          ...(tikka ? { tikka: tikka.token } : { name, phone, futureOffers: offers, email: needsEmail ? email.trim() : undefined, via, ref: friendRef(b.slug) }),
         }),
       });
       const data = (await res.json()) as { ok: boolean; token?: string; pay?: string; reason?: string };
@@ -973,4 +973,20 @@ function TikkaStart({ tikka, business, services, onPick, onClose }: { tikka: Flo
       </div>
     </div>
   );
+}
+
+/**
+ * A friend's loyalty card link (?ref=<card token>, "Bring a friend"): kept for this business while
+ * the visitor looks around, and sent with the booking so the friend who sent them gets a thank-you.
+ */
+function friendRef(slug: string): string | undefined {
+  try {
+    const key = `tikka-ref:${slug}`;
+    const fromUrl = new URLSearchParams(window.location.search).get("ref");
+    if (fromUrl && /^[\w-]{8,40}$/.test(fromUrl)) sessionStorage.setItem(key, fromUrl);
+    const ref = sessionStorage.getItem(key);
+    return ref && /^[\w-]{8,40}$/.test(ref) ? ref : undefined;
+  } catch {
+    return undefined;
+  }
 }

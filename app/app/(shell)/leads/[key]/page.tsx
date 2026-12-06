@@ -11,6 +11,10 @@ import { getOwnerUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { billServices } from "@/lib/bill";
 import { getNoShowStatus } from "@/lib/bookings-data";
+import { LoyaltyCard } from "@/components/loyalty/LoyaltyCard";
+import { SendCard } from "@/components/loyalty/SendCard";
+import { getLoyalty, loyaltyRows } from "@/lib/loyalty-data";
+import { nextLine } from "@/lib/loyalty";
 
 export const metadata: Metadata = { title: "Customer" };
 
@@ -27,7 +31,30 @@ async function Customer({ params }: { params: PageProps<"/app/leads/[key]">["par
   const noShow = found.client.phone ? await getNoShowStatus(user, found.client.phone).catch(() => null) : null;
   const matches = possibleMatches(found.client, found.all).map((m) => ({ key: m.key, name: m.name, phone: m.phone!, visits: m.visits }));
   // Pay links: real once payments are ready (lib/paylinks-data.ts), else the demo store.
-  return <ClientDetail client={found.client} matches={matches} businessName={b.name} now={new Date().toISOString()} payMaxKobo={limit.ready ? limit.maxKobo : undefined} services={billServices(b.services)} noShow={noShow ?? undefined} />;
+  // Their loyalty card (Tikka Plus), when the business has one.
+  const loyalty = found.client.phone ? await getLoyalty(user).catch(() => null) : null;
+  const row = loyalty?.program ? loyaltyRows(found.all, loyalty, b, new Date()).find((r) => r.client.phone === found.client.phone) : undefined;
+  return (
+    <>
+      <ClientDetail client={found.client} matches={matches} businessName={b.name} now={new Date().toISOString()} payMaxKobo={limit.ready ? limit.maxKobo : undefined} services={billServices(b.services)} noShow={noShow ?? undefined} />
+      {row && loyalty?.program && (
+        <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4" aria-labelledby="loyalty-h">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="loyalty-h" className="text-title">
+              Loyalty card
+            </h2>
+            <SendCard phone={row.client.phone!} label="Send their card" compact />
+          </div>
+          <p className="text-caption text-ink-muted">
+            {row.state.ready.length ? `Waiting for them: ${row.state.ready.map((r) => r.label.toLowerCase()).join(", ")}. Tick it at Take payment.` : `${row.state.onCard} of ${row.state.size} · ${nextLine(row.state, loyalty.program).toLowerCase()}`}
+          </p>
+          <div className="max-w-sm">
+            <LoyaltyCard look={{ name: b.name, brandColor: b.brandColor, onBrandColor: b.onBrandColor, logoUrl: b.logoUrl }} program={loyalty.program} holder={row.client.name.split(/\s+/)[0]} state={row.state} />
+          </div>
+        </section>
+      )}
+    </>
+  );
 }
 
 export default function Page(props: PageProps<"/app/leads/[key]">) {
