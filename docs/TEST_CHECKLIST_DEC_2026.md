@@ -74,6 +74,7 @@ account), so you see what a new owner sees.
 
 - [ ] **Today** shows a gold **Add booking** button (no New sale).
 - [ ] Tap it, then **Another time**: Calendar opens with **Add a booking** already open.
+- [ ] On **Calendar**, **Add booking** asks the same "When are they coming?". **They're here now** opens Today with the walk-in sheet; **Another time** opens Add a booking.
 - [ ] In that form, the service list ends with **Something else**: type a name and price, book it. It shows on Calendar with that price.
 - [ ] Back on Today: **Add booking → They're here now**, pick a service, a customer, **Cash**, Save. They show on Your day as done and paid, once.
 - [ ] Do it again with the **same number** and **Something else**: it asks "… is booked for today. Add to that booking?". Tap **Add to that booking**: still one card, with what's left to pay.

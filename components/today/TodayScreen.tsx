@@ -15,11 +15,10 @@ import {
   ScanLine,
   Send,
   Sparkles,
-  UserCheck,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
 import { addToBookingAction, addToSaleAction, hereNowAction, payBalanceAction, payLinkTodayAction, sampleDayAction } from "@/app/app/today-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import { StayFresh } from "@/components/payments/StayFresh";
@@ -33,6 +32,7 @@ import { priceText } from "@/lib/page";
 import type { ServiceItem } from "@/lib/types";
 import { TAKEN_LABEL, type TakenHow } from "@/lib/bill";
 import { Chip, NairaInput, Sheet } from "./Sheet";
+import { WhenComing } from "@/components/bookings/WhenComing";
 
 export interface TodayAppt {
   id: string;
@@ -99,7 +99,7 @@ type Open =
   | { kind: "end" }
   | { kind: "remind"; appt: TodayAppt }
   | { kind: "remindOwed"; i: number }
-  | { kind: "book" }
+  | { kind: "book"; now?: boolean }
   | { kind: "expense"; expense?: ExpenseKind }
   | null;
 
@@ -107,6 +107,17 @@ export function TodayScreen({ d }: { d: TodayData }) {
   const router = useRouter();
   const [open, setOpen] = useState<Open>(null);
   const [pending, start] = useTransition();
+  // "They're here now" from Calendar's Add booking lands here (/app?here=1) with the walk-in sheet open.
+  // Today stays alive between visits, so it reacts to the address, not only to the first render.
+  const here = useSearchParams().get("here") === "1";
+  const [hereAsked, setHereAsked] = useState(false);
+  if (here !== hereAsked) {
+    setHereAsked(here);
+    if (here) setOpen({ kind: "book", now: true });
+  }
+  useEffect(() => {
+    if (here) router.replace("/app", { scroll: false });
+  }, [here, router]);
   // A plain confirmation after every action ("Saved. Bisi paid ₦6,000 by cash."), for a few seconds.
   const [toast, setToast] = useState("");
   const said = (message: string) => {
@@ -330,7 +341,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
           onClose={() => setOpen(null)}
         />
       )}
-      {open?.kind === "book" && <BookSheet services={d.services} customers={d.customers} owed={d.owed} upcoming={d.upcoming} businessName={d.businessName} payLinks={d.payLinks} onClose={() => setOpen(null)} onDone={said} />}
+      {open?.kind === "book" && <BookSheet startNow={open.now} services={d.services} customers={d.customers} owed={d.owed} upcoming={d.upcoming} businessName={d.businessName} payLinks={d.payLinks} onClose={() => setOpen(null)} onDone={said} />}
       {open?.kind === "expense" && <ExpenseSheet kind={open.expense} onClose={() => setOpen(null)} />}
     </div>
   );
@@ -479,9 +490,9 @@ const nn = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
  * aren't already booked (add to that booking instead) or owing (add to that bill), then how they paid.
  * Saved as one booking, marked Arrived (hereNowAction()).
  */
-function BookSheet({ services, customers, owed, upcoming, businessName, payLinks, onClose, onDone }: { services: TodayData["services"]; customers: TodayData["customers"]; owed: TodayData["owed"]; upcoming: TodayData["upcoming"]; businessName: string; payLinks: boolean; onClose: () => void; onDone: (message: string) => void }) {
+function BookSheet({ services, customers, owed, upcoming, businessName, payLinks, startNow = false, onClose, onDone }: { startNow?: boolean; services: TodayData["services"]; customers: TodayData["customers"]; owed: TodayData["owed"]; upcoming: TodayData["upcoming"]; businessName: string; payLinks: boolean; onClose: () => void; onDone: (message: string) => void }) {
   const router = useRouter();
-  const [now, setNow] = useState(false);
+  const [now, setNow] = useState(startNow);
   const [svc, setSvc] = useState<{ label: string; naira: number; id?: string; choice?: BookingChoice; other?: boolean } | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -520,32 +531,14 @@ function BookSheet({ services, customers, owed, upcoming, businessName, payLinks
   if (!now)
     return (
       <Sheet title="Add booking" onClose={onClose}>
-        <p className="text-body text-ink-muted">When are they coming?</p>
-        <button type="button" className="flex min-h-16 w-full items-center gap-3 rounded-card border-2 border-brand bg-brand-soft px-4 text-left" onClick={() => setNow(true)}>
-          <UserCheck size={22} className="shrink-0 text-brand" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <b className="block text-[17px]">They&apos;re here now</b>
-            <span className="text-caption text-ink-muted">A walk-in, or someone who came without booking</span>
-          </span>
-          <ChevronRight size={20} className="shrink-0 text-brand" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="flex min-h-16 w-full items-center gap-3 rounded-card border border-line bg-surface-raised px-4 text-left"
-          onClick={() => {
+        <WhenComing
+          onNow={() => setNow(true)}
+          onLater={() => {
             // Close this sheet first: Today stays alive in the background and its sheet would stay open.
             onClose();
             router.push("/app/bookings?add=1");
           }}
-        >
-          <CalendarDays size={22} className="shrink-0 text-ink-muted" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <b className="block text-[17px]">Another time</b>
-            <span className="text-caption text-ink-muted">They booked with you on WhatsApp, a DM or a call</span>
-          </span>
-          <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
-        </button>
-        <p className="text-caption text-ink-muted">Bookings customers make on your page come in by themselves.</p>
+        />
       </Sheet>
     );
   if (link && svc) {

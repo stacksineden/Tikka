@@ -198,6 +198,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         base={{ capacity: setup.capacity, noticeMinutes: setup.noticeMinutes, aheadDays: setup.aheadDays, hours: b.hours ?? null }}
         businessName={b.name}
         gaps={newExperience(b) ? bookingGaps(b, list) : undefined}
+        walkIns={newExperience(b)}
         payLinks={(await payLinkLimit(user)).ready}
         bills={bills}
         prefill={prefill}

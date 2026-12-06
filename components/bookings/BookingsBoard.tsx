@@ -48,6 +48,7 @@ import { Chip, NairaInput } from "@/components/today/Sheet";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import Link from "next/link";
 import { Sheet } from "./Sheet";
+import { WhenComing } from "./WhenComing";
 import { TimePicker } from "./TimePicker";
 import { ChoicePicker } from "./ChoicePicker";
 import { needsChoice, priceBooking, type BookingChoice } from "@/lib/booking-price";
@@ -117,10 +118,13 @@ export function BookingsBoard({
   bills = {},
   prefill,
   openAdd = false,
+  walkIns = false,
   customers,
 }: {
   /** "Another time" from Today's Add booking: open Add a booking straight away. */
   openAdd?: boolean;
+  /** Businesses with Today: Add booking first asks "When are they coming?", like Today's button. */
+  walkIns?: boolean;
   /** Owners: every customer with a number and their one name, for "is saved as …" on Add a booking. */
   customers?: KnownCustomer[];
   /** "Book them in" from a customer's page: Add a booking opens with their name and number, and their Tikka. */
@@ -148,7 +152,7 @@ export function BookingsBoard({
   };
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(prefill || openAdd ? { kind: "add" } : null);
+  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "when" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(prefill || openAdd ? { kind: "add" } : null);
   // Pages stay alive between visits, so "Another time" from Today opens the form on every visit, not only the first.
   const [addAsked, setAddAsked] = useState(openAdd);
   if (openAdd !== addAsked) {
@@ -303,9 +307,9 @@ export function BookingsBoard({
     <div className="grid gap-5">
       {!staff && !todayOnly && (
         <div className="grid grid-cols-2 gap-2 sm:flex">
-          <button type="button" className="btn min-h-12" onClick={() => (setError(""), setSheet({ kind: "add" }))}>
+          <button type="button" className="btn min-h-12" onClick={() => (setError(""), setSheet({ kind: walkIns ? "when" : "add" }))}>
             <CalendarPlus size={18} aria-hidden="true" />
-            Add a booking
+            {walkIns ? "Add booking" : "Add a booking"}
           </button>
           <button type="button" className="btn btn-secondary min-h-12" onClick={() => (setError(""), setSheet({ kind: "block" }))}>
             <Ban size={18} aria-hidden="true" />
@@ -387,6 +391,18 @@ export function BookingsBoard({
 
       {!staff && (
         <>
+          {walkIns && (
+            <Sheet open={sheet?.kind === "when"} onClose={() => setSheet(null)} title="Add booking">
+              <WhenComing
+                onNow={() => {
+                  // Walk-ins are booked on Today, where the day's people and payments are.
+                  setSheet(null);
+                  router.push("/app?here=1");
+                }}
+                onLater={() => setSheet({ kind: "add" })}
+              />
+            </Sheet>
+          )}
           <Sheet open={sheet?.kind === "add"} onClose={closeAdd} title={prefill ? `Book ${prefill.name} in` : "Add a booking"} sub="For someone who booked with you on WhatsApp, a DM or a call. Bookings from your page come in by themselves. The time is taken straight away.">
             <AddForm
               prefill={prefill}
