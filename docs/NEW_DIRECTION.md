@@ -13,7 +13,7 @@ Living versions (Claude Docs, private to the owner until shared):
 ## 1. Where the pilot stands (25 Nov 2026)
 
 - About 3 weeks in. 2 businesses have run a drop, 2 are Verified, about 13 in the pipeline.
-- **First business (makeup artist, the founding member):** her drop ended Mon 23 Nov. 21 claims out of 50, 8 came in (all new customers), about ₦208,000 recorded in 6 days (₦143,000 typed at the counter + ₦65,000 paid by link), rewards cost about ₦35,000. About 4 more customers are still due to come in. She'll run a paid drop in December at ₦10,000 and plans a video about her results around 1 Dec. About ₦150,000 has gone through Tikka pay links for her.
+- **First business (makeup artist, the founding member):** her drop ended Mon 23 Nov. 21 claims out of 50, 8 came in (all new customers), about ₦208,000 recorded in 6 days (₦143,000 typed at the counter + ₦65,000 paid by link), rewards cost about ₦35,000. About 4 more customers are still due to come in. Update 7 Dec 2026: 10 new customers came in (2 after the drop ended, on 27 and 30 Nov), ₦249,000 in the results (₦143,000 at the counter, ₦65,000 by payment link, ₦41,000 from a booking made with a Tikka), estimated reward cost ₦45,000. One ₦15,000 on 22 Nov may be counted twice (typed at the counter and paid by link the same day), so quote "over ₦230,000" until she confirms. She'll run a paid drop in December at ₦10,000 and plans a video about her results around 1 Dec. About ₦150,000 has gone through Tikka pay links for her.
 - **The website sells:** a customer who booked her for makeup saw hair installation on her Tikka page and paid for both.
 - **Second business (Divora Beauty, Apete, Ibadan):** set up her own drop (40% off in December ×5, 20% off ×3, free toe-nail painting for everyone else, 50 Tikkas). 3 claims after 3 days. Weak offer (no "wow" reward, the bigger discount was the more common one, "in December" delays it) and little sharing.
 - **Most businesses that contact us come for the free website, not drops.** Owners didn't understand "drop".
@@ -84,7 +84,7 @@ Per active business per month: careful ≈ ₦2,000, middle ≈ ₦3,800, hopefu
 ## 9. Selling it
 
 - **Pitch:** "Get a free website for your Instagram bio. Customers see your work and prices, book a time and pay a deposit, so no more no-shows, and the money goes straight to your bank. When you want more customers, Tikka brings them in."
-- **Proof:** the makeup-and-hair story; for drops, "8 new customers and ₦208,000 in 6 days". Quote only real numbers, never guesses (not ₦250,000); update when her last customers have come in.
+- **Proof:** the makeup-and-hair story; for drops, "10 new customers and over ₦230,000 from one drop" (7 Dec 2026). Quote only real numbers, never guesses (not ₦250,000); update when her last customers have come in.
 - **Words:** with owners say "discount" with "free extras" (never "drop", "Tikka", "gift", "promo" or "claim" when explaining); with customers lead with the real rewards ("20% off, a free lash fix, a free full glam"). Simple English; no questions as headings in customer posts.
 - **Onboarding:** owners set up the website and bookings themselves; every setup ends with deposits on; drops are set up with the owner, only once they take bookings, and they're paid. The onboarding playbook (Claude Doc) is still drops-first and needs rewriting website-first.
 

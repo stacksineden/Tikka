@@ -63,8 +63,8 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
 
       {/* The drop first: what it did for a real salon, and the promise (docs/PLAN_DEC_2026.md, Step 8). */}
       <section className="grid gap-3 rounded-card bg-night p-5 text-on-night" data-theme="light">
-        <p className="text-label text-gold">One salon&apos;s drop</p>
-        <p className="text-[20px] leading-snug font-bold">21 people claimed, 8 came in, and they spent ₦208,000. The gifts cost about ₦35,000.</p>
+        <p className="text-label text-gold">One makeup artist&apos;s drop</p>
+        <p className="text-[20px] leading-snug font-bold">21 people claimed, 10 new customers came in, and they spent over ₦230,000. The gifts cost about ₦45,000.</p>
         <p className="text-body text-on-night-muted">{guaranteeTerms(GUARANTEE_MIN)}</p>
       </section>
 

@@ -61,6 +61,8 @@ describe("what a drop brought in", () => {
   it("adds money paid online for the drop's Tikkas", () => {
     expect(broughtInNote({ redeemed: 4, spendLogged: 4, paidOnline: 15000 })).toBe("from 4 visits + ₦15K paid online");
     expect(broughtInNote({ redeemed: 0, paidOnline: 20000 })).toBe("₦20K paid online");
+    expect(broughtInNote({ redeemed: 10, spendLogged: 6, paidOnline: 65000, booked: 41000 })).toBe("from 6 of 10 visits + ₦65K paid online + ₦41K from bookings");
+    expect(broughtInNote({ redeemed: 0, booked: 41000 })).toBe("₦41K from bookings");
     expect(broughtInNote({ redeemed: 3, spendLogged: 2, paidOnline: 0 })).toBe("from 2 of 3 visits");
   });
 });

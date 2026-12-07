@@ -235,8 +235,8 @@ export function BizDrops() {
             A drop is a limited batch of gifts from you, for a few days: a few big ones, some good ones, and a small thank-you for everyone else. People open one on your link and show it at your counter. You get every claimer&apos;s number, and you see what the drop brought in, in naira.
           </p>
           <p className="mt-5 max-w-xl rounded-card bg-night-raised p-4 text-on-night ring-1 ring-on-night-muted/30">
-            <span className="text-label block text-gold">One salon&apos;s drop</span>
-            <span className="text-body-lg mt-1 block font-bold">21 people claimed, 8 came in, and they spent ₦208,000. The gifts cost about ₦35,000.</span>
+            <span className="text-label block text-gold">One makeup artist&apos;s drop</span>
+            <span className="text-body-lg mt-1 block font-bold">21 people claimed, 10 new customers came in, and they spent over ₦230,000. The gifts cost about ₦45,000.</span>
           </p>
           <ul className="mt-6 grid gap-2.5">
             {[

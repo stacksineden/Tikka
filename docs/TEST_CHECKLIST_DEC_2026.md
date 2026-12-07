@@ -24,7 +24,7 @@ account), so you see what a new owner sees.
 - [ ] Start a drop and get to Publish: it says **"Get Tikka Plus to publish"**, and the drop is saved
       as a draft (no free drop).
 - [ ] **Tikka Plus** page (More → Tikka Plus):
-  - [ ] The case study: "21 people claimed, 8 came in, and they spent ₦208,000".
+  - [ ] The case study: "21 people claimed, 10 new customers came in, and they spent over ₦230,000".
   - [ ] **₦25,000 for 3 months** is the first button, **₦10,000 a month** below it.
   - [ ] The list includes "Bring them back" and "Help from Samuel on WhatsApp".
 - [ ] **Customers → Bring them back**: without Plus, you see counts and a "Get Tikka Plus" button, not names.

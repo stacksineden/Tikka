@@ -96,8 +96,11 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
   ];
   const maxStep = Math.max(1, ...stats.funnel.map((s) => s.count));
 
+  // The same total as the results below: money from bookings made with its Tikkas counts too.
+  const booked = (report?.bookingKobo ?? 0) / 100;
+  const revenue = drop.revenue + booked;
   const headline: [string, string, string?][] = [
-    drop.revenue > 0 ? ["This drop brought in", nairaShort(drop.revenue), broughtInNote(drop)] : ["Redeemed", count(drop.redeemed), "No spend logged yet"],
+    revenue > 0 ? ["This drop brought in", nairaShort(revenue), broughtInNote({ ...drop, booked })] : ["Redeemed", count(drop.redeemed), "No spend logged yet"],
     ["Claims", count(drop.claimed), `${percent(drop.claimed, drop.total)} of the drop`],
     ["Tikkas left", drop.status === "scheduled" ? count(drop.total) : `${count(left)} of ${count(drop.total)}`],
     drop.status === "scheduled"
