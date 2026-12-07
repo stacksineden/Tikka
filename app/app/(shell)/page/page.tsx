@@ -11,6 +11,7 @@ import { getOwnerUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { SharePage } from "@/components/page/SharePage";
 import { PageVisits } from "@/components/page/PageVisits";
+import { IdCheckedNote } from "@/components/payments/IdCheckedNote";
 import { getPageVisitStats } from "@/lib/page-visits-data";
 
 export const metadata: Metadata = { title: "Your page" };
@@ -37,6 +38,7 @@ async function Editor() {
           View page
         </Link>
       </div>
+      {b.idChecked && <IdCheckedNote slug={b.slug} link={false} />}
       {visits && <PageVisits stats={visits} slug={b.slug} />}
       {done < steps.length && (
         <div className="rounded-card border border-line bg-surface-raised p-4">

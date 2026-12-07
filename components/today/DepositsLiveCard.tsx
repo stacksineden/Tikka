@@ -16,7 +16,7 @@ export function DepositsLiveCard({ deposit }: { deposit: string }) {
       <CircleCheck size={24} className="shrink-0 text-success" aria-hidden="true" />
       <p className="min-w-0 flex-1 text-body">
         <b className="block text-[17px]">You&apos;re approved. Deposits are on.</b>
-        Customers now pay {deposit} when they book. It goes straight to your bank.
+        Customers now pay {deposit} when they book. It goes straight to your bank. Your page now shows <b>ID checked by Tikka</b>.
       </p>
       <button
         type="button"

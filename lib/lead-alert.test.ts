@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingAlertText, leadAlertText, payAlertText, testAlertText } from "./lead-alert";
+import { bookingAlertText, depositsLiveText, leadAlertText, payAlertText, testAlertText } from "./lead-alert";
 
 const GAMBLING = /\b(win|winner|luck|lucky|jackpot|odds|bet|stake|lottery|raffle)\b/i;
 
@@ -51,5 +51,13 @@ describe("payAlertText", () => {
 
   it("works without a name", () => {
     expect(payAlertText({ businessName: "Glow Studio", firstName: "", amountKobo: 1050000, note: "Deposit" }).body).toBe("A customer paid: Deposit. It goes to your bank the next working day.");
+  });
+});
+
+describe("depositsLiveText", () => {
+  it("says deposits are on and that the page shows the ID check", () => {
+    const t = depositsLiveText({ businessName: "Glow Studio", deposit: "30%" });
+    expect(t.title).toBe("You're approved. Deposits are on.");
+    expect(t.body).toBe("Customers now pay 30% when they book Glow Studio, and your page shows ID checked by Tikka.");
   });
 });

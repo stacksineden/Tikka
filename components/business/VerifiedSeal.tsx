@@ -1,6 +1,7 @@
 import "./verified-seal.css";
 
-// "Verified on Tikka" on a business page, in every page style. A small ticket: Tikka's own one-colour
+// "Verified on Tikka" on a business page, in every page style; "ID checked by Tikka" (with a shield)
+// once Tikka admin approved the owner's ID (businesses.id_checked), so customers see it without tapping. A small ticket: Tikka's own one-colour
 // mark (design/logos/tikka-lockup-mono-*.svg, not redrawn: the ticket with its notches, perforation and
 // the spark cut out), a perforation with punched notches, then "Verified on" and the tikka wordmark.
 // Everything is currentColor, so it takes each style's own ink, over a photo or a plain wall. Tapping it
@@ -34,6 +35,16 @@ export function TikkaMarkMono({ className }: { className?: string }) {
   );
 }
 
+/** A small shield with a tick, in currentColor: the seal says "ID checked" with it. */
+function ShieldMono({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 2.5 4.5 5.5v6c0 4.6 3.1 8.6 7.5 10 4.4-1.4 7.5-5.4 7.5-10v-6z" />
+      <path d="m8.6 12.2 2.4 2.4 4.6-4.8" />
+    </svg>
+  );
+}
+
 /** The tikka wordmark, in currentColor. */
 export function TikkaWordMono({ className }: { className?: string }) {
   return (
@@ -52,14 +63,20 @@ export function VerifiedSeal({ id, name, idChecked, className = "" }: { id: stri
   const note = `${id}-note`;
   return (
     <>
-      <button type="button" className={`vs ${className}`} popoverTarget={note} aria-label="Verified on Tikka. What this means">
+      <button
+        type="button"
+        className={`vs ${idChecked ? "vs-id" : ""} ${className}`}
+        popoverTarget={note}
+        aria-label={idChecked ? "ID checked by Tikka. What this means" : "Verified on Tikka. What this means"}
+      >
         <span className="vs-mark">
           <TikkaMarkMono />
         </span>
         <span className="vs-perf" aria-hidden="true" />
         <span className="vs-text">
-          <span className="vs-word">Verified</span>
-          <span className="vs-on">on</span>
+          {idChecked && <ShieldMono className="vs-shield" />}
+          <span className="vs-word">{idChecked ? "ID checked" : "Verified"}</span>
+          <span className="vs-on">{idChecked ? "by" : "on"}</span>
           <TikkaWordMono className="vs-tikka" />
         </span>
       </button>
@@ -68,11 +85,11 @@ export function VerifiedSeal({ id, name, idChecked, className = "" }: { id: stri
           <TikkaMarkMono />
         </span>
         <p id={`${note}-h`} className="vs-note-h">
-          Verified on Tikka
+          {idChecked ? "ID checked by Tikka" : "Verified on Tikka"}
         </p>
         <p className="vs-note-p">
           {idChecked
-            ? <>ID checked by Tikka: we checked the ID of the person who runs {name}, so you know who you&rsquo;re booking and paying.</>
+            ? <>We checked the ID of the person who runs {name}, so you know who you&rsquo;re booking and paying.</>
             : <>Tikka has checked who runs {name}, so you know who you&rsquo;re booking with.</>}
         </p>
         <button type="button" className="vs-note-close" popoverTarget={note} popoverTargetAction="hide">

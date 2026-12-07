@@ -18,6 +18,7 @@ import { LoadingGrid } from "@/components/ui/Loading";
 import { CUSTOMER_FEE_LINE, FEE_CAP_NAIRA } from "@/lib/fees";
 import { dbCustomerFeeState, dbGetFeePayer } from "@/lib/customer-fee-db";
 import { FeeChoice } from "@/components/payments/FeeChoice";
+import { IdCheckedNote } from "@/components/payments/IdCheckedNote";
 
 export const metadata: Metadata = { title: "Get paid" };
 
@@ -97,7 +98,9 @@ async function GetPaid() {
                 {state?.graceUntil ? "Payments stay on meanwhile." : payout ? "" : "Add your bank account below meanwhile."}
               </p>
             </section>
-          ) : kyc?.status === "approved" ? null : (
+          ) : kyc?.status === "approved" || b.idChecked ? (
+            <IdCheckedNote slug={b.slug} />
+          ) : (
             <>
               {kyc?.status === "again" && (
                 <p role="status" className="text-body rounded-md bg-gold-soft px-4 py-3">

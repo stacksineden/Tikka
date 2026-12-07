@@ -59,9 +59,12 @@ export function depositText(d: { mode: string; percent?: number | null; fixedKob
   return d.mode === "fixed" ? naira((d.fixedKobo ?? 0) / 100) : `${d.percent ?? 30}%`;
 }
 
-/** "You're approved. Deposits are on." / "Customers now pay 30% when they book Glow Studio. It goes to your bank." */
+/**
+ * "You're approved. Deposits are on." / "Customers now pay 30% when they book Glow Studio, and your page
+ * shows ID checked by Tikka." Deposits only go live once the ID is approved, so the page always shows it.
+ */
 export function depositsLiveText(a: { businessName: string; deposit: string }): { title: string; body: string } {
-  return { title: "You're approved. Deposits are on.", body: `Customers now pay ${a.deposit} when they book ${a.businessName}. It goes to your bank.` };
+  return { title: "You're approved. Deposits are on.", body: `Customers now pay ${a.deposit} when they book ${a.businessName}, and your page shows ID checked by Tikka.` };
 }
 
 /** Where the "Deposits are on" tap goes: Today, which shows the card. */
