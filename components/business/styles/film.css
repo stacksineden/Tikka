@@ -66,7 +66,7 @@
 .fm-h1 .st-w:last-of-type:not(:first-of-type) .st-wi { font-style: italic; }
 .fm-lede { margin-top: 18px; max-width: 38ch; font-size: 18px; line-height: 1.5; }
 .fm-meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; font-size: 13px; color: var(--muted); }
-.fm-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.fm-meta > span { display: inline-flex; align-items: center; gap: 6px; }
 .fm-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .fm-btn { position: relative; overflow: hidden; isolation: isolate; min-height: 54px; padding: 0 26px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px; text-shadow: none; transition: color .5s var(--ease), border-color .5s; }
 .fm-btn svg { width: 17px; height: 17px; flex: none; }

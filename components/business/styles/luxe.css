@@ -60,7 +60,7 @@
 .lx-rule { display: block; width: min(220px, 40vw); height: 1px; margin: 26px 0 22px; background: linear-gradient(90deg, var(--acc), transparent); transform-origin: 0 50%; animation: st-draw 1.6s var(--ease) .9s both; }
 .lx-lede { max-width: 36ch; color: var(--paper); font-size: 18px; line-height: 1.5; opacity: .9; }
 .lx-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 18px; font-size: 13px; color: var(--muted); }
-.lx-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.lx-meta > span { display: inline-flex; align-items: center; gap: 6px; }
 .lx-meta b { color: var(--paper); font-weight: 600; }
 .lx-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .lx-btn { position: relative; overflow: hidden; isolation: isolate; min-height: 54px; padding: 0 28px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px; letter-spacing: .01em; transition: color .5s var(--ease), border-color .5s; }

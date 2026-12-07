@@ -47,7 +47,7 @@
 .pf-intro { max-width: 34ch; font-size: 19px; line-height: 1.4; letter-spacing: -.01em; }
 .pf-line-r { display: grid; gap: 14px; align-content: start; }
 .pf-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
-.pf-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.pf-meta > span { display: inline-flex; align-items: center; gap: 6px; }
 .pf-cta-link { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; width: fit-content; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
 .pf-cta-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: 2px; background: var(--ink); transform-origin: 0 50%; transition: transform .5s var(--ease); }
 .pf-cta-link:hover::after { transform: scaleX(.3); }
