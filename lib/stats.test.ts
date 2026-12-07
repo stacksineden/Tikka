@@ -59,11 +59,14 @@ describe("landing numbers", () => {
 
 describe("homepage live totals", () => {
   it("shows each total in ₦ or as a count, and leaves zeros out", () => {
-    expect(homeTotalItems({ bookings: 23, bookingKobo: 30_070_000, tikkasClaimed: 1280, dropKobo: 0 })).toEqual([
-      { key: "bookings", value: "23", label: "Bookings made" },
-      { key: "bookingKobo", value: "₦300,700", label: "Paid on bookings" },
-      { key: "tikkasClaimed", value: "1,280", label: "Tikkas claimed" },
+    expect(homeTotalItems({ totalKobo: 54_210_000, dropKobo: 25_700_000, otherKobo: 28_510_000, bookings: 20, tikkasClaimed: 28 })).toEqual([
+      { key: "totalKobo", value: "₦542,100", label: "Taken in by businesses on Tikka" },
+      { key: "dropKobo", value: "₦257,000", label: "Brought in by drops" },
+      { key: "otherKobo", value: "₦285,100", label: "From bookings and payment links" },
+      { key: "bookings", value: "20", label: "Bookings made" },
+      { key: "tikkasClaimed", value: "28", label: "Tikkas claimed" },
     ]);
-    expect(homeTotalItems({ bookings: 0, bookingKobo: 0, tikkasClaimed: 0, dropKobo: 0 })).toEqual([]);
+    expect(homeTotalItems({ totalKobo: 30_070_000, dropKobo: 0, otherKobo: 30_070_000, bookings: 23, tikkasClaimed: 0 }).map((x) => x.key)).toEqual(["totalKobo", "otherKobo", "bookings"]);
+    expect(homeTotalItems({ totalKobo: 0, dropKobo: 0, otherKobo: 0, bookings: 0, tikkasClaimed: 0 })).toEqual([]);
   });
 });

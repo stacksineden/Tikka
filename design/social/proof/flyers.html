@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Two proof flyers (7 Dec 2026). ?k=numbers|story &f=post|status. Rendered by render.mjs. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Space+Mono:wght@400;700&display=block&subset=latin-ext" rel="stylesheet">
+<style>
+  :root {
+    --night: #1B1440; --night-raised: #2A2160; --on-night: #F6F3FF; --on-night-muted: #B3ABD6;
+    --line: #3A3170; --success: #47C7B8;
+  }
+  body.post   { --h: 1350px; --pad: 80px; --big: 210px; --h1: 84px; --g1: 34px; --g2: 44px; }
+  body.status { --h: 1920px; --pad: 270px; --big: 230px; --h1: 92px; --g1: 46px; --g2: 64px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: var(--h); overflow: hidden; }
+  body {
+    font-family: "Bricolage Grotesque", sans-serif; color: var(--on-night);
+    background: radial-gradient(ellipse 85% 55% at 50% 40%, #2E2380 0%, var(--night) 72%);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: var(--pad) 84px;
+  }
+  .logo { height: 84px; }
+  .label {
+    margin-top: var(--g1); font-family: "Space Mono", monospace; font-size: 26px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--on-night-muted);
+    border: 2px solid var(--line); border-radius: 999px; padding: 10px 26px;
+  }
+  .big { margin-top: 26px; font-size: var(--big); line-height: .95; font-weight: 800; letter-spacing: -.03em; color: var(--success); }
+  h1 { margin-top: 22px; font-size: var(--h1); line-height: 1.04; font-weight: 800; letter-spacing: -.015em; }
+  .sub { margin-top: 22px; font-size: 36px; line-height: 1.3; color: var(--on-night-muted); max-width: 880px; }
+  .sub b { color: var(--on-night); font-weight: 600; }
+
+  /* Numbers flyer: two ticket stats side by side */
+  .stats { margin-top: var(--g2); display: flex; gap: 22px; width: 100%; max-width: 880px; }
+  .stat { flex: 1; background: var(--night-raised); border-radius: 28px; padding: 34px 20px 30px; box-shadow: 0 30px 60px -24px rgba(0,0,0,.55); }
+  .stat .n { font-size: 104px; font-weight: 800; line-height: 1; }
+  .stat .n { font-size: 84px; }
+  .plus { align-self: center; font-size: 72px; font-weight: 800; color: var(--on-night-muted); }
+  .also { margin-top: 34px; font-size: 36px; color: var(--on-night-muted); }
+  .also b { color: var(--on-night); font-weight: 800; }
+  .stat .l { margin-top: 12px; line-height: 1.35; font-family: "Space Mono", monospace; font-size: 25px; letter-spacing: .06em; text-transform: uppercase; color: var(--on-night-muted); }
+
+  /* Story flyer: one slip, three lines, a dashed tear, the gifts line */
+  .slip { margin-top: var(--g2); width: 100%; max-width: 880px; background: var(--night-raised); border-radius: 28px; padding: 18px 48px 6px; text-align: left; box-shadow: 0 30px 60px -24px rgba(0,0,0,.55); }
+  .row { display: flex; align-items: baseline; gap: 26px; padding: 18px 0; border-bottom: 2px solid var(--line); }
+  .row:last-of-type { border-bottom: 0; }
+  .row .n { min-width: 280px; font-size: 76px; font-weight: 800; line-height: 1; }
+  .row .n.hi { color: var(--success); }
+  .row .l { font-size: 34px; line-height: 1.2; color: var(--on-night-muted); }
+  .tear { border-top: 3px dashed var(--line); margin: 8px -48px 0; }
+  .gift { display: flex; justify-content: space-between; align-items: baseline; padding: 24px 0 28px; font-size: 32px; color: var(--on-night-muted); }
+  .gift b { font-size: 36px; font-weight: 800; color: var(--on-night); }
+
+  .cta { margin-top: auto; padding-top: 30px; }
+  .cta .q { font-size: 50px; font-weight: 800; }
+  .cta .u { margin-top: 10px; font-size: 38px; font-weight: 600; color: var(--on-night-muted); }
+  .k { display: none; flex-direction: column; align-items: center; width: 100%; flex: 1; }
+  body.numbers .k-numbers, body.story .k-story { display: flex; }
+</style>
+</head>
+<body>
+  <img class="logo" src="../../logos/tikka-lockup-reversed.svg" alt="Tikka">
+
+  <div class="k k-numbers">
+    <div class="label">So far on Tikka</div>
+    <div class="big">₦540K+</div>
+    <h1>taken in by businesses<br>on Tikka.</h1>
+    <p class="sub"><b>In three weeks.</b></p>
+    <div class="stats">
+      <div class="stat"><div class="n">₦257K</div><div class="l">Brought in<br>by drops</div></div>
+      <div class="plus">+</div>
+      <div class="stat"><div class="n">₦285K</div><div class="l">From bookings<br>and payment links</div></div>
+    </div>
+    <p class="also"><b>20</b> bookings made · <b>28</b> Tikkas claimed</p>
+    <div class="cta">
+      <div class="q">Want a part of this?</div>
+      <div class="u">usetikka.com/business</div>
+    </div>
+  </div>
+
+  <div class="k k-story">
+    <div class="label">Real results</div>
+    <h1 style="margin-top:34px">One makeup artist.<br>One drop.</h1>
+    <div class="slip">
+      <div class="row"><span class="n">21</span><span class="l">people claimed her Tikka</span></div>
+      <div class="row"><span class="n">10</span><span class="l">new customers came in</span></div>
+      <div class="row"><span class="n hi">₦230K+</span><span class="l">they spent with her</span></div>
+      <div class="tear"></div>
+      <div class="gift"><span>What her gifts cost her</span><b>about ₦45,000</b></div>
+    </div>
+    <p class="sub" style="margin-top:34px"><b>Her full story is coming soon.</b></p>
+    <div class="cta">
+      <div class="q">Your turn?</div>
+      <div class="u">usetikka.com/business</div>
+    </div>
+  </div>
+
+  <script>
+    const p = new URLSearchParams(location.search);
+    document.body.className = (p.get("f") || "post") + " " + (p.get("k") || "numbers");
+  </script>
+</body>
+</html>

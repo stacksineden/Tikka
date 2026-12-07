@@ -14,9 +14,10 @@ export async function getHomeTotals(): Promise<HomeTotals | null> {
   const t = await dbPlatformTotals().catch(() => null);
   if (!t) return null;
   return {
-    bookings: Number(t.bookings ?? 0),
-    bookingKobo: Number(t.booking_kobo ?? 0),
-    tikkasClaimed: Number(t.tikkas_claimed ?? 0),
+    totalKobo: Number(t.total_kobo ?? 0),
     dropKobo: Number(t.drop_kobo ?? 0),
+    otherKobo: Number(t.other_kobo ?? 0),
+    bookings: Number(t.bookings ?? 0),
+    tikkasClaimed: Number(t.tikkas_claimed ?? 0),
   };
 }

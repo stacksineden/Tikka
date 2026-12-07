@@ -86,23 +86,30 @@ export function statsFromTotals(t: Omit<PlatformStats, "show" | "asOf">, now: Da
   };
 }
 
-/** The homepage's live totals, "so far on Tikka" (supabase/migrations/20261231190000_homepage_totals.sql). */
+/**
+ * The homepage's live totals, "so far on Tikka" (supabase/migrations/20261231220000_homepage_totals_add_up.sql).
+ * Every payment is counted once, as drop money or as other money, so the two add up to the total.
+ */
 export interface HomeTotals {
-  bookings: number;
-  /** Paid on those bookings, in kobo. */
-  bookingKobo: number;
-  tikkasClaimed: number;
-  /** What drops brought in for businesses, in kobo. */
+  /** Everything businesses took in on Tikka, in kobo: dropKobo + otherKobo. */
+  totalKobo: number;
+  /** What drops brought in, in kobo: counter bills for used Tikkas, payment links for a Tikka, bookings made with one. */
   dropKobo: number;
+  /** Every other deposit, payment on a booking or sale, and payment link, in kobo. */
+  otherKobo: number;
+  bookings: number;
+  tikkasClaimed: number;
 }
 
-/** The numbers to show, in order; a zero is left out so the strip never shows "0". */
+/** The numbers to show, in order (the total first); a zero is left out so the strip never shows "0". */
 export function homeTotalItems(t: HomeTotals): { key: keyof HomeTotals; value: string; label: string }[] {
+  const naira = (k: number) => "₦" + Math.round(k / 100).toLocaleString("en-NG");
   const items: { key: keyof HomeTotals; value: string; label: string }[] = [
+    { key: "totalKobo", value: naira(t.totalKobo), label: "Taken in by businesses on Tikka" },
+    { key: "dropKobo", value: naira(t.dropKobo), label: "Brought in by drops" },
+    { key: "otherKobo", value: naira(t.otherKobo), label: "From bookings and payment links" },
     { key: "bookings", value: t.bookings.toLocaleString("en-NG"), label: "Bookings made" },
-    { key: "bookingKobo", value: "₦" + Math.round(t.bookingKobo / 100).toLocaleString("en-NG"), label: "Paid on bookings" },
     { key: "tikkasClaimed", value: t.tikkasClaimed.toLocaleString("en-NG"), label: "Tikkas claimed" },
-    { key: "dropKobo", value: "₦" + Math.round(t.dropKobo / 100).toLocaleString("en-NG"), label: "Brought in by drops" },
   ];
   return items.filter((x) => t[x.key] > 0);
 }
