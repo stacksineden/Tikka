@@ -88,11 +88,20 @@ export function LoyaltyCard({
         <small>{readyNow.length ? "Tell them at the counter. They'll see it." : "Every paid visit counts · stamps last 12 months"}</small>
       </div>
       <div className="lyc-foot">
-        <span>Card {state.card}</span>
+        <span>{cardCount(state.card)}</span>
         <span>{sinceText}</span>
       </div>
     </div>
   );
+}
+
+/** The card's count, only once they've filled one: "2nd card · 1 full". Nothing on a first card. */
+function cardCount(card: number): string {
+  if (card <= 1) return "";
+  const full = card - 1;
+  const n = card % 100;
+  const th = n >= 11 && n <= 13 ? "th" : ["th", "st", "nd", "rd"][card % 10] ?? "th";
+  return `${card}${th} card · ${full} full`;
 }
 
 /** Under the circle: "Pedicure", "₦2,000 off". */
