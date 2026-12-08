@@ -11,7 +11,7 @@ Background research: `reports/` and `research_notes/`.
 
 1. **Drops are the core.** "Tikka turns the people who watch your posts into customers."
 2. **Two plans only: Free and Tikka Plus.**
-   - **Free = running your business day to day:** business page, every page style, 20 photos,
+   - **Free = running your business day to day:** business page, every page style, 20 photo uploads (once: removing one doesn't give it back, decided 8 Dec 2026),
      bookings, deposits and payment links, Today, Calendar, Customers, Money, receipts, evening
      and tomorrow alerts, reviews, business cards, QR poster, the "ID checked by Tikka" badge.
    - **Plus = getting more customers:** ₦10,000 a month or ₦25,000 for 3 months (lead with the

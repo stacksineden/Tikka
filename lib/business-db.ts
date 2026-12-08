@@ -22,7 +22,7 @@ import {
   teamTo,
 } from "./business-map";
 import { isInline, toStored } from "./media-path";
-import type { PortfolioPlan } from "./portfolio";
+import { PORTFOLIO_FREE, type PortfolioPlan } from "./portfolio";
 import type { Poster } from "./posters";
 import { createClient } from "./supabase/server";
 import type { Business } from "./types";
@@ -225,15 +225,16 @@ async function savePortfolioDb(sb: SupabaseClient, id: string, prev: Business["p
 /* ------------------------------------------------------------ collections */
 
 const LOCKED = "Your collections are locked. Run a drop to add and sort again.";
-/** "Up to 20 photos and videos on your page" / "Up to 3 videos", as the database said it. */
+/** "Up to 60 photos and videos on your page" / "Up to 3 videos" / "You've used your 20 free uploads…", as the database said it. */
 function limitMessage(message: string): string {
+  if (/free uploads/.test(message)) return `${message}.`;
   return /^Up to \d+ /.test(message) ? `${message.replace(/ on your page$/, "")}.` : "That's the most your page can hold.";
 }
 
 function collectionCheck(error: { message: string; code?: string } | null) {
   if (!error) return;
   if (error.code === "23514" && /locked/i.test(error.message)) throw new BusinessSaveError(LOCKED);
-  if (error.code === "23514" && /^Up to/.test(error.message)) throw new BusinessSaveError(`${error.message}.`);
+  if (error.code === "23514" && /^Up to|free uploads/.test(error.message)) throw new BusinessSaveError(`${error.message}.`);
   if (error.code === "23514") throw new BusinessSaveError("Avoid words like win or luck in the name.");
   throw new BusinessSaveError("We couldn't save your collections. Try again.");
 }
@@ -248,10 +249,13 @@ export async function dbPortfolioPlan(ownerId: string): Promise<PortfolioPlan | 
   const p = data as {
     open: boolean; reason: PortfolioPlan["reason"] | null; until: string | null; items: number; videos: number; collections: number;
     plus?: boolean; added?: number; per_month?: number; max?: number; month_ends?: string | null;
+    allowance?: number; used?: number;
   };
   return {
     open: p.open, reason: p.reason ?? undefined, until: p.until ?? undefined, items: p.items, videos: p.videos, collections: p.collections,
     ...(p.plus ? { plus: { added: Number(p.added ?? 0), perMonth: Number(p.per_month ?? 60), max: Number(p.max ?? 300), monthEnds: p.month_ends ?? undefined } } : {}),
+    // The free 20 are uploads, once (20261231230000_free_uploads_once.sql): how many are gone.
+    ...(!p.open && p.allowance === PORTFOLIO_FREE.items ? { freeUsed: Number(p.used ?? 0) } : {}),
   };
 }
 

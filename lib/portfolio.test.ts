@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectionBookingLink, collectionLine, collectionNameProblem, collectionSlug, planMessage, portfolioPlan, portfolioView, PORTFOLIO_FREE, PORTFOLIO_OPEN } from "./portfolio";
+import { collectionBookingLink, collectionLine, collectionNameProblem, collectionSlug, freeUploadsLeft, planMessage, portfolioPlan, portfolioView, PORTFOLIO_FREE, PORTFOLIO_OPEN } from "./portfolio";
 import type { Business, PortfolioPhoto } from "./types";
 
 const now = new Date("2026-12-10T10:00:00+01:00");
@@ -93,5 +93,19 @@ describe("collections", () => {
     expect(planMessage(free, { items: 34, collections: 0 }).tone).toBe("locked");
     expect(planMessage({ open: true, reason: "drop", until: "2027-01-07T10:00:00+01:00", ...PORTFOLIO_OPEN }, { items: 5, collections: 0 }).title).toBe("Room for 60 photos till Thu 7 Jan");
     expect(planMessage({ open: true, reason: "pack", ...PORTFOLIO_OPEN }, { items: 0, collections: 0 }).title).toMatch(/all season/);
+  });
+});
+
+describe("free uploads, once", () => {
+  const free = { open: false, ...PORTFOLIO_FREE };
+  it("counts what's gone, not what's on the page", () => {
+    expect(freeUploadsLeft({ ...free, freeUsed: 12 })).toBe(8);
+    expect(freeUploadsLeft({ ...free, freeUsed: 12 }, 3)).toBe(5);
+    expect(freeUploadsLeft({ ...free, freeUsed: 25 })).toBe(0);
+    expect(freeUploadsLeft(free)).toBeNull();
+  });
+  it("says so in the banner", () => {
+    expect(planMessage({ ...free, freeUsed: 12 }, { items: 4, collections: 0 })).toMatchObject({ tone: "free", title: "8 of your 20 free uploads left" });
+    expect(planMessage({ ...free, freeUsed: 20 }, { items: 2, collections: 0 })).toMatchObject({ tone: "locked", title: "You've used your 20 free uploads" });
   });
 });

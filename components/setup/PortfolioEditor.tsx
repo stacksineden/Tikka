@@ -16,7 +16,7 @@ import {
 import { capturePoster, preparePortfolio, uploadPhoto } from "@/lib/media-client";
 import { sendVideo, stageLabel, type VideoStage } from "@/lib/video-upload";
 import { PAGE_LIMITS, videoProblem } from "@/lib/page";
-import { COLLECTION_NAME_MAX, collectionNameProblem, planMessage, PORTFOLIO_OPEN, type PortfolioPlan } from "@/lib/portfolio";
+import { COLLECTION_NAME_MAX, collectionNameProblem, freeUploadsLeft, planMessage, PLUS_ROOM, PORTFOLIO_FREE, PORTFOLIO_OPEN, type PortfolioPlan } from "@/lib/portfolio";
 import type { PortfolioCollection, PortfolioPhoto, ServiceItem } from "@/lib/types";
 import { VIDEO_UPLOADS } from "@/lib/features";
 
@@ -105,8 +105,17 @@ export function PortfolioEditor({
   const videos = photos.filter((p) => p.kind === "video").length;
   const addedHere = photos.filter((p) => !loadedIds.has(p.id)).length;
   const plusLeft = plan.plus ? plan.plus.perMonth - plan.plus.added - addedHere : Infinity;
-  const room = Math.max(0, Math.min(plan.items - photos.length, plan.plus ? plan.plus.max - photos.length : Infinity, plusLeft));
+  // The free 20 are uploads, once: removing a photo here doesn't give one back.
+  const freeLeft = freeUploadsLeft(plan, addedHere);
+  const room = Math.max(0, Math.min(plan.items - photos.length, plan.plus ? plan.plus.max - photos.length : Infinity, plusLeft, freeLeft ?? Infinity));
   const canVideo = VIDEO_UPLOADS && room > 0 && videos < plan.videos;
+  /** What the add buttons say when nothing more can go in. */
+  const full =
+    freeLeft === 0
+      ? `You've used your ${PORTFOLIO_FREE.items} free uploads. Get Tikka Plus to add ${PLUS_ROOM.perMonth} more every month.`
+      : plan.plus && plusLeft <= 0 && photos.length < plan.plus.max
+        ? `You've added your ${plan.plus.perMonth} new photos for this month of Plus.`
+        : "Your page is full. Remove a photo to add another.";
   const message = planMessage(plan, { items: photos.length, collections: collections.length });
   const tone = TONE[message.tone];
   const nameOf = (id?: string) => collections.find((c) => c.id === id)?.name;
@@ -157,7 +166,9 @@ export function PortfolioEditor({
       setProblem(
         plan.plus && plusLeft <= 0 && photos.length < plan.plus.max
           ? `You've added your ${plan.plus.perMonth} new photos for this month of Plus. Your next month of Plus gives you ${plan.plus.perMonth} more.`
-          : `You have room for ${Math.max(plan.items, photos.length)} photos and videos. Remove a few to add more.`,
+          : freeLeft === 0
+            ? `You've used your ${PORTFOLIO_FREE.items} free uploads. Get Tikka Plus to add ${PLUS_ROOM.perMonth} more every month.`
+            : `You have room for ${Math.max(plan.items, photos.length)} photos and videos. Remove a few to add more.`,
       );
       return;
     }
@@ -310,6 +321,7 @@ export function PortfolioEditor({
       <div className="grid gap-2">
         <AddButtons
           room={room}
+          full={full}
           canVideo={canVideo}
           busy={busy && busy.into === undefined ? busy : null}
           videoBusy={!!videoBusy && videoBusy.into === undefined}
@@ -319,7 +331,11 @@ export function PortfolioEditor({
           onVideo={() => pickVideo(undefined)}
         />
         <p className="text-caption text-ink-muted">
-          {plan.plus ? `${photos.length} on your page · ${Math.max(0, plusLeft)} new this month` : `${photos.length} of ${Math.max(plan.items, photos.length)} used`}{VIDEO_UPLOADS ? ` · videos up to ${PAGE_LIMITS.videoSeconds} seconds, ${plan.videos} at most` : ""}. Pick several
+          {plan.plus
+            ? `${photos.length} on your page · ${Math.max(0, plusLeft)} new this month`
+            : freeLeft !== null
+              ? `${photos.length} on your page · ${freeLeft} free upload${freeLeft === 1 ? "" : "s"} left`
+              : `${photos.length} of ${Math.max(plan.items, photos.length)} used`}{VIDEO_UPLOADS ? ` · videos up to ${PAGE_LIMITS.videoSeconds} seconds, ${plan.videos} at most` : ""}. Pick several
           photos at once from your phone.
         </p>
       </div>
@@ -486,6 +502,7 @@ export function PortfolioEditor({
           last={collections[collections.length - 1]?.id === current.id}
           canPick={photos.some((p) => p.collectionId !== current.id)}
           room={room}
+          full={full}
           canVideo={canVideo}
           busy={busy && busy.into === current.id ? busy : null}
           videoBusy={!!videoBusy && videoBusy.into === current.id}
@@ -653,6 +670,7 @@ function Tile({ p, caption, checked, badge, onClick }: { p: PortfolioPhoto; capt
 
 function AddButtons({
   room,
+  full,
   canVideo,
   busy,
   videoBusy,
@@ -662,6 +680,7 @@ function AddButtons({
   onVideo,
 }: {
   room: number;
+  full: string;
   canVideo: boolean;
   busy: { done: number; total: number } | null;
   videoBusy: boolean;
@@ -670,7 +689,7 @@ function AddButtons({
   onPhotos: () => void;
   onVideo: () => void;
 }) {
-  if (room <= 0) return <p className="text-caption rounded-md bg-surface-sunken px-3 py-2.5">Your page is full. Remove a photo to add another.</p>;
+  if (room <= 0) return <p className="text-caption rounded-md bg-surface-sunken px-3 py-2.5">{full}</p>;
   return (
     <div className={`grid gap-2 ${canVideo || videoBusy ? "grid-cols-[minmax(0,1fr)_auto]" : ""}`}>
       <button type="button" className="btn btn-lg w-full min-w-0 rounded-pill px-4" onClick={onPhotos} disabled={!!busy || videoBusy}>
@@ -804,6 +823,7 @@ function CollectionSheet({
   last,
   canPick,
   room,
+  full,
   canVideo,
   busy,
   videoBusy,
@@ -832,6 +852,7 @@ function CollectionSheet({
   last: boolean;
   canPick: boolean;
   room: number;
+  full: string;
   canVideo: boolean;
   busy: { done: number; total: number } | null;
   videoBusy: boolean;
@@ -894,6 +915,7 @@ function CollectionSheet({
           )}
           <AddButtons
             room={room}
+            full={full}
             canVideo={canVideo}
             busy={busy}
             videoBusy={videoBusy}

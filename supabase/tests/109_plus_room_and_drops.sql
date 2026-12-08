@@ -130,14 +130,15 @@ begin
   end;
 end $$;
 
--- Plus ends: everything stays, and nothing can be added past the free 20.
+-- Plus ends: everything stays, and nothing can be added: the free 20 uploads were used long ago
+-- (20261231230000_free_uploads_once.sql, test 122).
 update public.businesses set plus_until = now() - interval '1 minute' where id = (select v from t where k = 'biz');
 do $$
 declare
   biz uuid := (select v from t where k = 'biz');
 begin
   assert (select count(*) from public.business_portfolio where business_id = biz) = 300, 'nothing removed';
-  assert (private.portfolio_room(biz) ->> 'items')::int = 20, 'back to 20';
+  assert (private.portfolio_room(biz) ->> 'items')::int = 300, 'no free uploads left';
   begin
     perform pg_temp.add(biz, 1);
     assert false, 'an upload after Plus ended';

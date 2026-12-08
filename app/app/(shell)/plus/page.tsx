@@ -163,7 +163,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
         <h2 className="text-title">If you stop</h2>
         <p className="text-body text-ink-muted">
           Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. You leave the top of search, the monthly drop stops,
-          &ldquo;Made with Tikka&rdquo; comes back, and you can&apos;t add photos past 20 until you remove some.
+          &ldquo;Made with Tikka&rdquo; comes back, and adding new photos needs Tikka Plus again (the free 20 uploads are once).
         </p>
       </section>
 

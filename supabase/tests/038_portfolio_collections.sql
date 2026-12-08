@@ -46,7 +46,7 @@ declare
   plan jsonb := public.portfolio_plan(biz);
   d uuid;
 begin
-  assert plan = '{"open": false, "plus": false, "reason": null, "until": null, "items": 20, "videos": 3, "collections": 8}', 'free: ' || plan::text;
+  assert plan = '{"open": false, "plus": false, "reason": null, "until": null, "items": 20, "videos": 3, "collections": 8, "allowance": 20, "used": 0}', 'free: ' || plan::text;
   perform pg_temp.photos(biz, 1, 17);
   insert into public.business_portfolio (business_id, kind, image_path, thumb_path, duration_s, bytes)
   select biz, 'video', 'v' || g || '.mp4', 'v' || g || '.webp', 10, 1000 from generate_series(1, 3) g;
@@ -247,7 +247,8 @@ declare
   plan jsonb := public.portfolio_plan(biz);
   one uuid;
 begin
-  assert not (plan ->> 'open')::boolean and (plan ->> 'items')::int = 20 and plan ->> 'until' is null, 'closed: ' || plan::text;
+  -- The free 20 uploads were used long ago (20261231230000_free_uploads_once.sql): nothing more to add.
+  assert not (plan ->> 'open')::boolean and (plan ->> 'items')::int = 60 and plan ->> 'until' is null, 'closed: ' || plan::text;
   -- Nothing is hidden or removed.
   assert (select count(*) from public.business_portfolio where business_id = biz) = 60, 'every photo stays';
   assert jsonb_array_length(public.get_business_page('worktest') -> 'collections') = 8, 'every collection stays on the page';

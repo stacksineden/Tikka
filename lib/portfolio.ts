@@ -8,7 +8,11 @@ import { bookingNumber, priceText } from "./page";
 import type { Business, Drop, PortfolioCollection, PortfolioPhoto, ServiceItem } from "./types";
 import type { Voucher } from "./vouchers";
 
-/** The free page: 20 photos and videos, sorted into collections (free for everyone since 27 Nov 2026). */
+/**
+ * The free page: 20 photos and videos, sorted into collections (free for everyone since 27 Nov 2026).
+ * For real accounts the 20 are uploads, once (decided 8 Dec 2026): removing one never gives it back,
+ * and more come only with Tikka Plus (`PortfolioPlan.freeUsed`, private.portfolio_room()).
+ */
 export const PORTFOLIO_FREE = { items: 20, videos: 3, collections: 8 } as const;
 /** With a paid drop: more room. */
 export const PORTFOLIO_OPEN = { items: 60, videos: 8, collections: 8 } as const;
@@ -27,6 +31,13 @@ export interface PortfolioPlan {
   collections: number;
   /** Tikka Plus: uploads this month (each month gives room for `perMonth` new ones, `max` in all). */
   plus?: { added: number; perMonth: number; max: number; monthEnds?: string };
+  /** Without Plus: how many of the 20 free uploads are gone (real accounts; removing a photo doesn't give one back). */
+  freeUsed?: number;
+}
+
+/** Free uploads still left, or null where uploads aren't counted (the demo, Plus, the room for 60). */
+export function freeUploadsLeft(plan: PortfolioPlan, addedHere = 0): number | null {
+  return plan.freeUsed === undefined ? null : Math.max(0, PORTFOLIO_FREE.items - plan.freeUsed - addedHere);
 }
 
 /** Tikka Plus (decided 3 Dec 2026): 60 new uploads each month, up to 300 in all. Mirrors private.portfolio_room(). */
@@ -150,6 +161,21 @@ export function planMessage(plan: PortfolioPlan, used: { items: number; collecti
           ? `${plan.items} photos and ${plan.videos} videos until ${OPEN_DAYS_AFTER} days after your drop ends. Your collections stay free either way.`
           : `Your season pack gives you ${plan.items} photos and ${plan.videos} videos. Your collections stay free either way.`;
     return { tone: "open", title, body };
+  }
+  const freeLeft = freeUploadsLeft(plan);
+  if (freeLeft === 0) {
+    return {
+      tone: "locked",
+      title: `You've used your ${PORTFOLIO_FREE.items} free uploads`,
+      body: `Everything stays on your page and you can still sort it into collections. To add more, get Tikka Plus: ${PLUS_ROOM.perMonth} new photos and videos every month.`,
+    };
+  }
+  if (freeLeft !== null) {
+    return {
+      tone: "free",
+      title: `${freeLeft} of your ${PORTFOLIO_FREE.items} free uploads left`,
+      body: `Your first ${PORTFOLIO_FREE.items} photos and videos are free. Removing one doesn't give it back, so pick your best work. Each month of Tikka Plus adds ${PLUS_ROOM.perMonth} more.`,
+    };
   }
   if (used.items > plan.items) {
     return {
