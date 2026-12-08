@@ -59,6 +59,8 @@ export interface DropCounts {
   spendLogged?: number;
   /** Naira paid online for this drop's Tikkas (already inside `revenue`). */
   paidOnline?: number;
+  /** Naira paid on bookings made with this drop's Tikkas (already inside `revenue`). */
+  booked?: number;
 }
 
 const TIER_TO: Record<Tier, DbTier> = { legendary: "legendary", rare: "rare", thank_you: "common" };
@@ -152,6 +154,7 @@ export function dropFrom(row: DropRow, counts: DropCounts, now: Date, pendingPay
     revenue: counts.revenue,
     spendLogged: counts.spendLogged,
     paidOnline: counts.paidOnline,
+    booked: counts.booked,
     startsAt: new Date(row.starts_at).toISOString(),
     endsAt: new Date(row.ends_at).toISOString(),
     finish: row.finish,

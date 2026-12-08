@@ -50,18 +50,29 @@ export async function dbDrops(now: Date, rebuild: (d: Drop) => DropDraft): Promi
   }
   const pendingFor = new Map<string, string>();
   for (const p of pending ?? []) if (!pendingFor.has(p.drop_id)) pendingFor.set(p.drop_id, p.id);
-  // "This drop brought in" counts money paid online for its Tikkas too (pay links sent from Leads),
-  // the same as the drop's results (drop_paid_online(), owner only, live payments only).
+  // "This drop brought in" is the same total as the drop's results everywhere it shows (this list,
+  // Home, the drop page): counter bills, money paid online for its Tikkas (pay links sent from Leads,
+  // drop_paid_online()) and money paid on bookings made with them (get_drop_report_data().booking_kobo).
+  // Both owner only.
   await Promise.all(
     rows
       .filter((r) => (counts.get(r.id)?.claimed ?? 0) > 0)
       .map(async (r) => {
-        const { data } = await sb.rpc("drop_paid_online", { p_drop: r.id });
-        const naira = (Number(data) || 0) / 100;
-        if (naira <= 0) return;
+        const [online, report] = await Promise.all([
+          sb.rpc("drop_paid_online", { p_drop: r.id }),
+          sb.rpc("get_drop_report_data", { p_drop: r.id }),
+        ]);
         const n = counts.get(r.id)!;
-        n.revenue += naira;
-        n.paidOnline = naira;
+        const paid = (Number(online.data) || 0) / 100;
+        if (paid > 0) {
+          n.revenue += paid;
+          n.paidOnline = paid;
+        }
+        const booked = (Number((report.data as { booking_kobo?: number } | null)?.booking_kobo) || 0) / 100;
+        if (booked > 0) {
+          n.revenue += booked;
+          n.booked = booked;
+        }
       }),
   );
   const out = rows.map((row) => {

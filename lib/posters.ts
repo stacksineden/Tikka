@@ -17,7 +17,7 @@ export interface Poster {
 export const POSTER_CODE_LENGTH = 6;
 export const LABEL_MAX = 30;
 export const HOOK_MAX = 80;
-export const DEFAULT_HOOK = "Every Tikka holds something. See what's inside this week.";
+export const DEFAULT_HOOK = "There's a gift from us waiting inside. Some are bigger than others.";
 
 export function newPosterCode(rng: Rng = cryptoRng()): string {
   let s = "";
@@ -64,7 +64,7 @@ export function validateHook(hook: string): string | null {
 
 /** The current drop's best reward, as a hook line people can choose instead of the evergreen one. */
 export function rewardHook(bestReward: string | undefined): string | null {
-  return bestReward ? `${bestReward} and more inside. Every Tikka holds something.`.slice(0, HOOK_MAX) : null;
+  return bestReward ? `${bestReward} and more inside. Scan to see what you get.`.slice(0, HOOK_MAX) : null;
 }
 
 /** "K7M 2QP": easier to read off a poster. */

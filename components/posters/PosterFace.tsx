@@ -6,6 +6,8 @@ import type { Business } from "@/lib/types";
 
 // The printable QR poster (PRD A7). Designed once at A5 trim (148 × 210 mm) in millimetres;
 // other sizes zoom it. It explains itself: who it's from, what to do, and a typed fallback.
+// Customer words, business first (decided 8 Dec 2026): a free gift to open, never "Tikka" as a
+// word people must already know; curiosity from "some are bigger than others", no gambling words.
 // Nothing drop-specific, so it never needs reprinting.
 
 export type PosterBusiness = Pick<Business, "name" | "initials" | "logoUrl" | "brandColor" | "onBrandColor" | "area" | "city">;
@@ -41,8 +43,8 @@ function Mark({ b, size }: { b: PosterBusiness; size: string }) {
 
 const STEPS = [
   { Icon: Camera, text: "Scan with your phone camera" },
-  { Icon: MessageCircle, text: "Claim it on WhatsApp" },
-  { Icon: Store, text: "Show your Tikka at the counter" },
+  { Icon: MessageCircle, text: "Claim it with your WhatsApp number" },
+  { Icon: Store, text: "Show it at the counter" },
 ];
 
 /** The A5 face: 148 × 210 mm. */
@@ -70,7 +72,7 @@ export function PosterFace({ b, code, qr, hook }: { b: PosterBusiness; code: str
         </div>
       </div>
 
-      <h1 style={{ margin: "7mm 0 0", font: "800 12.5mm/1 var(--font-display)", letterSpacing: "-0.03em" }}>Scan to get your Tikka</h1>
+      <h1 style={{ margin: "7mm 0 0", font: "800 12.5mm/1 var(--font-display)", letterSpacing: "-0.03em", textWrap: "balance" }}>Scan for a free gift</h1>
       <p style={{ margin: "3mm 0 0", font: "500 4.4mm/1.35 var(--font-sans)", opacity: 0.92 }}>{hook}</p>
 
       {/* The ticket: QR above the perforation, the typed fallback on the stub. */}
@@ -118,7 +120,7 @@ export function PosterFace({ b, code, qr, hook }: { b: PosterBusiness; code: str
       </ol>
 
       <div style={{ marginTop: "auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "3mm", paddingTop: "4mm" }}>
-        <span style={{ font: "600 3.2mm/1.3 var(--font-sans)", opacity: 0.9 }}>No app needed · Every Tikka holds something</span>
+        <span style={{ font: "600 3.2mm/1.3 var(--font-sans)", opacity: 0.9 }}>No app needed · Free, while they last</span>
         <img src={lockup(on)} alt="Tikka" style={{ height: "6mm", width: "auto" }} />
       </div>
     </div>
@@ -146,7 +148,7 @@ export function StickerFace({ b, code, qr }: { b: PosterBusiness; code: string; 
       }}
     >
       <div style={{ font: "800 3mm/1.1 var(--font-display)", maxWidth: "44mm", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-        Scan for a Tikka · {b.name}
+        Free gift · {b.name}
       </div>
       <div style={{ background: "var(--surface-raised)", borderRadius: "2mm", padding: "1.2mm" }}>
         <div style={{ width: "28mm", height: "28mm" }} dangerouslySetInnerHTML={{ __html: qr.replace("<svg", '<svg width="100%" height="100%"') }} />

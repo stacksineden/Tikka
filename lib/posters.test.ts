@@ -41,7 +41,7 @@ describe("what the printable says", () => {
     expect(validateHook(DEFAULT_HOOK)).toBeNull();
     expect(validateHook("Try your luck!")).toMatch(/Every Tikka holds something/);
     expect(validateHook("x".repeat(81))).toMatch(/under 80/);
-    expect(rewardHook("Free signature facial")).toBe("Free signature facial and more inside. Every Tikka holds something.");
+    expect(rewardHook("Free signature facial")).toBe("Free signature facial and more inside. Scan to see what you get.");
     expect(validateHook(rewardHook("Free signature facial")!)).toBeNull();
   });
   it("prints at trim size plus 3 mm bleed", () => {

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { savePosterHookAction } from "@/app/app/actions";
 
-/** One tap puts this drop's best reward on the poster (the line under "Scan to get your Tikka"). */
+/** One tap puts this drop's best reward on the poster (the line under "Scan for a free gift"). */
 export function UseRewardOnPoster({ posterId, suggestion, current }: { posterId: string; suggestion: string | null; current: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();

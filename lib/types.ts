@@ -278,6 +278,8 @@ export interface Drop {
   spendLogged?: number;
   /** Naira paid online (pay links sent on this drop's Tikkas, live payments); already inside `revenue`. */
   paidOnline?: number;
+  /** Naira paid on bookings made with this drop's Tikkas (get_drop_report_data().booking_kobo); already inside `revenue`. */
+  booked?: number;
   startsAt: string;
   endsAt: string;
   finish: Finish;
