@@ -15,6 +15,7 @@ import { LoyaltyCard } from "@/components/loyalty/LoyaltyCard";
 import { SendCard } from "@/components/loyalty/SendCard";
 import { getLoyalty, loyaltyRows } from "@/lib/loyalty-data";
 import { nextLine } from "@/lib/loyalty";
+import { siteUrl } from "@/lib/supabase/env";
 
 export const metadata: Metadata = { title: "Customer" };
 
@@ -36,7 +37,7 @@ async function Customer({ params }: { params: PageProps<"/app/leads/[key]">["par
   const row = loyalty?.program ? loyaltyRows(found.all, loyalty, b, new Date()).find((r) => r.client.phone === found.client.phone) : undefined;
   return (
     <>
-      <ClientDetail client={found.client} matches={matches} businessName={b.name} now={new Date().toISOString()} payMaxKobo={limit.ready ? limit.maxKobo : undefined} services={billServices(b.services)} noShow={noShow ?? undefined} />
+      <ClientDetail client={found.client} matches={matches} businessName={b.name} link={`${siteUrl()}/${b.slug}`} now={new Date().toISOString()} payMaxKobo={limit.ready ? limit.maxKobo : undefined} services={billServices(b.services)} noShow={noShow ?? undefined} />
       {row && loyalty?.program && (
         <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4" aria-labelledby="loyalty-h">
           <div className="flex items-center justify-between gap-3">

@@ -1,30 +1,16 @@
-// "Bring them back" (docs/PLAN_DEC_2026.md, Step 9; Tikka Plus): three short lists of customers
-// worth a message, each with one tap to WhatsApp from the owner's own phone. Server-rendered: no
-// client JavaScript. Without Plus the page only gets the counts and shows a pitch.
+// "Bring them back" (docs/PLAN_DEC_2026.md, Step 9): three short lists of customers worth a
+// message, each with one tap to WhatsApp from the owner's own phone. Server-rendered: no client
+// JavaScript. Since 9 Dec 2026 everyone sees who hasn't been back and who never came (they're the
+// Not back and New stages on Customers too); the birthday list stays with Tikka Plus.
 
-import { ArrowLeft, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { BRING_BACK_LISTS, bringBackMessage, type BringBackList } from "@/lib/bring-back";
 import { formatPhone, relativeDay, type Client } from "@/lib/clients";
 import { waLink } from "@/lib/leads";
 
-export type BringBackData =
-  | { plus: true; lists: Record<BringBackList, Client[]> }
-  | { plus: false; counts: Record<BringBackList, number> };
+export type BringBackData = { plus: boolean; lists: Record<BringBackList, Client[]> };
 
-export function BringBackCard({ total }: { total: number }) {
-  return (
-    <Link href="/app/leads?view=back" className="flex items-center gap-3 rounded-card border-2 border-line bg-surface-raised px-4 py-3.5">
-      <span className="grid size-10 shrink-0 place-items-center rounded-pill bg-brand-soft text-brand">
-        <MessageCircle size={20} aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <b className="block text-[17px]">Bring them back</b>
-        <span className="text-caption text-ink-muted">{total > 0 ? `${total} customers worth a message` : "Who to message to fill your diary"}</span>
-      </span>
-    </Link>
-  );
-}
 
 export function BringBack({ data, businessName, link, now }: { data: BringBackData; businessName: string; link: string; now: Date }) {
   return (
@@ -37,25 +23,9 @@ export function BringBack({ data, businessName, link, now }: { data: BringBackDa
         <p className="text-body mt-1 text-ink-muted">People worth a message today. Tap one and WhatsApp opens on your phone with a message ready; change it if you like.</p>
       </div>
 
-      {!data.plus ? (
-        <div className="grid gap-3 rounded-card border-2 border-gold bg-gold-soft p-4">
-          <p className="text-body">
-            {[
-              data.counts.away ? `${data.counts.away} haven't been back in a while` : "",
-              data.counts.birthday ? `${data.counts.birthday} have a birthday this month` : "",
-              data.counts.never ? `${data.counts.never} claimed a Tikka but never came` : "",
-            ]
-              .filter(Boolean)
-              .join(", ") || "As your customer list grows, Tikka shows you who to message."}
-          </p>
-          <p className="text-body text-ink-muted">See who they are and message them in one tap with Tikka Plus.</p>
-          <Link href="/app/plus" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-pill bg-ink px-5 font-bold text-surface">
-            <Sparkles size={18} aria-hidden="true" /> Get Tikka Plus
-          </Link>
-        </div>
-      ) : (
-        BRING_BACK_LISTS.map((l) => {
+      {BRING_BACK_LISTS.map((l) => {
           const people = data.lists[l.id];
+          if (l.id === "birthday" && !data.plus) return <BirthdayPitch key={l.id} count={people.length} />;
           return (
             <section key={l.id} className="grid gap-2">
               <div>
@@ -95,8 +65,23 @@ export function BringBack({ data, businessName, link, now }: { data: BringBackDa
               )}
             </section>
           );
-        })
-      )}
+        })}
     </>
+  );
+}
+
+/** Birthdays stay with Tikka Plus: the count, and what Plus includes. */
+function BirthdayPitch({ count }: { count: number }) {
+  return (
+    <section className="grid gap-3 rounded-card border-2 border-gold bg-gold-soft p-4">
+      <h2 className="text-[19px] font-bold">Birthdays this month</h2>
+      <p className="text-body">{count > 0 ? `${count} of your customers have a birthday this month.` : "Add birthdays on a customer's page and Tikka reminds you each month."}</p>
+      <p className="text-body text-ink-muted">
+        See who and message them in one tap with Tikka Plus: the birthday list, the loyalty card, featured first in search, room for more photos and a drop every month.
+      </p>
+      <Link href="/app/plus" className="inline-flex min-h-12 items-center justify-center gap-2 justify-self-start rounded-pill bg-ink px-5 font-bold text-surface">
+        <Sparkles size={18} aria-hidden="true" /> Get Tikka Plus
+      </Link>
+    </section>
   );
 }

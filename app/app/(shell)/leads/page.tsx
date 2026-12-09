@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Check, ChevronRight, Download, Layers, Search, ShieldCheck, Stamp } from "lucide-react";
+import { Check, Download, Search, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -17,8 +17,8 @@ import { dbPayoutState, payReady } from "@/lib/payouts-db";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { whatsappLink } from "@/lib/booking";
 import { whenLabel, type BookingRules } from "@/lib/bookings";
-import { ClientList } from "@/components/clients/ClientList";
-import { BringBack, BringBackCard, type BringBackData } from "@/components/clients/BringBack";
+import { ClientList, type MoreLink } from "@/components/clients/ClientList";
+import { BringBack, type BringBackData } from "@/components/clients/BringBack";
 import { getClients } from "@/lib/clients-data";
 import { birthdaysThisMonth, claimedNeverCame, notBackSince } from "@/lib/clients";
 import { BRING_BACK_DAYS } from "@/lib/bring-back";
@@ -79,38 +79,20 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
     const at = new Date();
     // "Bring them back" (Plus): the names only reach the page with Plus; without it, counts and a pitch.
     const lists = { away: notBackSince(clients, BRING_BACK_DAYS, at), birthday: birthdaysThisMonth(clients, at), never: claimedNeverCame(clients) };
-    const back: BringBackData = hasPlus(b, at)
-      ? { plus: true, lists }
-      : { plus: false, counts: { away: lists.away.length, birthday: lists.birthday.length, never: lists.never.length } };
+    const back: BringBackData = { plus: hasPlus(b, at), lists };
     const backTotal = lists.away.length + lists.birthday.length + lists.never.length;
     if (sp.view === "back") return <BringBack data={back} businessName={b.name} link={`${siteUrl()}/${b.slug}`} now={at} />;
-    return (
-      <>
-        <div>
-          <h1 className="text-heading">Customers</h1>
-          <p className="text-body mt-1 text-ink-muted">Everyone who booked, bought or claimed a Tikka, one row each. Tap someone to see every visit.</p>
-        </div>
-        {drops.length > 0 && (
-          // The drop leads tools (Message today, follow-ups, the CSV export, review asks), above the list so owners see them.
-          <Link href="/app/leads?view=drops" className={`flex items-center gap-3 rounded-card border-2 px-4 py-3.5 ${today.length || asks.size ? "border-gold bg-gold-soft" : "border-line bg-surface-raised"}`}>
-            <span className="grid size-10 shrink-0 place-items-center rounded-pill bg-ink text-surface">
-              <Layers size={20} aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <b className="block text-[17px]">Drop leads and follow-ups</b>
-              <span className="text-caption text-ink-muted">
-                {[today.length ? `${today.length} to message today` : "", asks.size ? `${asks.size} to ask for a review` : ""].filter(Boolean).join(" · ") ||
-                  "Everyone who claimed a Tikka: follow-ups, review asks and the CSV export."}
-              </span>
-            </span>
-            <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
-          </Link>
-        )}
-        <BringBackCard total={backTotal} />
-        <LoyaltyLink regulars={clients.filter((c) => c.phone && c.visits >= 3).length} plus={hasPlus(b, at) || !isDbId(b.id)} />
-        <ClientList clients={clients} now={at.toISOString()} />
-      </>
-    );
+    const plus = hasPlus(b, at) || !isDbId(b.id);
+    const regulars = clients.filter((c) => c.phone && c.visits >= 3).length;
+    // Drop leads, Bring them back and the loyalty card: under More, so names come first on the phone.
+    const more: MoreLink[] = [
+      ...(drops.length > 0
+        ? [{ href: "/app/leads?view=drops", label: "Drop leads and follow-ups", hint: [today.length ? `${today.length} to message today` : "", asks.size ? `${asks.size} to ask for a review` : ""].filter(Boolean).join(" · ") || "Follow-ups, review asks and the CSV export.", waiting: today.length + asks.size > 0 }]
+        : []),
+      { href: "/app/leads?view=back", label: "Bring them back", hint: backTotal > 0 ? `${backTotal} worth a message, birthdays too` : "Who to message to fill your diary" },
+      { href: "/app/loyalty", label: "Loyalty card", hint: plus ? "Their visits fill their card. See who's close to a reward." : regulars ? `${regulars} have come 3 or more times. With Tikka Plus.` : "Give them a reason to come back. With Tikka Plus." },
+    ];
+    return <ClientList clients={clients} now={at.toISOString()} business={b.name} link={`${siteUrl()}/${b.slug}`} more={more} />;
   }
 
   const f = parseLeadFilters(sp);
@@ -430,20 +412,3 @@ export default function Page(props: PageProps<"/app/leads">) {
   );
 }
 
-/** The loyalty card (Tikka Plus), one tap from Customers: a pitch with their own number without Plus. */
-function LoyaltyLink({ regulars, plus }: { regulars: number; plus: boolean }) {
-  return (
-    <Link href="/app/loyalty" className={`flex items-center gap-3 rounded-card border-2 px-4 py-3.5 ${plus ? "border-line bg-surface-raised" : "border-gold bg-gold-soft"}`}>
-      <span className="grid size-10 shrink-0 place-items-center rounded-pill bg-brand text-on-brand">
-        <Stamp size={20} aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <b className="block text-[17px]">Loyalty card</b>
-        <span className="text-caption text-ink-muted">
-          {plus ? "Their visits fill their card. See who's close to a reward." : regulars ? `${regulars} of your customers have come 3 or more times. Give them a reason to come back.` : "Give your customers a reason to come back. With Tikka Plus."}
-        </span>
-      </span>
-      <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
-    </Link>
-  );
-}

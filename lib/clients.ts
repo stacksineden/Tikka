@@ -24,6 +24,8 @@ export interface ClientVisit {
   /** A booking: its id, and the deposit already on it (a pay link can be its deposit while it has none). */
   bookingId?: string;
   depositKobo?: number;
+  /** A booking's pass link token (owners only): "Send pass" and "Ask for a review". */
+  passToken?: string;
   /** The sale's own numbers (no deposit) and what's on it: what Take payment works on. */
   sale?: { totalKobo: number; paidKobo: number; item: string };
   /** A Tikka: when it runs out, and whether the owner gave it more time. */
@@ -57,7 +59,7 @@ export interface Client {
   owedKobo: number;
   noShows: number;
   lastVisit?: string;
-  next?: { at: string; service: string };
+  next?: { at: string; service: string; passToken?: string };
   sources: ("booking" | "walk_in" | "drop")[];
   history: ClientVisit[];
   note: ClientNote;
@@ -134,12 +136,12 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     const status: ClientVisit["status"] = b.status === "cancelled" ? "cancelled" : b.status === "no_show" ? "no_show" : came ? "came" : "booked";
     // Settled: Take payment (or Finish) left nothing owed, or the deposit already covered the whole price.
     const settled = sale ? owed <= 0 : !!b.paidInFull || (!!b.priceKobo && deposit >= b.priceKobo);
-    c.history.push({ at: b.startsAt, kind: "booking", title: b.service, detail: b.detail, paidKobo: paid, owedKobo: owed, settled, status, methods: sale ? [...new Set(sale.payments.map((p) => p.method))] : [], saleId: sale?.id, bookingId: b.id, depositKobo: deposit, sale: sale ? { totalKobo: sale.totalKobo, paidKobo: paidOf(sale), item: sale.item } : undefined });
+    c.history.push({ at: b.startsAt, kind: "booking", title: b.service, detail: b.detail, paidKobo: paid, owedKobo: owed, settled, status, methods: sale ? [...new Set(sale.payments.map((p) => p.method))] : [], saleId: sale?.id, bookingId: b.id, depositKobo: deposit, passToken: b.viewToken, sale: sale ? { totalKobo: sale.totalKobo, paidKobo: paidOf(sale), item: sale.item } : undefined });
     c.spentKobo += paid;
     c.owedKobo += owed;
     if (status === "no_show") c.noShows++;
     if (came && past) c.visits++;
-    if (status === "booked" && !past && (!c.next || b.startsAt < c.next.at)) c.next = { at: b.startsAt, service: b.service };
+    if (status === "booked" && !past && (!c.next || b.startsAt < c.next.at)) c.next = { at: b.startsAt, service: b.service, passToken: b.viewToken };
   }
 
   // A payment link paid within a few days of a booking they came to (or one still ahead) is money for

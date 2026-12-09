@@ -1,128 +1,276 @@
 "use client";
 
-// NEW DIRECTION: the client book. One row per customer, with how often they come, what they've
-// spent, when they last came and anything they owe. Search, sort and filter on the phone.
+// Customers in stages (9 Dec 2026): one list for everyone who booked, bought or claimed a Tikka,
+// sorted into stages by lib/client-stages.ts. On the phone: search, the stage tabs (pinned), then
+// names straight away, each with why they're there and the one next thing to do. On a wide screen,
+// a board with a column per stage, or the same list.
 
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Columns3, List, MessageCircle, MoreHorizontal, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { formatPhone, matchesSearch, relativeDay, sortClients, type Client, type ClientSort } from "@/lib/clients";
+import { byStage, clientStage, STAGES, stageAction, stageWhy, type ClientStage, type StageAction } from "@/lib/client-stages";
+import { formatPhone, matchesSearch, type Client } from "@/lib/clients";
+import { waLink } from "@/lib/ledger";
 
 const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
-const SORTS: [ClientSort, string][] = [
-  ["recent", "Recent"],
-  ["visits", "Most visits"],
-  ["spent", "Top spenders"],
-  ["away", "Not seen lately"],
-  ["owes", "Owes you"],
-];
-const FROM: ["all" | Client["sources"][number], string][] = [
-  ["all", "Everyone"],
-  ["booking", "Booked"],
-  ["walk_in", "Walk-ins"],
-  ["drop", "From drops"],
-];
+/** In the Everyone list, each stage shows this many before "See all". */
+const PREVIEW = 5;
 
-export function ClientList({ clients, now }: { clients: Client[]; now: string }) {
+export interface MoreLink {
+  href: string;
+  label: string;
+  hint: string;
+  /** Something waiting there ("3 to message today"): a dot on the More button. */
+  waiting?: boolean;
+}
+
+export function ClientList({ clients, now, business, link, more = [] }: { clients: Client[]; now: string; business: string; link?: string; more?: MoreLink[] }) {
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState<ClientSort>("recent");
-  const [from, setFrom] = useState<(typeof FROM)[number][0]>("all");
+  const [tab, setTab] = useState<ClientStage | "all">("all");
+  const [view, setView] = useState<"board" | "list">("board");
   const at = useMemo(() => new Date(now), [now]);
+  const stages = useMemo(() => byStage(clients, at), [clients, at]);
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
-    const base = clients.filter((c) => (from === "all" || c.sources.includes(from)) && (!t || matchesSearch(c, t)));
-    return sortClients(base, sort);
-  }, [clients, q, sort, from]);
-  const owed = clients.reduce((n, c) => n + c.owedKobo, 0);
+    if (!t) return stages;
+    const out = {} as Record<ClientStage, Client[]>;
+    for (const s of STAGES) out[s.id] = stages[s.id].filter((c) => matchesSearch(c, t));
+    return out;
+  }, [stages, q]);
+  const owed = stages.owes.reduce((n, c) => n + c.owedKobo, 0);
+  const found = STAGES.reduce((n, s) => n + shown[s.id].length, 0);
+  const row = (c: Client) => <Row key={c.key} c={c} at={at} business={business} link={link} />;
 
   return (
-    <div className="grid gap-4">
-      <div className="grid grid-cols-3 gap-2">
-        <Stat label="Customers" value={String(clients.length)} />
-        <Stat label="Came back" value={String(clients.filter((c) => c.visits > 1).length)} />
-        <Stat label="Owe you" value={naira(owed)} />
+    <div className="grid grid-cols-1 gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-heading">Customers</h1>
+          <p className="text-caption text-ink-muted">
+            {clients.length} {clients.length === 1 ? "customer" : "customers"}, sorted for you by what to do next.
+          </p>
+        </div>
+        {more.length > 0 && <More links={more} />}
       </div>
+
       <label className="flex h-12 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-3 focus-within:outline-2 focus-within:outline-brand">
         <Search size={18} className="text-ink-muted" aria-hidden="true" />
         <input aria-label="Search customers" className="h-full min-w-0 flex-1 bg-transparent outline-none" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or number" />
       </label>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Sort">
-        {SORTS.map(([k, l]) => (
-          <Chip key={k} on={sort === k} onClick={() => setSort(k)}>
-            {l}
-          </Chip>
-        ))}
-      </div>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Where they came from">
-        {FROM.map(([k, l]) => (
-          <Chip key={k} on={from === k} onClick={() => setFrom(k)} quiet>
-            {l}
-          </Chip>
-        ))}
+
+      {/* The stages, pinned under the phone's top bar while the list scrolls. */}
+      <div className="sticky top-14 z-10 -mx-4 flex items-center gap-2 bg-surface px-4 py-2 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8">
+        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-0.5" role="tablist" aria-label="Stages">
+          <Tab on={tab === "all"} onClick={() => setTab("all")} count={found}>
+            Everyone
+          </Tab>
+          {STAGES.map((s) => (
+            <Tab key={s.id} on={tab === s.id} onClick={() => setTab(s.id)} count={shown[s.id].length} alert={s.id === "owes" && shown.owes.length > 0}>
+              {s.title}
+            </Tab>
+          ))}
+        </div>
+        {tab === "all" && (
+          <div className="hidden shrink-0 rounded-pill border border-line-strong bg-surface-raised p-0.5 lg:flex" role="group" aria-label="View">
+            <ViewButton on={view === "board"} onClick={() => setView("board")} label="Board">
+              <Columns3 size={16} aria-hidden="true" />
+            </ViewButton>
+            <ViewButton on={view === "list"} onClick={() => setView("list")} label="List">
+              <List size={16} aria-hidden="true" />
+            </ViewButton>
+          </div>
+        )}
       </div>
 
-      {shown.length === 0 ? (
-        <p className="text-body rounded-card border border-dashed border-line-strong bg-surface-raised p-4 text-ink-muted">
-          {clients.length === 0 ? "No customers yet. Everyone who books, buys or claims a Tikka shows up here." : "Nobody matches that."}
-        </p>
+      {clients.length === 0 ? (
+        <Empty>No customers yet. Everyone who books, buys or claims a Tikka shows up here.</Empty>
+      ) : found === 0 ? (
+        <Empty>Nobody matches that.</Empty>
+      ) : tab !== "all" ? (
+        <StageSection id={tab} people={shown[tab]} owed={owed} row={row} full />
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface-raised">
-          {shown.map((c) => (
-            <li key={c.key}>
-              <Link href={`/app/leads/${encodeURIComponent(c.key)}`} className="flex min-h-18 items-center gap-3 px-4 py-3 active:bg-surface-sunken">
-                <span className="grid size-11 shrink-0 place-items-center rounded-pill bg-brand-soft font-bold text-brand" aria-hidden="true">
-                  {initials(c.name)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{c.name}</span>
-                  {/* The number is who they are: two customers can share a name, never a number. */}
-                  {c.phone && <span className="text-caption block font-mono text-ink-muted">{formatPhone(c.phone)}</span>}
-                  <span className="text-caption block text-ink-muted">
-                    {c.visits} {c.visits === 1 ? "visit" : "visits"} · {naira(c.spentKobo)}
-                    {c.next ? ` · next ${relativeDay(c.next.at, at)}` : c.lastVisit ? ` · last came ${relativeDay(c.lastVisit, at)}` : ""}
-                  </span>
-                  <span className="mt-1 flex flex-wrap gap-1.5">
-                    {c.owedKobo > 0 && <Tag tone="bad">Owes {naira(c.owedKobo)}</Tag>}
-                    {c.noShows >= 2 && <Tag tone="gold">Didn&apos;t come {c.noShows}×</Tag>}
-                    {!c.phone && <Tag tone="plain">No number</Tag>}
-                    {c.visits >= 5 && <Tag tone="ok">Regular</Tag>}
-                  </span>
-                </span>
-                <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          {/* Wide screens: the board, a column per stage. */}
+          {view === "board" && (
+            <div className="hidden gap-3 lg:grid lg:grid-cols-3">
+              {STAGES.map((s) => (
+                <BoardColumn key={s.id} id={s.id} people={shown[s.id]} owed={owed} at={at} onAll={() => setTab(s.id)} />
+              ))}
+            </div>
+          )}
+          <div className={`grid grid-cols-1 gap-5 ${view === "board" ? "lg:hidden" : ""}`}>
+            {STAGES.filter((s) => shown[s.id].length > 0).map((s) => (
+              <StageSection key={s.id} id={s.id} people={shown[s.id]} owed={owed} row={row} onAll={() => setTab(s.id)} />
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
 }
 
-export function initials(name: string) {
-  const w = name.trim().split(/\s+/).filter(Boolean);
-  return ((w[0]?.[0] ?? "") + (w[1]?.[0] ?? "")).toUpperCase() || "?";
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
+function StageSection({ id, people, owed, row, full, onAll }: { id: ClientStage; people: Client[]; owed: number; row: (c: Client) => React.ReactNode; full?: boolean; onAll?: () => void }) {
+  const s = STAGES.find((x) => x.id === id)!;
+  const list = full ? people : people.slice(0, PREVIEW);
   return (
-    <div className="rounded-md border border-line bg-surface-raised p-3">
-      <span className="text-caption text-ink-muted">{label}</span>
-      <b className="text-code block text-[16px]">{value}</b>
-    </div>
+    <section className="grid grid-cols-1 gap-2" aria-labelledby={`stage-${id}`}>
+      <div>
+        <h2 id={`stage-${id}`} className="flex items-center gap-2 text-[19px] font-bold">
+          <Dot id={id} /> {s.title}
+          <span className="font-semibold text-ink-muted">
+            · {people.length}
+            {id === "owes" && owed > 0 ? ` · ${naira(owed)}` : ""}
+          </span>
+        </h2>
+        <p className="text-caption text-ink-muted">{s.todo}</p>
+      </div>
+      {people.length === 0 ? (
+        <Empty>{s.empty}</Empty>
+      ) : (
+        <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface-raised">{list.map(row)}</ul>
+      )}
+      {!full && people.length > PREVIEW && (
+        <button type="button" onClick={onAll} className="inline-flex min-h-11 items-center gap-1 justify-self-start font-semibold text-brand">
+          See all {people.length} <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      )}
+    </section>
   );
 }
 
-function Chip({ on, onClick, quiet, children }: { on: boolean; onClick: () => void; quiet?: boolean; children: React.ReactNode }) {
+function Row({ c, at, business, link }: { c: Client; at: Date; business: string; link?: string }) {
+  const stage = clientStage(c, at);
+  const action = stageAction(c, stage, { business, link }, at);
+  return (
+    <li className="flex items-center gap-3 py-2.5 pr-3 pl-4">
+      <Link href={`/app/leads/${encodeURIComponent(c.key)}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 active:opacity-70">
+        <span className="grid size-10 shrink-0 place-items-center rounded-pill bg-brand-soft text-sm font-bold text-brand" aria-hidden="true">
+          {initials(c.name)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{c.name}</span>
+          <span className={`text-caption line-clamp-2 block ${stage === "owes" ? "font-semibold text-danger" : "text-ink-muted"}`}>{stageWhy(c, stage, at)}</span>
+          {/* The number is who they are: two customers can share a name, never a number. */}
+          <span className="text-caption block font-mono text-ink-muted">{c.phone ? formatPhone(c.phone) : "No number"}</span>
+        </span>
+      </Link>
+      {action && <ActionButton action={action} phone={c.phone} />}
+    </li>
+  );
+}
+
+export function ActionButton({ action, phone }: { action: StageAction; phone?: string }) {
+  const cls = "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill border-2 border-ink px-3.5 text-sm font-bold whitespace-nowrap active:bg-surface-sunken";
+  if (action.kind === "link")
+    return (
+      <Link href={action.href} className={cls}>
+        {action.label}
+      </Link>
+    );
+  const href = waLink(phone, action.text);
+  if (!href) return null;
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className={cls}>
+      <MessageCircle size={16} aria-hidden="true" /> {action.label}
+    </a>
+  );
+}
+
+/** Wide screens: one stage as a column of small cards, the first few, then "See all". */
+function BoardColumn({ id, people, owed, at, onAll }: { id: ClientStage; people: Client[]; owed: number; at: Date; onAll: () => void }) {
+  const s = STAGES.find((x) => x.id === id)!;
+  return (
+    <section className="grid content-start gap-2 rounded-card bg-surface-sunken p-2.5" aria-labelledby={`col-${id}`}>
+      <div className="px-1">
+        <h2 id={`col-${id}`} className="flex items-center gap-2 font-bold">
+          <Dot id={id} /> {s.title}
+          <span className="ml-auto rounded-pill bg-surface-raised px-2 text-sm text-ink-muted">{people.length}</span>
+        </h2>
+        <p className="text-caption mt-0.5 text-ink-muted">{id === "owes" && owed > 0 ? `${naira(owed)} in all. ${s.todo}` : s.todo}</p>
+      </div>
+      {people.length === 0 ? (
+        <p className="text-caption px-1 py-3 text-ink-muted">{s.empty}</p>
+      ) : (
+        people.slice(0, 8).map((c) => (
+          <Link key={c.key} href={`/app/leads/${encodeURIComponent(c.key)}`} className="grid gap-0.5 rounded-md border border-line bg-surface-raised p-3 hover:border-line-strong">
+            <span className="flex items-center gap-2">
+              <span className="grid size-7 shrink-0 place-items-center rounded-pill bg-brand-soft text-xs font-bold text-brand" aria-hidden="true">
+                {initials(c.name)}
+              </span>
+              <b className="truncate">{c.name}</b>
+            </span>
+            <span className={`text-caption ${id === "owes" ? "font-semibold text-danger" : "text-ink-muted"}`}>{stageWhy(c, id, at)}</span>
+          </Link>
+        ))
+      )}
+      {people.length > 8 && (
+        <button type="button" onClick={onAll} className="min-h-11 rounded-md text-sm font-semibold text-brand">
+          See all {people.length}
+        </button>
+      )}
+    </section>
+  );
+}
+
+const DOT: Record<ClientStage, string> = { owes: "bg-danger", coming: "bg-brand", new: "bg-gold", came: "bg-success", regular: "bg-success", away: "bg-ink-muted" };
+export const Dot = ({ id }: { id: ClientStage }) => <span className={`size-2.5 shrink-0 rounded-pill ${DOT[id]}`} aria-hidden="true" />;
+
+function Tab({ on, onClick, count, alert, children }: { on: boolean; onClick: () => void; count: number; alert?: boolean; children: React.ReactNode }) {
   return (
     <button
       type="button"
-      aria-pressed={on}
+      role="tab"
+      aria-selected={on}
       onClick={onClick}
-      className={`inline-flex min-h-11 shrink-0 items-center rounded-pill border px-4 text-sm font-semibold whitespace-nowrap ${on ? (quiet ? "border-ink bg-surface-sunken text-ink" : "border-brand bg-brand text-on-brand") : "border-line-strong bg-surface-raised"}`}
+      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill border px-3.5 text-sm font-semibold whitespace-nowrap ${on ? "border-ink bg-ink text-surface" : "border-line-strong bg-surface-raised"}`}
     >
       {children}
+      <span className={`rounded-pill px-1.5 text-xs ${on ? "bg-surface/20" : alert ? "bg-danger text-surface" : "bg-surface-sunken text-ink-muted"}`}>{count}</span>
     </button>
   );
+}
+
+function ViewButton({ on, onClick, label, children }: { on: boolean; onClick: () => void; label: string; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick} className={`inline-flex min-h-10 items-center gap-1.5 rounded-pill px-3 text-sm font-semibold ${on ? "bg-ink text-surface" : "text-ink-muted"}`}>
+      {children} {label}
+    </button>
+  );
+}
+
+/** Drop leads, the loyalty card and Bring them back: one tap away, out of the way of the names. */
+function More({ links }: { links: MoreLink[] }) {
+  const waiting = links.some((l) => l.waiting);
+  return (
+    <details className="relative shrink-0">
+      <summary className="relative inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-pill border border-line-strong bg-surface-raised px-3.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+        <MoreHorizontal size={18} aria-hidden="true" /> More
+        {waiting && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-pill border-2 border-surface bg-gold" aria-label="Something waiting" />}
+      </summary>
+      <div className="absolute right-0 z-30 mt-2 grid w-72 overflow-hidden rounded-card border border-line bg-surface-raised shadow-lg">
+        {links.map((l) => (
+          <Link key={l.href} href={l.href} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0 active:bg-surface-sunken">
+            <span className="min-w-0 flex-1">
+              <b className="flex items-center gap-2">
+                {l.label} {l.waiting && <span className="size-2 rounded-pill bg-gold" aria-hidden="true" />}
+              </b>
+              <span className="text-caption block text-ink-muted">{l.hint}</span>
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
+          </Link>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="text-body rounded-card border border-dashed border-line-strong bg-surface-raised p-4 text-ink-muted">{children}</p>;
+}
+
+export function initials(name: string) {
+  const w = name.trim().split(/\s+/).filter(Boolean);
+  return ((w[0]?.[0] ?? "") + (w[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
 export function Tag({ tone, children }: { tone: "ok" | "bad" | "gold" | "plain" | "info"; children: React.ReactNode }) {

@@ -13,7 +13,8 @@ import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/today/DayRow";
 import { formatPhone, payLinkReasons, phoneKey, relativeDay, tikkaUseBy, type Client } from "@/lib/clients";
 import { METHOD_LABEL, reminderText, waLink } from "@/lib/ledger";
-import { initials, Tag } from "./ClientList";
+import { ActionButton, Dot, initials, Tag } from "./ClientList";
+import { clientStage, STAGES, stageAction, stageWhy } from "@/lib/client-stages";
 import type { NoShowStatus } from "@/lib/no-show";
 
 const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
@@ -32,6 +33,7 @@ export function ClientDetail({
   client: c,
   matches,
   businessName,
+  link,
   now,
   payMaxKobo,
   services = [],
@@ -44,6 +46,8 @@ export function ClientDetail({
   client: Client;
   matches: { key: string; name: string; phone: string; visits: number }[];
   businessName: string;
+  /** The business page, for the messages that invite them to book. */
+  link?: string;
   now: string;
   /** Pay links are open for this business, up to this much per payment. */
   payMaxKobo?: number;
@@ -68,6 +72,9 @@ export function ClientDetail({
       ? owedSaleItem({ saleId: h.saleId, name: c.name, phone: c.phone, what: [h.sale.item || h.title, extra].filter(Boolean).join(" + "), totalKobo: h.sale.totalKobo + extraKobo, paidKobo: h.sale.paidKobo, leftKobo: h.owedKobo + extraKobo })
       : null;
   const first = c.name.split(" ")[0];
+  const stage = clientStage(c, at);
+  const stageInfo = STAGES.find((s) => s.id === stage)!;
+  const next = stageAction(c, stage, { business: businessName, link }, at);
   const message = waLink(c.phone, `Hi ${first}, `);
   const remind = c.owedKobo > 0 ? waLink(c.phone, reminderText("balance", { first, business: businessName, dueKobo: c.owedKobo })) : null;
 
@@ -105,6 +112,18 @@ export function ClientDetail({
           </div>
         </div>
       </div>
+
+      {/* Their stage on Customers, and the one next thing to do (the same as on their row). */}
+      <section className="grid gap-2 rounded-card border border-line bg-surface-raised p-4" aria-labelledby="stage-h">
+        <p id="stage-h" className="text-caption flex items-center gap-2 font-semibold tracking-wide text-ink-muted uppercase">
+          <Dot id={stage} /> {stageInfo.title}
+        </p>
+        <p className={`text-body font-semibold ${stage === "owes" ? "text-danger" : ""}`}>{stageWhy(c, stage, at)}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-caption min-w-0 flex-1 text-ink-muted">{stageInfo.todo}</p>
+          {next && <ActionButton action={next} phone={c.phone} />}
+        </div>
+      </section>
 
       {c.openTikka && <OpenTikkaCard t={c.openTikka} at={at} />}
 
