@@ -2,7 +2,7 @@ import { CalendarCheck, Car, Check, Clock3, Globe, Layers, QrCode, ReceiptText, 
 import Link from "next/link";
 import { Tick } from "@/components/tikka/glyphs";
 import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./FeatureVisuals";
-import { DropVideo } from "./DropVideo";
+import { DropVideo, WatchDropLink } from "./DropVideo";
 import { HeroDemo } from "./HeroDemo";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
 import { PLUS_FEATURES } from "@/lib/plus";
@@ -46,6 +46,7 @@ export function BizHero() {
             See how it works
           </a>
         </div>
+        <WatchDropLink />
         <ul className="text-label mt-8 hidden flex-wrap gap-x-5 gap-y-2 text-on-night-muted sm:flex">
           {["Free website and bookings", "Deposits go straight to your bank", "Customers need no app"].map((t) => (
             <li key={t} className="flex items-center gap-1.5">
