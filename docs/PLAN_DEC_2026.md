@@ -124,6 +124,87 @@ one update.
 - **Lawyer:** items 1–2, 5b, 7, 12, 21.
 - **Paystack:** item 1.
 
+## Being looked at (not decided, added 9 Dec 2026)
+
+### Products for service businesses
+
+Many service businesses also sell things: salons sell hair, wigs and products; makeup artists sell
+kits and lashes; photographers sell prints, frames and albums; spas sell oils and skincare. Today
+they sell them by DM and a bank transfer, or with a payment link typed by hand. The idea: a
+**Shop** section on the business page, paid through the payment links Tikka already has.
+
+- **Why it fits:** it takes some of the goods money (Bumpa, Nile, Catlog's market) without
+  fighting them head-on. Tikka stays the tool for service businesses; products are an extra on a
+  page their customers already visit. Nothing new on the money side: a product sale is a payment
+  link with an item on it, and Tikka's 3% fee applies as it does today.
+- **Free or Tikka Plus (recommendation):** listing products and selling them is **free, up to 5
+  products**, because every sale earns the fee and a paywall would stop the sales that pay it.
+  **Tikka Plus** adds room for more products (say 50), stock counts ("2 left"), and product
+  photos in collections, next to what Plus already gives: featured first in search, room for 60
+  new photos a month, no "Made with Tikka", the loyalty card, the birthday list and the month's
+  drop. To decide.
+- **Keep it small at first:** pickup at the shop or "add it to my booking" only; the owner
+  arranges delivery on WhatsApp if they offer it. No delivery fees, no stock syncing, no
+  variants beyond a simple option list (size, colour), no product search on the marketplace yet.
+- **Also works on Today:** a product sold at the counter is an "Add to bill" item, so it already
+  lands in the client book and Money.
+- **Logistics:** the business, never Tikka. Each product says "Pickup at {area}" or "Delivery
+  arranged on WhatsApp"; a flat delivery fee per area can come later. Tikka never holds goods.
+- **Other worries to settle first:** a refund rule for goods the business doesn't hand over (the
+  business refunds; lawyer, see the FCCPC note in reports/Tikka strategy rethink.md); items not
+  allowed (unregistered skincare and cosmetics that need NAFDAC, fake brand-name hair, anything
+  regulated) added to acceptable use; stock held while someone pays so the last one isn't sold
+  twice; product sales count towards the Paystack Starter limit.
+- **Fee:** the same as everything else (3%, at least ₦200, at most ₦2,500, the owner chooses who
+  pays). No higher rate for products: one fee is simpler, it's already in the range owners
+  accept (Bumpa 1.5%, Selar 4% + ₦50), and prices stay frozen for 90 days.
+- **Before building:** ask 10 owners in the pilot what they sell besides services and how they
+  take the money now. Build only if at least half sell something regularly.
+
+### Getting seen: the single best strategy
+
+The research (reports/Tikka strategy rethink.md, plus how Fresha, Calendly, GlossGenius and
+Bumpa grew) points to one strategy: **set up the pages of the most-followed service businesses
+in one niche and one city for them, so every one of their customers books through Tikka and
+sees it.**
+
+- **Why this one:** a booking tool's best advert is its own link. Calendly grew to millions of
+  users mostly because every booking showed the person booking where the page came from, with a
+  "get your own" invitation. GlossGenius passed $1 billion in payments with no sales team, on
+  word of mouth between professionals. Fresha's free software feeds a marketplace where customers
+  see it. Paystack's founder built his first merchants' websites himself. For Tikka the same
+  loop runs through the business page in an Instagram bio: one bridal makeup artist with 40,000
+  followers puts Tikka in front of more people than any ad budget Tikka can afford, and her
+  customers include other vendors (photographers, gele stylists) who work the same weddings.
+- **How:**
+  1. Pick the 50–100 most-followed bridal makeup artists, gele stylists and event photographers
+     in Lagos (then Ibadan through existing relationships).
+  2. Before they say yes, nothing of theirs goes online: build their page in the local demo
+     ("Start a new business (demo)" in development, kept in memory, never public), record a
+     20-second video or screenshots of it, and send that with one line ("I made you a booking
+     page, want it live?").
+  3. On a yes, a 20–30 minute call or visit: they sign up on their own phone (their account,
+     because the ID check and the bank account must be theirs; never ask for a password), and
+     fill it in from a WhatsApp message Tikka prepared with their prices, words and photos. Then
+     the link goes in their bio and their first payment link goes to a real enquiry. Offer the
+     first month of Tikka Plus free to the biggest names.
+  - **Later, only after about 10 yeses the manual way:** "prepared pages": Tikka admin builds a
+    hidden page (never public, never in search) and sends a one-time "Claim your page" link; the
+    owner signs up through it and becomes its owner (`business_members` already has one owner per
+    business, so it's a change of owner, done on the server).
+  4. Ask each for one post or story when they go live ("Book me here now").
+- **Make every customer-facing page a billboard (small build, do with it):** today "Made with
+  Tikka" on the business page links to the homepage with nothing to count, and on receipts it
+  isn't a link at all. Every page a customer sees (business page, booking pass, receipt, payment
+  page, loyalty card) should end with "Made with Tikka · Get your own free page" linking to sign
+  up with where it came from (`?from=page|pass|receipt|pay|card`), so sign-ups from the loop can
+  be counted. Tikka Plus still removes it from the business page.
+- **What it isn't:** not paid ads first (a small click-to-WhatsApp test comes later), not
+  invites (they brought nobody), not the customer marketplace (it needs density first).
+  Training schools stay the second channel because they bring new businesses in groups.
+- **Number to watch:** sign-ups that came from a customer-facing page, and how many of the
+  launched big names still have the link in their bio after 30 days.
+
 ## Rules when building
 
 Batch everything and push once, when the founder says "Commit and push". `main` is production.
