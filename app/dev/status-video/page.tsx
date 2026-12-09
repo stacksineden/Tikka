@@ -626,9 +626,9 @@ export default async function StatusVideoPage() {
               <img src="/brand/tikka-lockup.svg" alt="Tikka" width={240} height={70} />
             </At>
             <At style={{ marginTop: 44, width: 380, ...enter("xvUp", 56.3, 0.45) }}>
-              <div className="xv-btn" style={{ height: 66, fontSize: 24 }}>Get your first drop free</div>
+              <div className="xv-btn" style={{ height: 66, fontSize: 24 }}>Join the pilot. Free setup.</div>
             </At>
-            <At style={{ marginTop: 22, fontSize: 28, fontWeight: 800, color: "var(--ink)", ...enter("xvUp", 56.7, 0.45) }}>usetikka.com</At>
+            <At style={{ marginTop: 22, fontSize: 28, fontWeight: 800, color: "var(--ink)", ...enter("xvUp", 56.7, 0.45) }}>usetikka.com/business</At>
           </At>
         </Scene>
       </div>

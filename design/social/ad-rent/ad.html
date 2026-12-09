@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Space+Mono:wght@400;700&display=block" rel="stylesheet">
+<style>
+  :root { --night:#1B1440; --on-night:#F6F3FF; --on-night-muted:#B3ABD6; --surface:#FAF7F2; --ink:#17112F; --ink-muted:#5E5873; --brand:#3E2BB0; --brand-soft:#ECE8FC; --danger:#B42318; --line:#E4DDD2; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:1080px; height:var(--h); }
+  body { font-family:"Bricolage Grotesque",sans-serif; display:flex; flex-direction:column; background:var(--brand-soft); }
+  .photo { position:relative; height:var(--ph); background:url(chair.webp) center var(--py)/cover; color:var(--on-night); }
+  .photo::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(27,20,64,.96) 0%, rgba(27,20,64,.82) var(--fade), rgba(27,20,64,0) calc(var(--fade) + 22%), rgba(27,20,64,0) 82%, rgba(27,20,64,.35) 100%); }
+  .head { position:relative; padding:var(--top) 70px 0; text-align:center; }
+  .who { font-family:"Space Mono",monospace; font-size:var(--who); letter-spacing:.08em; text-transform:uppercase; color:var(--on-night-muted); }
+  h1 { margin-top:var(--g1); font-size:var(--h1); line-height:1.0; font-weight:800; letter-spacing:-.02em; }
+  .tags { position:absolute; left:0; right:0; bottom:var(--tb); display:flex; flex-direction:column; align-items:flex-start; gap:var(--tg); padding-left:60px; }
+  .tag { display:inline-flex; align-items:center; gap:14px; background:var(--surface); color:var(--ink); border-radius:16px; padding:var(--tp); font-size:var(--tf); font-weight:600; box-shadow:0 12px 30px -10px rgba(0,0,0,.5); }
+  .tag b { font-family:"Space Mono",monospace; font-weight:700; color:var(--danger); font-size:calc(var(--tf) * .8); letter-spacing:.06em; }
+  .clock { position:absolute; right:60px; bottom:var(--tb); background:rgba(27,20,64,.88); color:var(--on-night); border-radius:999px; padding:var(--tp); font-family:"Space Mono",monospace; font-size:calc(var(--tf) * .85); }
+  .fix { flex:1; background:radial-gradient(ellipse 90% 70% at 50% 35%, #FFFFFF 0%, var(--brand-soft) 80%); color:var(--ink); padding:var(--ft) 50px var(--bot); display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .fix p.lead { font-size:var(--lf); color:var(--ink-muted); font-weight:600; }
+  .fix h2 { margin-top:6px; font-size:var(--h2); font-weight:800; letter-spacing:-.02em; line-height:1.02; }
+  .fix h2 em { font-style:normal; color:var(--brand); }
+  .steps { margin-top:var(--g3); display:grid; grid-template-columns:repeat(3,1fr); gap:20px; width:100%; }
+  .step img { width:var(--pw); border-radius:calc(var(--pw)*.12); box-shadow:0 18px 36px -14px rgba(23,17,47,.45); }
+  .step b { display:block; margin-top:12px; font-size:var(--st); line-height:1.15; font-weight:800; }
+  .keep { margin-top:var(--g4); display:flex; gap:10px; justify-content:center; flex-wrap:wrap; font-size:var(--kf); font-weight:800; }
+  .keep span { display:inline-flex; align-items:center; gap:8px; background:#fff; border:2px solid var(--line); border-radius:999px; padding:8px 20px; }
+  .keep svg { width:26px; height:26px; }
+  .cta { margin-top:var(--g5); background:var(--brand); color:#fff; border-radius:999px; padding:var(--cp); font-size:var(--cf); font-weight:800; }
+  .sub { margin-top:12px; font-size:var(--sf); color:var(--ink-muted); }
+  .sub b { color:var(--ink); }
+</style>
+</head>
+<body>
+  <section class="photo">
+    <div class="head">
+      <div class="who">Hair · Makeup · Nails · Lashes · Photography</div>
+      <h1>Your rent doesn't care<br>if they show up.</h1>
+    </div>
+    <div class="tags">
+      <div class="tag"><b>DUE</b> Shop rent</div>
+      <div class="tag"><b>DUE</b> Light and fuel</div>
+      <div class="tag"><b>DUE</b> Your staff</div>
+    </div>
+    <div class="clock">Sat · 2:45pm · empty</div>
+  </section>
+  <section class="fix">
+    <p class="lead">Every empty hour costs you money.</p>
+    <h2>Tikka <em>fills the chair.</em></h2>
+    <div class="steps">
+      <div class="step"><img src="1-drop.png" alt=""><b>New people come in</b></div>
+      <div class="step"><img src="2-website.png" alt=""><b>They book a free time</b></div>
+      <div class="step"><img src="3-deposit.png" alt=""><b>They pay before they come</b></div>
+    </div>
+    <div class="keep">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="#0E7A5A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Free website</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="#0E7A5A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>You keep 100%</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="#0E7A5A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>We set it up with you</span>
+    </div>
+    <div class="cta">CTA_MAIN</div>
+    <p class="sub">CTA_SUB</p>
+  </section>
+</body>
+</html>

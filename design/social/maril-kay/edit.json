@@ -1,0 +1,325 @@
+{
+  "name": "maril-kay-cut",
+  "bpm": 120,
+  "size": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "sources": {
+    "main": "/Users/sarmueil/Downloads/IMG_7880.MOV",
+    "spray": "/Users/sarmueil/Downloads/IMG_7518.MOV",
+    "lips": "/Users/sarmueil/Downloads/IMG_7510.MOV"
+  },
+  "logo": "logo-white-on-black.png",
+  "grades": {
+    "main": "scale=in_color_matrix=bt709:in_range=tv,format=gbrp,huesaturation=colors=y:saturation=-0.35,colorbalance=rs=-0.03:bs=0.05:rm=-0.06:gm=-0.01:bm=0.06:rh=-0.03:bh=0.04,eq=contrast=1.07:saturation=1.05:gamma=1.04,curves=all='0/0.035 0.25/0.235 0.5/0.5 0.75/0.775 1/0.97',scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+    "blue": "scale=in_color_matrix=bt709:in_range=tv,format=gbrp,huesaturation=colors=b+c:saturation=-0.8,colorbalance=rs=0.04:bs=-0.06:rm=0.03:bm=-0.05:rh=0.02:bh=-0.03,eq=contrast=1.07:saturation=1.02:gamma=1.03,curves=all='0/0.035 0.25/0.235 0.5/0.5 0.75/0.775 1/0.97',scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"
+  },
+  "finish": "vignette=angle=PI/5.5,noise=alls=2:allf=t,unsharp=5:5:0.3",
+  "shots": [
+    {
+      "id": "spray",
+      "src": "spray",
+      "in": 8.75,
+      "beats": 2,
+      "zoom": [
+        1.5,
+        1.62
+      ],
+      "center": [
+        0.58,
+        0.38
+      ],
+      "grade": "blue"
+    },
+    {
+      "id": "lip-brush",
+      "src": "lips",
+      "in": 3.0,
+      "beats": 2,
+      "zoom": [
+        2.0,
+        2.2
+      ],
+      "center": [
+        0.47,
+        0.62
+      ],
+      "grade": "blue"
+    },
+    {
+      "id": "hair-pin",
+      "src": "spray",
+      "in": 7.5,
+      "beats": 1,
+      "zoom": [
+        1.4,
+        1.48
+      ],
+      "center": [
+        0.4,
+        0.3
+      ],
+      "grade": "blue"
+    },
+    {
+      "id": "logo-card",
+      "card": "logo",
+      "beats": 2,
+      "mute": true
+    },
+    {
+      "id": "reveal",
+      "src": "main",
+      "in": 11.6,
+      "beats": 6,
+      "speed": 0.8,
+      "zoom": [
+        1.15,
+        1.3
+      ],
+      "center": [
+        0.46,
+        0.32
+      ]
+    },
+    {
+      "id": "earring",
+      "src": "main",
+      "in": 27.15,
+      "beats": 2,
+      "speed": 0.9,
+      "zoom": [
+        1.0,
+        1.15
+      ],
+      "center": [
+        0.45,
+        0.45
+      ]
+    },
+    {
+      "id": "smile",
+      "src": "main",
+      "in": 18.75,
+      "beats": 2,
+      "speed": 0.85,
+      "zoom": [
+        1.1,
+        1.2
+      ],
+      "center": [
+        0.46,
+        0.33
+      ]
+    },
+    {
+      "id": "heels",
+      "src": "main",
+      "in": 39.5,
+      "beats": 2,
+      "zoom": [
+        1.0,
+        1.1
+      ],
+      "center": [
+        0.5,
+        0.66
+      ]
+    },
+    {
+      "id": "bulb",
+      "src": "main",
+      "in": 3.4,
+      "beats": 1,
+      "zoom": [
+        3.0,
+        3.25
+      ],
+      "center": [
+        0.78,
+        0.15
+      ],
+      "blur": 2.5
+    },
+    {
+      "id": "hero-smile",
+      "src": "main",
+      "in": 23.2,
+      "beats": 4,
+      "speed": 0.9,
+      "zoom": [
+        1.05,
+        1.16
+      ],
+      "center": [
+        0.5,
+        0.33
+      ]
+    },
+    {
+      "id": "moody",
+      "src": "main",
+      "in": 32.6,
+      "beats": 2,
+      "zoom": [
+        1.1,
+        1.2
+      ],
+      "center": [
+        0.5,
+        0.3
+      ],
+      "lift": 0.1
+    },
+    {
+      "id": "hand-chin",
+      "src": "main",
+      "in": 6.0,
+      "beats": 2,
+      "zoom": [
+        1.2,
+        1.3
+      ],
+      "center": [
+        0.42,
+        0.3
+      ],
+      "lift": 0.08
+    },
+    {
+      "id": "face-close",
+      "src": "main",
+      "in": 31.35,
+      "beats": 2,
+      "zoom": [
+        1.0,
+        1.1
+      ],
+      "center": [
+        0.5,
+        0.3
+      ]
+    },
+    {
+      "id": "turn",
+      "src": "main",
+      "in": 3.6,
+      "beats": 4,
+      "zoom": [
+        1.0,
+        1.12
+      ],
+      "center": [
+        0.5,
+        0.35
+      ]
+    },
+    {
+      "id": "drape",
+      "src": "main",
+      "in": 35.9,
+      "beats": 1,
+      "zoom": [
+        1.0,
+        1.08
+      ],
+      "center": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "back-turn",
+      "src": "main",
+      "in": 42.0,
+      "beats": 4,
+      "speed": 0.85,
+      "zoom": [
+        1.08,
+        1.0
+      ],
+      "center": [
+        0.5,
+        0.4
+      ]
+    },
+    {
+      "id": "full-length",
+      "src": "main",
+      "in": 50.2,
+      "beats": 2,
+      "zoom": [
+        1.0,
+        1.06
+      ],
+      "center": [
+        0.5,
+        0.45
+      ]
+    },
+    {
+      "id": "three-qtr",
+      "src": "main",
+      "in": 46.4,
+      "beats": 4,
+      "zoom": [
+        1.0,
+        1.1
+      ],
+      "center": [
+        0.5,
+        0.4
+      ]
+    },
+    {
+      "id": "laugh",
+      "src": "main",
+      "in": 58.0,
+      "beats": 4,
+      "zoom": [
+        1.0,
+        1.1
+      ],
+      "center": [
+        0.5,
+        0.32
+      ]
+    },
+    {
+      "id": "hair-touch",
+      "src": "main",
+      "in": 60.3,
+      "beats": 3,
+      "zoom": [
+        1.0,
+        1.08
+      ],
+      "center": [
+        0.5,
+        0.35
+      ]
+    },
+    {
+      "id": "last-look",
+      "src": "main",
+      "in": 62.6,
+      "beats": 3,
+      "zoom": [
+        1.04,
+        1.12
+      ],
+      "center": [
+        0.55,
+        0.3
+      ],
+      "fade_out": 0.5
+    },
+    {
+      "id": "end-card",
+      "card": "logo-wipe",
+      "beats": 6
+    }
+  ]
+}

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Maril Kay · Induction Glam Drop results ad (TikTok 1080×1920, 30fps). Rendered frame by frame by render.mjs: window.render(t). -->
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=Inter:wght@400;500;600&family=Space+Mono&display=block&subset=latin-ext" rel="stylesheet">
+<style>
+  :root { --black: #0B0A0A; --cream: #F1E9DF; --muted: #BDB2A6; --wine: #7A2236; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--black); }
+  body { font-family: Inter, sans-serif; color: var(--cream); }
+  .layer { position: absolute; inset: 0; opacity: 0; will-change: transform, opacity; }
+  .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .shade { position: absolute; inset: 0; }
+  .serif { font-family: Fraunces, serif; font-weight: 300; letter-spacing: -0.02em; }
+  .it { font-style: italic; }
+  .mono { font-family: "Space Mono", monospace; letter-spacing: .28em; text-transform: uppercase; font-size: 26px; color: var(--muted); }
+  .t { position: absolute; left: 0; right: 0; text-align: center; }
+  .phone { position: absolute; left: 50%; width: 640px; border-radius: 52px; overflow: hidden; box-shadow: 0 60px 120px -30px rgba(0,0,0,.85), 0 0 0 2px rgba(241,233,223,.14); background: #000; }
+  .phone img { display: block; width: 100%; position: absolute; left: 0; top: 0; }
+  .bar { height: 14px; border-radius: 99px; background: rgba(241,233,223,.14); overflow: hidden; margin-top: 18px; }
+  .bar i { display: block; height: 100%; background: var(--cream); border-radius: 99px; }
+  .src { margin-top: 54px; text-align: left; }
+  .src .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 40px; }
+  .src .row b { font-family: Fraunces, serif; font-weight: 400; font-size: 52px; }
+  .src .sub { font-size: 28px; color: var(--muted); margin-top: 6px; }
+  .cap { position: absolute; left: 0; right: 0; text-align: center; font-family: Fraunces, serif; font-weight: 300; font-size: 76px; letter-spacing: -.02em; text-shadow: 0 6px 40px rgba(0,0,0,.6); }
+  .pill { display: inline-block; border: 2px solid rgba(241,233,223,.5); border-radius: 99px; padding: 22px 46px; font-size: 44px; font-weight: 500; letter-spacing: .01em; background: rgba(11,10,10,.35); }
+  .grain { position: absolute; inset: 0; pointer-events: none; opacity: .06; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+</style>
+</head>
+<body>
+  <!-- S1 hook -->
+  <div class="layer" id="s1">
+    <img class="bg" data-seq="hook">
+    <div class="shade" style="background:linear-gradient(180deg,rgba(11,10,10,.15) 0%,rgba(11,10,10,0) 35%,rgba(11,10,10,.8) 75%,rgba(11,10,10,.9) 100%)"></div>
+    <div class="t mono" id="s1a" style="top:1080px">Maril Kay · 16 – 23 Nov</div>
+    <div class="t serif" id="s1b" style="top:1140px;font-size:150px;line-height:1">Induction</div>
+    <div class="t serif it" id="s1c" style="top:1295px;font-size:150px;line-height:1">Glam Drop</div>
+  </div>
+  <!-- S2 the work -->
+  <div class="layer" id="s2">
+    <img class="bg" data-seq="lip" id="s2lip">
+    <img class="bg" data-seq="spray" id="s2spray">
+    <div class="shade" style="background:linear-gradient(180deg,rgba(11,10,10,0) 45%,rgba(11,10,10,.75) 80%)"></div>
+    <div class="cap" id="s2a" style="top:1300px">50 free glam gifts.</div>
+    <div class="cap it" id="s2b" style="top:1300px">One week.</div>
+  </div>
+  <!-- SN nursing induction -->
+  <div class="layer" id="sN">
+    <img class="bg" data-seq="nurse">
+    <div class="shade" style="background:linear-gradient(180deg,rgba(11,10,10,0) 40%,rgba(11,10,10,.8) 82%)"></div>
+    <div class="t mono" id="sNa" style="top:1170px">Induction day</div>
+    <div class="cap" id="sNb" style="top:1225px">Scrubs on.</div>
+    <div class="cap it" id="sNc" style="top:1320px">Glam on.</div>
+  </div>
+  <!-- SC claiming -->
+  <div class="layer" id="sC">
+    <img class="bg" data-seq="claimBg" style="filter:brightness(.4)">
+    <div class="cap" id="sCcap" style="top:300px;font-size:72px">&nbsp;</div>
+    <div class="phone" id="sCp" style="top:500px;height:667px;border-radius:44px">
+      <img data-seq="c_card" id="c0"><img data-seq="c_scan" id="c1"><img data-seq="c_used" id="c2"><img data-seq="c_hand" id="c3">
+    </div>
+    <div class="t mono" id="sCm" style="top:1230px">Real customers · her counter</div>
+  </div>
+  <!-- S3 216 opened -->
+  <div class="layer" id="s3">
+    <img class="bg" data-seq="gele">
+    <div class="shade" style="background:rgba(11,10,10,.62)"></div>
+    <div class="t mono" id="s3a" style="top:640px">The results</div>
+    <div class="t serif" id="s3n" style="top:700px;font-size:330px;line-height:1">0</div>
+    <div class="t serif it" id="s3b" style="top:1060px;font-size:72px">people opened her link</div>
+  </div>
+  <!-- S4 21 claimed, 10 came in -->
+  <div class="layer" id="s4">
+    <img class="bg" data-seq="wig">
+    <div class="shade" style="background:rgba(11,10,10,.6)"></div>
+    <div class="t" id="s4a" style="top:380px"><span class="serif" style="font-size:150px">21</span><div class="serif it" style="font-size:60px;margin-top:-6px">claimed a gift</div></div>
+    <div class="t" id="s4line" style="top:705px"><div style="margin:0 auto;width:2px;height:120px;background:rgba(241,233,223,.5)"></div></div>
+    <div class="t" id="s4b" style="top:850px"><span class="serif" style="font-size:300px;line-height:1">10</span><div class="serif it" style="font-size:80px;margin-top:6px">new customers came in</div><div class="mono" style="margin-top:34px">All first-time clients</div></div>
+  </div>
+  <!-- S5 sources -->
+  <div class="layer" id="s5">
+    <img class="bg" data-seq="red">
+    <div class="shade" style="background:rgba(11,10,10,.78)"></div>
+    <div style="position:absolute;left:110px;right:110px;top:470px">
+      <div class="mono" id="s5h">Where they came from</div>
+      <div class="src" data-i="0"><div class="row"><span>WhatsApp status</span><b>114</b></div><div class="bar"><i data-w="1"></i></div><div class="sub">opened · 13 claimed</div></div>
+      <div class="src" data-i="1"><div class="row"><span>Her link, shared directly</span><b>63</b></div><div class="bar"><i data-w=".553"></i></div><div class="sub">opened · 8 claimed</div></div>
+      <div class="src" data-i="2"><div class="row"><span>Marketplace</span><b>38</b></div><div class="bar"><i data-w=".333"></i></div><div class="sub">opened</div></div>
+      <div class="src" data-i="3"><div class="row"><span>Poster at the counter</span><b>1</b></div><div class="bar"><i data-w=".02"></i></div><div class="sub">scan</div></div>
+    </div>
+  </div>
+  <!-- S6 dashboard -->
+  <div class="layer" id="s6">
+    <div class="shade" style="background:radial-gradient(ellipse 80% 60% at 50% 55%,#1d1716 0%,var(--black) 70%)"></div>
+    <div class="t mono" id="s6a" style="top:210px">Straight from her dashboard</div>
+    <div class="phone" id="s6p" style="top:300px;height:1291px"><img data-seq="r_dash"></div>
+  </div>
+  <!-- S7 mid logo -->
+  <div class="layer" id="s7" style="background:#000">
+    <img id="s7l" src="maril-kay-logo-white.png" style="position:absolute;left:190px;width:700px;top:630px">
+  </div>
+  <!-- S8 missed it -->
+  <div class="layer" id="s8">
+    <img class="bg" data-seq="full">
+    <div class="shade" style="background:linear-gradient(180deg,rgba(11,10,10,.75) 0%,rgba(11,10,10,.2) 45%,rgba(11,10,10,.2) 100%)"></div>
+    <div class="cap" id="s8a" style="top:330px;font-size:96px">Missed the drop?</div>
+    <div class="cap it" id="s8b" style="top:450px;font-size:96px">You can still book.</div>
+  </div>
+  <!-- S9 booking -->
+  <div class="layer" id="s9">
+    <img class="bg" data-seq="blur" style="filter:brightness(.42)">
+    <div class="cap" id="s9cap" style="top:165px;font-size:72px">&nbsp;</div>
+    <div class="phone" id="s9p" style="top:300px;height:1291px">
+      <img data-seq="r_hero" id="b0"><img data-seq="r_coll" id="b1"><img data-seq="r_bri" id="b2"><img data-seq="r_svc" id="b3"><img data-seq="r_where" id="b4"><img data-seq="r_time" id="b5"><img data-seq="r_det" id="b6">
+    </div>
+  </div>
+  <!-- S10 reviews montage -->
+  <div class="layer" id="s10">
+    <img class="bg" data-seq="m1" id="m1"><img class="bg" data-seq="m2" id="m2"><img class="bg" data-seq="m3" id="m3">
+    <div class="shade" style="background:linear-gradient(180deg,rgba(11,10,10,0) 35%,rgba(11,10,10,.8) 75%)"></div>
+    <div class="t" id="s10a" style="top:1120px"><span class="serif" style="font-size:190px;line-height:1">4.9</span> <span style="font-size:80px;vertical-align:40px">★★★★★</span></div>
+    <div class="t serif it" id="s10b" style="top:1340px;font-size:58px">9 reviews, every one from a real visit</div>
+  </div>
+  <!-- S11 CTA -->
+  <div class="layer" id="s11">
+    <img class="bg" data-seq="cta">
+    <div class="shade" style="background:rgba(11,10,10,.55)"></div>
+    <div class="t mono" id="s11a" style="top:640px">The next drop is coming</div>
+    <div class="t serif" id="s11b" style="top:720px;font-size:140px;line-height:1.02">Book your<br><span class="it">glam now</span></div>
+    <div class="t" id="s11c" style="top:1080px"><span class="pill">usetikka.com/marilkay</span></div>
+  </div>
+  <!-- S12 logo ending -->
+  <div class="layer" id="s12" style="background:#000">
+    <div id="s12w" style="position:absolute;inset:0;background:url(end-frame-9x16-white-on-black.png) center/cover"></div>
+    <div id="s12t" style="position:absolute;inset:0;background:url(end-frame-9x16-white-on-black.png) center/cover"></div>
+  </div>
+  <div class="grain"></div>
+
+<script>
+const FPS = 30;
+const LEN = { hook:96, lip:45, spray:48, gele:96, wig:84, red:96, full:54, blur:285, m1:27, m2:27, nurse:84, claimBg:96, c_card:28, c_scan:28, c_used:25, c_hand:30, m3:30, cta:90, r_dash:82, r_hero:52, r_coll:48, r_bri:30, r_svc:36, r_where:30, r_time:50, r_det:30 };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (x) => { x = clamp(x); return 1 - Math.pow(1 - x, 3); };          // out cubic
+const inOut = (x) => { x = clamp(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; };
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const $ = (id) => document.getElementById(id);
+const set = (el, o, tf = "", extra = {}) => { el.style.opacity = o; el.style.transform = tf; Object.assign(el.style, extra); };
+// Text in: rise + unblur. Out: fade.
+function txt(el, t, a, out = 1e9, dist = 50) {
+  const p = ease(prog(t, a, a + .7)), q = prog(t, out, out + .35);
+  set(el, p * (1 - q), `translateY(${(1 - p) * dist}px)`, { filter: `blur(${(1 - p) * 14}px)` });
+}
+// A scene's own opacity/scale with a soft zoom-in entry and zoom-out exit.
+function scene(el, t, a, b, enter = .35, exit = .35) {
+  if (t < a - .001 || t > b + exit) { el.style.opacity = 0; return false; }
+  const pi = ease(prog(t, a, a + enter)), po = inOut(prog(t, b, b + exit));
+  set(el, Math.min(pi, 1 - po), `scale(${1.08 - .08 * pi + .06 * po})`, { filter: po > 0 ? `blur(${po * 18}px)` : "" });
+  return true;
+}
+function frame(img, seq, local) {        // local seconds into the clip
+  const n = clamp(Math.floor(local * FPS) + 1, 1, LEN[seq]);
+  const src = `f/${seq}/${String(n).padStart(4, "0")}.jpg`;
+  if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+}
+function kb(img, local, dur, from = 1.1, to = 1) { img.style.transform = `scale(${from + (to - from) * clamp(local / dur)})`; }
+
+const T = { s1:[0,3.2], s2:[3.2,6.2], s3:[6.2,9.4], s4:[9.4,12.2], s5:[12.2,15.4], s6:[15.4,18.1], s7:[18.1,19.2], s8:[19.2,21.0], s9:[21.0,30.4], s10:[30.4,33.3], s11:[33.3,36.3], s12:[36.3,40.0] };
+const B = [["b0",1.93,"Her page"],["b1",1.6,"See her work"],["b2",1.0,"See her work"],["b3",1.2,"Pick your glam"],["b4",1.0,"At the studio or your place"],["b5",1.67,"Choose a time"],["b6",1.0,"Booked in a minute"]];
+window.DURATION = 46.0;
+const SHIFT = 6.0;   // nursing + claiming scenes inserted at 6.2s
+const C = [["c0",.85,"Claimed on her phone"],["c1",.85,"Scanned at the counter"],["c2",.75,"Scanned at the counter"],["c3",.95,"A gift they came in for"]];
+
+function renderMain(t) {
+  const L = (k) => t - T[k][0];
+  // S1
+  if (scene($("s1"), t, 0, 2.95, .01, .3)) {
+    const img = $("s1").querySelector("img"); frame(img, "hook", L("s1")); kb(img, L("s1"), 3.2, 1.12, 1.0);
+    txt($("s1a"), t, .3, 2.7); txt($("s1b"), t, .55, 2.75, 70); txt($("s1c"), t, .8, 2.8, 70);
+  }
+  // S2
+  if (scene($("s2"), t, 3.2, 5.95, .3, .3)) {
+    const l = L("s2");
+    frame($("s2lip"), "lip", l); kb($("s2lip"), l, 1.5, 1.0, 1.12);
+    const sp = clamp((l - 1.5) / .2); frame($("s2spray"), "spray", Math.max(0, l - 1.5)); kb($("s2spray"), Math.max(0, l - 1.5), 1.5, 1.15, 1.0);
+    $("s2spray").style.opacity = sp; $("s2lip").style.opacity = 1;
+    txt($("s2a"), t, 3.4, 4.55); txt($("s2b"), t, 4.85, 5.85);
+  }
+  // S3
+  if (scene($("s3"), t, 6.2, 9.15)) {
+    const img = $("s3").querySelector("img"); frame(img, "gele", L("s3")); kb(img, L("s3"), 3.2, 1.0, 1.1);
+    txt($("s3a"), t, 6.4, 8.95); txt($("s3b"), t, 7.0, 9.0);
+    const n = Math.round(216 * ease(prog(t, 6.5, 7.7))); $("s3n").textContent = n;
+    txt($("s3n"), t, 6.45, 9.0, 30);
+  }
+  // S4
+  if (scene($("s4"), t, 9.4, 11.95)) {
+    const img = $("s4").querySelector("img"); frame(img, "wig", L("s4")); kb(img, L("s4"), 2.8, 1.1, 1.0);
+    txt($("s4a"), t, 9.6, 11.8);
+    const lp = ease(prog(t, 10.1, 10.5)); set($("s4line"), lp * (1 - prog(t, 11.8, 12.1)), `scaleY(${lp})`, { transformOrigin: "top" });
+    txt($("s4b"), t, 10.4, 11.85, 80);
+  }
+  // S5
+  if (scene($("s5"), t, 12.2, 15.15)) {
+    const img = $("s5").querySelector("img"); frame(img, "red", L("s5")); kb(img, L("s5"), 3.2, 1.05, 1.15);
+    txt($("s5h"), t, 12.35, 14.95);
+    document.querySelectorAll("#s5 .src").forEach((el) => {
+      const i = +el.dataset.i, a = 12.55 + i * .22; txt(el, t, a, 14.95, 40);
+      const bar = el.querySelector("i"); bar.style.width = (100 * +bar.dataset.w * ease(prog(t, a + .15, a + 1.0))) + "%";
+    });
+  }
+  // S6
+  if (scene($("s6"), t, 15.4, 17.85)) {
+    frame($("s6p").querySelector("img"), "r_dash", L("s6"));
+    txt($("s6a"), t, 15.5, 17.7);
+    const p = ease(prog(t, 15.4, 16.1)); $("s6p").style.transform = `translateX(-50%) translateY(${(1 - p) * 140}px) scale(${.94 + .06 * p})`;
+  }
+  // S7 mid logo
+  if (t >= 17.95 && t <= 19.35) {
+    const pi = ease(prog(t, 17.95, 18.2)), po = prog(t, 19.0, 19.3);
+    $("s7").style.opacity = Math.min(1, pi) * (1 - po);
+    const lp = ease(prog(t, 18.15, 18.75));
+    set($("s7l"), lp, `scale(${.9 + .1 * lp})`, { filter: `blur(${(1 - lp) * 16 + po * 20}px)`, clipPath: `inset(0 ${(1 - lp) * 100}% 0 0)` });
+  } else $("s7").style.opacity = 0;
+  // S8
+  if (scene($("s8"), t, 19.2, 20.75, .3, .3)) {
+    const img = $("s8").querySelector("img"); frame(img, "full", L("s8")); kb(img, L("s8"), 1.8, 1.12, 1.0);
+    txt($("s8a"), t, 19.35, 20.6); txt($("s8b"), t, 19.8, 20.65);
+  }
+  // S9 booking
+  if (scene($("s9"), t, 21.0, 30.15)) {
+    const l = L("s9"); frame($("s9").querySelector(".bg"), "blur", l);
+    const p = ease(prog(t, 21.0, 21.7)); $("s9p").style.transform = `translateX(-50%) translateY(${(1 - p) * 160}px) scale(${.94 + .06 * p})`;
+    let start = 0, capText = B[0][2], capStart = 0;
+    B.forEach(([id, d, cap], i) => {
+      const el = $(id), seq = el.dataset.seq, local = l - start;
+      const fin = clamp(local / .15), fout = i < B.length - 1 ? 1 - clamp((local - d) / .15) : 1;
+      el.style.opacity = local >= 0 ? Math.min(fin, fout) * (i === 0 ? 1 : 1) : 0;
+      if (i === 0) el.style.opacity = local < d + .15 ? 1 : 0;
+      el.style.zIndex = i;
+      frame(el, seq, clamp(local, 0, d));
+      if (l >= start) { if (cap !== capText) { capText = cap; capStart = start; } }
+      start += d;
+    });
+    const c = $("s9cap"); if (c.dataset.text !== capText) { c.dataset.text = capText; c.textContent = capText; }
+    txt(c, l, capStart + (capStart === 0 ? .3 : 0), 9.15, 30);
+  }
+  // S10 reviews montage
+  if (scene($("s10"), t, 30.4, 33.05, .25, .3)) {
+    const l = L("s10");
+    [["m1", 0, .93], ["m2", .93, .93], ["m3", 1.86, 1.0]].forEach(([id, a, d]) => { const el = $(id); el.style.opacity = l >= a ? 1 : 0; frame(el, id, Math.max(0, l - a)); kb(el, Math.max(0, l - a), d, 1.12, 1.0); el.style.zIndex = l >= a ? 1 : 0; });
+    txt($("s10a"), t, 30.6, 32.95); txt($("s10b"), t, 30.95, 32.95);
+  }
+  // S11 CTA
+  if (scene($("s11"), t, 33.3, 36.05, .35, .3)) {
+    const img = $("s11").querySelector("img"); frame(img, "cta", L("s11")); kb(img, L("s11"), 3.0, 1.0, 1.1);
+    txt($("s11a"), t, 33.45, 35.9); txt($("s11b"), t, 33.7, 35.95, 70); txt($("s11c"), t, 34.2, 35.95);
+  }
+  // S12 logo ending: the script writes in left to right, then the line and tagline appear.
+  if (t >= 36.0) {
+    $("s12").style.opacity = ease(prog(t, 36.0, 36.35));
+    const w = inOut(prog(t, 36.5, 38.0));
+    // Top part (script + swoosh) revealed by a left→right wipe; tagline (bottom band) fades up after.
+    set($("s12w"), 1, `scale(${1.04 - .04 * ease(prog(t, 36.3, 39.5))})`, { clipPath: `polygon(0 0, ${w * 112}% 0, ${w * 112 - 12}% 57%, 0 57%)` });
+    const tg = ease(prog(t, 38.0, 38.7));
+    set($("s12t"), tg, `translateY(${(1 - tg) * 18}px)`, { clipPath: "inset(57% 0 0 0)" });
+  } else $("s12").style.opacity = 0;
+}
+
+window.render = async function (t) {
+  renderMain(t < 6.2 ? t : t < 12.2 ? -1 : t - SHIFT);
+  // SN nursing 6.2–8.8
+  if (scene($("sN"), t, 6.2, 8.55, .3, .3)) {
+    const img = $("sN").querySelector("img"), l = t - 6.2; frame(img, "nurse", l); kb(img, l, 2.6, 1.1, 1.0);
+    txt($("sNa"), t, 6.4, 8.4); txt($("sNb"), t, 6.55, 8.45); txt($("sNc"), t, 7.05, 8.5);
+  }
+  // SC claiming 8.8–12.2
+  if (scene($("sC"), t, 8.8, 11.95, .3, .35)) {
+    const l = t - 8.8; frame($("sC").querySelector(".bg"), "claimBg", l);
+    const p = ease(prog(t, 8.8, 9.4)); $("sCp").style.transform = `translateX(-50%) translateY(${(1 - p) * 140}px) scale(${.94 + .06 * p})`;
+    let start = .2, capText = C[0][2], capStart = 0;
+    C.forEach(([id, d, cap], i) => {
+      const el = $(id), local = l - start;
+      if (i === 0) el.style.opacity = local < d + .15 ? 1 : 0;
+      else el.style.opacity = local >= 0 ? clamp(local / .15) * (i < C.length - 1 ? 1 - clamp((local - d) / .15) : 1) : 0;
+      el.style.zIndex = i; frame(el, el.dataset.seq, clamp(local, 0, d));
+      if (l >= start && cap !== capText) { capText = cap; capStart = start; }
+      start += d;
+    });
+    const c = $("sCcap"); if (c.dataset.text !== capText) { c.dataset.text = capText; c.textContent = capText; }
+    txt(c, l, capStart + (capStart === 0 ? .25 : 0), 3.1, 30);
+    txt($("sCm"), t, 9.3, 11.9);
+  }
+
+  await Promise.all([...document.images].filter((i) => i.getAttribute("src")).map((i) => i.decode().catch(() => {})));
+};
+</script>
+</body>
+</html>

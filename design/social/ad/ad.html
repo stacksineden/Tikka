@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Space+Mono:wght@400;700&display=block" rel="stylesheet">
+<style>
+  :root { --night:#1B1440; --night-raised:#2A2160; --on-night:#F6F3FF; --on-night-muted:#B3ABD6; --surface:#FAF7F2; --ink:#17112F; --ink-muted:#5E5873; --brand:#3E2BB0; --brand-soft:#ECE8FC; --danger:#FF8A7A; --success:#0E7A5A; --line:#E4DDD2; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:1080px; height:var(--h); }
+  body { font-family:"Bricolage Grotesque",sans-serif; display:flex; flex-direction:column; }
+  /* Pain */
+  .pain { background:var(--night); color:var(--on-night); padding:var(--top) 70px var(--pb); display:flex; flex-direction:column; align-items:center; }
+  .who { font-family:"Space Mono",monospace; font-size:var(--who); letter-spacing:.08em; text-transform:uppercase; color:var(--on-night-muted); }
+  .pain h1 { margin-top:var(--g1); font-size:var(--h1); font-weight:800; letter-spacing:-.02em; line-height:1; }
+  .chats { margin-top:var(--g2); width:100%; display:grid; gap:var(--cg); }
+  .chat { display:grid; gap:8px; }
+  .b { max-width:78%; padding:var(--bp); border-radius:26px; font-size:var(--bf); line-height:1.25; }
+  .views { font-family:"Space Mono",monospace; font-size:calc(var(--bf) * .82) !important; }
+  .in { justify-self:start; background:var(--night-raised); border-bottom-left-radius:8px; }
+  .out { justify-self:end; background:#4A3FA0; border-bottom-right-radius:8px; }
+  .note { font-family:"Space Mono",monospace; font-size:var(--nf); color:var(--danger); font-weight:700; }
+  .note.l { justify-self:start; padding-left:8px; }
+  .note.r { justify-self:end; padding-right:8px; }
+  /* Fix */
+  .fix { flex:1; background:radial-gradient(ellipse 90% 70% at 50% 40%, #FFFFFF 0%, var(--brand-soft) 80%); color:var(--ink); padding:var(--ft) 56px var(--bot); display:flex; flex-direction:column; align-items:center; text-align:center; position:relative; }
+  .fix::before { content:""; position:absolute; top:-1px; left:50%; transform:translate(-50%,-50%); width:var(--badge); height:var(--badge); border-radius:50%; background:var(--surface) url(../../logos/tikka-mark.svg) center/56% no-repeat; box-shadow:0 10px 30px -8px rgba(23,17,47,.5); }
+  .fix h2 { font-size:var(--h2); font-weight:800; letter-spacing:-.02em; line-height:1.02; }
+  .fix h2 em { font-style:normal; color:var(--brand); }
+  .steps { margin-top:var(--g3); display:grid; grid-template-columns:repeat(3,1fr); gap:22px; width:100%; }
+  .step img { width:var(--pw); border-radius:calc(var(--pw)*.12); box-shadow:0 20px 40px -16px rgba(23,17,47,.45); }
+  .step span { display:block; margin-top:4px; font-size:var(--sd); line-height:1.2; color:var(--ink-muted); }
+  .step b { display:block; margin-top:14px; font-size:var(--st); line-height:1.15; font-weight:800; }
+  .keep { margin-top:var(--g4); font-size:var(--kf); font-weight:800; display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  .keep span { display:inline-flex; align-items:center; gap:8px; background:#fff; border:2px solid var(--line); border-radius:999px; padding:10px 22px; }
+  .keep svg { width:28px; height:28px; }
+  .cta { margin-top:var(--g5); background:var(--brand); color:#fff; border-radius:999px; padding:var(--cp); font-size:var(--cf); font-weight:800; }
+  .sub { margin-top:14px; font-size:var(--sf); color:var(--ink-muted); }
+  .sub b { color:var(--ink); }
+</style>
+</head>
+<body>
+  <section class="pain">
+    <div class="who">Hair · Makeup · Nails · Lashes · Photography</div>
+    <h1>Sound familiar?</h1>
+    <div class="chats">
+      <div class="chat">
+        <div class="b in views">👁 Your status · 1.2k viewed</div>
+        <div class="note l">No new customers.</div>
+      </div>
+      <div class="chat">
+        <div class="b in">How much for knotless braids?</div>
+        <div class="b out">₦25,000 dear 🥰</div>
+        <div class="note r">Seen. No reply.</div>
+      </div>
+      <div class="chat">
+        <div class="b in">I'll be there by 2pm 🙏</div>
+        <div class="note l">2:45pm. Not here. Not picking.</div>
+      </div>
+      <div class="chat">
+        <div class="b in">I've sent it, check 🙏</div>
+        <div class="b out">Nothing has come in…</div>
+      </div>
+    </div>
+  </section>
+  <section class="fix">
+    <h2>Tikka <em>fixes it.</em></h2>
+    <div class="steps">
+      <div class="step"><img src="1-drop.png" alt=""><b>New people come in</b><span>Share an offer. They claim it and come.</span></div>
+      <div class="step"><img src="2-website.png" alt=""><b>They book themselves</b><span>Your prices and free times. No back and forth.</span></div>
+      <div class="step"><img src="3-deposit.png" alt=""><b>They pay before they come</b><span>Real money, straight to your bank.</span></div>
+    </div>
+    <div class="keep">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="#0E7A5A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Free website</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="#0E7A5A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>You keep 100%</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="#0E7A5A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>We set it up</span>
+    </div>
+    <div class="cta">CTA_MAIN</div>
+    <p class="sub">CTA_SUB</p>
+  </section>
+</body>
+</html>

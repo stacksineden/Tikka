@@ -19,6 +19,15 @@ Social and teaser images built from the logo files in `design/logos/`, placed as
 | `teaser-square.png` | 1080×1080 | The teaser for posts and chats. |
 | `teaser-status.mp4` | 1080×1920, 7s | Animated status: the lockup rises in with a slight overshoot, one soft shine, then the text fades in and holds. H.264, 30fps, 0.8 MB. |
 | `highlight-about.png`, `highlight-drops.png`, `highlight-work.png`, `highlight-contact.png` | 1080×1920 | Instagram story highlight covers: the mark centred, with the label under it in Space Mono. |
+| `payments/tikka-payments-post.png` | 1080×1350 | Announcement (Dec 2026): "Keep 100% of every payment." with a ₦20,000 deposit example and the fee line. Instagram feed post. Source: `payments/flyer.html`. |
+| `payments/tikka-payments-status.png` | 1080×1920 | The same for WhatsApp status and stories (top and bottom 250px clear). |
+| `pilot/tikka-pilot-status.png` | 1080×1920 | Pilot invite (Dec 2026), simple words: "Get new customers. Make them show up." with three real phone screens from the status video (a Tikka claimed on WhatsApp, the free website, booking with a deposit), "You keep 100% of every payment", "Join the pilot. We set it up with you. Free." and usetikka.com/business. Source: `pilot/flyer.html`, screens in `pilot/img/`. |
+| `pilot/tikka-pilot-post.png` | 1080×1350 | The same as a feed post. |
+| `pilot/tikka-pilot-status.mp4` | 1080×1920, 59s | The status video (`app/dev/status-video`, docs/STATUS_VIDEO.md) with the end card "Join the pilot. Free setup." and usetikka.com/business. |
+| `ad/tikka-ad-status.png` | 1080×1920 | The ad (Dec 2026), pain then fix: "Sound familiar?" with four everyday DMs (views but no customers, "How much?" then silence, the no-show, "I've sent it"), then "Tikka fixes it." with three real screens, Free website · You keep 100% · We set it up, and "Reply YES to this status". Source: `ad/ad.html`. |
+| `ad/tikka-ad-post.png` | 1080×1350 | The same for Instagram and Facebook, ending with usetikka.com/business and "Free setup for the first 200 businesses". |
+| `ad-rent/tikka-rent-status.png` | 1080×1920 | The rent ad, to test against `ad/`: "Your rent doesn't care if they show up." over an empty chair with Shop rent, Light and fuel, Your staff marked DUE; then "Every empty hour costs you money. Tikka fills the chair." with the three screens, the three ticks and "Reply YES to join the pilot" (we set it up with you, free). Source: `ad-rent/ad.html`. |
+| `ad-rent/tikka-rent-post.png` | 1080×1350 | The same for Instagram and Facebook, ending with usetikka.com/business and "Join the pilot: we set it up with you, free. First 200 businesses." |
 | `contact-sheet.png` | 1800×2567 | Review sheet of every file above (not for posting). |
 
 Notes:
