@@ -117,6 +117,35 @@ describe("client book", () => {
     expect(matchesSearch(first, "")).toBe(true);
   });
 
+  it("counts a payment link paid around a booking as money for that visit, not another visit", () => {
+    const phone = "+2348031111509";
+    const link = (id: string, at: string, kobo: number, item: string): Sale => ({ id, at, name: "Ayomide", item, totalKobo: kobo, payments: [{ at, kobo, method: "pay_link" }], phone });
+    // The balance the day before and the edited photos the day after a booking she came to.
+    const came = { ...booking("b1", phone, "Ayomide", "2026-11-20T11:00:00Z", "arrived", 1_000_000), priceKobo: 2_520_000 };
+    const sales = [link("s1", "2026-11-19T13:26:00Z", 1_000_000, "Balance"), link("pl:x", "2026-11-21T02:21:00Z", 600_000, "Edited photos")];
+    const [a] = buildClients({ bookings: [came], sales, claims: [], notes: {}, now });
+    expect(a.visits).toBe(1);
+    expect(a.spentKobo).toBe(2_600_000);
+    expect(a.history).toHaveLength(3);
+    expect(a.history.filter((h) => h.towards).map((h) => h.towards!.bookingId)).toEqual(["b1", "b1"]);
+    expect(a.lastVisit).toBe("2026-11-20T11:00:00Z");
+    expect(a.sources).toEqual(["booking"]);
+    // Deposit ₦10,000 + ₦10,000 + ₦6,000 covers the ₦25,200 price: settled.
+    expect(a.history.find((h) => h.bookingId === "b1")!.settled).toBe(true);
+
+    // Paid ahead for a booking still to come: no visit yet.
+    const [b] = buildClients({ bookings: [booking("b2", phone, "Ayomide", "2026-11-27T11:00:00Z", "booked")], sales: [link("s2", "2026-11-25T09:00:00Z", 1_000_000, "Deposit")], claims: [], notes: {}, now });
+    expect([b.visits, b.history.find((h) => h.towards)?.towards?.bookingId]).toEqual([0, "b2"]);
+
+    // A link with no booking near it, a cash sale the day after, or a booking they didn't come to: visits as before.
+    const [c] = buildClients({ bookings: [came], sales: [link("s3", "2026-11-24T10:00:00Z", 600_000, "Edited photos")], claims: [], notes: {}, now });
+    expect(c.visits).toBe(2);
+    const cash: Sale = { ...link("s4", "2026-11-21T10:00:00Z", 600_000, "Lashes"), payments: [{ at: "2026-11-21T10:00:00Z", kobo: 600_000, method: "cash" }] };
+    expect(buildClients({ bookings: [came], sales: [cash], claims: [], notes: {}, now })[0].visits).toBe(2);
+    const missed = booking("b3", phone, "Ayomide", "2026-11-20T11:00:00Z", "no_show");
+    expect(buildClients({ bookings: [missed], sales: [link("s5", "2026-11-20T09:00:00Z", 600_000, "Balance")], claims: [], notes: {}, now })[0].visits).toBe(1);
+  });
+
   it("counts a Tikka and the booking for it as one visit", () => {
     const claim = { id: "c1", name: "Adeola", phone: "+2348089580531", reward: "₦5,000 off makeup", claimedAt: "2026-11-16T11:54:00Z", redeemedAt: "2026-11-24T17:00:00Z", expiresAt: "2026-11-30T22:59:00Z", extendedAt: "2026-11-18T23:42:00Z" };
     // Booked for the Tikka (Book them in), deposit ₦20,000, marked paid with the rest.

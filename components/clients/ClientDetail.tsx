@@ -254,6 +254,11 @@ export function ClientDetail({
                       {h.tikka.used ? " · used" : " · not used yet"}
                     </span>
                   )}
+                  {h.towards && (
+                    <span className="text-caption block text-ink-muted">
+                      Paid towards {h.towards.title}, {new Date(h.towards.at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" })}
+                    </span>
+                  )}
                   {h.kind === "tikka" && h.status === "claimed" && h.expiresAt && (
                     <span className="text-caption block text-ink-muted">
                       {tikkaUseBy(h.expiresAt, at).text}

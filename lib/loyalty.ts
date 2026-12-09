@@ -133,6 +133,8 @@ export function countedVisits(history: ClientVisit[], program: Pick<LoyaltyProgr
   const byDay = new Map<string, { at: string; day: string; title: string }>();
   for (const h of history) {
     const t = new Date(h.at).getTime();
+    // A payment link paid towards a booking is money for that visit, not a visit of its own.
+    if (h.towards) continue;
     if (!COUNTS.includes(h.status) || t > opts.now.getTime() || t < from || t > stop) continue;
     // Only a paid-in-full visit stamps: nothing still owed (decided 6 Dec 2026). Paying the rest later stamps it on the visit's day.
     if (h.owedKobo > 0 || h.settled === false) continue;

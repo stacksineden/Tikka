@@ -33,7 +33,12 @@ export interface ClientVisit {
   settled?: boolean;
   /** The Tikka that went with this booking or sale (booked for it, or used the same day): one visit, not two. */
   tikka?: { reward: string; used: boolean };
+  /** A payment link paid around a booking they came to (or paid ahead for): money for that visit, not a visit of its own. */
+  towards?: { bookingId: string; at: string; title: string };
 }
+
+/** How far from a booking a payment link still belongs to it ("Balance" the day before, "Edited photos" the day after). */
+export const PAY_LINK_JOIN_DAYS = 3;
 
 export interface ClientNote {
   notes?: string;
@@ -137,21 +142,39 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     if (status === "booked" && !past && (!c.next || b.startsAt < c.next.at)) c.next = { at: b.startsAt, service: b.service };
   }
 
+  // A payment link paid within a few days of a booking they came to (or one still ahead) is money for
+  // that visit: the owner sends the balance the day before or the edited photos the day after. It keeps
+  // its own row (and receipt) but isn't another visit. Other sales, and links with no booking near, are visits.
+  const joinMs = PAY_LINK_JOIN_DAYS * 86_400_000;
+  const bookingById = new Map(input.bookings.map((b) => [b.id, b]));
+  const linkedPaid = new Map<string, number>();
   for (const s of input.sales) {
     if (s.bookingId) continue; // counted with its booking
     const c = get(s.phone, s.name, s.at);
-    add(c, "walk_in");
     const paid = paidOf(s);
     const owed = owedOf(s);
-    c.history.push({ at: s.at, kind: "sale", title: s.item, paidKobo: paid, owedKobo: owed, status: "paid", methods: [...new Set(s.payments.map((p) => p.method))], saleId: s.id, sale: { totalKobo: s.totalKobo, paidKobo: paid, item: s.item } });
+    const byLink = s.payments.length > 0 && s.payments.every((p) => p.method === "pay_link");
+    const t = new Date(s.at).getTime();
+    const host = byLink
+      ? c.history
+          .filter((h) => h.kind === "booking" && h.bookingId && Math.abs(new Date(h.at).getTime() - t) <= joinMs && (h.status === "came" || (h.status === "booked" && new Date(h.at).getTime() >= now)))
+          .sort((a, b) => Math.abs(new Date(a.at).getTime() - t) - Math.abs(new Date(b.at).getTime() - t))[0]
+      : undefined;
+    if (!host) add(c, "walk_in");
+    c.history.push({ at: s.at, kind: "sale", title: s.item, paidKobo: paid, owedKobo: owed, status: "paid", methods: [...new Set(s.payments.map((p) => p.method))], saleId: s.id, sale: { totalKobo: s.totalKobo, paidKobo: paid, item: s.item }, towards: host ? { bookingId: host.bookingId!, at: host.at, title: host.title } : undefined });
     c.spentKobo += paid;
     c.owedKobo += owed;
-    c.visits++;
+    if (host) {
+      // A booking not settled on Today yet is settled once its deposit and the links paid towards it cover its price.
+      const sum = (linkedPaid.get(host.bookingId!) ?? 0) + paid;
+      linkedPaid.set(host.bookingId!, sum);
+      const price = bookingById.get(host.bookingId!)?.priceKobo;
+      if (!host.saleId && price && (host.depositKobo ?? 0) + sum >= price) host.settled = true;
+    } else c.visits++;
   }
 
   // A Tikka joins the booking made for it, or else (once used) a booking or sale the same day:
   // one visit and one row, and its amount only when that visit has none of its own.
-  const bookingById = new Map(input.bookings.map((b) => [b.id, b]));
   for (const t of input.claims) {
     const c = get(t.phone, t.name, t.claimedAt);
     add(c, "drop");
@@ -159,7 +182,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     const usedDay = t.redeemedAt ? watParts(t.redeemedAt).day : null;
     const host =
       linked ??
-      (usedDay ? c.history.find((h) => !h.tikka && (h.kind === "sale" || (h.kind === "booking" && (h.status === "came" || h.status === "booked"))) && watParts(h.at).day === usedDay) : undefined);
+      (usedDay ? c.history.find((h) => !h.tikka && !h.towards && (h.kind === "sale" || (h.kind === "booking" && (h.status === "came" || h.status === "booked"))) && watParts(h.at).day === usedDay) : undefined);
     if (host) {
       host.tikka = { reward: t.reward, used: !!t.redeemedAt };
       host.claimId ??= t.id;
@@ -194,7 +217,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
   for (const c of map.values()) {
     if (c.note.name) c.name = c.note.name;
     c.history.sort((a, b) => b.at.localeCompare(a.at));
-    c.lastVisit = c.history.find((h) => (h.status === "came" || h.status === "paid" || h.status === "used") && new Date(h.at).getTime() <= now)?.at;
+    c.lastVisit = c.history.find((h) => !h.towards && (h.status === "came" || h.status === "paid" || h.status === "used") && new Date(h.at).getTime() <= now)?.at;
   }
   return [...map.values()];
 }
