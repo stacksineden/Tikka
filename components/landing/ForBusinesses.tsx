@@ -2,6 +2,7 @@ import { CalendarCheck, Car, Check, Clock3, Globe, Layers, QrCode, ReceiptText, 
 import Link from "next/link";
 import { Tick } from "@/components/tikka/glyphs";
 import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./FeatureVisuals";
+import { DropVideo } from "./DropVideo";
 import { HeroDemo } from "./HeroDemo";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
 import { PLUS_FEATURES } from "@/lib/plus";
@@ -251,12 +252,8 @@ export function BizDrops() {
             ))}
           </ul>
         </div>
-        {/* The ticket shape, Tikka's signature (design/BRAND.md). */}
-        <div aria-hidden="true" className="relative mx-auto aspect-[5/7] w-52 -rotate-6 rounded-card bg-brand shadow-card">
-          <div className="absolute inset-x-5 top-6 text-[20px] leading-tight font-bold text-white">Free gele tying with any glam</div>
-          <div className="absolute inset-x-0 top-[72%] border-t-2 border-dashed border-white/40" />
-          <div className="text-serial absolute inset-x-5 bottom-5 font-mono text-gold uppercase">23 of 100 left</div>
-        </div>
+        {/* The makeup artist's drop above, as a video (public/landing/maril-kay-drop.mp4). */}
+        <DropVideo />
       </div>
     </section>
   );
