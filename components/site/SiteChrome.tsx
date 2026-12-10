@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { SiteMenu } from "./SiteMenu";
+import { WithHat } from "@/components/site/SantaHat";
 
 const NAV = [
   { href: "/find", label: "Find a business" },
@@ -17,7 +18,9 @@ export function SiteHeader() {
   return (
     <header className="relative mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:h-20 sm:px-6">
       <Link href="/" className="shrink-0" aria-label="Tikka home">
-        <Image src="/brand/tikka-lockup-reversed.svg" alt="Tikka" width={96} height={28} priority />
+        <WithHat height={28}>
+          <Image src="/brand/tikka-lockup-reversed.svg" alt="Tikka" width={96} height={28} priority />
+        </WithHat>
       </Link>
       <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
         {NAV.map((n) => (

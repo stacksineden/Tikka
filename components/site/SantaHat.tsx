@@ -18,3 +18,13 @@ export function SantaHat({ height, still = false }: { height: number; still?: bo
     </svg>
   );
 }
+
+/** Wraps a Tikka logo drawn as its own image (the night-stage lockup) so the hat sits on its mark. */
+export function WithHat({ height, children }: { height: number; children: React.ReactNode }) {
+  return (
+    <span className="relative inline-flex shrink-0">
+      {children}
+      <SantaHat height={height} />
+    </span>
+  );
+}

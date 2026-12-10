@@ -11,6 +11,7 @@ import { firstName } from "@/lib/claim";
 import { clockTime, count, place, shortDate } from "@/lib/format";
 import { VISIT_PARTS, type VisitPart } from "@/lib/visit";
 import type { Business, CardStatus, ClaimedCard, EventKind, PublicDrop, Source } from "@/lib/types";
+import { WithHat } from "@/components/site/SantaHat";
 
 // The claim page (PRD A1), ported from design/card-reference/Main.dc.html:
 // sealed → opening (1.25s) → front → claim → verifying → ready → [hold 1.3s] → flipping (0.7s) → revealed.
@@ -440,8 +441,10 @@ export function ClaimFlow({
       </p>
 
       <div className="tk-top">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/tikka-lockup-reversed.svg" alt="Tikka" width={75} height={22} />
+        <WithHat height={22}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/tikka-lockup-reversed.svg" alt="Tikka" width={75} height={22} />
+        </WithHat>
         {flipped && card ? (
           <span className="counter">
             <span>

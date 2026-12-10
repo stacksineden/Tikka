@@ -9,6 +9,7 @@ import { SoloCard } from "@/components/tikka/SoloCard";
 import { TikkaCard, type CardFace } from "@/components/tikka/TikkaCard";
 import { TikkaPack } from "@/components/tikka/TikkaPack";
 import { place } from "@/lib/format";
+import { WithHat } from "@/components/site/SantaHat";
 
 const FACE: CardFace = {
   name: "Glow Studio",
@@ -182,7 +183,9 @@ export function WelcomeTour({ name, from }: { name: string; from: string }) {
   return (
     <div className="stage flex min-h-dvh flex-col bg-night text-on-night">
       <header className="mx-auto flex h-16 w-full max-w-[480px] items-center justify-between px-4">
-        <Image src="/brand/tikka-lockup-reversed.svg" alt="Tikka" width={82} height={24} priority />
+        <WithHat height={24}>
+          <Image src="/brand/tikka-lockup-reversed.svg" alt="Tikka" width={82} height={24} priority />
+        </WithHat>
         {!last && (
           <form action={finishTour}>
             <button type="submit" className="text-label h-11 rounded-md px-3 text-on-night-muted hover:text-on-night">

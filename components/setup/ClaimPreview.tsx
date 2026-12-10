@@ -7,6 +7,7 @@ import { Tick } from "@/components/tikka/glyphs";
 import { TikkaCard, type CardFace } from "@/components/tikka/TikkaCard";
 import { count } from "@/lib/format";
 import type { Business, Finish, Tier } from "@/lib/types";
+import { WithHat } from "@/components/site/SantaHat";
 
 /** What the claim page needs about the business, from a setup draft or a saved business. */
 export type PreviewBusiness = Pick<
@@ -95,8 +96,10 @@ export function ClaimPreview({
           role="region"
         >
           <div className="tk-top">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/tikka-lockup-reversed.svg" alt="Tikka" width={75} height={22} />
+            <WithHat height={22}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/tikka-lockup-reversed.svg" alt="Tikka" width={75} height={22} />
+            </WithHat>
             {after ? (
               <span className="counter">
                 <span>
