@@ -152,12 +152,8 @@ describe("what people read", () => {
   it("writes the card message and the stored card without the number", () => {
     const s = run([1, 2, 3, 4].map((d) => visit(`2026-09-0${d}`)), { uses: [{ phone: "+2348010000001", slot: "half", card: 1, label: "₦3,000 off", valueKobo: 1, at: "2026-09-03T12:00:00Z" }] });
     const msg = cardMessage({ name: "Ada Okafor", business: "Glow Studio", state: s, program: program(), url: "https://usetikka.com/l/abc", first: true });
-    expect(msg).toContain("Hi Ada! Thank you for always choosing Glow Studio.");
-    expect(msg).toContain("Every time you come in, you get a stamp");
-    expect(msg).toContain("You already have 4 stamps. 2 more visits and you get a free pedicure.");
-    expect(msg).toContain("Open your card here: https://usetikka.com/l/abc");
-    expect(cardMessage({ name: "Ada", business: "Glow Studio", state: s, program: program(), url: "u" })).toContain("Thank you for coming back to Glow Studio");
-    expect(msg).toContain("Bring a friend who's new to us and you get ₦2,000 off any service.");
+    expect(msg).toBe("Hi Ada! Thank you for always choosing Glow Studio.\n\nHere's your loyalty card. Your 4 visits are already stamped on it: 2 more and you get a free pedicure.\n\nBring a friend who's new to us and you get ₦2,000 off any service.\n\nSee your card: https://usetikka.com/l/abc");
+    expect(cardMessage({ name: "Ada", business: "Glow Studio", state: s, program: program(), url: "u" })).toContain("Hi Ada! Thank you for coming back to Glow Studio.\n\nYour 4 visits are already stamped on it");
     const card = cardState("Ada Okafor", s);
     expect(card.first_name).toBe("Ada");
     expect(JSON.stringify(card)).not.toContain("+234");
