@@ -350,7 +350,8 @@ export function TakeSheet({
                 <input type="checkbox" className="size-6 shrink-0 accent-brand" checked={on} onChange={() => setTicked(on ? ticked.filter((t) => t !== k) : [...ticked, k])} />
                 <span className="grid gap-0.5">
                   <b>Use their {r.label.toLowerCase()}</b>
-                  <span className="text-caption text-ink-muted">{r.slot === "friend" ? `Thank-you for bringing ${r.friendName ?? "a friend"}` : r.slot === "half" ? "Halfway reward on their loyalty card" : "Their full loyalty card"}</span>
+                  <span className="text-caption text-ink-muted">{r.slot === "friend" ? `Thank-you for bringing ${r.friendName ?? "a friend"}` : r.slot === "half" ? "Halfway reward on their loyalty card" : "Their full loyalty card"}
+                    {r.reward?.kind === "own" ? ". Give it to them: nothing comes off the bill." : ""}</span>
                 </span>
               </label>
             );

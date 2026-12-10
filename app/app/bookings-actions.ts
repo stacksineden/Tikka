@@ -1,5 +1,6 @@
 "use server";
 
+import { ownerReferral } from "@/lib/loyalty-data";
 import { revalidatePath } from "next/cache";
 import { LENGTHS, todayKey, watInstant } from "@/lib/bookings";
 import { cleanChoice, type BookingChoice } from "@/lib/booking-price";
@@ -105,6 +106,8 @@ export async function addBookingAction(input: {
   priceNaira?: number;
   /** "Something else": not on the service list, with its own words and price (naira); serviceId is "". */
   other?: { label: string; naira: number };
+  /** "Did a customer send them?": that customer's number (loyalty's thank-you for friends). */
+  sentBy?: string;
 }): Promise<Act> {
   const u = await user();
   if (!isIso(input.startsAt) || typeof input.serviceId !== "string") return { kind: "bad_time" };
@@ -132,6 +135,8 @@ export async function addBookingAction(input: {
     if (d !== "saved") r.depositNotSaved = true;
     else if (input.depositFull === true) await setPaidInFull(u, r.id, true);
   }
+  // A new customer another customer sent: that customer's thank-you once this one pays (checked again in SQL).
+  if (r.kind === "booked" && phone && typeof input.sentBy === "string" && input.sentBy) await ownerReferral(u, { phone, name }, input.sentBy);
   if (r.kind === "booked") refresh();
   return r;
 }

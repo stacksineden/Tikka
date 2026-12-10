@@ -14,7 +14,7 @@ import { hasPlus } from "./plus";
 import { createClient } from "./supabase/server";
 import { adminClient } from "./supabase/admin";
 import { fromStored } from "./media-path";
-import { cardState, countedVisits, loyaltyFor, rewardValue, stampLine, type CardState, type LoyaltyProgram, type LoyaltyReferral, type LoyaltyReward, type LoyaltySlot, type LoyaltyState, type LoyaltyUse } from "./loyalty";
+import { cardState, countedVisits, loyaltyFor, rewardLabel, rewardValue, stampLine, type CardState, type LoyaltyProgram, type LoyaltyReferral, type LoyaltyReward, type LoyaltySlot, type LoyaltyState, type LoyaltyUse } from "./loyalty";
 import type { Business, SessionUser } from "./types";
 
 type Owner = Pick<SessionUser, "id" | "role" | "businessOwnerId">;
@@ -46,11 +46,11 @@ const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), (b)
 
 /* ------------------------------------------------------------------ mapping */
 
-type RewardRow = { kind: "service"; service_id: string; name: string; price_kobo: number } | { kind: "amount"; kobo: number } | { kind: "percent"; percent: number } | null;
+type RewardRow = { kind: "service"; service_id: string; name: string; price_kobo: number } | { kind: "amount"; kobo: number } | { kind: "percent"; percent: number } | { kind: "own"; text: string } | null;
 const toReward = (r: RewardRow | undefined): LoyaltyReward | null =>
-  !r ? null : r.kind === "service" ? { kind: "service", serviceId: r.service_id, name: r.name, priceKobo: r.price_kobo } : r.kind === "amount" ? { kind: "amount", kobo: r.kobo } : { kind: "percent", percent: r.percent };
+  !r ? null : r.kind === "service" ? { kind: "service", serviceId: r.service_id, name: r.name, priceKobo: r.price_kobo } : r.kind === "amount" ? { kind: "amount", kobo: r.kobo } : r.kind === "own" ? { kind: "own", text: r.text } : { kind: "percent", percent: r.percent };
 const fromReward = (r: LoyaltyReward | null): RewardRow =>
-  !r ? null : r.kind === "service" ? { kind: "service", service_id: r.serviceId, name: r.name, price_kobo: r.priceKobo } : r.kind === "amount" ? { kind: "amount", kobo: r.kobo } : { kind: "percent", percent: r.percent };
+  !r ? null : r.kind === "service" ? { kind: "service", service_id: r.serviceId, name: r.name, price_kobo: r.priceKobo } : r.kind === "amount" ? { kind: "amount", kobo: r.kobo } : r.kind === "own" ? { kind: "own", text: r.text } : { kind: "percent", percent: r.percent };
 
 async function realBusinessId(user: Owner): Promise<string | null> {
   if (user.role !== "owner" || !isDbId(user.id)) return null;
@@ -145,6 +145,10 @@ export async function saveProgram(user: Owner, b: Business, input: { size: numbe
         return s ? { kind: "service", serviceId: s.id!, name: s.name, priceKobo: Math.round((s.price ?? 0) * 100) } : "bad";
       }
       if (r.kind === "amount") return r.kobo >= 10_000 && r.kobo <= 100_000_000 ? r : "bad";
+      if (r.kind === "own") {
+        const text = r.text.trim().replace(/\s+/g, " ").slice(0, 40);
+        return text.length >= 3 ? { kind: "own", text } : "bad";
+      }
       return r.percent >= 5 && r.percent <= 100 ? r : "bad";
     };
     const [half, full, friend] = [fix(input.half), fix(input.full), fix(input.friend)];
@@ -360,4 +364,49 @@ export async function afterVisit(user: Owner, b: Business, phone: string | undef
   const owed = row.client.history.filter((h) => watParts(h.at).day === today && (h.status === "came" || h.status === "paid")).reduce((n, h) => n + Math.max(0, h.owedKobo), 0);
   if (owed > 0) return `Loyalty card: the visit counts when the ₦${Math.round(owed / 100).toLocaleString("en-NG")} is paid.`;
   return stampLine(row.state, data.program);
+}
+
+/* ------------------------------------------------------------------ who sent them */
+
+/**
+ * "Who sent them?": the thank-you a customer gets for a friend, when loyalty is live with one
+ * ("a free photoshoot", "₦2,000 off any service"); null hides the question.
+ */
+export async function friendThanks(user: Owner, b: Pick<Business, "id" | "plusUntil">): Promise<string | null> {
+  if (user.role !== "owner") return null;
+  const data = await getLoyalty(user).catch(() => null);
+  const p = data?.program;
+  if (!p?.friend || !loyaltyLive(b, p).live) return null;
+  return rewardLabel(p.friend).replace(/^Free /, "a free ");
+}
+
+/**
+ * The owner says which customer sent a new one (Add booking, They're here now). Same rules as the
+ * Bring a friend link: the friend is new here, the sender is a customer, once per friend. Never throws.
+ */
+export async function ownerReferral(user: Owner, friend: { phone: string; name: string }, referrerPhone: string): Promise<"saved" | "no"> {
+  const f = phoneKey(friend.phone);
+  const by = phoneKey(referrerPhone);
+  if (user.role !== "owner" || !f || !by || f === by) return "no";
+  try {
+    if (!isDbId(user.id)) {
+      const s = demoOf(user.id);
+      if (s.referrals.some((r) => r.friend === f)) return "no";
+      const clients = await getClients(user);
+      if (!clients.some((c) => c.phone === by)) return "no";
+      const known = clients.find((c) => c.phone === f);
+      // New here: nothing before the last 2 hours (the visit being saved now doesn't count).
+      const cutoff = Date.now() - 2 * 3_600_000;
+      if (known?.history.some((h) => new Date(h.at).getTime() < cutoff)) return "no";
+      s.referrals.push({ id: newToken(), referrer: by, friend: f, friendName: friend.name.trim().split(/\s+/)[0].slice(0, 30) || "A friend", at: new Date().toISOString() });
+      return "saved";
+    }
+    const biz = await realBusinessId(user);
+    if (!biz) return "no";
+    const sb = await createClient();
+    const { data, error } = await sb.rpc("owner_record_referral", { p_business: biz, p_friend_phone: f, p_friend_name: friend.name, p_referrer_phone: by });
+    return !error && (data as { kind?: string } | null)?.kind === "saved" ? "saved" : "no";
+  } catch {
+    return "no";
+  }
 }

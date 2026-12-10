@@ -1,5 +1,6 @@
 "use server";
 
+import { ownerReferral } from "@/lib/loyalty-data";
 // Today and Money (docs/OWNER_JOURNEYS.md journeys 4–6). Sales, balances and expenses save to Supabase
 // for real accounts (docs/DB_MOVE.md step 4), and so do pay links from Today (step 6).
 
@@ -245,6 +246,8 @@ export async function hereNowAction(input: {
   name: string;
   phone: string;
   pay: { how: "cash" | "transfer" | "card"; paidNaira: number } | { how: "link"; linkNaira: number } | { how: "later" };
+  /** "Did a customer send them?": that customer's number (loyalty's thank-you for friends). */
+  sentBy?: string;
 }): Promise<{ ok: true; url?: string } | { ok: false; error: string }> {
   const user = await getOwnerUser();
   if (!user) return { ok: false, error: "That didn't work. Try again." };
@@ -270,6 +273,8 @@ export async function hereNowAction(input: {
   if (serviceId) await setBookingPrice(user, bookingId, total * 100);
   await markBooking(user, bookingId, "arrived");
   trackAction(user, EVENTS.theyreHere, { walkIn: true });
+  // A new customer another customer sent: that customer's thank-you once this one pays (checked again in SQL).
+  if (typeof input.sentBy === "string" && input.sentBy) await ownerReferral(user, { phone, name }, input.sentBy);
 
   if (pay.how === "link") {
     const l = await payLinkTodayAction({ booking: { bookingId, name, item, totalNaira: total, paidNaira: 0, phone }, linkNaira: Number(pay.linkNaira), note: item });

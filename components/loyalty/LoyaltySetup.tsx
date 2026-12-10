@@ -18,12 +18,14 @@ export interface PricedService {
   priceKobo: number;
 }
 
-type Kind = "none" | "service" | "amount" | "percent";
+type Kind = "none" | "service" | "amount" | "percent" | "own";
 interface Draft {
   kind: Kind;
   serviceId: string;
   naira: number;
   percent: number;
+  /** Their own words: "Free photoshoot". */
+  text: string;
 }
 
 const toDraft = (r: LoyaltyReward | null, services: PricedService[], fallback: Kind): Draft => ({
@@ -31,6 +33,7 @@ const toDraft = (r: LoyaltyReward | null, services: PricedService[], fallback: K
   serviceId: r?.kind === "service" ? r.serviceId : (services[0]?.id ?? ""),
   naira: r?.kind === "amount" ? Math.round(r.kobo / 100) : 2000,
   percent: r?.kind === "percent" ? r.percent : 20,
+  text: r?.kind === "own" ? r.text : "",
 });
 
 function fromDraft(d: Draft, services: PricedService[]): LoyaltyReward | null {
@@ -40,11 +43,12 @@ function fromDraft(d: Draft, services: PricedService[]): LoyaltyReward | null {
   }
   if (d.kind === "amount") return d.naira > 0 ? { kind: "amount", kobo: d.naira * 100 } : null;
   if (d.kind === "percent") return d.percent > 0 ? { kind: "percent", percent: d.percent } : null;
+  if (d.kind === "own") return d.text.trim().length >= 3 ? { kind: "own", text: d.text.trim() } : null;
   return null;
 }
 
 function RewardField({ id, title, hint, value, onChange, services, optional }: { id: string; title: string; hint?: string; value: Draft; onChange: (d: Draft) => void; services: PricedService[]; optional?: boolean }) {
-  const kinds: [Kind, string][] = [...(optional ? ([["none", "Nothing"]] as [Kind, string][]) : []), ["service", "A free service"], ["amount", "Money off"], ["percent", "% off"]];
+  const kinds: [Kind, string][] = [...(optional ? ([["none", "Nothing"]] as [Kind, string][]) : []), ["service", "A free service"], ["amount", "Money off"], ["percent", "% off"], ["own", "Your own words"]];
   return (
     <fieldset className="grid gap-2.5">
       <legend className="text-label mb-1.5">{title}</legend>
@@ -69,6 +73,21 @@ function RewardField({ id, title, hint, value, onChange, services, optional }: {
         ))}
       {value.kind === "amount" && <NairaInput id={`${id}-amt`} value={value.naira} onChange={(n) => onChange({ ...value, naira: n })} label={`${title}: how much off`} />}
       {value.kind === "percent" && <PercentInput id={`${id}-pct`} value={value.percent} onChange={(n) => onChange({ ...value, percent: n })} label={`${title}: percent off`} />}
+      {value.kind === "own" && (
+        <label className="grid gap-1.5">
+          <span className="text-caption text-ink-muted">What they get, as it should read on the card</span>
+          <input
+            id={`${id}-own`}
+            className="input h-13 text-[17px]"
+            value={value.text}
+            maxLength={40}
+            onChange={(e) => onChange({ ...value, text: e.target.value })}
+            placeholder="e.g. Free photoshoot"
+            autoComplete="off"
+          />
+          <span className="text-caption text-ink-muted">Nothing comes off the bill: you give it at the visit.</span>
+        </label>
+      )}
       {hint && <p className="text-caption text-ink-muted">{hint}</p>}
     </fieldset>
   );

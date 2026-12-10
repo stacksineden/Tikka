@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ClientVisit } from "./clients";
-import { awayFromReward, cardMessage, cardState, countedVisits, halfAt, loyaltyFor, nextLine, rewardLabel, rewardsOff, rewardValue, stampLine, type LoyaltyProgram, type LoyaltyReferral, type LoyaltyUse } from "./loyalty";
+import { awayFromReward, cardMessage, cardState, countedVisits, halfAt, loyaltyFor, nextLine, rewardLabel, rewardShort, rewardsOff, rewardValue, stampLine, type LoyaltyProgram, type LoyaltyReferral, type LoyaltyUse } from "./loyalty";
 
 const PED = { kind: "service" as const, serviceId: "s1", name: "Pedicure", priceKobo: 800_000 };
 const ART = { kind: "amount" as const, kobo: 300_000 };
@@ -21,6 +21,10 @@ describe("labels and values", () => {
     expect(rewardLabel(PED)).toBe("Free pedicure");
     expect(rewardLabel(THANKS)).toBe("₦2,000 off any service");
     expect(rewardLabel({ kind: "percent", percent: 20 })).toBe("20% off any service");
+    expect(rewardLabel({ kind: "own", text: "Free photoshoot" })).toBe("Free photoshoot");
+    expect(rewardShort(PED)).toBe("Free pedicure");
+    expect(rewardShort({ kind: "own", text: "Free meal" })).toBe("Free meal");
+    expect(rewardValue({ kind: "own", text: "Free photoshoot" }, 1_550_000)).toBe(0);
   });
   it("never takes more than the bill", () => {
     expect(rewardValue(PED, 500_000)).toBe(500_000);

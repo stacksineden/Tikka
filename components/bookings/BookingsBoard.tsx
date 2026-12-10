@@ -57,6 +57,7 @@ import { billLine, billServices, type Bill } from "@/lib/bill";
 import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/today/DayRow";
 import type { ServiceItem } from "@/lib/types";
 import { useOneName, type KnownCustomer } from "@/components/clients/OneName";
+import { WhoSentThem } from "@/components/loyalty/WhoSentThem";
 
 export interface BoardService {
   id: string;
@@ -120,7 +121,10 @@ export function BookingsBoard({
   openAdd = false,
   walkIns = false,
   customers,
+  friendThanks = null,
 }: {
+  /** "Who sent them?": what a customer gets for sending a friend, while loyalty has one; else null. */
+  friendThanks?: string | null;
   /** "Another time" from Today's Add booking: open Add a booking straight away. */
   openAdd?: boolean;
   /** Businesses with Today: Add booking first asks "When are they coming?", like Today's button. */
@@ -407,6 +411,7 @@ export function BookingsBoard({
             <AddForm
               prefill={prefill}
               customers={customers}
+              friendThanks={friendThanks}
               services={services}
               rules={rulesFor()}
               pending={pending}
@@ -752,16 +757,19 @@ function AddForm({
   onSubmit,
   prefill,
   customers,
+  friendThanks,
 }: {
   prefill?: AddPrefill;
   customers?: KnownCustomer[];
+  friendThanks?: string | null;
   services: BoardService[];
   rules: BookingRules;
   pending: boolean;
   error: string;
   payLinks: boolean;
-  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; claimId?: string; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number; other?: { label: string; naira: number } }) => void;
+  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; claimId?: string; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number; other?: { label: string; naira: number }; sentBy?: string }) => void;
 }) {
+  const [sentBy, setSentBy] = useState<KnownCustomer | null>(null);
   const [serviceId, setServiceId] = useState(services[0]?.id ?? OTHER);
   // "Something else": not on the service list, with its own words (the price is the agreed price).
   const [otherLabel, setOtherLabel] = useState("");
@@ -797,7 +805,7 @@ function AddForm({
       className="mt-4 grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (at && depositOk && otherOk && !oneName.waiting) onSubmit({ serviceId: isOther ? "" : serviceId, startsAt: at, name, phone, force, ...(isOther ? { other: { label: otherLabel.trim(), naira: price } } : {}), ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(listPrice != null || agreed != null ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}) });
+        if (at && depositOk && otherOk && !oneName.waiting) onSubmit({ serviceId: isOther ? "" : serviceId, startsAt: at, name, phone, force, ...(isOther ? { other: { label: otherLabel.trim(), naira: price } } : {}), ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(listPrice != null || agreed != null ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}), ...(sentBy && !tikka ? { sentBy: sentBy.phone } : {}) });
       }}
     >
       {prefill?.tikka && (
@@ -850,6 +858,9 @@ function AddForm({
         <span className="text-caption text-ink-muted">{tikka ? "The number they claimed their Tikka with." : phone.trim() && !normalizeNgPhone(phone) ? "Type a Nigerian number, like 0803 123 4567." : "So you can remind them and send their pass."}</span>
       </label>
       {oneName.ui}
+      {friendThanks && !tikka && normalizeNgPhone(phone) && !(customers ?? []).some((c) => normalizeNgPhone(c.phone) === normalizeNgPhone(phone)) && (
+        <WhoSentThem customers={customers ?? []} friendPhone={phone} thanks={friendThanks} value={sentBy} onChange={setSentBy} />
+      )}
       <div className="grid gap-2">
         <span className="text-label">Deposit</span>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Deposit">

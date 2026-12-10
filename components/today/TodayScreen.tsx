@@ -23,6 +23,7 @@ import { addToBookingAction, addToSaleAction, hereNowAction, payBalanceAction, p
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import { StayFresh } from "@/components/payments/StayFresh";
 import { matchesSearch, phoneKey, phoneTail, repeatedNames } from "@/lib/clients";
+import { WhoSentThem } from "@/components/loyalty/WhoSentThem";
 import { METHOD_LABEL, reminderText, waLink, type ExpenseKind, type PayMethod } from "@/lib/ledger";
 import { ExpenseSheet } from "./ExpenseSheet";
 import { AddSheet, DayRow, stateLine, TakeSheet, type DayItem } from "./DayRow";
@@ -62,6 +63,8 @@ export interface TodayAppt {
 }
 
 export interface TodayData {
+  /** "Who sent them?": what a customer gets for sending a friend, while loyalty has one; else null. */
+  friendThanks?: string | null;
   /** Loyalty rewards waiting, by customer's number (lib/loyalty.ts): Take payment offers them. */
   rewards: Record<string, LoyaltyOffer[]>;
   /** Pay links can be sent (payments are ready for the business). */
@@ -345,7 +348,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
           onClose={() => setOpen(null)}
         />
       )}
-      {open?.kind === "book" && <BookSheet startNow={open.now} services={d.services} customers={d.customers} owed={d.owed} upcoming={d.upcoming} businessName={d.businessName} payLinks={d.payLinks} onClose={() => setOpen(null)} onDone={said} />}
+      {open?.kind === "book" && <BookSheet startNow={open.now} services={d.services} customers={d.customers} friendThanks={d.friendThanks ?? null} owed={d.owed} upcoming={d.upcoming} businessName={d.businessName} payLinks={d.payLinks} onClose={() => setOpen(null)} onDone={said} />}
       {open?.kind === "expense" && <ExpenseSheet kind={open.expense} onClose={() => setOpen(null)} />}
     </div>
   );
@@ -494,13 +497,15 @@ const nn = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
  * aren't already booked (add to that booking instead) or owing (add to that bill), then how they paid.
  * Saved as one booking, marked Arrived (hereNowAction()).
  */
-function BookSheet({ services, customers, owed, upcoming, businessName, payLinks, startNow = false, onClose, onDone }: { startNow?: boolean; services: TodayData["services"]; customers: TodayData["customers"]; owed: TodayData["owed"]; upcoming: TodayData["upcoming"]; businessName: string; payLinks: boolean; onClose: () => void; onDone: (message: string) => void }) {
+function BookSheet({ services, customers, friendThanks, owed, upcoming, businessName, payLinks, startNow = false, onClose, onDone }: { startNow?: boolean; friendThanks: string | null; services: TodayData["services"]; customers: TodayData["customers"]; owed: TodayData["owed"]; upcoming: TodayData["upcoming"]; businessName: string; payLinks: boolean; onClose: () => void; onDone: (message: string) => void }) {
   const router = useRouter();
   const [now, setNow] = useState(startNow);
   const [svc, setSvc] = useState<{ label: string; naira: number; id?: string; choice?: BookingChoice; other?: boolean } | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [picked, setPicked] = useState(false);
+  // A new customer another customer sent (loyalty's thank-you for friends).
+  const [sentBy, setSentBy] = useState<{ name: string; phone: string } | null>(null);
   const [askName, setAskName] = useState(true);
   const [paid, setPaid] = useState(0);
   const [total, setTotal] = useState(0);
@@ -674,6 +679,9 @@ function BookSheet({ services, customers, owed, upcoming, businessName, payLinks
           </div>
         )}
         {oneName.ui}
+        {friendThanks && !picked && phoneKey(phone) && !customers.some((c) => phoneKey(c.phone) === phoneKey(phone)) && (
+          <WhoSentThem customers={customers} friendPhone={phone} thanks={friendThanks} value={sentBy} onChange={setSentBy} />
+        )}
         <button type="button" className="btn btn-lg w-full rounded-pill" disabled={name.trim().length < 2 || !phoneKey(phone) || oneName.waiting} onClick={() => setAskName(false)}>
           Next
         </button>
@@ -834,7 +842,7 @@ function BookSheet({ services, customers, owed, upcoming, businessName, payLinks
           start(async () => {
             setError("");
             const pay = method === "later" ? ({ how: "later" } as const) : method === "pay_link" ? ({ how: "link", linkNaira: paid } as const) : ({ how: method, paidNaira: paid } as const);
-            const r = await hereNowAction({ serviceId: svc.id, choice: svc.choice, other: svc.id ? undefined : { label: svc.label, naira: total }, item: svc.label, totalNaira: total, name: name.trim(), phone, pay });
+            const r = await hereNowAction({ serviceId: svc.id, choice: svc.choice, other: svc.id ? undefined : { label: svc.label, naira: total }, item: svc.label, totalNaira: total, name: name.trim(), phone, pay, sentBy: sentBy && !picked ? sentBy.phone : undefined });
             if (!r.ok) return setError(r.error);
             if (r.url) {
               setLink({ url: r.url, kobo: paid * 100 });

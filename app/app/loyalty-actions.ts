@@ -15,16 +15,17 @@ const WHY: Record<string, string> = {
   plus: "The loyalty card comes with Tikka Plus.",
   bad_size: "Pick how many visits are on a card.",
   bad_min: "Check the minimum spend.",
-  bad_reward: "Check the rewards: a priced service from your list, ₦100 or more off, or 5% to 100% off.",
+  bad_reward: "Check the rewards: a priced service from your list, ₦100 or more off, 5% to 100% off, or your own words (like Free photoshoot).",
   error: "That didn't save. Try again.",
 };
 
 function cleanReward(r: unknown): LoyaltyReward | null {
-  const x = r as Partial<LoyaltyReward> & { serviceId?: string; kobo?: number; percent?: number } | null;
+  const x = r as Partial<LoyaltyReward> & { serviceId?: string; kobo?: number; percent?: number; text?: string } | null;
   if (!x || typeof x !== "object") return null;
   if (x.kind === "service" && typeof x.serviceId === "string") return { kind: "service", serviceId: x.serviceId, name: "", priceKobo: 0 };
   if (x.kind === "amount" && Number.isFinite(Number(x.kobo))) return { kind: "amount", kobo: Math.round(Number(x.kobo)) };
   if (x.kind === "percent" && Number.isFinite(Number(x.percent))) return { kind: "percent", percent: Math.round(Number(x.percent)) };
+  if (x.kind === "own" && typeof x.text === "string") return { kind: "own", text: x.text.slice(0, 40) };
   return null;
 }
 

@@ -1,5 +1,6 @@
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
+import { friendThanks } from "@/lib/loyalty-data";
 import type { Metadata } from "next";
 import { Settings2 } from "lucide-react";
 import Link from "next/link";
@@ -207,6 +208,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         prefill={prefill}
         openAdd={sp.add === "1"}
         customers={knownCustomers(clients)}
+        friendThanks={await friendThanks(user, b).catch(() => null)}
       />
     </>
   );

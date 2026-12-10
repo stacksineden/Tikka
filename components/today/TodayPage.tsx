@@ -21,6 +21,7 @@ import { FeeChangedCard } from "@/components/payments/FeeChangedCard";
 import { PlusSaleCard } from "@/components/promo/PlusSaleCard";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
+import { friendThanks } from "@/lib/loyalty-data";
 import { dbPlusState } from "@/lib/plus-db";
 import { lastDayLabel } from "@/lib/promo";
 import { priceLabel } from "@/lib/pricing";
@@ -164,6 +165,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     takenBy: taken.by,
     bills,
     demo: !isDbId(user.id),
+    friendThanks: user.role === "owner" ? await friendThanks(user, business).catch(() => null) : null,
     customers: clients
       .filter((c) => c.phone)
       .sort((a, b) => (b.lastVisit ?? b.next?.at ?? "").localeCompare(a.lastVisit ?? a.next?.at ?? ""))

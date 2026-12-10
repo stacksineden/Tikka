@@ -20,7 +20,9 @@ import { naira } from "./format";
 export type LoyaltyReward =
   | { kind: "service"; serviceId: string; name: string; priceKobo: number }
   | { kind: "amount"; kobo: number }
-  | { kind: "percent"; percent: number };
+  | { kind: "percent"; percent: number }
+  /** In the owner's own words ("Free photoshoot", "Free meal"); given at the visit, nothing off the bill. */
+  | { kind: "own"; text: string };
 
 export interface LoyaltyProgram {
   on: boolean;
@@ -98,13 +100,17 @@ export const halfAt = (size: number) => Math.ceil(size / 2);
 
 /** "Free pedicure", "₦2,000 off any service", "20% off any service": money off always says what it's off. */
 export function rewardLabel(r: LoyaltyReward): string {
-  if (r.kind === "service") return `Free ${r.name.trim().charAt(0).toLowerCase()}${r.name.trim().slice(1)}`;
+  if (r.kind === "service") return freeService(r.name);
+  if (r.kind === "own") return r.text.trim();
   return `${rewardShort(r)} any service`;
 }
 
-/** The short form for small spaces (under a circle on the card): "Pedicure", "₦2,000 off", "20% off". */
+const freeService = (name: string) => `Free ${name.trim().charAt(0).toLowerCase()}${name.trim().slice(1)}`;
+
+/** The short form for small spaces (under a circle on the card): "Free pedicure", "₦2,000 off", "20% off". */
 export function rewardShort(r: LoyaltyReward): string {
-  if (r.kind === "service") return r.name;
+  if (r.kind === "service") return freeService(r.name);
+  if (r.kind === "own") return r.text.trim();
   if (r.kind === "amount") return `${naira(r.kobo / 100)} off`;
   return `${r.percent}% off`;
 }
@@ -114,6 +120,7 @@ export function rewardValue(r: LoyaltyReward, billKobo: number): number {
   const bill = Math.max(0, Math.round(billKobo));
   if (r.kind === "service") return Math.min(r.priceKobo, bill);
   if (r.kind === "amount") return Math.min(r.kobo, bill);
+  if (r.kind === "own") return 0;
   return Math.min(bill, Math.round((bill * r.percent) / 100 / 100) * 100);
 }
 
