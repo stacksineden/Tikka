@@ -9,18 +9,31 @@ export function Sheet({ open, onClose, title, sub, children }: { open: boolean; 
   // Only a close the person made (Esc, the backdrop, X) reports back; closing because another
   // sheet opened must not clear what that sheet is showing.
   const openRef = useRef(open);
+  // Closes we made ourselves when the page went into the background: each fires one "close" event to ignore.
+  const quiet = useRef(0);
   useEffect(() => {
     openRef.current = open;
     const d = ref.current;
+    const q = quiet; // the counter itself (it must be the live one when the cleanup runs)
     if (!d) return;
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
+    // The app keeps pages you leave alive: an open sheet left behind would stop every tap on the next page.
+    return () => {
+      if (d.open) {
+        q.current++;
+        d.close();
+      }
+    };
   }, [open]);
   const id = `sheet-${title.replace(/\W+/g, "-").toLowerCase()}`;
   return (
     <dialog
       ref={ref}
-      onClose={() => openRef.current && onClose()}
+      onClose={() => {
+        if (quiet.current > 0) quiet.current--;
+        else if (openRef.current) onClose();
+      }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       aria-labelledby={id}
       className="sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 sm:m-auto sm:max-w-md"

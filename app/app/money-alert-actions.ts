@@ -9,6 +9,7 @@ import { moneyAlertFor, saveMoneyPhone, type MoneyAlert } from "@/lib/money-aler
 import { dbSavePush } from "@/lib/push";
 import { getOwnerUser } from "@/lib/session";
 import { tomorrowReminderFor } from "@/lib/tomorrow-reminder-data";
+import { middayCheckinFor } from "@/lib/midday-checkin-data";
 
 /** The alert as it would go out right now, for "Send it now". */
 export async function previewMoneyAlert(kind: "evening" | "weekly"): Promise<MoneyAlert | null> {
@@ -20,6 +21,12 @@ export async function previewMoneyAlert(kind: "evening" | "weekly"): Promise<Mon
 export async function previewTomorrowReminder(): Promise<{ title: string; body: string; url: string; tag: string } | null> {
   const user = await getOwnerUser();
   return user ? tomorrowReminderFor(user) : null;
+}
+
+/** The 1pm check-in as it would say it now, for "Send it now". */
+export async function previewMiddayCheckin(): Promise<{ title: string; body: string; url: string; tag: string } | null> {
+  const user = await getOwnerUser();
+  return user ? middayCheckinFor(user) : null;
 }
 
 /** Remembers this phone so the scheduled alerts reach it (needs the push keys to send). */

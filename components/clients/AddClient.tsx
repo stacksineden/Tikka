@@ -44,6 +44,8 @@ function AddClientSheet({ known, onClose }: { known: KnownClient[]; onClose: () 
     start(async () => {
       const r = await addClientAction(name, phone).catch(() => ({ kind: "error" as const, key: undefined }));
       if (r.kind === "added" && r.key) {
+        // Close first: the Customers page stays alive behind the customer's page, sheet and all.
+        onClose();
         router.push(`${href(r.key)}?added=1`);
         return;
       }
@@ -66,7 +68,7 @@ function AddClientSheet({ known, onClose }: { known: KnownClient[]; onClose: () 
         {phone.trim() && !p && <span className="text-caption text-ink-muted">Type a Nigerian number, like 0803 123 4567.</span>}
       </label>
 
-      {existing && <Existing existing={existing} typed={name} />}
+      {existing && <Existing existing={existing} typed={name} onLeave={onClose} />}
 
       {!existing && (
         <button type="button" className="btn btn-lg w-full rounded-pill" disabled={!ok || pending} onClick={save}>
@@ -84,7 +86,7 @@ function AddClientSheet({ known, onClose }: { known: KnownClient[]; onClose: () 
 }
 
 /** The number is already a customer: open them, or (another name typed) change their name to it. */
-function Existing({ existing, typed }: { existing: KnownClient; typed: string }) {
+function Existing({ existing, typed, onLeave }: { existing: KnownClient; typed: string; onLeave: () => void }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -95,7 +97,7 @@ function Existing({ existing, typed }: { existing: KnownClient; typed: string })
       <p className="text-body">
         <span className="font-mono">{formatPhone(existing.phone)}</span> is already saved as <b>{existing.name}</b>. One number is one customer, so their visits stay together.
       </p>
-      <Link href={href(existing.key)} className="btn btn-lg w-full rounded-pill">
+      <Link href={href(existing.key)} onClick={onLeave} className="btn btn-lg w-full rounded-pill">
         Open {first}
       </Link>
       {other && (
@@ -107,6 +109,7 @@ function Existing({ existing, typed }: { existing: KnownClient; typed: string })
             start(async () => {
               const r = await saveClientNameAction(existing.phone, typed).catch(() => ({ ok: false }));
               if (!r.ok) return setError("Couldn't change their name. Try again.");
+              onLeave();
               router.push(href(existing.key));
             })
           }

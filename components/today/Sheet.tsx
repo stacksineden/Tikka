@@ -6,14 +6,28 @@ import { useEffect, useRef } from "react";
 /** A bottom sheet (a modal dialog): tap outside or the X to close. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Closes we made ourselves, not the person: each fires one "close" event that mustn't report back.
+  const quiet = useRef(0);
   useEffect(() => {
     const d = ref.current;
+    const q = quiet; // the counter itself (it must be the live one when the cleanup runs)
     if (d && !d.open) d.showModal();
+    // The page went into the background (the app keeps pages you leave alive) or the sheet went away:
+    // close it quietly, or an open sheet left behind stops every tap on the next page.
+    return () => {
+      if (d?.open) {
+        q.current++;
+        d.close();
+      }
+    };
   }, []);
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      onClose={() => {
+        if (quiet.current > 0) quiet.current--;
+        else onClose();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

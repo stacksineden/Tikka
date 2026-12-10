@@ -1,16 +1,26 @@
 import { NextResponse } from "next/server";
 import { cronAllowed } from "@/lib/cron-auth";
+import { checkinDue } from "@/lib/midday-checkin";
+import { sendMiddayCheckins } from "@/lib/midday-checkin-data";
 import { reminderDue } from "@/lib/tomorrow-reminder";
 import { sendTomorrowReminders } from "@/lib/tomorrow-reminder-data";
 
-// Tomorrow's appointments, the evening before: the scheduler calls this at 18:00 WAT (17:00 UTC,
-// supabase/migrations/20261229100000_tomorrow_reminder.sql) and each owner with alerts on hears about
-// tomorrow's bookings, once per business per day. In development, ?now=1 sends it now, even if it
+// The owners' reminders during the day. The scheduler calls this at 13:00 WAT and 18:00 WAT (12:00
+// and 17:00 UTC, supabase/migrations/20261231250000_midday_checkin.sql):
+// - 13:00: the check-in, their day so far (once per business per day);
+// - 18:00: tomorrow's appointments (once per business per day).
+// In development, ?now=1 sends tomorrow's reminder now and ?now=1&kind=midday the check-in, even if it
 // already went today. In production only the scheduler can call it (CRON_SECRET).
 export async function GET(request: Request) {
   if (!cronAllowed(request)) return NextResponse.json({ ok: false }, { status: 401 });
   const now = new Date();
-  const asked = process.env.NODE_ENV !== "production" && new URL(request.url).searchParams.get("now") === "1";
-  if (!asked && !reminderDue(now)) return NextResponse.json({ ok: true, due: false, sent: 0 });
-  return NextResponse.json({ ok: true, due: true, sent: await sendTomorrowReminders({ again: asked, now }) });
+  const params = new URL(request.url).searchParams;
+  const asked = process.env.NODE_ENV !== "production" && params.get("now") === "1";
+  if (asked) {
+    const sent = params.get("kind") === "midday" ? await sendMiddayCheckins({ again: true, now }) : await sendTomorrowReminders({ again: true, now });
+    return NextResponse.json({ ok: true, due: true, sent });
+  }
+  if (checkinDue(now)) return NextResponse.json({ ok: true, due: "midday", sent: await sendMiddayCheckins({ now }) });
+  if (reminderDue(now)) return NextResponse.json({ ok: true, due: "tomorrow", sent: await sendTomorrowReminders({ now }) });
+  return NextResponse.json({ ok: true, due: false, sent: 0 });
 }

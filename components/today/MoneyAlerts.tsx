@@ -5,7 +5,7 @@
 
 import { Bell, BellRing, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { previewMoneyAlert, previewTomorrowReminder, saveMoneyPhoneAction } from "@/app/app/money-alert-actions";
+import { previewMiddayCheckin, previewMoneyAlert, previewTomorrowReminder, saveMoneyPhoneAction } from "@/app/app/money-alert-actions";
 import { pushStateAction, savePushAction, testPayPushAction } from "@/app/push-actions";
 
 type State = "checking" | "unsupported" | "off" | "on" | "blocked";
@@ -107,11 +107,11 @@ export function MoneyAlerts({ vapidKey, real = false }: { vapidKey?: string; rea
     }
   }
 
-  async function sendNow(kind: "evening" | "weekly" | "tomorrow") {
+  async function sendNow(kind: "evening" | "weekly" | "tomorrow" | "midday") {
     setBusy(kind);
     setNote("");
     try {
-      const alert = kind === "tomorrow" ? await previewTomorrowReminder() : await previewMoneyAlert(kind);
+      const alert = kind === "tomorrow" ? await previewTomorrowReminder() : kind === "midday" ? await previewMiddayCheckin() : await previewMoneyAlert(kind);
       if (!alert) return setNote(kind === "tomorrow" ? "Nothing booked for tomorrow, so no reminder." : "Nothing to send yet.");
       const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
       await reg.showNotification(alert.title, { body: alert.body, tag: (alert as { tag?: string }).tag ?? `money-${kind}`, icon: "/brand/tikka-app-icon-192.png", data: { url: alert.url } });
@@ -128,7 +128,7 @@ export function MoneyAlerts({ vapidKey, real = false }: { vapidKey?: string; rea
       {state === "on" ? (
         <>
           <p className="text-body flex items-center gap-2">
-            <BellRing size={20} className="text-success" aria-hidden="true" /> Alerts are on for this phone: payments, tomorrow&apos;s appointments at 6pm, and your 8pm and Sunday money.
+            <BellRing size={20} className="text-success" aria-hidden="true" /> Alerts are on for this phone: payments, how your day is going at 1pm, tomorrow&apos;s appointments at 6pm, and your 8pm and Sunday money.
           </p>
           <div className="flex flex-wrap gap-2">
             {real && (
@@ -143,12 +143,17 @@ export function MoneyAlerts({ vapidKey, real = false }: { vapidKey?: string; rea
               {busy === "weekly" && <Loader2 className="animate-spin" aria-hidden="true" />} Send Sunday&apos;s now
             </button>
             {!real && (
+              <button type="button" className="btn btn-secondary rounded-pill" disabled={!!busy} onClick={() => sendNow("midday")}>
+                {busy === "midday" && <Loader2 className="animate-spin" aria-hidden="true" />} Send the 1pm check-in now
+              </button>
+            )}
+            {!real && (
               <button type="button" className="btn btn-secondary rounded-pill" disabled={!!busy} onClick={() => sendNow("tomorrow")}>
                 {busy === "tomorrow" && <Loader2 className="animate-spin" aria-hidden="true" />} Send tomorrow&apos;s reminder now
               </button>
             )}
           </div>
-          {!vapidKey && <p className="text-caption text-ink-muted">Demo: &quot;Send now&quot; works on this phone. The 6pm, 8pm and Sunday alerts go out on their own once the push keys are set (docs/LAUNCH.md).</p>}
+          {!vapidKey && <p className="text-caption text-ink-muted">Demo: &quot;Send now&quot; works on this phone. The 1pm, 6pm, 8pm and Sunday alerts go out on their own once the push keys are set (docs/LAUNCH.md).</p>}
         </>
       ) : state === "blocked" ? (
         <p className="text-body">Notifications are blocked for Tikka on this phone. Turn them on in your browser&apos;s site settings, then come back.</p>
