@@ -342,12 +342,12 @@ export function cardMessage(input: { name: string; business: string; state: Loya
   const lines: string[] = [
     input.first
       ? `Hi ${first}! You've been so good to us at ${input.business}, so we made you a loyalty card.`
-      : `Hi ${first}! Thank you for coming back to ${input.business}. Here's your loyalty card.`,
+      : `Hi ${first}! Thank you for always coming to ${input.business}. Here's your loyalty card.`,
   ];
   const ready = s.ready.filter((r) => r.slot !== "friend");
   const friends = s.ready.filter((r) => r.slot === "friend");
-  const stamps = `${s.onCard} ${s.onCard === 1 ? "stamp is" : "stamps are"} already on your card`;
-  if (s.onCard > 0) lines.push(input.first ? `Every visit gets a stamp. You've visited us ${s.onCard === 1 ? "once" : `${s.onCard} times`}, so ${stamps}.` : `${stamps.charAt(0).toUpperCase()}${stamps.slice(1)}.`);
+  const visited = `You've visited us ${s.onCard === 1 ? "once" : `${s.onCard} times`} in the past 12 months, so ${s.onCard} ${s.onCard === 1 ? "stamp is" : "stamps are"} already on your card.`;
+  if (s.onCard > 0) lines.push(input.first ? `Every visit gets a stamp. ${visited}` : visited);
   else if (s.total > 0) lines.push(`You filled your last card, so a new one has started. Every visit gets a stamp.`);
   else lines.push(`Every visit gets a stamp.`);
   if (ready.length) {
