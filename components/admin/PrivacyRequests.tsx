@@ -19,6 +19,7 @@ const LABEL: [string, string, string][] = [
   ["waitlist", "waitlist place", "waitlist places"],
   ["sales", "sale kept without their name", "sales kept without their name"],
   ["client_notes", "customer note", "customer notes"],
+  ["past_visits", "past visit an owner added", "past visits owners added"],
   ["forgiven", "forgiven missed-bookings record", "forgiven missed-bookings records"],
 ];
 

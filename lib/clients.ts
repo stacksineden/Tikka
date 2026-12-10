@@ -9,7 +9,7 @@ import { owedOf, paidOf } from "./ledger";
 
 export interface ClientVisit {
   at: string;
-  kind: "booking" | "sale" | "tikka";
+  kind: "booking" | "sale" | "tikka" | "past";
   title: string;
   detail?: string;
   /** Money in from this visit: the deposit plus what was paid at the counter. */
@@ -37,7 +37,36 @@ export interface ClientVisit {
   tikka?: { reward: string; used: boolean };
   /** A payment link paid around a booking they came to (or paid ahead for): money for that visit, not a visit of its own. */
   towards?: { bookingId: string; at: string; title: string };
+  /** A visit before Tikka that the owner added ("Add a past visit"): its id, its day, and whether they said what was paid. */
+  past?: { id: string; day: string; paidKobo?: number };
 }
+
+/** A visit before Tikka recorded it, added by the owner. Counts as a visit and for the loyalty card; never in Money. */
+export interface PastVisit {
+  id: string;
+  phone: string;
+  /** YYYY-MM-DD (WAT) */
+  day: string;
+  title: string;
+  paidKobo?: number;
+  createdAt: string;
+}
+
+/** How a customer first got into the client book: the first thing Tikka recorded for their number. */
+export type JoinRoute = "tikka" | "online" | "owner_booking" | "walk_in" | "added";
+
+export const JOIN_ROUTES: { id: JoinRoute; label: string }[] = [
+  { id: "added", label: "Added by you" },
+  { id: "owner_booking", label: "You booked them" },
+  { id: "online", label: "Booked online" },
+  { id: "tikka", label: "Claimed a Tikka" },
+  { id: "walk_in", label: "Walk-in" },
+];
+
+export const joinLabel = (r: JoinRoute) => JOIN_ROUTES.find((x) => x.id === r)!.label;
+
+/** Noon WAT on a day: when a past visit sits in the history. */
+export const pastVisitAt = (day: string) => new Date(`${day}T12:00:00+01:00`).toISOString();
 
 /** How far from a booking a payment link still belongs to it ("Balance" the day before, "Edited photos" the day after). */
 export const PAY_LINK_JOIN_DAYS = 3;
@@ -48,6 +77,8 @@ export interface ClientNote {
   birthday?: string;
   /** The name the owner saved for this number ("Change their name to …"): shown everywhere instead of what was typed. */
   name?: string;
+  /** When the owner added this customer ("Add a customer"). */
+  addedAt?: string;
 }
 
 export interface Client {
@@ -61,6 +92,8 @@ export interface Client {
   lastVisit?: string;
   next?: { at: string; service: string; passToken?: string };
   sources: ("booking" | "walk_in" | "drop")[];
+  /** How they first got into the client book ("Added by you", "Claimed a Tikka", …). */
+  joined: JoinRoute;
   history: ClientVisit[];
   note: ClientNote;
   /** A Tikka they haven't used and that hasn't run out (the one that runs out first): "Book them in" books it. */
@@ -99,8 +132,17 @@ export function phoneKey(phone: string | undefined): string | null {
 /** The key of a customer saved without a number: their name, lower-cased. */
 export const nameKey = (name: string) => `name:${name.trim().toLowerCase().replace(/\s+/g, " ")}`;
 
-export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims: TikkaClaim[]; notes: Record<string, ClientNote>; now: Date }): Client[] {
+export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims: TikkaClaim[]; notes: Record<string, ClientNote>; past?: PastVisit[]; now: Date }): Client[] {
   const map = new Map<string, Client>();
+  // How they joined: whatever was recorded first for them (when it was made, not when the visit was).
+  const joinedAt = new Map<string, string>();
+  const joined = (c: Client, route: JoinRoute, at: string) => {
+    const seen = joinedAt.get(c.key);
+    if (!seen || at < seen) {
+      joinedAt.set(c.key, at);
+      c.joined = route;
+    }
+  };
   // One name per number: the one the owner saved, else the name from their first booking, sale or
   // Tikka (what was typed later, "Mofyn" for "Mofinyinfoluwa", doesn't change it).
   const firstAt = new Map<string, string>();
@@ -108,7 +150,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     const key = phoneKey(phone) ?? nameKey(name);
     let c = map.get(key);
     if (!c) {
-      c = { key, name: name.trim() || "Customer", phone: phoneKey(phone) ?? undefined, visits: 0, spentKobo: 0, owedKobo: 0, noShows: 0, sources: [], history: [], note: input.notes[key] ?? {} };
+      c = { key, name: name.trim() || "Customer", phone: phoneKey(phone) ?? undefined, visits: 0, spentKobo: 0, owedKobo: 0, noShows: 0, sources: [], joined: "walk_in", history: [], note: input.notes[key] ?? {} };
       map.set(key, c);
       firstAt.set(key, at);
     } else if (name.trim() && at < (firstAt.get(key) ?? "")) {
@@ -127,6 +169,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
   for (const b of input.bookings) {
     const c = get(b.phone, b.firstName, b.createdAt || b.startsAt);
     add(c, "booking");
+    joined(c, b.source === "owner" ? "owner_booking" : b.source === "tikka" ? "tikka" : "online", b.createdAt || b.startsAt);
     const sale = salesByBooking.get(b.id);
     const deposit = b.depositPaidKobo ?? 0;
     const paid = deposit + (sale ? paidOf(sale) : 0);
@@ -153,6 +196,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
   for (const s of input.sales) {
     if (s.bookingId) continue; // counted with its booking
     const c = get(s.phone, s.name, s.at);
+    joined(c, "walk_in", s.at);
     const paid = paidOf(s);
     const owed = owedOf(s);
     const byLink = s.payments.length > 0 && s.payments.every((p) => p.method === "pay_link");
@@ -180,6 +224,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
   for (const t of input.claims) {
     const c = get(t.phone, t.name, t.claimedAt);
     add(c, "drop");
+    joined(c, "tikka", t.claimedAt);
     const linked = t.id ? c.history.find((h) => h.kind === "booking" && h.bookingId && bookingById.get(h.bookingId)?.claimId === t.id && h.status !== "cancelled" && !h.tikka) : undefined;
     const usedDay = t.redeemedAt ? watParts(t.redeemedAt).day : null;
     const host =
@@ -214,6 +259,21 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     if (c.openTikka) continue;
     const booked = input.bookings.some((b) => b.claimId === t.id && b.status !== "cancelled");
     c.openTikka = { claimId: t.id, reward: t.reward, expiresAt: t.expiresAt, extended: !!t.extendedAt, booked };
+  }
+
+  // Customers the owner added, and visits before Tikka (the owner added those too): a visit and
+  // what they paid, for the loyalty card as well; Money never reads them.
+  for (const [key, note] of Object.entries(input.notes)) {
+    if (!note.addedAt || !phoneKey(key)) continue;
+    joined(get(key, note.name ?? "", note.addedAt), "added", note.addedAt);
+  }
+  for (const v of input.past ?? []) {
+    const c = get(v.phone, input.notes[phoneKey(v.phone) ?? ""]?.name ?? "", v.createdAt);
+    joined(c, "added", v.createdAt);
+    const at = pastVisitAt(v.day);
+    c.history.push({ at, kind: "past", title: v.title, paidKobo: v.paidKobo ?? 0, owedKobo: 0, settled: true, status: "came", methods: [], past: { id: v.id, day: v.day, paidKobo: v.paidKobo } });
+    c.spentKobo += v.paidKobo ?? 0;
+    if (new Date(at).getTime() <= now) c.visits++;
   }
 
   for (const c of map.values()) {

@@ -1,11 +1,60 @@
 import { describe, expect, it } from "vitest";
 import type { Booking } from "./bookings";
-import { buildClients, formatPhone, nameClash, nameFor, namesByPhone, matchesSearch, payLinkReasons, payReasonNote, phoneKey, phoneTail, possibleMatches, relativeDay, repeatedNames, sortClients, tikkaUseBy } from "./clients";
+import { buildClients, formatPhone, joinLabel, nameClash, nameFor, namesByPhone, matchesSearch, payLinkReasons, payReasonNote, phoneKey, phoneTail, possibleMatches, relativeDay, repeatedNames, sortClients, tikkaUseBy } from "./clients";
 import type { Sale } from "./ledger";
 
 const now = new Date("2026-11-25T15:00:00Z");
 const booking = (id: string, phone: string, name: string, startsAt: string, status: Booking["status"], deposit = 0): Booking => ({
   id, service: "Knotless braids", minutes: 360, startsAt, endsAt: startsAt, firstName: name, phone, source: "page", status, code: "BK-X", moved: false, createdAt: startsAt, depositPaidKobo: deposit || undefined, priceKobo: 2_650_000,
+});
+
+describe("customers the owner adds, and past visits", () => {
+  it("adds a customer with no visits, joined by the owner", () => {
+    const [c] = buildClients({ bookings: [], sales: [], claims: [], notes: { "+2348031110021": { name: "Ada Obi", addedAt: "2026-11-24T10:00:00Z" } }, now });
+    expect(c).toMatchObject({ key: "+2348031110021", name: "Ada Obi", visits: 0, joined: "added" });
+    expect(joinLabel(c.joined)).toBe("Added by you");
+  });
+  it("counts past visits as visits and spend, at noon on their day", () => {
+    const [c] = buildClients({
+      bookings: [],
+      sales: [],
+      claims: [],
+      notes: { "+2348031110021": { name: "Ada", addedAt: "2026-11-24T10:00:00Z" } },
+      past: [
+        { id: "p1", phone: "+2348031110021", day: "2026-08-10", title: "Knotless braids", paidKobo: 1_500_000, createdAt: "2026-11-24T10:01:00Z" },
+        { id: "p2", phone: "+2348031110021", day: "2026-10-02", title: "Wash", createdAt: "2026-11-24T10:02:00Z" },
+      ],
+      now,
+    });
+    expect(c.visits).toBe(2);
+    expect(c.spentKobo).toBe(1_500_000);
+    expect(c.lastVisit).toBe("2026-10-02T11:00:00.000Z");
+    expect(c.history.map((h) => [h.kind, h.status, h.settled, h.past?.id])).toEqual([["past", "came", true, "p2"], ["past", "came", true, "p1"]]);
+  });
+  it("keeps how they joined when the owner adds past visits later", () => {
+    const [c] = buildClients({
+      bookings: [booking("b1", "+2348031110022", "Bisi", "2026-11-20T09:00:00Z", "arrived")],
+      sales: [],
+      claims: [],
+      notes: {},
+      past: [{ id: "p1", phone: "+2348031110022", day: "2026-05-01", title: "Wash", createdAt: "2026-11-24T10:00:00Z" }],
+      now,
+    });
+    expect(c.joined).toBe("online");
+    expect(c.visits).toBe(2);
+  });
+  it("tells the routes apart", () => {
+    const owner = { ...booking("b1", "+2348031110023", "Chi", "2026-11-20T09:00:00Z", "arrived"), source: "owner" as const };
+    const list = buildClients({
+      bookings: [owner],
+      sales: [{ id: "s1", at: "2026-11-21T10:00:00Z", name: "Dayo", phone: "+2348031110024", item: "Trim", totalKobo: 100_000, payments: [] }],
+      claims: [{ name: "Efe", phone: "+2348031110025", reward: "Free wash", claimedAt: "2026-11-19T10:00:00Z" }],
+      notes: {},
+      now,
+    });
+    const by = Object.fromEntries(list.map((c) => [c.name, c.joined]));
+    expect(by).toEqual({ Chi: "owner_booking", Dayo: "walk_in", Efe: "tikka" });
+  });
 });
 
 describe("client book", () => {

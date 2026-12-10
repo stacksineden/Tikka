@@ -139,7 +139,9 @@ export function countedVisits(history: ClientVisit[], program: Pick<LoyaltyProgr
     // Only a paid-in-full visit stamps: nothing still owed (decided 6 Dec 2026). Paying the rest later stamps it on the visit's day.
     if (h.owedKobo > 0 || h.settled === false) continue;
     const day = watParts(h.at).day;
-    if (h.paidKobo < min && !opts.usedDays?.has(day)) continue;
+    // A past visit the owner added without an amount stamps when the card has no minimum spend.
+    const noAmountNeeded = h.kind === "past" && program.minKobo <= 0;
+    if (h.paidKobo < min && !noAmountNeeded && !opts.usedDays?.has(day)) continue;
     const seen = byDay.get(day);
     if (!seen || h.at < seen.at) byDay.set(day, { at: h.at, day, title: seen ? seen.title : h.title });
   }

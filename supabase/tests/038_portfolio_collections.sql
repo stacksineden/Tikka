@@ -270,12 +270,20 @@ begin
   delete from public.business_portfolio where id = one;
   assert (select count(*) from public.business_portfolio where collection_id = gele) = 4, 'removed while closed';
 
-  -- Back under the free limit, uploads work again, into a collection too.
+  -- Back under 20 on the page, the free uploads are still used up (20261231230000_free_uploads_once.sql:
+  -- the free 20 are uploads, once; removing one never gives it back), into a collection too.
   delete from public.business_portfolio where business_id = biz and collection_id is null;
-  assert (select count(*) from public.business_portfolio where business_id = biz) < 20, 'under the free limit';
-  perform pg_temp.photos(biz, 400, 400);
-  perform pg_temp.photos(biz, 401, 401, gele);
-  assert (select count(*) from public.business_portfolio where business_id = biz and image_path = 'w401.webp' and collection_id = gele) = 1, 'into a collection while closed';
+  assert (select count(*) from public.business_portfolio where business_id = biz) < 20, 'under 20 on the page';
+  begin
+    perform pg_temp.photos(biz, 400, 400);
+    assert false, 'free uploads are once';
+  exception when check_violation then null;
+  end;
+  begin
+    perform pg_temp.photos(biz, 401, 401, gele);
+    assert false, 'free uploads are once, into a collection too';
+  exception when check_violation then null;
+  end;
 end $$;
 
 -- ------------------------------------------------- a season pack, and founding members

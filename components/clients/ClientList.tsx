@@ -9,7 +9,8 @@ import { ChevronRight, Columns3, List, MessageCircle, MoreHorizontal, Search } f
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { byStage, clientStage, STAGES, stageAction, stageWhy, type ClientStage, type StageAction } from "@/lib/client-stages";
-import { formatPhone, matchesSearch, type Client } from "@/lib/clients";
+import { formatPhone, JOIN_ROUTES, joinLabel, matchesSearch, type Client, type JoinRoute } from "@/lib/clients";
+import { AddClientButton } from "./AddClient";
 import { waLink } from "@/lib/ledger";
 
 const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
@@ -28,8 +29,12 @@ export function ClientList({ clients, now, business, link, more = [] }: { client
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<ClientStage | "all">("all");
   const [view, setView] = useState<"board" | "list">("board");
+  // "How they joined": added by you, booked online, a Tikka, … (every customer has one).
+  const [joined, setJoined] = useState<JoinRoute | "all">("all");
   const at = useMemo(() => new Date(now), [now]);
-  const stages = useMemo(() => byStage(clients, at), [clients, at]);
+  const routes = useMemo(() => JOIN_ROUTES.filter((r) => clients.some((c) => c.joined === r.id)), [clients]);
+  const stages = useMemo(() => byStage(joined === "all" ? clients : clients.filter((c) => c.joined === joined), at), [clients, at, joined]);
+  const known = useMemo(() => clients.filter((c) => c.phone).map((c) => ({ key: c.key, name: c.name, phone: c.phone! })), [clients]);
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
     if (!t) return stages;
@@ -52,11 +57,28 @@ export function ClientList({ clients, now, business, link, more = [] }: { client
         </div>
         {more.length > 0 && <More links={more} />}
       </div>
+      <div className="flex">
+        <AddClientButton known={known} />
+      </div>
 
       <label className="flex h-12 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-3 focus-within:outline-2 focus-within:outline-brand">
         <Search size={18} className="text-ink-muted" aria-hidden="true" />
         <input aria-label="Search customers" className="h-full min-w-0 flex-1 bg-transparent outline-none" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or number" />
       </label>
+
+      {routes.length > 1 && (
+        <label className="flex items-center gap-2">
+          <span className="text-label shrink-0">How they joined</span>
+          <select className="input h-11 min-w-0 flex-1 sm:max-w-64" value={joined} onChange={(e) => setJoined(e.target.value as JoinRoute | "all")}>
+            <option value="all">Everyone</option>
+            {routes.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label} ({clients.filter((c) => c.joined === r.id).length})
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {/* The stages, pinned under the phone's top bar while the list scrolls. */}
       <div className="sticky top-14 z-10 -mx-4 flex items-center gap-2 bg-surface px-4 py-2 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8">
@@ -83,7 +105,7 @@ export function ClientList({ clients, now, business, link, more = [] }: { client
       </div>
 
       {clients.length === 0 ? (
-        <Empty>No customers yet. Everyone who books, buys or claims a Tikka shows up here.</Empty>
+        <Empty>No customers yet. Everyone who books, buys or claims a Tikka shows up here. Had customers before Tikka? Tap Add a customer.</Empty>
       ) : found === 0 ? (
         <Empty>Nobody matches that.</Empty>
       ) : tab !== "all" ? (
@@ -151,7 +173,9 @@ function Row({ c, at, business, link }: { c: Client; at: Date; business: string;
           <span className="block truncate font-semibold">{c.name}</span>
           <span className={`text-caption line-clamp-2 block ${stage === "owes" ? "font-semibold text-danger" : "text-ink-muted"}`}>{stageWhy(c, stage, at)}</span>
           {/* The number is who they are: two customers can share a name, never a number. */}
-          <span className="text-caption block font-mono text-ink-muted">{c.phone ? formatPhone(c.phone) : "No number"}</span>
+          <span className="text-caption block text-ink-muted">
+            <span className="font-mono">{c.phone ? formatPhone(c.phone) : "No number"}</span> · {joinLabel(c.joined)}
+          </span>
         </span>
       </Link>
       {action && <ActionButton action={action} phone={c.phone} />}

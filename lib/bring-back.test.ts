@@ -3,7 +3,7 @@ import { birthdaysThisMonth, claimedNeverCame, notBackSince, type Client } from 
 import { bringBackMessage } from "./bring-back";
 
 const now = new Date("2026-12-05T10:00:00Z");
-const c = (p: Partial<Client> & { key: string }): Client => ({ name: p.key, phone: "+2348030000000", visits: 0, spentKobo: 0, owedKobo: 0, noShows: 0, sources: [], history: [], note: {}, ...p });
+const c = (p: Partial<Client> & { key: string }): Client => ({ name: p.key, phone: "+2348030000000", visits: 0, spentKobo: 0, owedKobo: 0, noShows: 0, sources: [], joined: "walk_in", history: [], note: {}, ...p });
 
 describe("Bring them back", () => {
   it("lists people who haven't been back in 60 days, most visits first, never booked or numberless ones", () => {

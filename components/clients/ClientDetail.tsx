@@ -3,7 +3,7 @@
 // NEW DIRECTION: one customer's page in the client book. Their visits, what they've spent and owe,
 // notes and birthday, and the quick things an owner does next. Owners only.
 
-import { ArrowLeft, Banknote, CalendarPlus, Cake, Check, Loader2, MessageCircle, Plus, Send, UserCheck } from "lucide-react";
+import { ArrowLeft, Banknote, CalendarPlus, Cake, Check, History, Loader2, MessageCircle, Pencil, Plus, Send, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -11,7 +11,8 @@ import { forgiveNoShowsAction, matchWalkInAction, saveClientNameAction, saveClie
 import { PayLinkSheet } from "@/components/payments/PayLinkSheet";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/today/DayRow";
-import { formatPhone, payLinkReasons, phoneKey, relativeDay, tikkaUseBy, type Client } from "@/lib/clients";
+import { formatPhone, joinLabel, payLinkReasons, phoneKey, relativeDay, tikkaUseBy, type Client } from "@/lib/clients";
+import { PastVisitSheet, type LoyaltyRule } from "./PastVisitSheet";
 import { METHOD_LABEL, reminderText, waLink } from "@/lib/ledger";
 import { ActionButton, Dot, initials, Tag } from "./ClientList";
 import { clientStage, STAGES, stageAction, stageWhy } from "@/lib/client-stages";
@@ -38,7 +39,16 @@ export function ClientDetail({
   payMaxKobo,
   services = [],
   noShow,
+  loyalty,
+  justAdded,
+  serviceNames,
 }: {
+  /** Every service's name, for "Add a past visit". */
+  serviceNames?: string[];
+  /** The loyalty card's counting rules (when the business has one): "Add a past visit" says if it adds a stamp. */
+  loyalty?: LoyaltyRule;
+  /** Just made with "Add a customer": point at "Add a past visit". */
+  justAdded?: boolean;
   /** No-show protection: missed bookings that count, and whether they pay in full to book. */
   noShow?: NoShowStatus;
   /** The price list for "Add to bill" (billServices()). */
@@ -66,6 +76,8 @@ export function ClientDetail({
   const [take, setTake] = useState<{ x: DayItem; later: boolean } | null>(null);
   const [added, setAdded] = useState("");
   const [forgiven, setForgiven] = useState(false);
+  // "Add a past visit" (new), or one the owner added before (change or remove).
+  const [past, setPast] = useState<{ editing?: NonNullable<Client["history"][number]["past"]> & { title: string } } | null>(null);
   const payLinks = payMaxKobo !== undefined;
   const owedFor = (h: Client["history"][number], extraKobo = 0, extra = ""): DayItem | null =>
     h.saleId && h.sale
@@ -102,6 +114,7 @@ export function ClientDetail({
           <p className="text-body text-ink-muted">{c.phone ? formatPhone(c.phone) : "No number saved"}</p>
           {c.phone && <ChangeName phone={c.phone} name={c.name} />}
           <div className="mt-1 flex flex-wrap gap-1.5">
+            <Tag tone={c.joined === "added" ? "info" : "plain"}>{joinLabel(c.joined)}</Tag>
             {c.visits >= 5 && <Tag tone="ok">Regular</Tag>}
             {noShow?.paysInFull ? (
               <Tag tone="gold">Pays in full to book</Tag>
@@ -112,6 +125,16 @@ export function ClientDetail({
           </div>
         </div>
       </div>
+
+      {justAdded && c.phone && c.visits === 0 && (
+        <section className="grid gap-2.5 rounded-card border border-line bg-success-soft p-4">
+          <h2 className="text-title">{first} is saved</h2>
+          <p className="text-body">Did they come to you before Tikka? Add their past visits so they count, on their loyalty card too.</p>
+          <button type="button" className="btn btn-lg justify-self-start rounded-pill" onClick={() => (setAdded(""), setPast({}))}>
+            <History aria-hidden="true" /> Add a past visit
+          </button>
+        </section>
+      )}
 
       {/* Their stage on Customers, and the one next thing to do (the same as on their row). */}
       <section className="grid gap-2 rounded-card border border-line bg-surface-raised p-4" aria-labelledby="stage-h">
@@ -250,8 +273,17 @@ export function ClientDetail({
         </button>
       </section>
 
+
       <section className="grid gap-2.5">
-        <h2 className="text-title">Visits</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-title">Visits</h2>
+          {c.phone && (
+            <button type="button" className="btn btn-secondary min-h-11 rounded-pill px-4 text-label" onClick={() => (setAdded(""), setPast({}))}>
+              <History size={16} aria-hidden="true" /> Add a past visit
+            </button>
+          )}
+        </div>
+        {c.history.length === 0 && <p className="text-body rounded-card border border-dashed border-line-strong bg-surface-raised p-4 text-ink-muted">No visits yet. Add the ones from before Tikka with Add a past visit.</p>}
         {added && (
           <p role="status" className="text-body rounded-md bg-success-soft px-4 py-3">
             {added}
@@ -293,7 +325,15 @@ export function ClientDetail({
               <div className="flex flex-wrap gap-1.5">
                 {!(h.status === "paid" && h.owedKobo > 0) && <Tag tone={STATUS[h.status][1]}>{STATUS[h.status][0]}</Tag>}
                 {h.owedKobo > 0 && <Tag tone="bad">Owes {naira(h.owedKobo)}</Tag>}
+                {h.past && <Tag tone="info">Added by you</Tag>}
               </div>
+              {h.past && (
+                <div className="mt-1">
+                  <button type="button" className="btn btn-secondary min-h-11 rounded-pill px-4 text-label" onClick={() => (setAdded(""), setPast({ editing: { ...h.past!, title: h.title } }))}>
+                    <Pencil size={16} aria-hidden="true" /> Change
+                  </button>
+                </div>
+              )}
               {(canAdd(h) || (h.saleId && h.paidKobo > 0)) && (
                 <div className="mt-1 flex flex-wrap gap-2">
                   {h.owedKobo > 0 && owedFor(h) && (
@@ -317,6 +357,20 @@ export function ClientDetail({
           ))}
         </ul>
       </section>
+      {past && c.phone && (
+        <PastVisitSheet
+          phone={c.phone}
+          first={first}
+          services={[...new Set(serviceNames ?? services.map((s) => s.label))]}
+          loyalty={loyalty}
+          editing={past.editing}
+          onClose={() => setPast(null)}
+          onDone={(m) => {
+            setPast(null);
+            setAdded(m);
+          }}
+        />
+      )}
       {addTo && (
         <AddSheet
           x={{ name: c.name, saleId: addTo.saleId, bookingId: addTo.saleId ? undefined : addTo.bookingId, leftKobo: addTo.owedKobo, state: addTo.saleId && !addTo.owedKobo ? "done" : undefined }}

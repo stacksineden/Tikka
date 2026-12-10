@@ -20,10 +20,10 @@ import { siteUrl } from "@/lib/supabase/env";
 export const metadata: Metadata = { title: "Customer" };
 
 // NEW DIRECTION: one customer in the client book. Owners only (rule 4).
-async function Customer({ params }: { params: PageProps<"/app/leads/[key]">["params"] }) {
+async function Customer({ params, searchParams }: { params: PageProps<"/app/leads/[key]">["params"]; searchParams: PageProps<"/app/leads/[key]">["searchParams"] }) {
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
-  const [{ key }, b] = await Promise.all([params, getBusiness(user)]);
+  const [{ key }, sp, b] = await Promise.all([params, searchParams, getBusiness(user)]);
   if (!b) redirect("/app/setup");
   await connection();
   const [found, limit] = await Promise.all([getClient(user, decodeURIComponent(key)), payLinkLimit(user)]);
@@ -37,7 +37,11 @@ async function Customer({ params }: { params: PageProps<"/app/leads/[key]">["par
   const row = loyalty?.program ? loyaltyRows(found.all, loyalty, b, new Date()).find((r) => r.client.phone === found.client.phone) : undefined;
   return (
     <>
-      <ClientDetail client={found.client} matches={matches} businessName={b.name} link={`${siteUrl()}/${b.slug}`} now={new Date().toISOString()} payMaxKobo={limit.ready ? limit.maxKobo : undefined} services={billServices(b.services)} noShow={noShow ?? undefined} />
+      <ClientDetail client={found.client} matches={matches} businessName={b.name} link={`${siteUrl()}/${b.slug}`} now={new Date().toISOString()} payMaxKobo={limit.ready ? limit.maxKobo : undefined} services={billServices(b.services)} noShow={noShow ?? undefined}
+        serviceNames={b.services.map((s) => s.name).filter(Boolean)}
+        loyalty={loyalty?.program ? { countFrom: loyalty.program.countFrom, minKobo: loyalty.program.minKobo } : undefined}
+        justAdded={sp.added === "1"}
+      />
       {row && loyalty?.program && (
         <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4" aria-labelledby="loyalty-h">
           <div className="flex items-center justify-between gap-3">
@@ -62,7 +66,7 @@ export default function Page(props: PageProps<"/app/leads/[key]">) {
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <Suspense fallback={<LoadingGrid />}>
-        <Customer params={props.params} />
+        <Customer params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </div>
   );

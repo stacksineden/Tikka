@@ -54,6 +54,18 @@ describe("counting visits", () => {
   });
 });
 
+describe("past visits the owner added", () => {
+  const past = (day: string, paid?: number): ClientVisit => ({ at: `${day}T11:00:00Z`, kind: "past", title: "Wash", paidKobo: paid ?? 0, owedKobo: 0, settled: true, status: "came", methods: [], past: { id: day, day, paidKobo: paid } });
+  it("stamp without an amount when there's no minimum spend, inside the start only", () => {
+    const h = [past("2026-08-10"), past("2026-10-02"), past("2025-03-01")];
+    expect(countedVisits(h, program(), { now: NOW }).map((v) => v.day)).toEqual(["2026-08-10", "2026-10-02"]);
+  });
+  it("need an amount that meets the minimum spend", () => {
+    const h = [past("2026-08-10"), past("2026-09-10", 400_000), past("2026-10-02", 1_000_000)];
+    expect(countedVisits(h, program({ minKobo: 500_000 }), { now: NOW }).map((v) => v.day)).toEqual(["2026-10-02"]);
+  });
+});
+
 describe("the card", () => {
   it("fills, offers the halfway reward on visit 3 and the full one on visit 6", () => {
     const two = run([visit("2026-09-01"), visit("2026-09-08")]);
