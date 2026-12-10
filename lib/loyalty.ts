@@ -355,8 +355,8 @@ export function cardMessage(input: { name: string; business: string; state: Loya
   if (ready.length) {
     const gets = ready.map((r) => rewardGets(r.label).replace(/^an? /, "")).join(" and ");
     const until = ready.map((r) => r.until).sort()[0];
-    const by = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" }).format(new Date(until));
-    lines.push(`Your ${gets} ${ready.length === 1 ? "is" : "are"} waiting for you: come in and claim it by ${by}!`);
+    const by = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Lagos" }).format(new Date(until));
+    lines.push(`Your ${gets} ${ready.length === 1 ? "is" : "are"} waiting for you. Come in any time from now to get it. It lasts until ${by}.`);
     // And what the next visits bring, when the full card is still ahead.
     if (!ready.some((r) => r.slot === "full") && s.onCard > 0 && s.onCard < s.size) {
       const left = s.size - s.onCard;

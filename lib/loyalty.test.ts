@@ -105,7 +105,7 @@ describe("the card", () => {
     expect(s.ready.map((r) => r.slot)).toEqual(["half"]);
     expect(s.ready[0].until.slice(0, 10)).toBe("2026-09-29");
     const msg = cardMessage({ name: "Debby", business: "Glow Studio", state: s, program: program(), url: "u" });
-    expect(msg).toContain("waiting for you: come in and claim it by 29 Sept!");
+    expect(msg).toContain("waiting for you. Come in any time from now to get it. It lasts until 29 September.");
     expect(msg).toContain("2 more visits and you also get a free pedicure.");
     // 2 visits before the start: the halfway reward is for their next visit, from the start.
     const t = run(["2026-05-01", "2026-06-01"].map((d) => visit(d)), { now: new Date("2026-08-01T12:00:00Z") });
