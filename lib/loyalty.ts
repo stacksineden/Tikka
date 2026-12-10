@@ -330,28 +330,37 @@ export function cardState(name: string, s: LoyaltyState, since?: string): CardSt
 
 /** The message the owner sends from their own WhatsApp: the card and how close they are. */
 /**
- * The message the owner sends with the card, from their own WhatsApp: short and warm. Their visits
- * are already stamped, so it says how many, and what's next ("2 more and you get a free photoshoot").
+ * The message the owner sends with the card, from their own WhatsApp. Clear before they open the
+ * link: why they're getting it, that every visit is stamped, how many are on it already, what's
+ * next and the big reward at the end.
  */
 export function cardMessage(input: { name: string; business: string; state: LoyaltyState; program: Pick<LoyaltyProgram, "half" | "full" | "friend">; url: string; first?: boolean }): string {
   const first = input.name.trim().split(/\s+/)[0] || "there";
   const s = input.state;
-  const lines: string[] = [input.first ? `Hi ${first}! Thank you for always choosing ${input.business}.` : `Hi ${first}! Thank you for coming back to ${input.business}.`];
+  const p = input.program;
+  const big = rewardGets(rewardLabel(p.full));
+  const lines: string[] = [
+    input.first
+      ? `Hi ${first}! You've been so good to us at ${input.business}, so we made you a loyalty card.`
+      : `Hi ${first}! Thank you for coming back to ${input.business}. Here's your loyalty card.`,
+  ];
   const ready = s.ready.filter((r) => r.slot !== "friend");
   const friends = s.ready.filter((r) => r.slot === "friend");
-  const intro = input.first ? "Here's your loyalty card. " : "";
+  const stamps = `${s.onCard} ${s.onCard === 1 ? "stamp is" : "stamps are"} already on your card`;
+  if (s.onCard > 0) lines.push(input.first ? `Every visit gets a stamp. You've visited us ${s.onCard === 1 ? "once" : `${s.onCard} times`}, so ${stamps}.` : `${stamps.charAt(0).toUpperCase()}${stamps.slice(1)}.`);
+  else if (s.total > 0) lines.push(`You filled your last card, so a new one has started. Every visit gets a stamp.`);
+  else lines.push(`Every visit gets a stamp.`);
   if (ready.length) {
-    const gets = ready.map((r) => rewardGets(r.label)).join(" and ");
-    lines.push(`${intro}Your ${gets.replace(/^an? /, "")} ${ready.length === 1 ? "is" : "are"} ready: come in and it's yours.`);
+    const gets = ready.map((r) => rewardGets(r.label).replace(/^an? /, "")).join(" and ");
+    lines.push(`Your ${gets} ${ready.length === 1 ? "is" : "are"} ready: come in and it's yours!`);
   } else {
-    const n = nextReward(s, input.program);
-    const next = n.left <= 1 ? `your next visit gets you ${rewardGets(n.label)}` : `${n.left} more and you get ${rewardGets(n.label)}`;
-    if (s.onCard > 0) lines.push(`${intro}Your ${s.onCard === 1 ? "visit is" : `${s.onCard} visits are`} already stamped on it: ${next}.`);
-    else if (s.total > 0) lines.push(`${intro}You filled your last card, so a new one has started: ${n.left} visits and you get ${rewardGets(n.label)}.`);
-    else lines.push(`${intro}Every visit gets a stamp: ${n.left} visits and you get ${rewardGets(n.label)}.`);
+    const n = nextReward(s, p);
+    const halfNext = n.label !== rewardLabel(p.full);
+    const soon = n.left <= 1 ? `Your next visit gets you ${rewardGets(n.label)}` : `${n.left} more visits and you get ${rewardGets(n.label)}`;
+    lines.push(halfNext ? `${soon}, and after ${s.size} visits, ${big}!` : `${soon}!`);
   }
   if (friends.length) lines.push(`Thank you for sending ${friends.map((r) => r.friendName ?? "a friend").join(" and ")}! You have ${friends.length === 1 ? rewardGets(friends[0].label) : `${friends.length} thank-yous`} waiting too.`);
-  else if (input.program.friend) lines.push(`Bring a friend who's new to us and you get ${rewardGets(rewardLabel(input.program.friend))}.`);
+  else if (p.friend) lines.push(`Bring a friend who's new to us and you get ${rewardGets(rewardLabel(p.friend))}.`);
   lines.push(`See your card: ${input.url}`);
   return lines.join("\n\n");
 }
