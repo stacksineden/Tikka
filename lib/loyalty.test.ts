@@ -98,13 +98,15 @@ describe("the card", () => {
     expect(run(five, { now: new Date("2026-11-30T12:00:00Z") }).ready.some((r) => r.slot === "full")).toBe(true);
     expect(run(five, { now: new Date("2026-12-05T12:00:00Z") }).ready.some((r) => r.slot === "full")).toBe(false);
   });
-  it("counts past visits but doesn't hand out rewards they went past before it started", () => {
-    // 4 visits before the start: the halfway reward (ready after visit 2) was passed by visits 3 and 4.
-    const s = run(["2026-03-01", "2026-04-01", "2026-05-01", "2026-06-01"].map((d) => visit(d)));
+  it("counts past visits and keeps the rewards they passed before it started, from the start", () => {
+    // 4 visits before the start: the halfway reward (ready after visit 2) waits, 90 days from the start.
+    const s = run(["2026-03-01", "2026-04-01", "2026-05-01", "2026-06-01"].map((d) => visit(d)), { now: new Date("2026-08-01T12:00:00Z") });
     expect(s.onCard).toBe(4);
-    expect(s.ready).toEqual([]);
-    expect(s.halfUsed).toBe(true);
-    expect(nextLine(s, program())).toBe("2 more visits to a free pedicure");
+    expect(s.ready.map((r) => r.slot)).toEqual(["half"]);
+    expect(s.ready[0].until.slice(0, 10)).toBe("2026-09-29");
+    const msg = cardMessage({ name: "Debby", business: "Glow Studio", state: s, program: program(), url: "u" });
+    expect(msg).toContain("waiting for you: come in and claim it by 29 Sept!");
+    expect(msg).toContain("2 more visits and you also get a free pedicure.");
     // 2 visits before the start: the halfway reward is for their next visit, from the start.
     const t = run(["2026-05-01", "2026-06-01"].map((d) => visit(d)), { now: new Date("2026-08-01T12:00:00Z") });
     expect(t.ready.map((r) => r.slot)).toEqual(["half"]);

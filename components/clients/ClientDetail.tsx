@@ -12,6 +12,8 @@ import { PayLinkSheet } from "@/components/payments/PayLinkSheet";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/today/DayRow";
 import { formatPhone, joinLabel, payLinkReasons, phoneKey, relativeDay, tikkaUseBy, type Client } from "@/lib/clients";
+import { AlreadyPaidSheet } from "@/components/clients/AlreadyPaidSheet";
+import { watParts } from "@/lib/bookings";
 import { PastVisitSheet, type LoyaltyRule } from "./PastVisitSheet";
 import { METHOD_LABEL, reminderText, waLink } from "@/lib/ledger";
 import { ActionButton, Dot, initials, Tag } from "./ClientList";
@@ -74,6 +76,8 @@ export function ClientDetail({
   // Then straight to "how did they pay?" (or they'll pay later), and Take ₦X on any visit still owed.
   const [addTo, setAddTo] = useState<Client["history"][number] | null>(null);
   const [take, setTake] = useState<{ x: DayItem; later: boolean } | null>(null);
+  // "They already paid" on an earlier visit never marked paid (often added without a price).
+  const [paid, setPaid] = useState<Client["history"][number] | null>(null);
   const [added, setAdded] = useState("");
   const [forgiven, setForgiven] = useState(false);
   // "Add a past visit" (new), or one the owner added before (change or remove).
@@ -336,6 +340,11 @@ export function ClientDetail({
               )}
               {(canAdd(h) || (h.saleId && h.paidKobo > 0)) && (
                 <div className="mt-1 flex flex-wrap gap-2">
+                  {unpaidEarlier(h, at) && (
+                    <button type="button" className="btn min-h-11 rounded-pill px-4 text-label" onClick={() => (setAdded(""), setPaid(h))}>
+                      <Banknote size={16} aria-hidden="true" /> They already paid
+                    </button>
+                  )}
                   {h.owedKobo > 0 && owedFor(h) && (
                     <button type="button" className="btn min-h-11 rounded-pill px-4 text-label" onClick={() => (setAdded(""), setTake({ x: owedFor(h)!, later: false }))}>
                       <Banknote size={16} aria-hidden="true" /> Take {naira(h.owedKobo)}
@@ -386,6 +395,19 @@ export function ClientDetail({
           }}
         />
       )}
+      {paid && paid.bookingId && (
+        <AlreadyPaidSheet
+          bookingId={paid.bookingId}
+          first={first}
+          title={paid.title}
+          at={paid.at}
+          onClose={() => setPaid(null)}
+          onDone={(m) => {
+            setPaid(null);
+            setAdded(m);
+          }}
+        />
+      )}
       {take && (
         <TakeSheet
           x={take.x}
@@ -405,6 +427,11 @@ export function ClientDetail({
       )}
     </div>
   );
+}
+
+/** An earlier day's booking they came to that was never marked paid: "They already paid". */
+function unpaidEarlier(h: Client["history"][number], now: Date): boolean {
+  return h.kind === "booking" && !!h.bookingId && !h.saleId && h.status === "came" && h.settled === false && watParts(h.at).day < watParts(now).day;
 }
 
 /** A visit "Add to bill" works on: a booking or sale that happened or is coming, not a no-show, cancel or Tikka. */

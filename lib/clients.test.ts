@@ -132,6 +132,17 @@ describe("client book", () => {
     expect(reasons.map(payReasonNote)).toEqual(["Balance for Knotless braids", "20% off braids (your Tikka)", ""]);
   });
 
+  it("dates a used Tikka on the day they came in, not the day they claimed it", () => {
+    const [ada] = buildClients({
+      bookings: [],
+      sales: [],
+      claims: [{ id: "c2", name: "Ada", phone: "08031110011", reward: "Free wash", claimedAt: "2026-11-01T10:00:00Z", redeemedAt: "2026-11-05T10:00:00Z", spentKobo: 2_000_000 }],
+      notes: {},
+      now,
+    });
+    expect(ada.history.find((h) => h.claimId === "c2")?.at).toBe("2026-11-05T10:00:00Z");
+  });
+
   it("offers a pay link for the deposit of a booking that has none", () => {
     const withDeposit = { ...booking("b3", "+2348031110011", "Ada", "2026-11-28T09:00:00Z", "booked"), depositPaidKobo: 500_000 };
     const [ada] = buildClients({

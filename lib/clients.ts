@@ -245,7 +245,8 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
       }
       continue;
     }
-    c.history.push({ at: t.claimedAt, kind: "tikka", title: `Tikka: ${t.reward}`, paidKobo: t.spentKobo ?? 0, owedKobo: 0, status: t.redeemedAt ? "used" : "claimed", methods: [], claimId: t.id, expiresAt: t.expiresAt, extended: !!t.extendedAt });
+    // A used Tikka is a visit on the day they came in (redeemed), not the day they claimed it.
+    c.history.push({ at: t.redeemedAt ?? t.claimedAt, kind: "tikka", title: `Tikka: ${t.reward}`, paidKobo: t.spentKobo ?? 0, owedKobo: 0, status: t.redeemedAt ? "used" : "claimed", methods: [], claimId: t.id, expiresAt: t.expiresAt, extended: !!t.extendedAt });
     if (t.redeemedAt) {
       c.visits++;
       c.spentKobo += t.spentKobo ?? 0;

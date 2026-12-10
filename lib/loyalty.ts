@@ -197,8 +197,8 @@ export function loyaltyFor(input: {
       on = 0;
       onCardVisits = [];
     }
-    // A reward that became ready before the card was turned on, and a visit before then went past it: it's gone.
-    if (t < started) for (let i = pending.length - 1; i >= 0; i--) if (pending[i].raw < started) pending.splice(i, 1);
+    // A circle they passed before the card was turned on still gives its reward, ready from the start
+    // for 90 days (decided 10 Dec 2026: regulars like Debby keep the photoshoot their visits earned).
     on++;
     onCardVisits.push({ at: v.at, title: v.title });
     if (half !== null && on === half - 1) pending.push({ slot: "half", card, since: Math.max(t, started), raw: t });
@@ -354,7 +354,14 @@ export function cardMessage(input: { name: string; business: string; state: Loya
   else lines.push(`Every visit gets a stamp.`);
   if (ready.length) {
     const gets = ready.map((r) => rewardGets(r.label).replace(/^an? /, "")).join(" and ");
-    lines.push(`Your ${gets} ${ready.length === 1 ? "is" : "are"} ready: come in and it's yours!`);
+    const until = ready.map((r) => r.until).sort()[0];
+    const by = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" }).format(new Date(until));
+    lines.push(`Your ${gets} ${ready.length === 1 ? "is" : "are"} waiting for you: come in and claim it by ${by}!`);
+    // And what the next visits bring, when the full card is still ahead.
+    if (!ready.some((r) => r.slot === "full") && s.onCard > 0 && s.onCard < s.size) {
+      const left = s.size - s.onCard;
+      lines.push(`${left} more ${left === 1 ? "visit" : "visits"} and you also get ${big}.`);
+    }
   } else {
     const n = nextReward(s, p);
     const halfNext = n.label !== rewardLabel(p.full);
