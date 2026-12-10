@@ -1,3 +1,5 @@
+import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
+import { dbUnpaidHolds } from "@/lib/payment-tries";
 import type { Metadata } from "next";
 import { Settings2 } from "lucide-react";
 import Link from "next/link";
@@ -177,6 +179,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         </Link>
       </div>
       {setup.enabled && priceNotice}
+      {isDbId(b.id) && <UnpaidHolds rows={await dbUnpaidHolds(b.id).catch(() => [])} business={b.name} />}
       {month && <MonthCalendar days={month} todayKey={todayKey(now)} />}
       {month && (
         <WaitlistList

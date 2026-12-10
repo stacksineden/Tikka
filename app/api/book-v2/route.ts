@@ -8,6 +8,7 @@ import { firstName, VISITOR_COOKIE } from "@/lib/claim";
 import { getBusinessBySlug, isDbId } from "@/lib/data";
 import { needsPrice } from "@/lib/page";
 import { startDepositCheckout } from "@/lib/deposit-checkout";
+import { dbHoldPayFull } from "@/lib/payment-tries";
 import { paystackMode } from "@/lib/paystack";
 import { sendBookingAlert } from "@/lib/push";
 import { trackServer } from "@/lib/analytics-server";
@@ -44,6 +45,8 @@ export async function POST(request: Request) {
     /** For Paystack's receipt, when the booking takes a deposit. */
     email?: string;
     futureOffers?: boolean;
+    /** The customer chose to pay the whole price now instead of the deposit (the server checks it's allowed). */
+    payFull?: boolean;
     /** "Book a time to use it": the Tikka's card link. Name and number come from the claim. */
     tikka?: string;
     /** Booked from Tikka's listing page (/book/[slug]). */
@@ -121,6 +124,8 @@ export async function POST(request: Request) {
   if (r.kind === "pay" && "token" in r) {
     const businessId = found.business.id;
     after(() => trackServer(businessId, EVENTS.bookingReceived, { deposit: true }));
+    // "Pay it all now": the held deposit becomes the whole price, if this business allows it.
+    if (body.payFull === true && !tikka) await dbHoldPayFull(r.token, paystackMode());
     const start = await startDepositCheckout(r.token);
     if (start.kind !== "url") return fail(start.kind === "paystack" ? "paystack" : "closed");
     return withVisitor(NextResponse.json({ ok: true, pay: start.url, token: r.token }, { headers: noStore }));

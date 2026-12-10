@@ -115,6 +115,9 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
                   </div>
                 </dl>
               )}
+              <p className="text-body rounded-md bg-gold-soft px-4 py-3">
+                Paying by bank transfer? Send <b className="font-mono">exactly {total}</b>. Paystack sends any other amount back to you.
+              </p>
               {isDemoToken(token) ? <DemoPayButton token={token} label={`Pretend it's paid (demo)`} /> : <PayButton token={token} label={`Pay ${total}`} />}
               <p className="text-caption flex items-start gap-2 text-ink-muted">
                 <Lock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />

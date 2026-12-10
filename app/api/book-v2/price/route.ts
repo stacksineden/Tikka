@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { demoPaysInFull } from "@/lib/bookings-data";
 import { dbPriceBooking } from "@/lib/bookings-db";
 import { dbDepositFeePreview } from "@/lib/customer-fee-db";
+import { dbFullPayKobo } from "@/lib/payment-tries";
 import { VISITOR_COOKIE } from "@/lib/claim";
 import { getBusinessBySlug, isDbId } from "@/lib/data";
 import { paystackMode } from "@/lib/paystack";
@@ -45,5 +46,8 @@ export async function POST(request: Request) {
   );
   if (!price) return NextResponse.json({ price }, { status: 404, headers: noStore });
   const fee = await dbDepositFeePreview(found.business.id, price.depositKobo);
-  return NextResponse.json({ price: { ...price, feeKobo: fee } }, { headers: noStore });
+  // "Pay it all now": offered when there's a deposit below the price and the price fits the business's maximum.
+  const fullKobo = price.depositKobo > 0 && !price.full && price.depositKobo < price.totalKobo ? await dbFullPayKobo(found.business.id, body.serviceId, price.totalKobo, paystackMode()) : 0;
+  const fullFeeKobo = fullKobo > 0 ? await dbDepositFeePreview(found.business.id, fullKobo) : 0;
+  return NextResponse.json({ price: { ...price, feeKobo: fee, fullKobo, fullFeeKobo } }, { headers: noStore });
 }

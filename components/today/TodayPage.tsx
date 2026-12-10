@@ -19,6 +19,8 @@ import { TodayScreen, type TodayData } from "./TodayScreen";
 import { DepositsLiveCard } from "./DepositsLiveCard";
 import { FeeChangedCard } from "@/components/payments/FeeChangedCard";
 import { PlusSaleCard } from "@/components/promo/PlusSaleCard";
+import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
+import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { dbPlusState } from "@/lib/plus-db";
 import { lastDayLabel } from "@/lib/promo";
 import { priceLabel } from "@/lib/pricing";
@@ -195,14 +197,17 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   // The Christmas sale: owners without Plus who can still buy their one month at the sale price.
   const plusState = real && plusLeft === 0 && user.role === "owner" ? await dbPlusState().catch(() => null) : null;
   const plusSale = plusState?.sale && plusState.sale.priceKobo < plusState.priceKobo ? plusState.sale : null;
+  // Customers who picked a time and didn't finish paying (owners only: it shows their numbers).
+  const unpaid = real && user.role === "owner" ? await dbUnpaidHolds(business.id).catch(() => []) : [];
   const dep = setup?.deposit;
   const needsBank = !!dep && dep.mode !== "off" && payState?.kyc?.status === "approved" && !payState.payout;
-  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || needsBank || askFee || plusEnding || !!plusSale;
+  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || needsBank || askFee || plusEnding || !!plusSale || unpaid.length > 0;
   return (
     <>
       {prompts && (
         // Setup prompts above Today, inside the same side margins.
         <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-5 sm:px-6 lg:px-8">
+        {unpaid.length > 0 && <UnpaidHolds rows={unpaid} business={business.name} />}
         {liveNotice && <DepositsLiveCard deposit={liveNotice.deposit} />}
         {liveDrop && dropToday && (
           <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4" aria-labelledby="t-drop">

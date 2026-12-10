@@ -102,6 +102,12 @@
 }
 
 @layer base {
+  /* A grid's children may shrink below their content: one long word or button never makes the
+     page wider than a smaller phone. :where() keeps it at zero specificity, so min-w-* still wins. */
+  :where(.grid) > * {
+    min-width: 0;
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     -webkit-text-size-adjust: 100%;
@@ -147,7 +153,11 @@
     background: var(--brand);
     color: var(--on-brand);
     font: 600 15px/20px var(--font-sans);
-    white-space: nowrap;
+    /* Long labels wrap instead of pushing the page wider than a smaller phone (iPhone 13 at 390px). */
+    max-width: 100%;
+    padding-block: 6px;
+    text-align: center;
+    text-wrap: balance;
     text-decoration: none;
     transition:
       transform var(--dur-quick) var(--ease-out),

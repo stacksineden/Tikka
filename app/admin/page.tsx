@@ -38,6 +38,8 @@ import { KycReview } from "@/components/admin/KycReview";
 import { counterCheckTotals } from "@/lib/counter-checks";
 import { STUDIO_CATEGORIES } from "@/lib/studio-shared";
 import { LoadingGrid } from "@/components/ui/Loading";
+import { PaymentTries } from "@/components/admin/PaymentTries";
+import { dbAdminPaymentTries } from "@/lib/payment-tries";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -110,6 +112,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
     real ? dbKycQueue() : Promise.resolve([]),
     real ? dbAdminLaunchWeek() : Promise.resolve([]),
   ]);
+  const tries = real && tab === "money" ? await dbAdminPaymentTries(null, 14) : [];
   const [plus, plusPrice, activeRows, customerFee, firstDropFree] = real
     ? await Promise.all([dbAdminPlus(), dbPlusPrices().catch(() => null), dbAdminActive(), dbCustomerFeeState(), dbFirstDropFree()])
     : [{ businesses: [], requests: [] }, null, [], null];
@@ -273,6 +276,15 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
       )}
       {tab === "money" && (
         <>
+      {real && (
+        <Section
+          id="tries-h"
+          title="Payment tries · last 14 days"
+          note="Every payment Tikka sent to Paystack (deposits, payment links, Tikka Plus, drops) and what happened. Tikka asks Paystack about unfinished ones 20 minutes after they start; open “What they did” for the customer's steps."
+        >
+          <PaymentTries tries={tries} />
+        </Section>
+      )}
       {firstDropFree !== null && firstDropFree !== undefined && (
         <Section id="first-drop-h" title="First drop free" note="Off since 5 Dec 2026: drops come with Tikka Plus. Switch on to give each new business one free drop (businesses that signed up while it was off don't get one). Gift Plus to one business from its page instead.">
           <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>

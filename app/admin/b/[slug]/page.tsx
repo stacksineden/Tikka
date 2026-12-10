@@ -9,6 +9,8 @@ import { SaveButton } from "@/components/admin/SaveButton";
 import { Logo } from "@/components/site/Logo";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { dbAdminDayLog } from "@/lib/admin-db";
+import { PaymentTries } from "@/components/admin/PaymentTries";
+import { dbAdminPaymentTries } from "@/lib/payment-tries";
 import { TAKEN_LABEL, type TakenHow } from "@/lib/bill";
 import { timeLabel, todayKey } from "@/lib/bookings";
 import { isDbId } from "@/lib/business-db";
@@ -57,12 +59,13 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
   const today = todayKey(new Date());
   const day = isDay(sp.day) && sp.day <= today ? sp.day : today;
   const live = real && isDbId(b.id) && !b.isDemo;
-  const [tiers, pay, kycRows, activeRows, log] = await Promise.all([
+  const [tiers, pay, kycRows, activeRows, log, tries] = await Promise.all([
     getDropTiers(),
     live ? dbAdminPaymentSettings() : Promise.resolve({} as Awaited<ReturnType<typeof dbAdminPaymentSettings>>),
     live ? dbKycQueue() : Promise.resolve([]),
     live ? dbAdminActive() : Promise.resolve([]),
     live ? dbAdminDayLog(b.id, day) : Promise.resolve(null),
+    live ? dbAdminPaymentTries(b.id, 30) : Promise.resolve([]),
   ]);
   const ps = pay[b.id];
   const kyc = kycRows.find((r) => r.businessId === b.id)?.kyc;
@@ -199,6 +202,12 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
           </>
         )}
       </Section>
+
+      {live && (
+        <Section id="tries-h" title="Payment tries · last 30 days" note="Every payment Tikka sent to Paystack for this business, and what happened to it.">
+          <PaymentTries tries={tries} showBusiness={false} />
+        </Section>
+      )}
 
       <Section id="set-h" title="Settings">
         <div className={`${card} grid gap-3`}>

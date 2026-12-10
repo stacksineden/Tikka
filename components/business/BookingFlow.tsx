@@ -49,6 +49,9 @@ interface ServerPrice {
   full?: boolean;
   /** The booking fee the customer pays on top of the deposit (lib/fees.ts); 0 when it's off. */
   feeKobo?: number;
+  /** They may pay the whole price now instead of the deposit (0: only the deposit), and its fee. */
+  fullKobo?: number;
+  fullFeeKobo?: number;
 }
 
 /** "Book a time to use it": the claimer's Tikka, read on the server (getTikkaForBooking). */
@@ -127,6 +130,8 @@ export function BookingFlow({
   const [server, setServer] = useState<ServerPrice | null>(null);
   // No-show protection: this number missed bookings here, so it pays in full (the server says).
   const [full, setFull] = useState(false);
+  // "Pay it all now" instead of the deposit (real businesses, when the price fits their maximum).
+  const [payAll, setPayAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [waitlisted, setWaitlisted] = useState(false);
@@ -148,6 +153,7 @@ export function BookingFlow({
     setAnswers((s.questions ?? []).map(() => ""));
     setServer(null);
     setFull(false);
+    setPayAll(false);
     setStep(stepsFor(s, b, !!tikka)[0]);
     if (!ref.current?.open) ref.current?.showModal();
     void fetch(`/api/book?slug=${encodeURIComponent(b.slug)}`, { cache: "no-store" })
@@ -198,11 +204,14 @@ export function BookingFlow({
   const local = svc ? priceBooking(svc, { option: option ?? 0, people, extras, home: !!home, qty }, b.travelFee, tikka ? undefined : b.deposit) : null;
   // A real business: the total and deposit are the server's (the same sums book_time_v2() charges).
   const typed = !tikka && phone.replace(/\D/g, "").length >= 10 ? phone : "";
+  // Paying in full is offered only above the normal deposit, never with a Tikka or no-show protection.
+  const canPayAll = !!(b.live && server && !tikka && !server.full && (server.fullKobo ?? 0) > server.depositKobo && server.depositKobo > 0);
+  const paysAll = canPayAll && payAll;
   const price =
     local && b.live && server
       ? (() => {
           const total = server.totalKobo / 100;
-          const deposit = tikka ? 0 : server.depositKobo / 100;
+          const deposit = tikka ? 0 : (paysAll ? server.fullKobo! : server.depositKobo) / 100;
           return { ...local, totalNaira: total, depositNaira: deposit, restNaira: Math.max(0, server.depositCounts ? total - deposit : total), depositLabel: "" };
         })()
       : local && full && typed && local.totalNaira >= 1000
@@ -211,9 +220,10 @@ export function BookingFlow({
   const needsEmail = !!b.live && !tikka && (server?.depositKobo ?? 0) > 0;
   // Paid in full because of missed bookings (capped at the business's maximum, it's "more of it now").
   const noShow = full && (b.live || !!typed) && !tikka && !!price && price.depositNaira > 0;
-  const allNow = noShow && price.restNaira === 0;
+  const allNow = (noShow || paysAll) && !!price && price.restNaira === 0;
   // The booking fee the customer pays on top (lib/fees.ts): only real businesses, only with the switch on.
-  const fee = local && b.live && server && !tikka && server.depositKobo > 0 ? (server.feeKobo ?? 0) / 100 : 0;
+  const fee = local && b.live && server && !tikka && server.depositKobo > 0 ? ((paysAll ? server.fullFeeKobo : server.feeKobo) ?? 0) / 100 : 0;
+  const depositFee = server && !tikka ? (server.feeKobo ?? 0) / 100 : 0;
   const payNow = (price?.depositNaira ?? 0) + fee;
 
   // Ask the server for the price once the picks are made (details and review), with the number once
@@ -303,7 +313,7 @@ export function BookingFlow({
           area,
           address,
           answers: [...(svc.questions ?? []).map((q, i) => (answers[i]?.trim() ? `${q} ${answers[i].trim()}` : "")), note.trim()].filter(Boolean).join(" · "),
-          ...(tikka ? { tikka: tikka.token } : { name, phone, futureOffers: offers, email: needsEmail ? email.trim() : undefined, via, ref: friendRef(b.slug) }),
+          ...(tikka ? { tikka: tikka.token } : { name, phone, futureOffers: offers, email: needsEmail ? email.trim() : undefined, via, ref: friendRef(b.slug), payFull: paysAll || undefined }),
         }),
       });
       const data = (await res.json()) as { ok: boolean; token?: string; pay?: string; reason?: string };
@@ -658,6 +668,24 @@ export function BookingFlow({
                     <Info size={20} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" /> {noShowNotice(allNow)}
                   </p>
                 )}
+                {canPayAll && server && (
+                  <fieldset className="grid gap-2">
+                    <legend className="text-label mb-1">How much do you want to pay now?</legend>
+                    {[
+                      { all: false, title: "Pay the deposit", amount: server.depositKobo / 100 + depositFee, sub: `${naira((server.totalKobo - server.depositKobo) / 100)} to pay ${svc.eventDay ? "on the day" : "at the appointment"}` },
+                      { all: true, title: "Pay it all now", amount: server.fullKobo! / 100 + (server.fullFeeKobo ?? 0) / 100, sub: "Nothing to pay at the appointment" },
+                    ].map((o) => (
+                      <label key={String(o.all)} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-card border-2 px-4 py-3 ${payAll === o.all ? "border-(--bf-acc)" : "border-line"}`}>
+                        <input type="radio" name="pay-all" className="size-5 shrink-0" checked={payAll === o.all} onChange={() => setPayAll(o.all)} />
+                        <span className="grid min-w-0 flex-1">
+                          <b>{o.title}</b>
+                          <span className="text-caption text-ink-muted">{o.sub}</span>
+                        </span>
+                        <b className="font-mono">{naira(o.amount)}</b>
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
                 {price.depositNaira > 0 ? (
                   <div className="grid gap-1.5 rounded-card bg-ink p-4 text-surface">
                     <span className="text-caption opacity-80">{allNow ? "To pay now" : `Deposit to pay now${price.depositLabel ? ` (${price.depositLabel})` : ""}`}</span>
@@ -680,6 +708,14 @@ export function BookingFlow({
                   </div>
                 ) : (
                   <p className="text-body rounded-md bg-surface-sunken px-4 py-3">No deposit: pay {naira(price.totalNaira)} on the day.</p>
+                )}
+                {b.live && price.depositNaira > 0 && (
+                  <p className="text-body flex gap-2.5 rounded-md bg-gold-soft px-4 py-3">
+                    <Info size={20} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" />
+                    <span>
+                      Paying by bank transfer? Send <b className="font-mono">exactly {naira(payNow)}</b>. Paystack sends any other amount back to you.
+                    </span>
+                  </p>
                 )}
                 {svc.description && (
                   <div>
@@ -741,8 +777,17 @@ export function BookingFlow({
           {step !== "pay" && (
             <div className="flex items-center gap-3 border-t border-line px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))]">
               <div className="min-w-0 flex-1">
-                <span className="text-caption text-ink-muted">Total</span>
-                <b className="text-code block text-lg">{naira(price.totalNaira)}</b>
+                {step === "review" && price.depositNaira > 0 ? (
+                  <>
+                    <span className="text-caption text-ink-muted">To pay now · total {naira(price.totalNaira)}</span>
+                    <b className="text-code block text-lg">{naira(payNow)}</b>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-caption text-ink-muted">Total</span>
+                    <b className="text-code block text-lg">{naira(price.totalNaira)}</b>
+                  </>
+                )}
               </div>
               <button
                 type="button"

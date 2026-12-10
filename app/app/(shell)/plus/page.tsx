@@ -58,7 +58,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
   const help = founderWhatsApp();
 
   return (
-    <div className="mx-auto grid max-w-xl gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
+    <div className="mx-auto grid max-w-xl grid-cols-1 gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
       <div>
         <h1 className="text-heading">Tikka Plus</h1>
         <p className="text-body mt-1 text-ink-muted">A drop every month to bring your followers through the door. Everything you have now stays free.</p>

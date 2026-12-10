@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { cronAllowed } from "@/lib/cron-auth";
 import { runReminders } from "@/lib/data";
 import { adminClient } from "@/lib/supabase/admin";
+import { checkPaymentTries } from "@/lib/payment-tries";
+import { paystackMode, verifyDetail } from "@/lib/paystack";
 import { processQueue } from "@/lib/whatsapp/send";
 
 // The scheduler every 5 minutes (Supabase pg_cron, see the scheduler migration; TECH_PLAN §5). Queues what's due (expiry reminders, drop-live alerts), tidies
@@ -18,6 +20,8 @@ export async function GET(request: Request) {
     admin.rpc("evaluate_due_guarantees"),
   ]);
   const sent = await processQueue(100);
+  // The payment log: ask Paystack what happened to tries that didn't finish (paid, failed, abandoned).
+  const paymentsChecked = await checkPaymentTries(paystackMode(), verifyDetail).catch(() => 0);
   // DEMO: the demo store's reminders.
   const demoReminders = await runReminders(new Date());
   return NextResponse.json({
@@ -26,6 +30,7 @@ export async function GET(request: Request) {
     abandoned: abandoned.data,
     guarantees: guarantees.data,
     sent,
+    paymentsChecked,
     demoReminders,
   });
 }
