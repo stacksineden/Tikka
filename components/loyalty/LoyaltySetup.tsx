@@ -154,7 +154,7 @@ export function LoyaltySetup({
         </div>
         <label className="flex min-h-14 items-center justify-between gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
           <span className="grid gap-0.5">
-            <b>Count visits from the last 6 months</b>
+            <b>Count visits from the last 12 months</b>
             <span className="text-caption text-ink-muted">Your regulars start with the visits they&apos;ve already made.</span>
           </span>
           <input type="checkbox" className="size-6 accent-brand" checked={countPast} onChange={(e) => setCountPast(e.target.checked)} />

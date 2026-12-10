@@ -148,6 +148,14 @@ describe("friends", () => {
   });
 });
 
+describe("where counting starts", () => {
+  it("counts a visit on the first day, whatever the hour", () => {
+    const h = [visit("2026-06-10")];
+    expect(countedVisits(h, { minKobo: 0, countFrom: "2026-06-10T21:15:10Z" }, { now: new Date("2026-12-11T00:00:00Z") })).toHaveLength(1);
+    expect(countedVisits(h, { minKobo: 0, countFrom: "2026-06-11T08:00:00Z" }, { now: new Date("2026-12-11T00:00:00Z") })).toHaveLength(0);
+  });
+});
+
 describe("what people read", () => {
   it("writes the card message and the stored card without the number", () => {
     const s = run([1, 2, 3, 4].map((d) => visit(`2026-09-0${d}`)), { uses: [{ phone: "+2348010000001", slot: "half", card: 1, label: "₦3,000 off", valueKobo: 1, at: "2026-09-03T12:00:00Z" }] });

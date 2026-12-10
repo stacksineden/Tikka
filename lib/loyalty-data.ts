@@ -158,7 +158,7 @@ export async function saveProgram(user: Owner, b: Business, input: { size: numbe
     if (half === "bad" || full === "bad" || friend === "bad" || !full) return "bad_reward";
     const s = demoOf(user.id);
     const startedAt = s.program?.startedAt ?? new Date().toISOString();
-    const countFrom = input.countPast ? new Date(new Date(startedAt).getTime() - 182 * 86_400_000).toISOString() : startedAt;
+    const countFrom = input.countPast ? new Date(new Date(startedAt).getTime() - 365 * 86_400_000).toISOString() : startedAt;
     s.program = { on: true, size: input.size, half, full, friend, minKobo: Math.max(0, Math.round(input.minKobo)), countPast: input.countPast, startedAt, countFrom };
     return "saved";
   }

@@ -55,7 +55,7 @@ begin
   g := public.get_loyalty(biz);
   assert g -> 'program' -> 'full' ->> 'name' = 'Pedicure', 'name from list';
   assert (g -> 'program' -> 'full' ->> 'price_kobo')::int = 800000, 'price from list';
-  assert (g -> 'program' ->> 'count_from')::timestamptz < (g -> 'program' ->> 'started_at')::timestamptz - interval '5 months', 'counts 6 months back';
+  assert (g -> 'program' ->> 'count_from')::timestamptz < (g -> 'program' ->> 'started_at')::timestamptz - interval '11 months', 'counts 12 months back';
 
   -- Not counting past visits: count_from is the start; the start doesn't move on a second save.
   perform public.save_loyalty_program(biz, 5, null, jsonb_build_object('kind', 'service', 'service_id', svc), null, 0, false);

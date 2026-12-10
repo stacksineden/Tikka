@@ -140,7 +140,9 @@ const COUNTS: ClientVisit["status"][] = ["came", "paid", "used"];
 
 /** The visits that count, one per WAT day, oldest first. */
 export function countedVisits(history: ClientVisit[], program: Pick<LoyaltyProgram, "minKobo" | "countFrom">, opts: { now: Date; usedDays?: Set<string>; stopAt?: string }): { at: string; day: string; title: string }[] {
-  const from = new Date(program.countFrom).getTime();
+  // Counting starts on the day (WAT) of countFrom, not its minute: a past visit saved at noon on
+  // that day still counts (Debby's 10 Jun visit missed a card counting from 10 Jun, 10pm).
+  const fromDay = watParts(program.countFrom).day;
   const stop = opts.stopAt ? new Date(opts.stopAt).getTime() : Infinity;
   const min = Math.max(1, program.minKobo);
   const byDay = new Map<string, { at: string; day: string; title: string }>();
@@ -148,7 +150,7 @@ export function countedVisits(history: ClientVisit[], program: Pick<LoyaltyProgr
     const t = new Date(h.at).getTime();
     // A payment link paid towards a booking is money for that visit, not a visit of its own.
     if (h.towards) continue;
-    if (!COUNTS.includes(h.status) || t > opts.now.getTime() || t < from || t > stop) continue;
+    if (!COUNTS.includes(h.status) || t > opts.now.getTime() || watParts(h.at).day < fromDay || t > stop) continue;
     // Only a paid-in-full visit stamps: nothing still owed (decided 6 Dec 2026). Paying the rest later stamps it on the visit's day.
     if (h.owedKobo > 0 || h.settled === false) continue;
     const day = watParts(h.at).day;
