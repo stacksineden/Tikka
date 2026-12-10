@@ -3,7 +3,10 @@ import { LiveTotals } from "@/components/landing/LiveTotals";
 import { StudioStrip } from "@/components/landing/StudioAndSpark";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { getDropTiers } from "@/lib/data";
-import { dbPlusPrice } from "@/lib/plus-db";
+import { dbPlusPrice, dbPlusSale } from "@/lib/plus-db";
+import { SalePopup } from "@/components/promo/SalePopup";
+import { lastDayLabel } from "@/lib/promo";
+import { priceLabel } from "@/lib/pricing";
 import { Suspense } from "react";
 
 // The business page (docs/BUSINESS_PAGE_COPY.md). Since 5 Dec 2026 it is usetikka.com itself and
@@ -14,7 +17,7 @@ export const BUSINESS_TITLE = "Tikka for businesses · Turn the people who watch
 export const BUSINESS_DESCRIPTION = "Drops that bring your followers through the door, and a free booking page with deposits that stop no-shows. For hair, makeup, nails, lashes and photographers across Nigeria.";
 
 export async function BusinessLanding() {
-  const [tiers, plusKobo] = await Promise.all([getDropTiers(), dbPlusPrice().catch(() => null)]);
+  const [tiers, plusKobo, sale] = await Promise.all([getDropTiers(), dbPlusPrice().catch(() => null), dbPlusSale().catch(() => null)]);
   return (
     <>
       <div className="stage bg-night">
@@ -31,12 +34,21 @@ export async function BusinessLanding() {
         <BizDrops />
         <BizSteps />
         <BizFeatures />
-        <BizPricing tiers={tiers} plusKobo={plusKobo} />
+        <BizPricing tiers={tiers} plusKobo={plusKobo} sale={sale} />
         <BizFaq tiers={tiers} plusKobo={plusKobo} />
         <StudioStrip />
         <BizFinal />
       </main>
       <SiteFooter />
+      {sale && (
+        <SalePopup
+          kind="plus"
+          endsAt={sale.endsAt}
+          lastDay={lastDayLabel(sale.endsAt)}
+          price={priceLabel(sale.priceKobo)}
+          was={sale.fullKobo ? priceLabel(sale.fullKobo) : undefined}
+        />
+      )}
     </>
   );
 }

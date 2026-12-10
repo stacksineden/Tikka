@@ -22,6 +22,7 @@ import { PLUS_FEATURES, plusDaysLeft } from "@/lib/plus";
 import { guaranteeTerms } from "@/lib/guarantee";
 import { dbPlusState } from "@/lib/plus-db";
 import { priceLabel } from "@/lib/pricing";
+import { lastDayLabel } from "@/lib/promo";
 import { getOwnerUser } from "@/lib/session";
 import { TrackOnce } from "@/components/analytics/TrackOnce";
 import { EVENTS } from "@/lib/analytics";
@@ -49,6 +50,8 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
   const demo = !isDbId(user.id);
   const [state, invite] = demo ? [null, null] : await Promise.all([dbPlusState(), INVITES_ON ? dbMyReferral() : null]);
   const price = state?.priceKobo ? priceLabel(state.priceKobo) : null;
+  // The Christmas sale: their first month at the sale price, once (the server prices it).
+  const sale = state?.sale && state.priceKobo && state.sale.priceKobo < state.priceKobo ? { ...state.sale, price: priceLabel(state.sale.priceKobo) } : null;
   const quarter = state?.quarter ? { ...state.quarter, label: priceLabel(state.quarter.priceKobo) } : null;
   const on = !!state?.until;
   const left = plusDaysLeft(state?.until);
@@ -89,12 +92,24 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
         </p>
       )}
 
+      {sale && !demo && (
+        <section className="grid gap-1.5 rounded-card bg-night p-5 text-on-night" data-theme="light">
+          <p className="text-label text-gold">{sale.label} · until {lastDayLabel(sale.endsAt)}</p>
+          <p className="text-[20px] leading-snug font-bold">
+            A month of Tikka Plus for <span className="font-mono">{sale.price}</span>
+            {price && <span className="text-on-night-muted font-normal"> (usually {price})</span>}
+          </p>
+          <p className="text-body text-on-night-muted">Once per business. December is your busiest month: a drop, your loyalty card, Bring them back and the top of search, for half the price.</p>
+        </section>
+      )}
+
       <section className={`grid gap-4 rounded-card border-2 p-5 ${on ? "border-success bg-surface-raised" : "border-brand bg-brand-soft"}`}>
         <div className="flex items-baseline justify-between gap-3">
           <b className="text-title">{on ? "You have Plus" : "Tikka Plus"}</b>
           {price && !quarter && (
             <span className="text-body">
-              <b className="font-mono text-[20px]">{price}</b> <span className="text-ink-muted">a month</span>
+              {sale && <s className="mr-1.5 text-ink-muted">{price}</s>}
+              <b className="font-mono text-[20px]">{sale ? sale.price : price}</b> <span className="text-ink-muted">a month</span>
             </span>
           )}
         </div>
@@ -118,7 +133,11 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
             {quarter && (
               <BuyPlus plan="quarter" label={`${on ? "Add 3 months" : "3 months"} · ${quarter.label} · ${quarter.drops} drops`} />
             )}
-            <BuyPlus plan="monthly" secondary={!!quarter} label={`${on ? "Add a month" : "1 month"} · ${price} · 1 drop`} />
+            <BuyPlus
+              plan="monthly"
+              secondary={!!quarter && !sale}
+              label={sale ? `${on ? "Add a month" : "1 month"} · ${sale.price} (Christmas price) · 1 drop` : `${on ? "Add a month" : "1 month"} · ${price} · 1 drop`}
+            />
             <p className="text-caption -mt-2 text-ink-muted">
               Pay by card or bank transfer.{on ? " It adds on from when your Plus ends." : ""} Drops can be run any time while Plus lasts. Nothing is charged again unless you pay again.
             </p>

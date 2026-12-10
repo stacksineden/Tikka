@@ -4,6 +4,9 @@ import Link from "next/link";
 import { StudioWhatsApp } from "@/components/studio/StudioChrome";
 import { StudioVideo } from "@/components/studio/StudioMedia";
 import { WorkCard } from "@/components/studio/WorkCard";
+import { SaleOnly } from "@/components/promo/SaleOnly";
+import { SalePopup } from "@/components/promo/SalePopup";
+import { lastDayLabel, STUDIO_SALE } from "@/lib/promo";
 import { allWork, caseStudies, clients, pieces, testimonials } from "@/lib/studio";
 import { STUDIO_CATEGORIES, type StudioCategory, type WorkItem } from "@/lib/studio-shared";
 
@@ -60,9 +63,16 @@ export default function StudioPage() {
 
   return (
     <>
+      <SalePopup kind="studio" endsAt={STUDIO_SALE.endsAt} lastDay={lastDayLabel(STUDIO_SALE.endsAt)} percent={STUDIO_SALE.percent} />
       {/* 1. Hero */}
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pb-20 lg:pt-16">
         <div className="grid gap-5">
+          {/* The Christmas sale (10 Dec 2026 – 3 Jan 2027): honoured when we quote. */}
+          <SaleOnly endsAt={STUDIO_SALE.endsAt}>
+            <Link href="/studio/contact" className="text-label justify-self-start rounded-pill bg-gold-soft px-3.5 py-2 text-gold-text">
+              Christmas: {STUDIO_SALE.percent}% off every project booked by {lastDayLabel(STUDIO_SALE.endsAt)} →
+            </Link>
+          </SaleOnly>
           <Eyebrow>Tikka Studio</Eyebrow>
           <h1 className="text-[40px] font-extrabold leading-[42px] tracking-[-0.03em] text-balance sm:text-display-xl">Tailor-made solutions for your business.</h1>
           <p className="text-body-lg max-w-xl text-ink-muted">We build the websites, WhatsApp systems and ads that bring customers in and keep them coming back.</p>

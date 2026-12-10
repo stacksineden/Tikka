@@ -680,6 +680,11 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
                   {e.sourceCaseStudy ? ` · From the ${e.sourceCaseStudy} case study` : ""}
                   {e.tikkaBusiness ? ` · On Tikka as ${e.tikkaBusiness}` : ""}
                 </p>
+                {e.campaign && (
+                  <p className="text-label justify-self-start rounded-pill bg-gold-soft px-3 py-1 text-gold-text">
+                    {e.campaign.label}: quote {e.campaign.percent}% off
+                  </p>
+                )}
                 {e.note && <p className="text-body rounded-md bg-surface-sunken p-3">{e.note}</p>}
                 <form action={adminEnquiryStatusAction.bind(null, e.id)} className="flex flex-wrap items-center gap-2">
                   <label className="sr-only" htmlFor={`status-${e.id}`}>

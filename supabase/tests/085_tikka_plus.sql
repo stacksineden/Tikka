@@ -4,6 +4,9 @@
 -- in search; the owner asks for their own web address (one open request); admin sees both.
 begin;
 
+-- Full prices, whatever sale is on today (20261231260000_christmas_sale.sql has its own test).
+delete from public.promotions;
+
 create temp table t (k text primary key, v uuid);
 create temp table res (k text primary key, v jsonb);
 grant all on t, res to anon, authenticated, service_role;

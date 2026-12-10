@@ -463,3 +463,11 @@ img[data-blur][data-loaded] {
     filter: none;
   }
 }
+
+/* The Santa hat on Tikka's logo, only while the page is marked Christmas (lib/promo.ts). */
+.santa-hat {
+  display: none;
+}
+[data-season="christmas"] .santa-hat {
+  display: block;
+}

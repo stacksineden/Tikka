@@ -638,7 +638,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
           {!hasPlus(b) && (
             <Link href="/" className="text-caption flex items-center gap-2 text-ink-muted hover:text-ink">
               Made with
-              <Logo height={18} />
+              <Logo height={18} festive={false} />
               <span>· Get a free page for your business</span>
             </Link>
           )}

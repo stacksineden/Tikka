@@ -18,6 +18,10 @@ import type { Business, SessionUser } from "@/lib/types";
 import { TodayScreen, type TodayData } from "./TodayScreen";
 import { DepositsLiveCard } from "./DepositsLiveCard";
 import { FeeChangedCard } from "@/components/payments/FeeChangedCard";
+import { PlusSaleCard } from "@/components/promo/PlusSaleCard";
+import { dbPlusState } from "@/lib/plus-db";
+import { lastDayLabel } from "@/lib/promo";
+import { priceLabel } from "@/lib/pricing";
 import { plusDaysLeft } from "@/lib/plus";
 import { dbGetFeePayer } from "@/lib/customer-fee-db";
 import { TrackOnce } from "@/components/analytics/TrackOnce";
@@ -188,9 +192,12 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   // Tikka Plus ends within 3 days: a reminder with a way to renew.
   const plusLeft = business.plusUntil && new Date(business.plusUntil).getTime() > now.getTime() ? plusDaysLeft(business.plusUntil, now) : 0;
   const plusEnding = plusLeft > 0 && plusLeft <= 3;
+  // The Christmas sale: owners without Plus who can still buy their one month at the sale price.
+  const plusState = real && plusLeft === 0 && user.role === "owner" ? await dbPlusState().catch(() => null) : null;
+  const plusSale = plusState?.sale && plusState.sale.priceKobo < plusState.priceKobo ? plusState.sale : null;
   const dep = setup?.deposit;
   const needsBank = !!dep && dep.mode !== "off" && payState?.kyc?.status === "approved" && !payState.payout;
-  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || needsBank || askFee || plusEnding;
+  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || needsBank || askFee || plusEnding || !!plusSale;
   return (
     <>
       {prompts && (
@@ -235,6 +242,9 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           </section>
         )}
         {askFee && <FeeChangedCard hasPayments={!!payState?.payout} />}
+        {plusSale && plusState && (
+          <PlusSaleCard price={priceLabel(plusSale.priceKobo)} was={priceLabel(plusState.priceKobo)} lastDay={lastDayLabel(plusSale.endsAt)} endsAt={plusSale.endsAt} />
+        )}
         {plusEnding && (
           <Link href="/app/plus" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
             <span className="text-body min-w-0 flex-1">

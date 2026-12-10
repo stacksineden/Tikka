@@ -107,6 +107,8 @@ export interface AdminEnquiry {
   note?: string;
   sourceCaseStudy?: string;
   tikkaBusiness?: string;
+  /** Sent during a sale with a Studio discount (the Christmas sale: 50% off, honoured when we quote). */
+  campaign?: { label: string; percent: number };
   status: "new" | "contacted" | "converted" | "closed";
   createdAt: string;
 }
@@ -125,6 +127,7 @@ export async function dbAdminEnquiries(): Promise<AdminEnquiry[]> {
     note: e.note ? String(e.note) : undefined,
     sourceCaseStudy: e.source_case_study ? String(e.source_case_study) : undefined,
     tikkaBusiness: e.tikka_business ? String(e.tikka_business) : undefined,
+    campaign: e.campaign ? { label: String(e.campaign), percent: Number(e.campaign_percent ?? 0) } : undefined,
     status: e.status as AdminEnquiry["status"],
     createdAt: String(e.created_at),
   }));

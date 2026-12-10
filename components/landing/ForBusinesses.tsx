@@ -6,6 +6,8 @@ import { DropVideo, WatchDropLink } from "./DropVideo";
 import { HeroDemo } from "./HeroDemo";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
 import { PLUS_FEATURES } from "@/lib/plus";
+import { lastDayLabel, type PlusSale } from "@/lib/promo";
+import { SaleOnly } from "@/components/promo/SaleOnly";
 import { FEE_HEADLINE, FEE_HOW, TIKKA_FEE_LINE } from "@/lib/fees";
 
 // "For businesses" (usetikka.com/business), the wording agreed in docs/BUSINESS_PAGE_COPY.md: the
@@ -267,7 +269,7 @@ export function BizDrops() {
  * drops cost is small print under both, not a third plan. Prices come from the database
  * (drop_tiers, plus_prices), so a change in /admin changes this page.
  */
-export function BizPricing({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: number | null }) {
+export function BizPricing({ tiers, plusKobo, sale }: { tiers: DropTier[]; plusKobo: number | null; sale?: PlusSale | null }) {
   const drop = paidTier(tiers);
   const free = [
     "Your own website, with your prices and photos",
@@ -313,9 +315,25 @@ export function BizPricing({ tiers, plusKobo }: { tiers: DropTier[]; plusKobo: n
                 <h3 className="text-title">Tikka Plus</h3>
                 <span className="rounded-pill bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand">More customers</span>
               </div>
-              <p className="text-body mt-1">
-                <b className="font-mono text-[22px]">{priceLabel(plusKobo)}</b> <span className="text-ink-muted">a month. Stop any time.</span>
-              </p>
+              {(() => {
+                const usual = (
+                  <p className="text-body mt-1">
+                    <b className="font-mono text-[22px]">{priceLabel(plusKobo)}</b> <span className="text-ink-muted">a month. Stop any time.</span>
+                  </p>
+                );
+                if (!sale || sale.priceKobo >= plusKobo) return usual;
+                return (
+                  <SaleOnly endsAt={sale.endsAt} after={usual}>
+                    <p className="text-body mt-1">
+                      <s className="mr-1.5 text-ink-muted">{priceLabel(plusKobo)}</s>
+                      <b className="font-mono text-[22px]">{priceLabel(sale.priceKobo)}</b> <span className="text-ink-muted">your first month</span>
+                    </p>
+                    <p className="text-caption mt-1 font-semibold text-gold-text">
+                      {sale.label}: until {lastDayLabel(sale.endsAt)}, once per business. Then {priceLabel(plusKobo)} a month, stop any time.
+                    </p>
+                  </SaleOnly>
+                );
+              })()}
               <p className="text-body mt-5 font-semibold">Everything in Free, and we help bring you more customers:</p>
               <ul className="mt-3 grid flex-1 gap-3">
                 {PLUS_FEATURES.map((f) => (

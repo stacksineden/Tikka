@@ -3,6 +3,7 @@ import "server-only";
 import { ownedBusinessId } from "./business-db";
 import { dbPayment } from "./drop-db";
 import type { Payment } from "./payments";
+import type { PlusSale } from "./promo";
 import { cacheLife, cacheTag } from "next/cache";
 import { PRICES_TAG } from "./admin-db";
 import { adminClient } from "./supabase/admin";
@@ -24,6 +25,8 @@ export interface PlusState {
   dropLeft: boolean;
   /** Plus drops not used yet (3 months gives 3). */
   dropsLeft: number;
+  /** The Plus sale they can still use (one month at this price), if any. */
+  sale?: { label: string; priceKobo: number; endsAt: string };
   /** Their open request for their own web address. */
   domain?: { domain?: string; status: "new" | "contacted"; at: string };
 }
@@ -50,6 +53,7 @@ export async function dbPlusState(): Promise<PlusState | null> {
     quarter: r.quarter_kobo ? { priceKobo: Number(r.quarter_kobo), days: Number(r.quarter_days ?? 90), drops: Number(r.quarter_drops ?? 3) } : null,
     dropLeft: r.drop_left === true,
     dropsLeft: Number(r.drops_left ?? (r.drop_left === true ? 1 : 0)),
+    sale: r.sale ? { label: String((r.sale as Row).label), priceKobo: Number((r.sale as Row).price_kobo), endsAt: String((r.sale as Row).ends_at) } : undefined,
     domain: d ? { domain: (d.domain as string | null) ?? undefined, status: d.status as "new" | "contacted", at: String(d.at) } : undefined,
   };
 }
@@ -102,6 +106,17 @@ export async function dbPlusPrice(): Promise<number | null> {
   // A failed read throws, so it isn't cached for hours; callers fall back to no Plus card.
   if (error) throw new Error("plus_prices");
   return data ? Number(data.price_kobo) : null;
+}
+
+/** The Plus sale on now (homepage, pricing, the pop-up), cached like the prices; pages also check its end. */
+export async function dbPlusSale(): Promise<PlusSale | null> {
+  "use cache";
+  cacheTag(PRICES_TAG);
+  cacheLife("hours");
+  const { data, error } = await adminClient().rpc("plus_sale");
+  if (error) throw new Error("plus_sale");
+  const r = data as Row | null;
+  return r ? { id: String(r.id), label: String(r.label), priceKobo: Number(r.price_kobo), fullKobo: r.full_kobo ? Number(r.full_kobo) : null, endsAt: String(r.ends_at) } : null;
 }
 
 /** The month's price and the price of another drop that month (Plus members), cached like dbPlusPrice(). */
