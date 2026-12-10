@@ -129,6 +129,8 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
   const paidTiers = tiers.filter((t) => t.priceKobo > 0 && t.active !== false);
   const salePacks = packs.filter((p) => p.active);
   const activeIds = new Set(activeRows.filter((x) => x.active).map((x) => x.id));
+  // Who's on Tikka Plus now: a "Plus" tag by their name in the list.
+  const plusIds = new Set(plus.businesses.filter((x) => x.active).map((x) => x.id));
   // What's waiting for an admin, most urgent first (Overview's "Needs you now").
   const needs = [
     share >= 0.9 && { label: `Paystack limit ${Math.floor(share * 100)}% used`, tab: "money", urgent: true },
@@ -225,6 +227,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
                   <Link href={`/admin/b/${b.slug}`} className={`${card} grid gap-1`}>
                     <span className="text-body font-semibold">
                       {b.name}
+                      {plusIds.has(b.id) && <span className="tag ml-2 bg-brand text-on-brand">Plus</span>}
                       {b.suspended && <span className="tag ml-2 bg-danger-soft text-danger">Suspended</span>}
                       {b.isDemo && <span className="tag ml-2 bg-surface-sunken text-ink-muted">Demo</span>}
                     </span>
@@ -255,6 +258,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
                         <Link href={`/admin/b/${b.slug}`} className="font-semibold text-brand underline">
                           {b.name}
                         </Link>
+                        {plusIds.has(b.id) && <span className="tag ml-2 bg-brand text-on-brand">Plus</span>}
                         {b.suspended && <span className="tag ml-2 bg-danger-soft text-danger">Suspended</span>}
                         {b.isDemo && <span className="tag ml-2 bg-surface-sunken text-ink-muted">Demo</span>}
                         <span className="text-caption block text-ink-muted">{b.category}</span>

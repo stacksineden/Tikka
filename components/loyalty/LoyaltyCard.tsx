@@ -1,6 +1,6 @@
 import "./loyalty-card.css";
 import { deepen } from "@/lib/color";
-import { halfAt, nextLine, rewardLabel, type LoyaltyReward, type LoyaltyState } from "@/lib/loyalty";
+import { halfAt, nextLine, rewardShort, type LoyaltyReward, type LoyaltyState } from "@/lib/loyalty";
 
 // The loyalty card itself (design/prototypes/loyalty.html), drawn the same on the customer's card
 // page and the owner's preview. Server-rendered, no JavaScript. The business's own colours.
@@ -106,5 +106,5 @@ function cardCount(card: number): string {
 
 /** Under the circle: "Pedicure", "₦2,000 off". */
 function shortLabel(r: LoyaltyReward): string {
-  return r.kind === "service" ? r.name : rewardLabel(r);
+  return rewardShort(r);
 }

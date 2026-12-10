@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/(auth)/actions";
-import { BottomBar, BottomNav, BusinessAvatar, MobileHeader, SideNav, SideNavList, type AccountSummary } from "@/components/dashboard/Nav";
+import { BottomBar, BottomNav, BusinessAvatar, MobileHeader, PlusBadge, SideNav, SideNavList, type AccountSummary } from "@/components/dashboard/Nav";
+import { hasPlus } from "@/lib/plus";
 import { Logo } from "@/components/site/Logo";
 import { getBusiness, getDrops, getVouchers } from "@/lib/data";
 import { dropsReady } from "@/lib/vouchers";
@@ -29,6 +30,7 @@ async function getAccount(): Promise<AccountSummary | null> {
     admin: !!user.isAdmin,
     staff,
     newDirection: newExperience(b),
+    plusUntil: hasPlus(b) ? b.plusUntil : undefined,
   };
 }
 
@@ -40,6 +42,11 @@ async function SideAccount() {
       <div className="min-w-0 flex-1">
         <div className="text-label truncate text-ink">{account?.businessName ?? "Your business"}</div>
         <div className="text-caption truncate text-ink-muted">{account?.email}</div>
+        {account?.plusUntil && (
+          <div className="mt-1.5">
+            <PlusBadge account={account} until />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -19,8 +19,8 @@ const run = (history: ClientVisit[], o: { p?: LoyaltyProgram; uses?: LoyaltyUse[
 describe("labels and values", () => {
   it("says rewards plainly", () => {
     expect(rewardLabel(PED)).toBe("Free pedicure");
-    expect(rewardLabel(THANKS)).toBe("₦2,000 off");
-    expect(rewardLabel({ kind: "percent", percent: 20 })).toBe("20% off");
+    expect(rewardLabel(THANKS)).toBe("₦2,000 off any service");
+    expect(rewardLabel({ kind: "percent", percent: 20 })).toBe("20% off any service");
   });
   it("never takes more than the bill", () => {
     expect(rewardValue(PED, 500_000)).toBe(500_000);
@@ -70,8 +70,8 @@ describe("the card", () => {
   it("fills, offers the halfway reward on visit 3 and the full one on visit 6", () => {
     const two = run([visit("2026-09-01"), visit("2026-09-08")]);
     expect(two.onCard).toBe(2);
-    expect(two.ready.map((r) => r.label)).toEqual(["₦3,000 off"]);
-    expect(nextLine(two, program())).toBe("Next visit: ₦3,000 off");
+    expect(two.ready.map((r) => r.label)).toEqual(["₦3,000 off any service"]);
+    expect(nextLine(two, program())).toBe("Next visit: ₦3,000 off any service");
     const five = run([1, 2, 3, 4, 5].map((d) => visit(`2026-11-0${d}`)));
     expect(five.ready.map((r) => r.slot)).toEqual(["half", "full"]);
     expect(nextLine(five, program())).toBe("Next visit: free pedicure");
@@ -150,7 +150,7 @@ describe("what people read", () => {
     const msg = cardMessage({ name: "Ada Okafor", business: "Glow Studio", state: s, program: program(), url: "https://usetikka.com/l/abc", first: true });
     expect(msg).toContain("Hi Ada! Glow Studio has a loyalty card now, and you're already 4 visits in.");
     expect(msg).toContain("2 visits to a free pedicure.");
-    expect(msg).toContain("Bring a friend who's new to us and you get ₦2,000 off.");
+    expect(msg).toContain("Bring a friend who's new to us and you get ₦2,000 off any service.");
     const card = cardState("Ada Okafor", s);
     expect(card.first_name).toBe("Ada");
     expect(JSON.stringify(card)).not.toContain("+234");

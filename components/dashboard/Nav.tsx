@@ -81,6 +81,23 @@ export interface AccountSummary {
   admin?: boolean;
   /** NEW DIRECTION: set up with the new setup, so the new tabs show. */
   newDirection?: boolean;
+  /** On Tikka Plus until then (only while it lasts): the Plus badge by the business's name. */
+  plusUntil?: string;
+}
+
+/** "Plus" by the business's name while Tikka Plus lasts, like a plan badge; it opens the Plus page. */
+export function PlusBadge({ account, until = false }: { account: AccountSummary | null; until?: boolean }) {
+  if (!account?.plusUntil || account.staff) return null;
+  const end = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", day: "numeric", month: "short" }).format(new Date(account.plusUntil));
+  return (
+    <Link
+      href="/app/plus"
+      className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-pill bg-brand px-2.5 text-[12px] leading-none font-semibold text-on-brand"
+      aria-label={`On Tikka Plus until ${end}`}
+    >
+      <Sparkles size={13} aria-hidden="true" /> Plus{until ? ` · until ${end}` : ""}
+    </Link>
+  );
 }
 
 function isActive(path: string, href: string) {
@@ -154,6 +171,7 @@ export function MobileHeader({ account, staff = false }: { account: AccountSumma
           {account ? (account.businessName ?? "Your business") : ""}
         </span>
       </Link>
+      <PlusBadge account={account} />
       {staff && (
         <form action={signOut}>
           <button type="submit" className="text-label inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-ink-muted">
@@ -289,7 +307,7 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
     {
       title: "Account",
       rows: [
-        { href: "/app/plus", label: "Tikka Plus", Icon: Sparkles },
+        { href: "/app/plus", label: "Tikka Plus", Icon: Sparkles, badge: account?.plusUntil ? "On" : undefined },
         { href: "/app/settings", label: "Settings", Icon: Settings },
         { href: "/help", label: "Help", Icon: CircleHelp },
         ...admin,
@@ -336,6 +354,11 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
             <div className="min-w-0 flex-1">
               <div className="text-title truncate text-[17px] leading-6">{account?.businessName ?? "Your business"}</div>
               <div className="text-caption truncate text-ink-muted">{account?.email}</div>
+              {account?.plusUntil && (
+                <div className="mt-1.5">
+                  <PlusBadge account={account} until />
+                </div>
+              )}
             </div>
             <button
               type="button"

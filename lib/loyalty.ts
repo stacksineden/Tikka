@@ -96,9 +96,15 @@ const STAMP_GAP_DAYS = 365;
 /** The halfway circle: 3 of 6, 3 of 5, 4 of 8, 5 of 10. */
 export const halfAt = (size: number) => Math.ceil(size / 2);
 
-/** "Free pedicure", "₦2,000 off", "20% off". */
+/** "Free pedicure", "₦2,000 off any service", "20% off any service": money off always says what it's off. */
 export function rewardLabel(r: LoyaltyReward): string {
   if (r.kind === "service") return `Free ${r.name.trim().charAt(0).toLowerCase()}${r.name.trim().slice(1)}`;
+  return `${rewardShort(r)} any service`;
+}
+
+/** The short form for small spaces (under a circle on the card): "Pedicure", "₦2,000 off", "20% off". */
+export function rewardShort(r: LoyaltyReward): string {
+  if (r.kind === "service") return r.name;
   if (r.kind === "amount") return `${naira(r.kobo / 100)} off`;
   return `${r.percent}% off`;
 }
