@@ -67,7 +67,7 @@ export function LoyaltyCard({
           {state.friends ? ` · ${state.friends} ${state.friends === 1 ? "friend" : "friends"}` : ""}
         </span>
       </div>
-      <div className="lyc-track" style={{ "--n": n, "--p": Math.max(0, (state.onCard - 1) / (n - 1)) } as React.CSSProperties} role="img" aria-label={`${state.onCard} of ${n} visits`}>
+      <div className="lyc-track" style={{ "--n": n, "--p": Math.max(0, (state.onCard - 1) / (n - 1)) } as React.CSSProperties} role="img" aria-label={`${state.onCard} ${state.onCard === 1 ? "stamp" : "stamps"} out of ${n}`}>
         <span className="lyc-fill" aria-hidden="true" />
         {Array.from({ length: n }, (_, i) => {
           const v = i + 1;

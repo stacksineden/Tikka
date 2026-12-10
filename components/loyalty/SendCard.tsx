@@ -9,9 +9,12 @@ import { whatsappLink } from "@/lib/booking";
  * "Send their card": opens the owner's own WhatsApp to this customer with their card's link and how
  * close they are (no Meta needed). The card is saved first so the link works.
  */
-export function SendCard({ phone, label = "Send", compact = false }: { phone: string; label?: string; compact?: boolean }) {
+/** "10 Dec", in WAT. */
+const sentDay = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" }).format(new Date(iso));
+
+export function SendCard({ phone, label = "Send", compact = false, sentAt }: { phone: string; label?: string; compact?: boolean; /** When it was last sent (saved): shows "Sent 10 Dec" after a reload too. */ sentAt?: string }) {
   const [pending, start] = useTransition();
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<string | null>(sentAt ?? null);
   const [error, setError] = useState("");
   const send = () => {
     // Open the window first (in the tap), so phones don't block it; point it at WhatsApp once ready.
@@ -26,7 +29,7 @@ export function SendCard({ phone, label = "Send", compact = false }: { phone: st
       const href = whatsappLink(r.phone, r.message);
       if (w) w.location.href = href;
       else window.location.href = href;
-      setSent(true);
+      setSent(r.sentAt ?? new Date().toISOString());
     });
   };
   return (
@@ -35,11 +38,12 @@ export function SendCard({ phone, label = "Send", compact = false }: { phone: st
         type="button"
         onClick={send}
         disabled={pending}
-        className={`inline-flex min-h-11 items-center gap-1.5 rounded-pill border px-4 text-sm font-semibold disabled:opacity-60 ${sent ? "border-line bg-success-soft text-success" : compact ? "border-brand bg-brand-soft text-brand" : "border-brand bg-brand text-on-brand"}`}
+        className={`inline-flex min-h-11 items-center gap-1.5 rounded-pill border px-4 text-sm font-semibold disabled:opacity-60 ${sent ? "border-line bg-surface-raised text-ink-muted" : compact ? "border-brand bg-brand-soft text-brand" : "border-brand bg-brand text-on-brand"}`}
       >
         {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
-        {sent ? "Sent" : label}
+        {sent ? "Send again" : label}
       </button>
+      {sent && <span className="text-caption font-semibold text-success">Sent {sentDay(sent)}</span>}
       {error && (
         <span role="alert" className="text-caption font-semibold text-danger">
           {error}

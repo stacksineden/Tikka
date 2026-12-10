@@ -78,7 +78,7 @@ describe("the card", () => {
     expect(nextLine(two, program())).toBe("Next visit: ₦3,000 off any service");
     const five = run([1, 2, 3, 4, 5].map((d) => visit(`2026-11-0${d}`)));
     expect(five.ready.map((r) => r.slot)).toEqual(["half", "full"]);
-    expect(nextLine(five, program())).toBe("Next visit: free pedicure");
+    expect(nextLine(five, program())).toBe("Next visit: a free pedicure");
   });
   it("takes a used reward away and starts a new card when full", () => {
     const six = [1, 2, 3, 4, 5, 6].map((d) => visit(`2026-09-0${d}`));
@@ -104,7 +104,7 @@ describe("the card", () => {
     expect(s.onCard).toBe(4);
     expect(s.ready).toEqual([]);
     expect(s.halfUsed).toBe(true);
-    expect(nextLine(s, program())).toBe("2 visits to a free pedicure");
+    expect(nextLine(s, program())).toBe("2 more visits to a free pedicure");
     // 2 visits before the start: the halfway reward is for their next visit, from the start.
     const t = run(["2026-05-01", "2026-06-01"].map((d) => visit(d)), { now: new Date("2026-08-01T12:00:00Z") });
     expect(t.ready.map((r) => r.slot)).toEqual(["half"]);
@@ -152,12 +152,15 @@ describe("what people read", () => {
   it("writes the card message and the stored card without the number", () => {
     const s = run([1, 2, 3, 4].map((d) => visit(`2026-09-0${d}`)), { uses: [{ phone: "+2348010000001", slot: "half", card: 1, label: "₦3,000 off", valueKobo: 1, at: "2026-09-03T12:00:00Z" }] });
     const msg = cardMessage({ name: "Ada Okafor", business: "Glow Studio", state: s, program: program(), url: "https://usetikka.com/l/abc", first: true });
-    expect(msg).toContain("Hi Ada! Glow Studio has a loyalty card now, and you're already 4 visits in.");
-    expect(msg).toContain("2 visits to a free pedicure.");
+    expect(msg).toContain("Hi Ada! Thank you for always choosing Glow Studio.");
+    expect(msg).toContain("Every time you come in, you get a stamp");
+    expect(msg).toContain("You already have 4 stamps. 2 more visits and you get a free pedicure.");
+    expect(msg).toContain("Open your card here: https://usetikka.com/l/abc");
+    expect(cardMessage({ name: "Ada", business: "Glow Studio", state: s, program: program(), url: "u" })).toContain("Thank you for coming back to Glow Studio");
     expect(msg).toContain("Bring a friend who's new to us and you get ₦2,000 off any service.");
     const card = cardState("Ada Okafor", s);
     expect(card.first_name).toBe("Ada");
     expect(JSON.stringify(card)).not.toContain("+234");
-    expect(stampLine(s, program())).toBe("Loyalty card: 4 of 6. 2 visits to a free pedicure.");
+    expect(stampLine(s, program())).toBe("Loyalty card: 4 stamps out of 6. A free pedicure in 2 more visits.");
   });
 });

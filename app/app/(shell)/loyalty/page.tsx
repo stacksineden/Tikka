@@ -13,7 +13,7 @@ import { getBusiness, isDbId } from "@/lib/data";
 import { getClients } from "@/lib/clients-data";
 import { watParts } from "@/lib/bookings";
 import { formatPhone, relativeDay } from "@/lib/clients";
-import { awayFromReward, closeToReward, countedVisits, nextLine } from "@/lib/loyalty";
+import { awayFromReward, closeToReward, countedVisits, nextLine, stampsText } from "@/lib/loyalty";
 import { loyaltyBoard, loyaltyLive } from "@/lib/loyalty-data";
 import { hasPlus } from "@/lib/plus";
 import { getOwnerUser } from "@/lib/session";
@@ -92,6 +92,10 @@ async function Loyalty() {
   const friendsSpent = friendsIn.reduce((n, r) => n + (byPhone.get(r.friend)?.spentKobo ?? 0), 0);
   const close = closeToReward(rows).filter((r) => awayFromReward(r.state) <= 2).slice(0, 30);
   const sample = closeToReward(rows)[0];
+  // Who's had their card: everyone with a stamp or a reward, those not sent yet first.
+  const withCards = rows.filter((r) => r.client.phone && (r.state.total > 0 || r.state.ready.length > 0));
+  const notSent = withCards.filter((r) => !data.sent[r.client.phone!]);
+  const sentRows = withCards.filter((r) => data.sent[r.client.phone!]).sort((a, b) => data.sent[b.client.phone!].localeCompare(data.sent[a.client.phone!]));
 
   return (
     <Shell>
@@ -136,17 +140,55 @@ async function Loyalty() {
                         {client.name}
                       </Link>
                       <span className="text-caption text-ink-muted">
-                        {state.ready.length ? `Waiting: ${state.ready.map((r) => r.label.toLowerCase()).join(", ")}` : `${state.onCard} of ${state.size} · ${nextLine(state, program).toLowerCase()}`}
+                        {state.ready.length ? `Waiting: ${state.ready.map((r) => r.label.toLowerCase()).join(", ")}` : `${stampsText(state)} · ${nextLine(state, program).replace(/^Next visit/, "next visit")}`}
                         {client.lastVisit ? ` · last visit ${relativeDay(client.lastVisit, now).toLowerCase()}` : ""}
                       </span>
                       <span className="text-caption text-ink-muted">{formatPhone(client.phone)}</span>
                     </span>
-                    <SendCard phone={client.phone!} compact />
+                    <SendCard phone={client.phone!} compact sentAt={data.sent[client.phone!]} />
                   </li>
                 ))}
               </ul>
             )}
           </section>
+
+          {withCards.length > 0 && (
+            <section className="grid gap-2" aria-labelledby="sent-h">
+              <h2 id="sent-h" className="text-title">
+                Send everyone their card
+              </h2>
+              <p className="text-caption text-ink-muted">
+                {notSent.length === 0
+                  ? `All ${withCards.length} customers with stamps have had their card.`
+                  : `${sentRows.length} of ${withCards.length} customers with stamps have had their card. ${notSent.length} ${notSent.length === 1 ? "hasn't" : "haven't"} yet.`}
+              </p>
+              {[
+                { title: "Not sent yet", list: notSent, open: true },
+                { title: "Sent", list: sentRows, open: notSent.length === 0 },
+              ]
+                .filter((g) => g.list.length > 0)
+                .map((g) => (
+                  <details key={g.title} open={g.open} className="rounded-card border border-line bg-surface-raised px-4">
+                    <summary className="flex min-h-12 cursor-pointer items-center justify-between font-semibold">
+                      {g.title} <span className="text-caption text-ink-muted">{g.list.length}</span>
+                    </summary>
+                    <ul className="grid">
+                      {g.list.slice(0, 100).map(({ client, state }) => (
+                        <li key={client.key} className="flex items-center gap-3 border-t border-line py-3">
+                          <span className="grid min-w-0 flex-1 gap-0.5">
+                            <Link href={`/app/leads/${encodeURIComponent(client.key)}`} className="truncate font-semibold">
+                              {client.name}
+                            </Link>
+                            <span className="text-caption text-ink-muted">{state.ready.length ? "Reward waiting" : stampsText(state)}</span>
+                          </span>
+                          <SendCard phone={client.phone!} compact sentAt={data.sent[client.phone!]} />
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+            </section>
+          )}
         </div>
         <div className="grid gap-3 lg:sticky lg:top-6">
           <span className="text-label text-ink-muted">Your card</span>

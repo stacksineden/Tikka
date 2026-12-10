@@ -14,7 +14,7 @@ import { getNoShowStatus } from "@/lib/bookings-data";
 import { LoyaltyCard } from "@/components/loyalty/LoyaltyCard";
 import { SendCard } from "@/components/loyalty/SendCard";
 import { getLoyalty, loyaltyRows } from "@/lib/loyalty-data";
-import { nextLine } from "@/lib/loyalty";
+import { nextLine, stampsText } from "@/lib/loyalty";
 import { siteUrl } from "@/lib/supabase/env";
 
 export const metadata: Metadata = { title: "Customer" };
@@ -48,10 +48,10 @@ async function Customer({ params, searchParams }: { params: PageProps<"/app/lead
             <h2 id="loyalty-h" className="text-title">
               Loyalty card
             </h2>
-            <SendCard phone={row.client.phone!} label="Send their card" compact />
+            <SendCard phone={row.client.phone!} label="Send their card" compact sentAt={loyalty.sent[row.client.phone!]} />
           </div>
           <p className="text-caption text-ink-muted">
-            {row.state.ready.length ? `Waiting for them: ${row.state.ready.map((r) => r.label.toLowerCase()).join(", ")}. Tick it at Take payment.` : `${row.state.onCard} of ${row.state.size} · ${nextLine(row.state, loyalty.program).toLowerCase()}`}
+            {row.state.ready.length ? `Waiting for them: ${row.state.ready.map((r) => r.label.toLowerCase()).join(", ")}. Tick it at Take payment.` : `${stampsText(row.state)} · ${nextLine(row.state, loyalty.program).replace(/^Next visit/, "next visit")}`}
           </p>
           <div className="max-w-sm">
             <LoyaltyCard look={{ name: b.name, brandColor: b.brandColor, onBrandColor: b.onBrandColor, logoUrl: b.logoUrl }} program={loyalty.program} holder={row.client.name.split(/\s+/)[0]} state={row.state} />

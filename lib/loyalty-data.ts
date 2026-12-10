@@ -25,6 +25,8 @@ export interface LoyaltyData {
   referrals: LoyaltyReferral[];
   /** Card tokens by number. */
   tokens: Record<string, string>;
+  /** When the owner last tapped Send on each card, by number. */
+  sent: Record<string, string>;
 }
 
 /* ------------------------------------------------------------------ demo store */
@@ -33,7 +35,7 @@ interface DemoStore {
   program: LoyaltyProgram | null;
   uses: LoyaltyUse[];
   referrals: LoyaltyReferral[];
-  cards: Record<string, { token: string; state: CardState }>;
+  cards: Record<string, { token: string; state: CardState; sentAt?: string }>;
 }
 const demo: Map<string, DemoStore> = ((globalThis as { __tikkaLoyalty?: Map<string, DemoStore> }).__tikkaLoyalty ??= new Map());
 const demoTokens: Map<string, { ownerId: string; phone: string }> = ((globalThis as { __tikkaLoyaltyTokens?: Map<string, { ownerId: string; phone: string }> }).__tikkaLoyaltyTokens ??= new Map());
@@ -61,16 +63,16 @@ async function realBusinessId(user: Owner): Promise<string | null> {
 /* ------------------------------------------------------------------ reads */
 
 export async function getLoyalty(user: Owner): Promise<LoyaltyData> {
-  const empty: LoyaltyData = { program: null, uses: [], referrals: [], tokens: {} };
+  const empty: LoyaltyData = { program: null, uses: [], referrals: [], tokens: {}, sent: {} };
   if (user.role !== "owner") return empty;
   if (!isDbId(user.id)) {
     const s = demoOf(user.id);
-    return { program: s.program, uses: s.uses, referrals: s.referrals, tokens: Object.fromEntries(Object.entries(s.cards).map(([p, c]) => [p, c.token])) };
+    return { program: s.program, uses: s.uses, referrals: s.referrals, tokens: Object.fromEntries(Object.entries(s.cards).map(([p, c]) => [p, c.token])), sent: Object.fromEntries(Object.entries(s.cards).flatMap(([p, c]) => (c.sentAt ? [[p, c.sentAt]] : []))) };
   }
   const biz = await realBusinessId(user);
   if (!biz) return empty;
   const sb = await createClient();
-  const { data, error } = await sb.rpc("get_loyalty", { p_business: biz });
+  const [{ data, error }, sentRes] = await Promise.all([sb.rpc("get_loyalty", { p_business: biz }), sb.rpc("loyalty_cards_sent", { p_business: biz })]);
   if (error || !data) return empty;
   const d = data as {
     program: { on: boolean; size: number; half: RewardRow; full: RewardRow; friend: RewardRow; min_kobo: number; count_past: boolean; started_at: string; count_from: string } | null;
@@ -84,6 +86,7 @@ export async function getLoyalty(user: Owner): Promise<LoyaltyData> {
     uses: d.uses.map((u) => ({ phone: u.phone, slot: u.slot, card: u.card ?? undefined, referralId: u.referral_id ?? undefined, label: u.label, valueKobo: u.value_kobo, at: u.at })),
     referrals: d.referrals.map((r) => ({ id: r.id, referrer: r.referrer, friend: r.friend, friendName: r.friend_name, at: r.at })),
     tokens: d.tokens ?? {},
+    sent: (sentRes.data as Record<string, string> | null) ?? {},
   };
 }
 
@@ -217,7 +220,7 @@ export async function tokenFor(user: Owner, row: LoyaltyRow): Promise<string | n
   if (!isDbId(user.id)) {
     const s = demoOf(user.id);
     const token = s.cards[phone]?.token ?? newToken();
-    s.cards[phone] = { token, state };
+    s.cards[phone] = { token, state, sentAt: s.cards[phone]?.sentAt };
     demoTokens.set(token, { ownerId: user.id, phone });
     return token;
   }
@@ -409,4 +412,21 @@ export async function ownerReferral(user: Owner, friend: { phone: string; name: 
   } catch {
     return "no";
   }
+}
+
+/** The owner tapped Send on this customer's card: remembered so the list shows who's had theirs. */
+export async function markCardSent(user: Owner, phone: string): Promise<string | null> {
+  if (user.role !== "owner") return null;
+  const at = new Date().toISOString();
+  if (!isDbId(user.id)) {
+    const c = demoOf(user.id).cards[phone];
+    if (!c) return null;
+    c.sentAt = at;
+    return at;
+  }
+  const biz = await realBusinessId(user);
+  if (!biz) return null;
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("mark_loyalty_card_sent", { p_business: biz, p_phone: phone });
+  return !error && data ? at : null;
 }

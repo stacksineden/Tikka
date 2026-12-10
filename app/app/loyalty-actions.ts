@@ -9,7 +9,7 @@ import { getOwnerUser } from "@/lib/session";
 import { siteUrl } from "@/lib/supabase/env";
 import { phoneKey } from "@/lib/clients";
 import { cardMessage, type LoyaltyReward } from "@/lib/loyalty";
-import { loyaltyForPhone, saveProgram, setLoyaltyOn, tokenFor } from "@/lib/loyalty-data";
+import { loyaltyForPhone, saveProgram, setLoyaltyOn, tokenFor, markCardSent } from "@/lib/loyalty-data";
 
 const WHY: Record<string, string> = {
   plus: "The loyalty card comes with Tikka Plus.",
@@ -52,16 +52,19 @@ export async function setLoyaltyOnAction(on: boolean): Promise<{ ok: boolean }> 
 }
 
 /** "Send their card": the card's link and a message for the owner's own WhatsApp. */
-export async function sendCardAction(phone: string): Promise<{ ok: true; url: string; message: string; phone: string } | { ok: false; error: string }> {
+export async function sendCardAction(phone: string): Promise<{ ok: true; url: string; message: string; phone: string; sentAt: string | null } | { ok: false; error: string }> {
   const user = await getOwnerUser();
   const b = user ? await getBusiness(user) : null;
   const key = phoneKey(phone);
   if (!user || !b || !key) return { ok: false, error: "That didn't work. Try again." };
   const { data, row } = await loyaltyForPhone(user, b, key);
   if (!data.program || !row) return { ok: false, error: "Turn on your loyalty card first." };
-  const first = !data.tokens[key];
+  // The first message introduces the card; later ones are a catch-up.
+  const first = !data.sent[key];
   const token = await tokenFor(user, row);
   if (!token) return { ok: false, error: "That didn't work. Try again." };
   const url = `${siteUrl()}/l/${token}`;
-  return { ok: true, url, phone: key, message: cardMessage({ name: row.client.name, business: b.name, state: row.state, program: data.program, url, first }) };
+  const sentAt = await markCardSent(user, key);
+  revalidatePath("/app/loyalty");
+  return { ok: true, url, phone: key, sentAt, message: cardMessage({ name: row.client.name, business: b.name, state: row.state, program: data.program, url, first }) };
 }
