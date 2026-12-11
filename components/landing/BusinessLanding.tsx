@@ -13,7 +13,8 @@ import { Suspense } from "react";
 // usetikka.com/business shows exactly the same (flyers print /business); the customer search is at
 // /find (docs/PLAN_DEC_2026.md, Step 2b).
 
-export const BUSINESS_TITLE = "Tikka for businesses · Turn the people who watch your posts into customers";
+// Starts with the brand and says the country, so a search for "Tikka Nigeria" or "usetikka" finds it.
+export const BUSINESS_TITLE = "Tikka · Free booking page and deposits for businesses in Nigeria";
 export const BUSINESS_DESCRIPTION = "Drops that bring your followers through the door, and a free booking page with deposits that stop no-shows. For hair, makeup, nails, lashes and photographers across Nigeria.";
 
 export async function BusinessLanding() {

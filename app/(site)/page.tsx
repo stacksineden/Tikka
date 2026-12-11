@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BUSINESS_DESCRIPTION, BUSINESS_TITLE, BusinessLanding } from "@/components/landing/BusinessLanding";
+import { organizationJsonLd } from "@/lib/seo";
 
 // usetikka.com: the business page (docs/PLAN_DEC_2026.md, Step 2b). The customer search is at /find;
 // /business shows the same page.
@@ -13,5 +14,11 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return <BusinessLanding />;
+  return (
+    <>
+      {/* Tells Google who Tikka is (lib/seo.ts). */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()).replace(/</g, "\\u003c") }} />
+      <BusinessLanding />
+    </>
+  );
 }
