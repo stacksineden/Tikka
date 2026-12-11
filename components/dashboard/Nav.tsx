@@ -23,6 +23,7 @@ import {
   MapPin,
   Sparkles,
   Stamp,
+  Gift,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -58,6 +59,7 @@ export const NAV_NEW: Item[] = [
   { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText },
   { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
   { href: "/app/plus", label: "Tikka Plus", Icon: Sparkles },
+  { href: "/app/invite", label: "Invite a business", Icon: Gift },
   { href: "/app/settings", label: "Settings", Icon: Settings },
   { href: "/help", label: "Help", Icon: CircleHelp },
 ];
@@ -291,6 +293,7 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
         { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
         { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
         { href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin },
+        { href: "/app/invite", label: "Invite", Icon: Gift },
       ],
     },
     {

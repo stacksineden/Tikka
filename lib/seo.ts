@@ -42,7 +42,7 @@ export function sitemapEntries(input: SitemapInput): SitemapEntry[] {
 
 /** Private screens search engines never need: the dashboard, admin, passes, cards, receipts, pay
  *  pages, loyalty cards, claim pages, the API and development tools. */
-export const DISALLOW = ["/app", "/admin", "/api", "/dev", "/bk/", "/t/", "/d/", "/r/", "/pay/", "/l/", "/q/", "/c/", "/join/", "/auth"];
+export const DISALLOW = ["/app", "/admin", "/api", "/dev", "/bk/", "/t/", "/d/", "/r/", "/pay/", "/l/", "/p/", "/q/", "/c/", "/join/", "/auth"];
 
 /** The homepage's structured data: Tikka the company, and its website. */
 export function organizationJsonLd(): Record<string, unknown> {

@@ -30,6 +30,8 @@ export interface StartPage {
   trades: string[];
   name: string;
   whatsapp: string;
+  /** "Referral code": a code they checked (a partner's or another business's invite). */
+  refCode?: string;
   /** Instagram, TikTok and Facebook: a username or a link, any of them. */
   socials: Partial<Record<"instagram" | "tiktok" | "facebook", string>>;
   /** The card's look (for drops): one of the swatches, and a logo if they have one. */
@@ -79,6 +81,15 @@ function ownLogo(url: string | undefined, userId: string): string | undefined {
 const naira = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(10_000_000, Math.round(n))) : 0);
 
 /** Creates (or updates) the business page from the setup screens. Called when the page goes live. */
+/** "Referral code": whose code this is (a partner's or another business's), or nothing. */
+export async function checkReferralCodeAction(code: string): Promise<{ name?: string }> {
+  const user = await getOwnerUser();
+  if (!user || !isDbId(user.id)) return {};
+  const { dbReferralWho } = await import("@/lib/partners-db");
+  const who = await dbReferralWho(code);
+  return who ? { name: who.name } : {};
+}
+
 export async function saveStartPage(input: StartPage): Promise<Result> {
   const user = await setupOwner();
   if (!user) return { ok: false, error: "Sign in again to set up your business." };
@@ -189,13 +200,15 @@ export async function saveStartPage(input: StartPage): Promise<Result> {
     const saved = await saveBusiness(user, next);
     // A starting map pin from the area and city, after the response (the owner can move it later).
     if (real && isDbId(saved.id)) after(() => ensureStartingPin(saved));
-    // Came through another business's invite (usetikka.com/join/<code>): link them, once.
+    // Came through another business's invite or a partner's link (usetikka.com/join/<code>), or typed
+    // their code at "Referral code" (the typed one wins): link them, once.
     if (real && isDbId(saved.id)) {
       const jar = await cookies();
-      const ref = jar.get(REF_COOKIE)?.value;
+      const typed = input.refCode?.trim().toLowerCase();
+      const ref = typed && /^[a-z0-9]{3,20}$/.test(typed) ? typed : jar.get(REF_COOKIE)?.value;
       if (ref) {
         await dbRecordReferral(saved.id, ref).catch(() => false);
-        jar.delete(REF_COOKIE);
+        if (jar.get(REF_COOKIE)) jar.delete(REF_COOKIE);
       }
     }
     await saveBookingSettings(user, {

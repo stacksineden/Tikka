@@ -111,8 +111,28 @@
   .row .tx b { display: block; font-size: 40px; font-weight: 800; line-height: 1.1; }
   .row .tx span { display: block; margin-top: 4px; font-size: 29px; color: var(--on-night-muted); }
 
+
+  /* January bills: the pain first, as a list of what's due. */
+  .bills { margin-top: var(--g2); width: 100%; max-width: 860px; background: var(--night-raised); border-radius: 28px; padding: 14px 40px; text-align: left; box-shadow: 0 30px 60px -24px rgba(0,0,0,.55); }
+  .bill { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; border-bottom: 2px dashed var(--line); font-size: 38px; font-weight: 600; }
+  .bill:last-child { border-bottom: 0; }
+  .bill .due { font-family: "Space Mono", monospace; font-size: 24px; font-weight: 700; letter-spacing: .1em; color: var(--festive-white); background: var(--festive-red); border-radius: 999px; padding: 6px 18px; }
+  .bill.q { color: var(--on-night-muted); }
+  .bill.q .due { background: transparent; border: 2px solid var(--on-night-muted); color: var(--on-night-muted); }
+  .turn { margin-top: var(--g2); font-size: 44px; line-height: 1.15; font-weight: 800; max-width: 880px; }
+  .turn em { font-style: normal; color: var(--success); }
+  .offer { margin-top: 22px; display: inline-flex; align-items: baseline; gap: 18px; font-size: 34px; color: var(--on-night-muted); }
+  .offer b { font-size: 64px; font-weight: 800; color: var(--success); letter-spacing: -.02em; }
+  .offer s { text-decoration-color: var(--festive-red); text-decoration-thickness: 4px; }
+  body.post .bill { font-size: 32px; padding: 12px 0; }
+  body.post .turn { font-size: 38px; }
+  body.post .offer b { font-size: 54px; }
+
+
+  .ln { display: inline-block; }
+  .offer b, .bill .due { display: inline-block; }
   .k { display: none; flex-direction: column; align-items: center; width: 100%; flex: 1; }
-  body.plus .k-plus, body.loyalty .k-loyalty, body.studio .k-studio { display: flex; }
+  body.plus .k-plus, body.loyalty .k-loyalty, body.studio .k-studio, body.january .k-january { display: flex; }
   body.status .post-only { display: none; }
   body.post .status-only { display: none; }
 </style>
@@ -196,11 +216,69 @@
     </div>
   </div>
 
+  <!-- Pain first: January's bills. Then the fix, Tikka Plus at half price. -->
+  <div class="k k-january">
+    <span class="logo-wrap" data-hat><img class="logo" src="../../logos/tikka-lockup-reversed.svg" alt="Tikka"></span>
+    <div class="label"><span class="dot"></span>Hair · Makeup · Nails · Lashes · Photography</div>
+    <h1><span class="ln">January's bills are coming.</span><br><span class="ln">Will your customers?</span></h1>
+    <div class="bills">
+      <div class="bill"><span>Shop rent</span><span class="due">DUE</span></div>
+      <div class="bill"><span>School fees</span><span class="due">DUE</span></div>
+      <div class="bill"><span>Light and fuel</span><span class="due">DUE</span></div>
+      <div class="bill q"><span>Your customers in January</span><span class="due">?</span></div>
+    </div>
+    <p class="turn"><span class="ln">December fills your chair.</span><br><em class="ln">Tikka brings them back in January.</em></p>
+    <div class="list" style="margin-top: 26px">
+      <div class="li" data-tick><span>A <b>loyalty card</b> on their WhatsApp, so they come back</span></div>
+      <div class="li" data-tick><span>A <b>drop</b> that brings new customers in a quiet week</span></div>
+      <div class="li" data-tick><span>A <b>free booking page</b> where they pay your deposit</span></div>
+    </div>
+    <div class="offer"><span class="o1">Tikka Plus <s>₦10,000</s></span> <b>₦5,000</b> <span class="o2">until 3 Jan</span></div>
+    <div class="cta">
+      <div class="u">usetikka.com/business</div>
+    </div>
+  </div>
+
   <script>
     const p = new URLSearchParams(location.search);
     document.body.className = (p.get("f") || "post") + " " + (p.get("k") || "plus");
     for (const el of document.querySelectorAll("[data-tick]")) el.prepend(document.getElementById("tick").content.cloneNode(true));
     for (const el of document.querySelectorAll("[data-hat]")) el.append(document.getElementById("hat").content.cloneNode(true));
+  </script>
+  <script>
+    // The video (?v=1, January only): window.render(t) sets every piece for second t, so render-video.mjs
+    // can draw it frame by frame. Only opacity and transform move.
+    if (new URLSearchParams(location.search).get("v") === "1") {
+      window.DURATION = 12;
+      const k = document.querySelector(".k-january");
+      const q = (sel) => [...k.querySelectorAll(sel)];
+      const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+      const back = (x) => { x = Math.min(1, Math.max(0, x)); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+      const rise = (el, t, at, d = 0.5, y = 40) => { const p = ease((t - at) / d); el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * y}px)`; };
+      const [logo, label] = [k.querySelector(".logo-wrap"), k.querySelector(".label")];
+      const h = q("h1 .ln"), bills = k.querySelector(".bills"), rows = q(".bill"), turn = q(".turn .ln"), ticks = q(".list .li"), list = k.querySelector(".list");
+      const offer = k.querySelector(".offer"), price = offer.querySelector("b"), o1 = offer.querySelector(".o1"), o2 = offer.querySelector(".o2"), url = k.querySelector(".cta");
+      window.render = (t) => {
+        rise(logo, t, 0, 0.5, 20); rise(label, t, 0.2, 0.5, 20);
+        rise(h[0], t, 0.4, 0.6); rise(h[1], t, 1.1, 0.6);
+        rise(bills, t, 1.9, 0.5, 30);
+        rows.forEach((r, i) => {
+          const at = 2.3 + i * 0.75;
+          rise(r, t, at, 0.4, 24);
+          const due = r.querySelector(".due");
+          if (i < 3) { const p = back((t - at - 0.3) / 0.35); due.style.opacity = Math.min(1, Math.max(0, (t - at - 0.3) / 0.12)); due.style.transform = `scale(${2.2 - 1.2 * p}) rotate(${(1 - p) * -12}deg)`; }
+          else { const s = t > at + 0.5 && t < 6.2 ? 1 + 0.18 * Math.abs(Math.sin((t - at - 0.5) * Math.PI * 1.6)) : 1; due.style.transform = `scale(${s})`; }
+        });
+        rise(turn[0], t, 6.0, 0.6); rise(turn[1], t, 6.6, 0.6);
+        rise(list, t, 7.3, 0.4, 20);
+        ticks.forEach((el, i) => rise(el, t, 7.5 + i * 0.4, 0.45, 20));
+        rise(o1, t, 9.0, 0.5, 20); rise(o2, t, 9.5, 0.5, 20);
+        const pp = back((t - 9.4) / 0.45); price.style.opacity = Math.min(1, Math.max(0, (t - 9.4) / 0.15)); price.style.transform = `scale(${0.4 + 0.6 * pp})`;
+        offer.style.opacity = 1;
+        rise(url, t, 10.0, 0.5, 20);
+      };
+      window.render(0);
+    }
   </script>
 </body>
 </html>

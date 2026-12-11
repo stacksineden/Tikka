@@ -8,12 +8,10 @@ import { AskDomain, BuyPlus, InviteLink } from "@/components/plus/PlusActions";
 import { dbMyReferral } from "@/lib/pilot-db";
 
 /**
- * "Get Plus free: invite a business" is off (4 Dec 2026): Tikka is replacing business-to-business
- * invites with its partner programme (people and places that bring in businesses) and the Tikka Student
- * Launch Programme. The backend stays: /join/<code>, record_referral() and the daily reward_referrals()
- * still honour invites already shared. Switch this back on to show the card again.
+ * "Get Plus free: invite a business": off 4 Dec 2026, back on 11 Dec 2026 next to the partner programme.
+ * The card points to /app/invite (the link, how it works, who joined).
  */
-const INVITES_ON = false;
+const INVITES_ON = true;
 import { siteUrl } from "@/lib/supabase/env";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { isDbId } from "@/lib/data";
@@ -160,12 +158,15 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
       {invite && (
         <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-5">
           <div>
-            <h2 className="text-title">Get Plus free: invite a business</h2>
+            <h2 className="text-title">Get Tikka Plus free: invite a business</h2>
             <p className="text-body mt-1 text-ink-muted">
-              Share your link with another business owner. When they sign up and start getting bookings on Tikka, you get a free month of Plus.
+              Share your link with another business owner. When they sign up and start getting bookings on Tikka, you get a free month of Tikka Plus, with its drop. No limit.
             </p>
           </div>
           <InviteLink url={`${siteUrl()}/join/${invite.code}`} joined={invite.joined} rewarded={invite.rewarded} />
+          <Link href="/app/invite" className="text-label justify-self-start text-brand underline">
+            How it works and who joined
+          </Link>
         </section>
       )}
 

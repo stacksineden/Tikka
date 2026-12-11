@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The product video (11 Dec 2026): January's bills, then a customer books and pays a deposit, the owner's
+     day, a regular's loyalty card on WhatsApp, and the Tikka Plus half-price offer. 1080×1920, silent.
+     Screens are real: the demo business "Bisi Glam Studio" from the new setup (/app/start) at 375px, in
+     demo-src/. window.render(t) draws any moment; render-product-video.mjs films it. Colours from
+     design/tokens.css; the chat is neutral, never WhatsApp green. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Space+Mono:wght@400;700&display=block&subset=latin-ext" rel="stylesheet">
+<style>
+  :root {
+    --night: #1B1440; --night-raised: #2A2160; --on-night: #F6F3FF; --on-night-muted: #B3ABD6;
+    --line: #3A3170; --success: #47C7B8; --gold: #F2B84B; --festive-red: #C8102E; --festive-white: #FFFFFF;
+    --biz: #9C3B5C;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; }
+  body {
+    font-family: "Bricolage Grotesque", sans-serif; color: var(--on-night);
+    background: radial-gradient(ellipse 85% 55% at 50% 40%, #2E2380 0%, var(--night) 72%);
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .45;
+    background-image:
+      radial-gradient(circle at 8% 12%, #fff 0 3px, transparent 4px), radial-gradient(circle at 92% 9%, #fff 0 2px, transparent 3px),
+      radial-gradient(circle at 17% 46%, #fff 0 2px, transparent 3px), radial-gradient(circle at 86% 38%, #fff 0 3px, transparent 4px),
+      radial-gradient(circle at 6% 78%, #fff 0 2px, transparent 3px), radial-gradient(circle at 95% 70%, #fff 0 2px, transparent 3px),
+      radial-gradient(circle at 74% 92%, #fff 0 3px, transparent 4px), radial-gradient(circle at 28% 95%, #fff 0 2px, transparent 3px);
+  }
+  .abs { position: absolute; }
+  .center { left: 0; right: 0; text-align: center; }
+
+  .logo-wrap { position: absolute; top: 96px; left: 50%; transform: translateX(-50%); display: inline-flex; }
+  .logo { height: 64px; display: block; }
+  .hat { position: absolute; left: 9px; top: -23px; width: 45px; transform: rotate(-14deg); }
+
+  /* 1. The hook */
+  .hook { top: 440px; padding: 0 80px; }
+  .hook h1 { font-size: 84px; line-height: 1.04; font-weight: 800; letter-spacing: -.015em; }
+  .hook h1 .ln { display: inline-block; }
+  .bills { margin: 60px auto 0; width: 880px; background: var(--night-raised); border-radius: 28px; padding: 14px 44px; text-align: left; box-shadow: 0 30px 60px -24px rgba(0,0,0,.55); }
+  .bill { display: flex; align-items: center; justify-content: space-between; padding: 30px 0; border-bottom: 2px solid var(--line); font-size: 44px; font-weight: 600; }
+  .bill:last-child { border-bottom: 0; }
+  .bill .due { display: inline-block; font-family: "Space Mono", monospace; font-size: 28px; font-weight: 700; letter-spacing: .1em; color: var(--festive-white); background: var(--festive-red); border-radius: 999px; padding: 6px 20px; }
+  .bill.q .due { background: transparent; border: 2px solid var(--on-night-muted); color: var(--on-night-muted); }
+  .hook .q2 { margin-top: 64px; font-size: 84px; line-height: 1.04; font-weight: 800; }
+  .hook .q2 em { font-style: normal; color: var(--gold); }
+
+  /* 2. Captions above the phone */
+  .cap { top: 210px; padding: 0 70px; font-size: 62px; line-height: 1.08; font-weight: 800; letter-spacing: -.01em; }
+  .cap small { display: block; margin-top: 14px; font-size: 36px; font-weight: 600; color: var(--on-night-muted); letter-spacing: 0; }
+  .cap em { font-style: normal; color: var(--success); }
+
+  /* The phone: screens are 750×1624 captures at 375px, shown at 600×1299. */
+  .phone { left: 226px; top: 520px; width: 628px; height: 1327px; border-radius: 76px; background: #0E0A24; padding: 14px; box-shadow: 0 50px 90px -30px rgba(0,0,0,.7), 0 0 0 3px #3A3170; }
+  .screen { position: relative; width: 600px; height: 1299px; border-radius: 62px; overflow: hidden; background: #F6F3EE; }
+  .screen > [data-s] { position: absolute; inset: 0; width: 600px; height: 1299px; will-change: transform, opacity; }
+  .screen img { object-fit: cover; object-position: top; }
+  .tap { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; background: rgba(27,20,64,.28); border: 5px solid rgba(255,255,255,.95); box-shadow: 0 6px 20px rgba(0,0,0,.25); opacity: 0; z-index: 50; }
+
+  /* The new-booking alert, as the owner's phone shows it (wording from lib/lead-alert.ts). */
+  .notif { position: absolute; left: 22px; right: 22px; top: 22px; z-index: 40; background: rgba(250,248,255,.97); color: #1B1440; border-radius: 34px; padding: 26px 28px; display: flex; gap: 22px; box-shadow: 0 20px 40px -10px rgba(0,0,0,.4); opacity: 0; }
+  .notif .ic { flex-shrink: 0; width: 64px; height: 64px; border-radius: 16px; background: var(--night); display: grid; place-items: center; }
+  .notif .ic img { width: 44px; }
+  .notif .h { display: flex; justify-content: space-between; font-size: 23px; color: #5B5580; }
+  .notif b { display: block; margin-top: 4px; font-size: 28px; font-weight: 800; }
+  .notif p { margin-top: 4px; font-size: 26px; line-height: 1.3; }
+
+  /* The customer's chat with the business (neutral colours). */
+  .chat { background: #EEE8E1; display: flex; flex-direction: column; }
+  .chat .top { height: 150px; padding: 62px 30px 0; display: flex; align-items: center; gap: 20px; background: #FFFFFF; color: #1B1440; border-bottom: 1px solid #DDD5CC; }
+  .chat .av { width: 64px; height: 64px; border-radius: 50%; background: var(--biz); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 26px; }
+  .chat .nm { font-size: 30px; font-weight: 800; }
+  .chat .nm span { display: block; font-size: 22px; font-weight: 400; color: #6B6585; }
+  .chat .body { padding: 34px 26px; }
+  .bubble { position: relative; max-width: 520px; background: #FFFFFF; color: #1B1440; border-radius: 8px 30px 30px 30px; padding: 24px 28px 46px; font-size: 27px; line-height: 1.36; white-space: pre-wrap; box-shadow: 0 2px 2px rgba(0,0,0,.06); }
+  .bubble .lnk { color: #3B2BB5; text-decoration: underline; }
+  .bubble .tm { position: absolute; right: 22px; bottom: 12px; font-size: 20px; color: #8B86A3; }
+
+  /* 3. The offer */
+  .offer { top: 330px; padding: 0 80px; }
+  .offer .label { display: inline-block; font-family: "Space Mono", monospace; font-size: 27px; letter-spacing: .14em; text-transform: uppercase; color: var(--on-night-muted); border: 2px solid var(--line); border-radius: 999px; padding: 10px 28px; }
+  .offer .label .dot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: var(--festive-red); margin-right: 12px; vertical-align: 2px; }
+  .offer .free { margin-top: 44px; font-size: 44px; line-height: 1.2; font-weight: 600; color: var(--on-night-muted); }
+  .offer .free b { color: var(--on-night); font-weight: 800; }
+  .offer h2 { margin-top: 40px; font-size: 92px; line-height: 1; font-weight: 800; letter-spacing: -.02em; }
+  .offer .price { margin-top: 26px; display: flex; align-items: baseline; justify-content: center; gap: 30px; }
+  .offer .now { display: inline-block; font-size: 170px; line-height: .95; font-weight: 800; letter-spacing: -.03em; color: var(--success); }
+  .offer .was { font-size: 64px; font-weight: 600; color: var(--on-night-muted); text-decoration: line-through; text-decoration-thickness: 5px; text-decoration-color: var(--festive-red); }
+  .list { margin: 46px auto 0; width: 900px; background: var(--night-raised); border-radius: 28px; padding: 34px 42px; text-align: left; display: grid; gap: 18px; box-shadow: 0 30px 60px -24px rgba(0,0,0,.55); }
+  .li { display: flex; gap: 22px; align-items: flex-start; font-size: 36px; line-height: 1.22; }
+  .li b { font-weight: 800; }
+  .tick { flex-shrink: 0; width: 46px; height: 46px; border-radius: 50%; background: var(--success); display: grid; place-items: center; }
+  .tick svg { width: 26px; height: 26px; }
+  .offer .fine { margin-top: 34px; font-family: "Space Mono", monospace; font-size: 26px; color: var(--on-night-muted); }
+  .offer .url { margin-top: 30px; font-size: 58px; font-weight: 800; }
+</style>
+</head>
+<body>
+  <template id="hat"><svg class="hat" viewBox="0 0 40 34"><path d="M5 25 C8 12 16 4 28 4 C33 4 36.5 8 35 13 C30 10 26 13 25.5 25 Z" fill="#C8102E"/><circle cx="34.5" cy="13.5" r="4.2" fill="#FFFFFF"/><rect x="2" y="22.5" width="27" height="8.5" rx="4.25" fill="#FFFFFF"/></svg></template>
+  <template id="tick"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#1B1440" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></template>
+
+  <span class="logo-wrap" id="logo"><img class="logo" src="../../logos/tikka-lockup-reversed.svg" alt="Tikka"></span>
+
+  <div class="abs center hook" id="hook">
+    <h1><span class="ln">January's bills</span><br><span class="ln">are coming.</span></h1>
+    <div class="bills">
+      <div class="bill"><span>Shop rent</span><span class="due">DUE</span></div>
+      <div class="bill"><span>School fees</span><span class="due">DUE</span></div>
+      <div class="bill"><span>Light and fuel</span><span class="due">DUE</span></div>
+    </div>
+    <p class="q2" id="q2">Will your customers<br><em>come back?</em></p>
+  </div>
+
+  <div class="abs center cap" data-cap="0">Customers book you<br>from one link<small>in your bio and on your status</small></div>
+  <div class="abs center cap" data-cap="1">They pay a deposit<br>to hold their time<small>so no-shows don't cost you</small></div>
+  <div class="abs center cap" data-cap="2">The deposit goes<br><em>straight to your bank</em><small>and you see who's booked</small></div>
+  <div class="abs center cap" data-cap="3">Your whole day<br>on one screen<small>who's coming, who's paid, who owes</small></div>
+  <div class="abs center cap" data-cap="4">Your regulars get a<br>loyalty card on WhatsApp<small>you send it in one tap</small></div>
+  <div class="abs center cap" data-cap="5">Every visit, a stamp.<br><em>So they come back.</em><small>no paper card to lose</small></div>
+
+  <div class="abs phone" id="phone">
+    <div class="screen" id="screen">
+      <img data-s="page" src="demo-src/page.jpg" alt="">
+      <img data-s="service" src="demo-src/book-1-service.jpg" alt="">
+      <img data-s="time" src="demo-src/book-2-time.jpg" alt="">
+      <img data-s="pay" src="demo-src/book-3-pay.jpg" alt="">
+      <img data-s="pass" src="demo-src/pass.jpg" alt="">
+      <img data-s="today" src="demo-src/today.jpg" alt="">
+      <div data-s="chat" class="chat">
+        <div class="top"><span class="av">BG</span><span class="nm">Bisi Glam Studio<span>Business account</span></span></div>
+        <div class="body"><div class="bubble"><span id="msg"></span><span class="tm">10:42</span></div></div>
+      </div>
+      <img data-s="loyalty" src="demo-src/loyalty.jpg" alt="">
+      <div class="notif" id="notif">
+        <span class="ic"><img src="../../logos/tikka-mark-reversed.svg" alt="" onerror="this.remove()"></span>
+        <span style="flex:1"><span class="h"><span>Tikka</span><span>now</span></span><b>New booking · Bisi Glam Studio</b><p>Tolu booked Soft glam for Mon 14 Dec, 10:00am. Tap to see your bookings.</p></span>
+      </div>
+      <span class="tap" id="tap"></span>
+    </div>
+  </div>
+
+  <div class="abs center offer" id="offer">
+    <span class="label"><span class="dot"></span>Christmas sale</span>
+    <p class="free">Booking page and deposits: <b>free</b></p>
+    <h2>Tikka Plus, half price</h2>
+    <div class="price"><span class="now">₦5,000</span><span class="was">₦10,000</span></div>
+    <div class="list">
+      <div class="li" data-tick><span>A <b>loyalty card</b> on your customers' WhatsApp</span></div>
+      <div class="li" data-tick><span>A <b>drop every month</b> to bring in new customers</span></div>
+      <div class="li" data-tick><span>Your business <b>first when people search</b></span></div>
+      <div class="li" data-tick><span>Room for <b>60 new photos and videos</b> a month</span></div>
+    </div>
+    <p class="fine">Once per business · until 3 January</p>
+    <p class="url">usetikka.com/business</p>
+  </div>
+
+<script>
+  document.getElementById("logo").append(document.getElementById("hat").content.cloneNode(true));
+  for (const el of document.querySelectorAll("[data-tick]")) el.prepend(document.getElementById("tick").content.cloneNode(true));
+
+  const MSG = "Hi Yemi! You've been so good to us at Bisi Glam Studio, so we made you a loyalty card.\n\nEvery visit gets a stamp. You've visited us 4 times in the past 12 months, so 4 stamps are already on your card.\n\nYour ₦2,000 off any service is waiting for you.\n\nSee your card: ";
+  const LINK = "usetikka.com/l/XP8QGuENG";
+
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+  const back = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const inOut = (t, a, b, fade = 0.35) => Math.min(seg(t, a, a + fade), 1 - seg(t, b - fade, b)); // visible a..b
+  const S = (el, o, tr) => { el.style.opacity = o; el.style.transform = tr || ""; };
+  const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+
+  // Screens in the phone: [name, starts at]. Each slides in from the right over the one before.
+  const SCREENS = [["page", 4.0], ["service", 5.9], ["time", 7.4], ["pay", 9.0], ["pass", 10.7], ["today", 12.0], ["chat", 16.6], ["loyalty", 20.0]];
+  // Taps, in screen pixels (capture coordinates × 0.8): [x, y, at].
+  const TAPS = [[299, 1243, 5.45], [299, 305, 7.0], [486, 448, 8.15], [475, 1237, 8.6], [403, 1218, 10.25], [232, 706, 19.55]];
+  // Captions: [index, from, to].
+  const CAPS = [[0, 3.9, 8.9], [1, 8.9, 12.0], [2, 12.0, 14.4], [3, 14.4, 16.6], [4, 16.6, 20.0], [5, 20.0, 23.4]];
+  window.DURATION = 31;
+
+  window.render = (t) => {
+    // Logo: always there except over the offer's own top.
+    S($("#logo"), 1 - seg(t, 23.4, 23.8) + seg(t, 24.2, 24.6), `translateX(-50%) scale(${0.85 + 0.15 * easeOut(seg(t, 0, 0.5))})`);
+
+    // 1. Hook, 0–3.9s
+    const hook = $("#hook"), hk = 1 - seg(t, 3.5, 3.9);
+    hook.style.opacity = hk;
+    $$("#hook h1 .ln").forEach((l, i) => { const p = easeOut(seg(t, 0.15 + i * 0.35, 0.65 + i * 0.35)); S(l, p, `translateY(${(1 - p) * 40}px)`); });
+    const bills = $("#hook .bills"); const bp = easeOut(seg(t, 0.8, 1.2)); S(bills, bp, `translateY(${(1 - bp) * 50}px)`);
+    $$("#hook .bill").forEach((r, i) => {
+      const a = 1.0 + i * 0.4, rp = easeOut(seg(t, a, a + 0.3)); S(r, rp, `translateX(${(1 - rp) * -40}px)`);
+      const d = r.querySelector(".due"), dp = seg(t, a + 0.25, a + 0.45); d.style.opacity = dp; d.style.transform = `scale(${2.2 - 1.2 * back(dp)}) rotate(${(1 - dp) * -12}deg)`;
+    });
+    const q2 = easeOut(seg(t, 2.4, 2.9)); S($("#q2"), q2, `translateY(${(1 - q2) * 40}px)`);
+
+    // 2. Captions
+    for (const [i, a, b] of CAPS) { const el = $(`[data-cap="${i}"]`), o = inOut(t, a, b, 0.3); S(el, o, `translateY(${(1 - easeOut(seg(t, a, a + 0.4))) * 30}px)`); }
+
+    // The phone: up from below at 3.7s, away at 23.4s.
+    const pin = easeOut(seg(t, 3.6, 4.3)), pout = seg(t, 23.2, 23.8);
+    S($("#phone"), pin * (1 - pout), `translateY(${(1 - pin) * 500 + pout * 120}px) scale(${1 - pout * 0.08})`);
+
+    SCREENS.forEach(([name, at], i) => {
+      const el = $(`[data-s="${name}"]`), next = SCREENS[i + 1];
+      const p = i === 0 ? 1 : easeOut(seg(t, at, at + 0.4));
+      const shown = t >= at || i === 0;
+      const gone = next && t >= next[1] + 0.4;
+      el.style.opacity = shown && !gone ? 1 : 0;
+      el.style.zIndex = i + 1;
+      el.style.transform = `translateX(${(1 - p) * 100}%)`;
+    });
+    // The page and the loyalty card drift a little, so a still screen still moves.
+    $('[data-s="page"]').style.transform = `scale(${1 + 0.04 * seg(t, 4.0, 5.9)})`;
+
+    // Taps
+    const tap = $("#tap"); let shown = false;
+    for (const [x, y, at] of TAPS) {
+      if (t >= at - 0.25 && t <= at + 0.35) {
+        const p = seg(t, at - 0.25, at), q = seg(t, at, at + 0.35);
+        tap.style.left = x + "px"; tap.style.top = y + "px";
+        tap.style.opacity = p * (1 - q);
+        tap.style.transform = `scale(${1.3 - 0.4 * p + 0.3 * q})`;
+        shown = true;
+      }
+    }
+    if (!shown) tap.style.opacity = 0;
+
+    // The new-booking alert on the owner's Today, 12.4–14.4s
+    const n = $("#notif"), ni = easeOut(seg(t, 12.4, 12.85)), no = seg(t, 14.0, 14.4);
+    S(n, ni * (1 - no), `translateY(${(1 - ni) * -160 - no * 60}px)`);
+
+    // The card message types in, 16.9–19.2s, then the link
+    const chars = Math.round(MSG.length * seg(t, 16.9, 19.0));
+    $("#msg").innerHTML = MSG.slice(0, chars).replace(/&/g, "&amp;").replace(/</g, "&lt;") + (t >= 19.1 ? `<span class="lnk">${LINK}</span>` : "");
+
+    // 3. The offer, 23.8s on
+    const of = $("#offer"); of.style.opacity = seg(t, 23.8, 24.2);
+    const parts = [of.querySelector(".label"), of.querySelector(".free"), of.querySelector("h2"), of.querySelector(".price"), ...of.querySelectorAll(".li"), of.querySelector(".fine"), of.querySelector(".url")];
+    const at = [23.9, 24.2, 24.7, 25.2, 26.0, 26.35, 26.7, 27.05, 27.6, 27.9];
+    parts.forEach((el, i) => { const p = easeOut(seg(t, at[i], at[i] + 0.4)); S(el, p, `translateY(${(1 - p) * 30}px)`); });
+    const pop = seg(t, 25.2, 25.55); $(".offer .now").style.transform = `scale(${0.6 + 0.4 * back(pop)})`;
+  };
+  if (!new URLSearchParams(location.search).has("v")) window.render(Number(new URLSearchParams(location.search).get("t") || 0));
+</script>
+</body>
+</html>

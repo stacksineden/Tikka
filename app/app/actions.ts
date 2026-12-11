@@ -678,6 +678,64 @@ export async function adminBioLinkAction(businessId: string, on: boolean): Promi
   revalidatePath("/admin", "layout");
 }
 
+/* ------------------------------------------------- partners */
+
+/** Add a partner (id null) or change one (supabase/migrations/20261231320000_partners.sql). */
+export async function adminSavePartnerAction(id: string | null, _prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(admin.id)) return { error: "Only Tikka admins can add partners." };
+  const { normalizePartnerCode, suggestPartnerCode, PARTNER_ERRORS } = await import("@/lib/partners");
+  const name = String(form.get("name") ?? "").trim();
+  const phone = normalizeNgPhone(String(form.get("phone") ?? ""));
+  if (!phone) return { error: PARTNER_ERRORS.phone };
+  const typed = String(form.get("code") ?? "").trim();
+  const code = typed ? normalizePartnerCode(typed) : suggestPartnerCode(name);
+  if (!code) return { error: PARTNER_ERRORS.code };
+  const { dbSavePartner } = await import("@/lib/partners-db");
+  const err = await dbSavePartner(id, { name, phone, code, note: String(form.get("note") ?? "") });
+  if (err) return { error: PARTNER_ERRORS[err] ?? "Couldn't save. Try again." };
+  revalidatePath("/admin", "layout");
+  return { savedAt: Date.now() };
+}
+
+/** Pause a partner's link (what they earned stays) or start it again. */
+export async function adminPausePartnerAction(id: string, paused: boolean): Promise<void> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(admin.id)) return;
+  const { dbPausePartner } = await import("@/lib/partners-db");
+  await dbPausePartner(id, paused);
+  revalidatePath("/admin", "layout");
+}
+
+/** Link a business the partner's link missed (by its page link or slug). */
+export async function adminLinkPartnerBusinessAction(id: string, _prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(admin.id)) return { error: "Only Tikka admins can do this." };
+  const { PARTNER_ERRORS } = await import("@/lib/partners");
+  const slug = String(form.get("slug") ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^(www\.)?usetikka\.com\//, "").replace(/[/?#].*$/, "");
+  if (!slug) return { error: PARTNER_ERRORS.no_business };
+  const { dbLinkPartnerBusiness } = await import("@/lib/partners-db");
+  const err = await dbLinkPartnerBusiness(id, slug);
+  if (err) return { error: PARTNER_ERRORS[err] ?? "Couldn't save. Try again." };
+  revalidatePath("/admin", "layout");
+  return { savedAt: Date.now() };
+}
+
+/** A payout Tikka sent a partner by hand. */
+export async function adminPartnerPayoutAction(id: string, _prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(admin.id)) return { error: "Only Tikka admins can record payouts." };
+  const { PARTNER_ERRORS } = await import("@/lib/partners");
+  const amount = naira(form, "amount");
+  if (!Number.isFinite(amount) || amount < 1) return { error: PARTNER_ERRORS.amount };
+  const day = String(form.get("paidOn") ?? "");
+  const { dbRecordPartnerPayout } = await import("@/lib/partners-db");
+  const err = await dbRecordPartnerPayout(id, Math.round(amount * 100), /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null, String(form.get("note") ?? ""));
+  if (err) return { error: PARTNER_ERRORS[err] ?? "Couldn't save. Try again." };
+  revalidatePath("/admin", "layout");
+  return { savedAt: Date.now() };
+}
+
 /* ------------------------------------------------- privacy requests */
 
 export type PersonLookupState =

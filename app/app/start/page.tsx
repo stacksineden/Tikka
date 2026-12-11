@@ -5,6 +5,9 @@ import { StartFlow } from "@/components/start/StartFlow";
 import { getBusiness, isDbId } from "@/lib/data";
 import { demoAllowed, getSessionUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
+import { cookies } from "next/headers";
+import { REF_COOKIE } from "@/lib/pilot-db";
+import { dbReferralWho } from "@/lib/partners-db";
 
 export const metadata: Metadata = { title: "Set up your business" };
 
@@ -19,7 +22,10 @@ async function Start() {
   if (!real && !demoAllowed) redirect("/sign-in");
   const b = await getBusiness(user);
   if (b && !b.trades?.length) redirect("/app");
-  return <StartFlow real={real} ownerName={user.name} />;
+  // Came through someone's /join link: show who, so they can see it's right (or change it).
+  const code = real ? (await cookies()).get(REF_COOKIE)?.value : undefined;
+  const who = code ? await dbReferralWho(code).catch(() => null) : null;
+  return <StartFlow real={real} ownerName={user.name} referredBy={who && code ? { code, name: who.name } : undefined} />;
 }
 
 export default function StartPage() {

@@ -57,14 +57,28 @@ async function mine() {
   return { sb, businessId: uid ? await ownedBusinessId(sb, uid) : null };
 }
 
-/** my_referral(): the owner's invite code, how many signed up through it, and how many earned a month. */
-export async function dbMyReferral(): Promise<{ code: string; joined: number; rewarded: number } | null> {
+/** A business that joined with the owner's invite link. */
+export interface InvitedBusiness {
+  name: string;
+  joinedAt: string;
+  active: boolean;
+  /** When it earned the owner their free month. */
+  rewardedAt?: string;
+}
+
+/** my_referral(): the owner's invite code, how many signed up through it, how many earned a month, and who. */
+export async function dbMyReferral(): Promise<{ code: string; joined: number; rewarded: number; businesses: InvitedBusiness[] } | null> {
   const { sb, businessId } = await mine();
   if (!businessId) return null;
   const { data, error } = await sb.rpc("my_referral", { p_business: businessId });
   if (error || !data) return null;
-  const r = data as { code: string; joined: number; rewarded: number };
-  return { code: r.code, joined: Number(r.joined), rewarded: Number(r.rewarded) };
+  const r = data as { code: string; joined: number; rewarded: number; businesses?: Record<string, unknown>[] };
+  return {
+    code: r.code,
+    joined: Number(r.joined),
+    rewarded: Number(r.rewarded),
+    businesses: (r.businesses ?? []).map((b) => ({ name: String(b.name), joinedAt: String(b.joined_at), active: b.active === true, rewardedAt: (b.rewarded_at as string | null) ?? undefined })),
+  };
 }
 
 /** record_referral(): a new business that came through an invite (does nothing for a bad code). */

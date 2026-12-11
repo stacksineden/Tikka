@@ -40,7 +40,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { addPhoto } from "@/app/app/actions";
 import { MIN_DEPOSIT_PERCENT, PercentInput } from "@/components/today/Sheet";
-import { saveStartMoney, saveStartPage, type StartPage } from "@/app/app/start/actions";
+import { checkReferralCodeAction, saveStartMoney, saveStartPage, type StartPage } from "@/app/app/start/actions";
 import { prepareLogo, preparePortfolio, uploadMedia, uploadPhoto } from "@/lib/media-client";
 import { CardPreview } from "@/components/setup/CardPreview";
 import { draftToFace } from "@/components/setup/SetupFlow";
@@ -91,7 +91,8 @@ const REAL_STEPS: Step[] = STEPS.filter((s) => s !== "id" && s !== "bank");
 const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
 const digits = (s: string) => Number(s.replace(/\D/g, "")) || 0;
 
-export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ownerName?: string }) {
+/** referredBy: whose /join link brought them (read from the cookie on the server), shown on the name step. */
+export function StartFlow({ real = false, ownerName = "", referredBy }: { real?: boolean; ownerName?: string; referredBy?: { code: string; name: string } }) {
   const steps = real ? REAL_STEPS : STEPS;
   const [step, setStep] = useState<Step>("trade");
   const [pending, start] = useTransition();
@@ -102,6 +103,11 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [socials, setSocials] = useState<Partial<Record<SocialKey, string>>>({ instagram: "" });
+  // "Referral code (optional)": a partner's or another business's code.
+  const [refCode, setRefCode] = useState(referredBy?.code ?? "");
+  const [refName, setRefName] = useState(referredBy?.name ?? "");
+  const [refProblem, setRefProblem] = useState("");
+  const [refChecking, startRefCheck] = useTransition();
   const [brandColor, setBrandColor] = useState<string>(SWATCHES[0].hex);
   const [logoUrl, setLogoUrl] = useState<string>();
   // "Do you have a logo?" asked plainly: yes (then add it) or not yet (initials show).
@@ -161,6 +167,7 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
     trades,
     name,
     whatsapp,
+    refCode: refName ? refCode.trim().toLowerCase() : undefined,
     socials: Object.fromEntries(Object.entries(socials).filter(([, v]) => v && v.trim())),
     brandColor,
     logoUrl,
@@ -225,9 +232,24 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
     }
   }
 
+  function checkRef() {
+    const c = refCode.trim();
+    if (!c || refName) return;
+    // A name, a phone number or a sentence isn't a code: say so before asking the server.
+    if (/\s/.test(c)) return setRefProblem("That looks like a name. Type the referral code they gave you (one word, like ada). No code? Leave this empty.");
+    if (!/^[a-z0-9]{3,20}$/i.test(c)) return setRefProblem("A referral code is 3 to 20 letters and numbers, like ada. No code? Leave this empty.");
+    startRefCheck(async () => {
+      const r = await checkReferralCodeAction(c);
+      if (r.name) {
+        setRefName(r.name);
+        setRefProblem("");
+      } else setRefProblem("We can't find that referral code. Check it with the person who sent you, or leave this empty.");
+    });
+  }
+
   const ready: Record<Step, boolean> = {
     trade: trades.length > 0,
-    name: name.trim().length > 1 && !!normalizeNgPhone(whatsapp),
+    name: name.trim().length > 1 && !!normalizeNgPhone(whatsapp) && (!refCode.trim() || !!refName) && !refChecking,
     where: !!state && !!city.trim() && !!area.trim(),
     work: !!workPlace,
     services: services.some((s) => s.on) && services.every((s) => !s.on || !serviceProblem(s.item)),
@@ -402,6 +424,60 @@ export function StartFlow({ real = false, ownerName = "" }: { real?: boolean; ow
                 ))}
               </div>
             </div>
+            {real && (
+              <div>
+                <label htmlFor="s-ref" className="text-label mb-1.5 block">
+                  Referral code <span className="font-normal text-ink-muted">(optional)</span>
+                </label>
+                {refName ? (
+                  <div className="flex min-h-13 items-center gap-3 rounded-md border border-line bg-surface-raised px-4">
+                    <Check size={18} className="shrink-0 text-success" aria-hidden="true" />
+                    <span className="text-body min-w-0 flex-1">
+                      Referral code <b className="font-mono">{refCode.trim().toLowerCase()}</b> from <b>{refName}</b>
+                    </span>
+                    <button
+                      type="button"
+                      className="text-label min-h-11 shrink-0 text-brand"
+                      onClick={() => {
+                        setRefName("");
+                        setRefCode("");
+                      }}
+                    >
+                      Change
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex gap-2">
+                      <input
+                        id="s-ref"
+                        className="input h-13 min-w-0 flex-1 text-[17px]"
+                        value={refCode}
+                        onChange={(e) => {
+                          setRefCode(e.target.value);
+                          setRefProblem("");
+                        }}
+                        onBlur={checkRef}
+                        placeholder="e.g. ada or k7m2xq"
+                        maxLength={20}
+                        autoCapitalize="off"
+                        autoComplete="off"
+                      />
+                      <button type="button" className="btn btn-secondary h-13 shrink-0 px-4" disabled={!refCode.trim() || refChecking} onClick={checkRef}>
+                        {refChecking ? <Loader2 className="animate-spin" aria-hidden="true" /> : null} Check
+                      </button>
+                    </div>
+                    {refProblem ? (
+                      <p role="alert" className="text-caption mt-1.5 text-danger">
+                        {refProblem}
+                      </p>
+                    ) : (
+                      <p className="text-caption mt-1.5 text-ink-muted">Did someone send you to Tikka? Type the referral code they gave you: one word, no spaces. Not their name. No code? Leave this empty.</p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </>
         )}
 
