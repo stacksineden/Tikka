@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { adminLinkPartnerBusinessAction, adminPartnerPayoutAction, adminPausePartnerAction, adminSavePartnerAction } from "@/app/app/actions";
+import { adminLinkPartnerBusinessAction, adminPartnerPayoutAction, adminPausePartnerAction, adminSavePartnerAction, adminSavePartnerBankAction } from "@/app/app/actions";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { SaveButton } from "@/components/admin/SaveButton";
 import { CopyLink } from "@/components/dashboard/CopyLink";
@@ -44,7 +44,8 @@ function PartnerFields({ p }: { p?: Partner }) {
 }
 
 /** today: YYYY-MM-DD in WAT, from the page (for the payout day). */
-export function Partners({ partners, today }: { partners: Partner[]; today: string }) {
+/** banks: Paystack's list of Nigerian banks (empty when Paystack isn't set up: then the bank is typed). */
+export function Partners({ partners, today, banks = [] }: { partners: Partner[]; today: string; banks?: { code: string; name: string }[] }) {
   return (
     <div className="grid gap-3">
       <details className={card} open={partners.length === 0}>
@@ -136,6 +137,49 @@ export function Partners({ partners, today }: { partners: Partner[]; today: stri
                     ))}
                   </ul>
                 )}
+
+                <details className="rounded-md border border-line p-3" open={!p.bank}>
+                  <summary className="text-label min-h-11 cursor-pointer content-center text-brand">
+                    {p.bank ? `Pay to: ${p.bank.name} · ${p.bank.number}${p.bank.accountName ? ` · ${p.bank.accountName}` : ""}` : "Add their bank account"}
+                  </summary>
+                  {p.bank ? (
+                    <p className="text-caption mt-1 text-ink-muted">
+                      {p.bank.accountName ? "The name came from the bank." : "We couldn't check the name with the bank: check it before you send money."} Saved {p.bank.setAt ? shortDate(p.bank.setAt) : ""}. To change it, type the new one below.
+                    </p>
+                  ) : (
+                    <p className="text-caption mt-1 text-ink-muted">Ask {p.name.split(/\s+/)[0]} for their bank and account number on WhatsApp. We check the name with the bank before saving.</p>
+                  )}
+                  <ActionForm action={adminSavePartnerBankAction.bind(null, p.id)} className="mt-2 grid gap-3" label={p.bank ? "Save new account" : "Save account"}>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="grid gap-1">
+                        <span className="text-label">Bank</span>
+                        {banks.length ? (
+                          <select name="bank" required defaultValue={p.bank?.code ?? ""} className={field}>
+                            <option value="" disabled>
+                              Pick their bank
+                            </option>
+                            {banks.map((b) => (
+                              <option key={b.code} value={b.code}>
+                                {b.name}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input name="bankName" required defaultValue={p.bank?.name} placeholder="e.g. GTBank" className={field} autoComplete="off" />
+                        )}
+                      </label>
+                      <label className="grid gap-1">
+                        <span className="text-label">Account number</span>
+                        <input name="number" required inputMode="numeric" maxLength={13} placeholder="10 digits" className={`${field} font-mono`} autoComplete="off" />
+                      </label>
+                    </div>
+                  </ActionForm>
+                  {p.bank && (
+                    <ActionForm action={adminSavePartnerBankAction.bind(null, p.id)} className="mt-3 border-t border-line pt-3" label="Remove this account">
+                      <input type="hidden" name="remove" value="1" />
+                    </ActionForm>
+                  )}
+                </details>
 
                 <details className="rounded-md border border-line p-3">
                   <summary className="text-label min-h-11 cursor-pointer content-center text-brand">Record a payout</summary>

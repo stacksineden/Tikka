@@ -721,6 +721,43 @@ export async function adminLinkPartnerBusinessAction(id: string, _prev: AdminFor
   return { savedAt: Date.now() };
 }
 
+/** Where Tikka pays a partner: their bank and account number. The name comes from the bank (Paystack)
+ *  when the check can run; "remove" clears it. */
+export async function adminSavePartnerBankAction(id: string, _prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(admin.id)) return { error: "Only Tikka admins can do this." };
+  const { PARTNER_ERRORS } = await import("@/lib/partners");
+  const { dbSavePartnerBank } = await import("@/lib/partners-db");
+  if (form.get("remove")) {
+    const err = await dbSavePartnerBank(id, null);
+    if (err) return { error: PARTNER_ERRORS[err] ?? "Couldn't save. Try again." };
+    revalidatePath("/admin", "layout");
+    return { savedAt: Date.now() };
+  }
+  const number = String(form.get("number") ?? "").replace(/\D/g, "");
+  if (!/^\d{10}$/.test(number)) return { error: PARTNER_ERRORS.number };
+  const { listBanks, resolveAccount } = await import("@/lib/paystack");
+  const code = String(form.get("bank") ?? "");
+  const typed = String(form.get("bankName") ?? "").trim();
+  const bank = paystackConfigured() ? (await listBanks().catch(() => [])).find((b) => b.code === code) : undefined;
+  const name = bank?.name ?? typed;
+  if (name.length < 2) return { error: PARTNER_ERRORS.bank };
+  let accountName: string | undefined;
+  if (bank) {
+    try {
+      const found = await resolveAccount(bank.code, number);
+      if (found === null) return { error: PARTNER_ERRORS.no_account };
+      accountName = found;
+    } catch {
+      // The check couldn't run: save it without the name, and the card says to check it before paying.
+    }
+  }
+  const err = await dbSavePartnerBank(id, { code: bank?.code ?? "", name, number, accountName });
+  if (err) return { error: PARTNER_ERRORS[err] ?? "Couldn't save. Try again." };
+  revalidatePath("/admin", "layout");
+  return { savedAt: Date.now() };
+}
+
 /** A payout Tikka sent a partner by hand. */
 export async function adminPartnerPayoutAction(id: string, _prev: AdminFormState, form: FormData): Promise<AdminFormState> {
   const admin = await getAdmin();

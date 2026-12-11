@@ -20,6 +20,9 @@ export async function dbAdminPartners(): Promise<Partner[]> {
     phone: String(p.phone),
     code: String(p.code),
     pageToken: String(p.page_token ?? ""),
+    bank: p.account_number
+      ? { code: opt(p.bank_code), name: String(p.bank_name), number: String(p.account_number), accountName: opt(p.account_name), setAt: opt(p.bank_set_at) }
+      : undefined,
     note: opt(p.note),
     pausedAt: opt(p.paused_at),
     createdAt: String(p.created_at),
@@ -85,6 +88,7 @@ export async function dbPartnerPage(token: string): Promise<PartnerPage | null> 
     code: String(p.code),
     paused: p.paused === true,
     since: String(p.since),
+    bank: p.bank ? (({ bank_name, last4, account_name }: Record<string, unknown>) => ({ bankName: String(bank_name), last4: String(last4), accountName: opt(account_name) }))(p.bank as Record<string, unknown>) : undefined,
     businesses: ((p.businesses as Record<string, unknown>[]) ?? []).map((b) => ({
       name: String(b.name),
       slug: opt(b.slug),
@@ -109,4 +113,19 @@ export async function dbReferralWho(code: string): Promise<{ kind: "business" | 
   if (error || !data) return null;
   const r = data as { kind: "business" | "partner"; name: string };
   return { kind: r.kind, name: r.name };
+}
+
+/** admin_save_partner_bank(): save (or, with no number, remove) where Tikka pays a partner. Error code or null. */
+export async function dbSavePartnerBank(id: string, bank: { code: string; name: string; number: string; accountName?: string } | null): Promise<string | null> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("admin_save_partner_bank", {
+    p_id: id,
+    p_bank_code: bank?.code ?? null,
+    p_bank_name: bank?.name ?? null,
+    p_number: bank?.number ?? null,
+    p_account_name: bank?.accountName ?? null,
+  });
+  if (error || !data) return "failed";
+  const r = data as { ok: boolean; error?: string };
+  return r.ok ? null : (r.error ?? "failed");
 }

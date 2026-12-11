@@ -77,7 +77,8 @@ export default function ShellLayout({ children }: LayoutProps<"/app">) {
         <Link href="/app" className="px-3" aria-label="Tikka dashboard home">
           <Logo height={26} priority />
         </Link>
-        <div className="mt-8 flex-1">
+        {/* The links scroll on short screens, so the account and Sign out always stay in view. */}
+        <div className="-mx-1 mt-6 min-h-0 flex-1 overflow-y-auto px-1 pb-2">
           <Suspense fallback={<SideNavList path="" />}>
             <SideNavForRole />
           </Suspense>

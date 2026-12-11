@@ -48,7 +48,11 @@ export function PartnerView({ p, monthKobo, quarterKobo, help }: { p: PartnerPag
             </div>
           ))}
         </div>
-        <p className="text-caption opacity-75">Tikka pays what&apos;s owed to your bank account by the 5th of each month.</p>
+        <p className="text-caption opacity-75">
+          {p.bank
+            ? `Tikka pays what's owed by the 5th of each month to ${p.bank.bankName} ••••${p.bank.last4}${p.bank.accountName ? ` (${p.bank.accountName})` : ""}. Wrong account? Message Tikka.`
+            : "Tikka pays what's owed by the 5th of each month. Send Tikka your bank and account number on WhatsApp so we can pay you."}
+        </p>
       </section>
 
       <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-5">

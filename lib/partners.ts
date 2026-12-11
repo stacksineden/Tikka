@@ -33,6 +33,8 @@ export interface Partner {
   code: string;
   /** Their private page: usetikka.com/p/<token>. */
   pageToken: string;
+  /** Where Tikka sends their money (admins only). */
+  bank?: { code?: string; name: string; number: string; accountName?: string; setAt?: string };
   note?: string;
   pausedAt?: string;
   createdAt: string;
@@ -108,6 +110,8 @@ export interface PartnerPage {
   code: string;
   paused: boolean;
   since: string;
+  /** The bank Tikka pays into: never the full number. */
+  bank?: { bankName: string; last4: string; accountName?: string };
   businesses: PartnerPageBusiness[];
   bonusKobo: number;
   shareKobo: number;
@@ -131,4 +135,7 @@ export const PARTNER_ERRORS: Record<string, string> = {
   date: "Pick a day in the last year, not ahead.",
   no_business: "No business has that page link. Check it on their page.",
   already_linked: "That business is already linked to someone.",
+  number: "An account number is 10 digits.",
+  bank: "Pick their bank.",
+  no_account: "The bank says there's no account with that number. Check it with them.",
 };

@@ -1,0 +1,198 @@
+/* The brand video (dev only, 9:16, 59s): the rent hook, the money leaks, then drops, bookings and the
+   loyalty card. Built on the explainer's stage and keyframes (../explainer/explainer.css) and the status
+   video's look (../status-video/status-video.css); this file adds the bills, the leak cards, the real
+   phone screens and the proof. Every animation is set from page load with a delay, so
+   scripts/render-explainer.cjs can seek it. Words stay out of WhatsApp's top ~110px and bottom ~130px. */
+
+/* A bill that slams down with a DUE stamp. */
+.bv-bill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface-raised) 94%, transparent);
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 800;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.55);
+}
+.bv-bill small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.bv-due {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--on-danger, #fff);
+  background: var(--danger);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+/* A money leak: a short chat with what it cost underneath. */
+.bv-leak {
+  position: absolute;
+  left: 46px;
+  right: 46px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(23, 17, 47, 0.08), 0 24px 50px -20px color-mix(in srgb, var(--brand) 60%, transparent);
+}
+.bv-leak .msg {
+  display: inline-block;
+  padding: 9px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--surface-sunken);
+  font-size: 19px;
+  line-height: 24px;
+}
+.bv-leak .msg.out {
+  border-radius: 16px 16px 4px 16px;
+  background: var(--brand-soft);
+}
+.bv-leak .cost {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--danger);
+}
+.bv-leak .cost::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--danger);
+}
+
+/* A phone that shows the real screens (750×1624 captures) whole. */
+.bv-phone {
+  position: relative;
+  width: 300px;
+  height: 630px;
+  padding: 9px;
+  border-radius: 44px;
+  background: var(--night-raised);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-night) 22%, transparent), 0 40px 80px -30px rgba(23, 17, 47, 0.6);
+}
+.bv-screen {
+  position: relative;
+  width: 282px;
+  height: 612px;
+  overflow: hidden;
+  border-radius: 36px;
+  background: var(--surface);
+}
+.bv-screen img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.bv-tap {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--night) 25%, transparent);
+  border: 3px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  z-index: 20;
+}
+.bv-notif {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 10px;
+  z-index: 15;
+  display: flex;
+  gap: 10px;
+  padding: 12px 13px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface-raised) 96%, transparent);
+  color: var(--ink);
+  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.4);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+}
+.bv-notif b {
+  display: block;
+  font-size: 13px;
+}
+
+/* The proof: big numbers from one real drop. */
+.bv-stat {
+  display: grid;
+  justify-items: center;
+  padding: 16px 8px;
+  border-radius: 20px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(23, 17, 47, 0.08), 0 20px 40px -20px color-mix(in srgb, var(--brand) 60%, transparent);
+}
+.bv-stat b {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.bv-stat span {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+/* The end card. */
+.bv-tick {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 19px;
+  line-height: 24px;
+  color: var(--ink);
+  text-align: left;
+}
+.bv-tick i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--success);
+  color: var(--on-success);
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 800;
+}
+.bv-code {
+  border: 2px dashed var(--brand);
+  border-radius: 18px;
+  padding: 10px 16px;
+  text-align: center;
+  background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
+}
+
+@keyframes bvTap { 0% { opacity: 0; transform: scale(1.4); } 45% { opacity: 1; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.2); } }
+@keyframes bvSlideIn { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes bvNotif { 0% { opacity: 0; transform: translateY(-90px); } 15% { opacity: 1; transform: none; } 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-30px); } }
+@keyframes bvShake { 0%, 100% { transform: none; } 20% { transform: translateX(-6px) rotate(-1deg); } 40% { transform: translateX(6px) rotate(1deg); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }

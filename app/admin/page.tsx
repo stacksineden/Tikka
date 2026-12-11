@@ -41,6 +41,7 @@ import { LoadingGrid } from "@/components/ui/Loading";
 import { PaymentTries } from "@/components/admin/PaymentTries";
 import { dbAdminPaymentTries } from "@/lib/payment-tries";
 import { dbAdminPartners } from "@/lib/partners-db";
+import { listBanks, paystackConfigured } from "@/lib/paystack";
 import { Partners } from "@/components/admin/Partners";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -116,6 +117,8 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
   ]);
   const tries = real && tab === "money" ? await dbAdminPaymentTries(null, 14) : [];
   const partners = real && tab === "growth" ? await dbAdminPartners() : [];
+  // Paystack's bank list for partners' accounts (typed instead when Paystack isn't set up).
+  const partnerBanks = real && tab === "growth" && paystackConfigured() ? await listBanks().catch(() => []) : [];
   const [plus, plusPrice, activeRows, customerFee, firstDropFree] = real
     ? await Promise.all([dbAdminPlus(), dbPlusPrices().catch(() => null), dbAdminActive(), dbCustomerFeeState(), dbFirstDropFree()])
     : [{ businesses: [], requests: [] }, null, [], null];
@@ -681,7 +684,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           title={`Partners · ${count(partners.length)}`}
           note="People outside Tikka who bring businesses in. Each has a link; a business that signs up through it within 30 days is theirs. They earn ₦1,000 when a business takes its first online deposit and 30% of its Tikka Plus for 12 months. You pay them by hand and record it here."
         >
-          <Partners partners={partners} today={new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date())} />
+          <Partners partners={partners} banks={partnerBanks} today={new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date())} />
         </Section>
       )}
 
