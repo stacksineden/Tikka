@@ -28,7 +28,7 @@ async function Card({ params }: PageProps<"/t/[token]">) {
       businessSlug={page.businessSlug}
       face={faceFromBusiness(page.business)}
       profile={claimProfile(page.business)}
-      reviews={reviews.slice(0, 3).map((r) => ({ name: r.name, text: r.text, rating: r.rating, fromBooking: r.fromBooking }))}
+      reviews={reviews.slice(0, 20).map((r) => ({ name: r.name, text: r.text, rating: r.rating, fromBooking: r.fromBooking }))}
       drop={page.drop}
       source="wa"
       claimed={{ card: page.card, status: page.status, qr: await qrSvg(page.card.code) }}

@@ -95,7 +95,7 @@ one update.
     `private.build_deck()` and `lib/deck.ts`; the server still decides every card; keep the
     concurrency test. **Lawyer:** one sentence on how cards are dealt (free to claim, everyone gets a
     real reward).
-13. **"Free gift from {business}"** on the claim page for strangers (S).
+13. **"Get a reward from {business}"** on the claim page for strangers (S). (Was "Free gift from {business}" until 12 Dec 2026: most rewards aren't fully free, and "gift" sounds like a parcel.)
 14. **Results screen** (M): Plus drops shown as "Free drop" (`lib/report.ts`), booking money not
     counted (`get_drop_report_data()`), "Continued to WhatsApp" (`lib/dashboard.ts`); headline
     "You gave ₦X in gifts, they spent ₦Y".
@@ -328,7 +328,7 @@ Notes from the code (5 Dec 2026):
 - `lib/deck.ts` mirrors it for the demo.
 
 ### Step 11: drop wording and claim sheet (items 13, 15)
-- "Free gift from {business}" on the claim page for visitors.
+- "Get a reward from {business}" on the claim page for visitors (was "Free gift", changed 12 Dec 2026).
 - The future-drops tick on every page claim (claim sheet), saved as now.
 
 ### Step 12: drop results (items 14, 16, 17)

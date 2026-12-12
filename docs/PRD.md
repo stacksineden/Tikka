@@ -192,7 +192,7 @@ Server-rendered and fast on 4G (thumbnails first, lazy-loaded). Indexable, with 
 - **`usetikka.com/q`**: "Enter the code on the poster" with one field; a wrong code says so plainly. This is the fallback for when a camera won't scan.
 - **The printables explain themselves.** A QR alone tells people nothing, so every print kit format carries:
   - the business's logo (or initials) in its brand colour, name, and "Lekki, Lagos";
-  - a big headline, "Scan for a free gift", and the hook line (editable; the default is evergreen, "There's a gift from us waiting inside. Some are bigger than others.", with the current drop's best reward offered as a one-tap alternative);
+  - a big headline, "Scan for a reward" ("Scan for a free gift" until 12 Dec 2026), and the hook line (editable; the default is evergreen, "There's a reward from us waiting inside. Some are bigger than others.", with the current drop's best reward offered as a one-tap alternative);
   - the QR inside the Tikka ticket shape (notches and perforation);
   - three steps: "Scan with your phone camera" · "Claim it with your WhatsApp number" · "Show it at the counter";
   - the typed fallback: "Camera not working? Go to usetikka.com/q and enter K7M2QP";

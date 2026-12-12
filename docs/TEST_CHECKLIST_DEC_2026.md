@@ -41,7 +41,7 @@ account), so you see what a new owner sees.
 
 ## 4. The drop (claim it yourself on a second phone)
 
-- [ ] The claim page says **"Free gift from {business}"**.
+- [ ] The claim page says **"Get a reward from {business}"**.
 - [ ] The claim sheet shows **"Send me future drops from …"**.
 - [ ] Claim 3 Tikkas with 3 different numbers: at least one of the first 3 is a **Rare or Legendary**.
 - [ ] After revealing, tap **Share my Tikka**.

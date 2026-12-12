@@ -20,6 +20,6 @@ export function bringBackMessage(list: BringBackList, c: Pick<Client, "name">, b
   const hi = `Hi ${first(c.name)}, it's ${businessName}.`;
   const book = link ? ` Book a time here: ${link}` : "";
   if (list === "birthday") return `${hi} Happy birthday this month! Come and treat yourself, we'd love to see you.${book}`;
-  if (list === "never") return `${hi} Your gift from us is still waiting. Come in and use it before it runs out.${book}`;
+  if (list === "never") return `${hi} Your reward from us is still waiting. Come in and use it before it runs out.${book}`;
   return `${hi} We miss you! It's been a while, come and see us soon.${book}`;
 }

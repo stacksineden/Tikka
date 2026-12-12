@@ -177,6 +177,13 @@ export function purchaseFor(r: Pick<DraftReward, "type" | "what" | "minSpend"> &
   return !!r.minSpend || r.type === "percent_off" || r.type === "naira_off" || WITH_PURCHASE.test(r.what) || TERMS_PURCHASE.test(r.terms ?? "");
 }
 
+/** The condition under a reward, as the owner types or picks it. Its words count too ("When you pay
+ *  for makeup", "With any paid service"), so "needs a purchase" is worked out again each time. */
+export function withTerms(r: DraftReward, terms: string): DraftReward {
+  const next = { ...r, terms };
+  return r.type === "action" ? next : { ...next, requiresPurchase: purchaseFor(next) };
+}
+
 /** "What they get" as the owner types it: "20% off any service", "₦5,000 off makeup", "Free lashes",
  *  "Priority booking". The words decide the type; the card shows them as typed. */
 export function rewardFromText(r: DraftReward, text: string): DraftReward {
@@ -208,8 +215,8 @@ export function splitCondition(r: Pick<DraftReward, "type" | "what">): { what: s
 }
 
 /** % and ₦ off, and minimum spends, always need a purchase. */
-export function needsPurchase(r: Pick<DraftReward, "type" | "minSpend" | "requiresPurchase">): boolean {
-  return r.requiresPurchase || !!r.minSpend || r.type === "percent_off" || r.type === "naira_off";
+export function needsPurchase(r: Pick<DraftReward, "type" | "minSpend" | "requiresPurchase"> & { terms?: string }): boolean {
+  return r.requiresPurchase || !!r.minSpend || r.type === "percent_off" || r.type === "naira_off" || TERMS_PURCHASE.test(r.terms ?? "");
 }
 
 function baseLabel(r: Pick<DraftReward, "type" | "value" | "what">): string {

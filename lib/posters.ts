@@ -17,7 +17,7 @@ export interface Poster {
 export const POSTER_CODE_LENGTH = 6;
 export const LABEL_MAX = 30;
 export const HOOK_MAX = 80;
-export const DEFAULT_HOOK = "There's a gift from us waiting inside. Some are bigger than others.";
+export const DEFAULT_HOOK = "There's a reward from us waiting inside. Some are bigger than others.";
 
 export function newPosterCode(rng: Rng = cryptoRng()): string {
   let s = "";

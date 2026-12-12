@@ -15,6 +15,8 @@ import {
   runDaysFor,
   splitCondition,
   validateStep2,
+  withTerms,
+  type DraftReward
 } from "./drop";
 import { applyFix, dropCheck, FIX_RARE_TERMS } from "./dropcheck";
 import type { DropTemplate } from "./templates";
@@ -118,6 +120,21 @@ describe("The freebie warning", () => {
     const fixed = applyFix(freebies, "no_purchase");
     expect(fixed.rewards.find((r) => r.tier === "rare")!.terms).toBe(FIX_RARE_TERMS);
     expect(dropCheck(fixed).map((w) => w.id)).not.toContain("no_purchase");
+  });
+});
+
+describe("A condition written in words", () => {
+  it("counts as needing a purchase, whichever was typed first", () => {
+    const d = blankDraft(new Date("2026-12-12T09:00:00Z"));
+    const rare = (f: (r: DraftReward) => DraftReward) => ({ ...d, rewards: d.rewards.map((r) => (r.tier === "rare" ? f(r) : r)) });
+    const typedFirst = rare((r) => withTerms(rewardFromText(r, "Free photoshoot with your makeup"), "When you pay for makeup only, from ₦21,000"));
+    expect(typedFirst.rewards.find((r) => r.tier === "rare")!.requiresPurchase).toBe(true);
+    expect(dropCheck(typedFirst).map((w) => w.id)).not.toContain("no_purchase");
+    // A draft saved before the fix: the flag is off, but the words still count.
+    const saved = rare((r) => ({ ...rewardFromText(r, "Free photoshoot with your makeup"), terms: "When you pay for makeup only", requiresPurchase: false }));
+    expect(dropCheck(saved).map((w) => w.id)).not.toContain("no_purchase");
+    const cleared = rare((r) => withTerms(withTerms(rewardFromText(r, "Free lashes"), "With any paid service"), ""));
+    expect(cleared.rewards.find((r) => r.tier === "rare")!.requiresPurchase).toBe(false);
   });
 });
 

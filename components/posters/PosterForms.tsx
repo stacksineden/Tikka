@@ -30,7 +30,7 @@ export function AddPoster() {
   );
 }
 
-/** The editable line under "Scan for a free gift". Evergreen by default; the drop's best reward is one tap away. */
+/** The editable line under "Scan for a reward". Evergreen by default; the drop's best reward is one tap away. */
 export function HookLine({ posterId, hook, suggestion }: { posterId: string; hook?: string; suggestion: string | null }) {
   const [state, action, pending] = useActionState(savePosterHookAction.bind(null, posterId), undefined);
   const [text, setText] = useState(hook ?? DEFAULT_HOOK);

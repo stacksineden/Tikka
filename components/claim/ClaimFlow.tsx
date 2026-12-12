@@ -544,8 +544,8 @@ export function ClaimFlow({
 
         {(beat === "sealed" || beat === "opening") && (
           <div className="tk-copy">
-            {/* "Free gift from …" (docs/PLAN_DEC_2026.md, Step 11): most visitors don't know the business or Tikka yet. */}
-            <h1 className="tk-h">Free gift from {face.name}</h1>
+            {/* "Get a reward from …" (docs/PLAN_DEC_2026.md, Step 11; "Free gift" until 12 Dec 2026: most cards aren't free and "gift" sounds like a parcel). Most visitors don't know the business or Tikka yet. */}
+            <h1 className="tk-h">Get a reward from {face.name}</h1>
             <p className="tk-p">
               {status === "scheduled"
                 ? `This drop opens ${shortDate(drop.startsAt)}, ${clockTime(drop.startsAt)}. Tear it open to meet them now.`

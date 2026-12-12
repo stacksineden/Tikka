@@ -3,7 +3,7 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { TextInput } from "@/components/setup/Fields";
 import type { CardFace } from "@/components/tikka/TikkaCard";
-import { LIMITS, rewardFromText, rewardLabel, rewardText, splitCondition, type DraftReward, type DropDraft, type Errors } from "@/lib/drop";
+import { LIMITS, rewardFromText, rewardLabel, rewardText, splitCondition, withTerms, type DraftReward, type DropDraft, type Errors } from "@/lib/drop";
 import { count, percent } from "@/lib/format";
 import type { DropTemplate } from "@/lib/templates";
 import type { Tier } from "@/lib/types";
@@ -169,7 +169,7 @@ function RewardFields({
               <button
                 key={idea.text}
                 type="button"
-                onClick={() => onChange({ ...rewardFromText({ ...r, type: "perk", action: "" }, idea.text), terms: idea.terms || r.terms })}
+                onClick={() => onChange(withTerms(rewardFromText({ ...r, type: "perk", action: "" }, idea.text), idea.terms || r.terms))}
                 className="text-caption min-h-11 rounded-pill bg-surface-sunken px-3 text-left text-ink"
               >
                 {idea.text}
@@ -192,7 +192,7 @@ function RewardFields({
                 key={c}
                 type="button"
                 aria-pressed={on}
-                onClick={() => onChange({ ...r, terms: on ? "" : c })}
+                onClick={() => onChange(withTerms(r, on ? "" : c))}
                 className={`text-label min-h-11 rounded-pill border px-4 ${on ? "border-brand bg-brand text-on-brand" : "border-line-strong/50 bg-surface-raised text-ink"}`}
               >
                 {c}
@@ -206,7 +206,7 @@ function RewardFields({
           max={LIMITS.terms}
           placeholder="e.g. When you book makeup at ₦20,000"
           error={errors[`terms-${r.id}`]}
-          onChange={(v) => onChange({ ...r, terms: v.replace(/\s+/g, " ").replace(/^ /, "") })}
+          onChange={(v) => onChange(withTerms(r, v.replace(/\s+/g, " ").replace(/^ /, "")))}
         />
       </div>
 

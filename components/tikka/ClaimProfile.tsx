@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { naira, place } from "@/lib/format";
 import { formatTime } from "@/lib/setup";
 import type { Business, OpeningHours, Tier } from "@/lib/types";
@@ -8,7 +7,8 @@ import { ACTION_LABEL, ActionIcon, actionHref } from "./ActionIcon";
 import { RarityBadge } from "./RarityBadge";
 
 // The business profile under the card on the claim page (design/card-reference/Main.dc.html):
-// action buttons, "What's in this drop", and the Overview · Services · Reviews · Video tabs.
+// action buttons, "What's in this drop", and the Overview · Services · Reviews tabs (the Video tab went on
+// 12 Dec 2026: the business page already shows its videos). Reviews swipe sideways (the newest 10).
 // Inline SVG icons, as in the reference, to keep the claim page's JavaScript small.
 
 export function ActionsRow({
@@ -71,13 +71,12 @@ export function DropContents({ items, note }: { items: DropItem[]; note: string 
   );
 }
 
-export type ProfileTab = "overview" | "services" | "reviews" | "video";
+export type ProfileTab = "overview" | "services" | "reviews";
 
 const TABS: [ProfileTab, string][] = [
   ["overview", "Overview"],
   ["services", "Services"],
   ["reviews", "Reviews"],
-  ["video", "Video"],
 ];
 
 function hoursRows(h: OpeningHours): [string, string][] {
@@ -111,8 +110,7 @@ export function ProfileTabs({
   onTab,
   reviews,
 }: {
-  business: Pick<Business, "name" | "about" | "hours" | "area" | "city" | "services" | "rating" | "reviewCount" | "hasVideo" | "videoPosterUrl"> &
-    Partial<Pick<Business, "videoUrl">>;
+  business: Pick<Business, "name" | "about" | "hours" | "area" | "city" | "services" | "rating" | "reviewCount">;
   tab: ProfileTab;
   onTab: (t: ProfileTab) => void;
   reviews: ReviewItem[];
@@ -180,50 +178,23 @@ export function ProfileTabs({
                 ? `${business.rating} from ${business.reviewCount} people who came in. Only people who came in can review, so every review is from a real visit.`
                 : "No reviews yet. Only people who come in can review, so every review is from a real visit."}
             </p>
-            {reviews.map((r, i) => (
-              <div key={i} className="tk-review">
+            {reviews.length > 0 && (
+              <div className="tk-reviews" role="list" aria-label={`Reviews of ${business.name}`}>
+                {reviews.map((r, i) => (
+              <div key={i} className="tk-review" role="listitem">
                 <div className="tk-review-top">
                   <span>{r.name}</span>
                   <span className="tk-vtag">{r.fromBooking ? "Came in" : "Used a Tikka"}</span>
                 </div>
                 {r.text && <p className="tk-review-text">{r.text}</p>}
               </div>
-            ))}
+                ))}
+              </div>
+            )}
           </>
         )}
 
-        {tab === "video" && <VideoPanel business={business} />}
       </div>
     </div>
-  );
-}
-
-/** Poster and play button first; the video itself loads only when tapped (preload="none"). */
-function VideoPanel({ business }: { business: Pick<Business, "name" | "hasVideo" | "videoPosterUrl" | "videoUrl"> }) {
-  const [playing, setPlaying] = useState(false);
-  if (!business.hasVideo || !business.videoPosterUrl) {
-    return (
-      <div className="tk-video">
-        <span>{business.name} hasn&apos;t added a video yet.</span>
-      </div>
-    );
-  }
-  if (playing && business.videoUrl) {
-    return (
-      <div className="tk-video">
-        <video src={business.videoUrl} poster={business.videoPosterUrl} preload="none" autoPlay controls playsInline className="absolute inset-0 size-full object-cover" />
-      </div>
-    );
-  }
-  return (
-    <button type="button" className="tk-video w-full border-0" onClick={() => setPlaying(true)} aria-label={`Play ${business.name}'s video`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={business.videoPosterUrl} alt="" loading="lazy" />
-      <span className="tk-play">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M8 5.5v13l11-6.5z" />
-        </svg>
-      </span>
-    </button>
   );
 }

@@ -75,7 +75,7 @@ works better than ours.
 
 ### When the drop is live
 
-> It's open! 🔥 Free gifts from [Business name], only [number] of them.
+> It's open! 🔥 Rewards from [Business name], only [number] of them.
 >
 > Open yours here: [drop link]
 >

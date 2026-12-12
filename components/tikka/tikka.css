@@ -1031,6 +1031,24 @@
   font: 400 15px/22px var(--font-sans);
   color: var(--tk-text-soft);
 }
+/* Reviews swipe sideways, so a business with many doesn't push the claim button far down. */
+.tk-reviews {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  margin: 0 -4px;
+  padding: 0 4px 6px;
+  scrollbar-width: thin;
+}
+.tk-reviews > .tk-review {
+  flex: 0 0 85%;
+  scroll-snap-align: start;
+}
+.tk-reviews > .tk-review:only-child {
+  flex-basis: 100%;
+}
 .tk-review {
   background: var(--night-raised);
   border-radius: var(--radius-md);
