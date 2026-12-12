@@ -10,7 +10,7 @@ Tikka speaks to two audiences and the system serves both: **claimers** on a phon
 
 | Say | Never say |
 | --- | --- |
-| "You got a Tikka!" | "You won!", "Congratulations, winner" |
+| "You got a reward!" | "You won!", "Congratulations, winner" |
 | "Every Tikka is a surprise." | "Try your luck", "Spin to win" |
 | "Only 23 Tikkas left." | "Hurry!!! Last chance!!!" |
 | "Claim your Tikka on WhatsApp." | "Submit your details" |
@@ -64,7 +64,7 @@ The business page (`usetikka.com/[slug]`, its collection pages too) is the busin
 
 ### Type
 
-- **Bricolage Grotesque** for everything except codes: `display-xl` for the reveal headline ("You got a Tikka!"), `display-lg` for reward values and result numbers, `heading` and `title` for structure, `body-lg` on the claim page, `body` in the dashboard, `label` for buttons and table headers, `caption` for metadata. It is a variable font with an optical-size axis: let `opsz` follow the size so small text stays open and large text gets tight and characterful.
+- **Bricolage Grotesque** for everything except codes: `display-xl` for the reveal headline ("You got a reward!"), `display-lg` for reward values and result numbers, `heading` and `title` for structure, `body-lg` on the claim page, `body` in the dashboard, `label` for buttons and table headers, `caption` for metadata. It is a variable font with an optical-size axis: let `opsz` follow the size so small text stays open and large text gets tight and characterful.
 - **Space Mono** for codes and serials only: `code-lg` on the card and redeem screen, `code` in tables and WhatsApp previews, `serial` in caps for "No. 0412 / 600" and the counter. It reads like a printed ticket.
 - Load both from Google Fonts with the `latin-ext` subset, which carries ₦.
 - **One exception: the business page** (`usetikka.com/[slug]`, the business's own website, not a Tikka screen) sets its headlines in **Fraunces**, a high-contrast serif, at a light weight in normal case: the hero name, section headings, the about statement, service and team names. Body text, labels and buttons there stay Bricolage. Fraunces is loaded only on that page (with `latin-ext`; it has ₦, which Instrument Serif and Playfair Display don't). Tikka's own screens, the claim page and the card never use it.

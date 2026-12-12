@@ -126,7 +126,7 @@ The one gradient allowed is a soft radial **indigo glow** (#3E2BB0 fading to tra
 - **Lines to reuse:**
   - "Your ticket to something good."
   - "Every Tikka holds something."
-  - "You got a Tikka!"
+  - "You got a reward!"
   - "Tear it open."
   - "Claim it on WhatsApp."
   - "Show it at the counter."

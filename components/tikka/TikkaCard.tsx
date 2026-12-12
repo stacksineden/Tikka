@@ -75,7 +75,7 @@ export function TikkaCard({
 }) {
   const inkText = face.onBrandColor.toUpperCase() !== "#FFFFFF";
   const rarColor = reveal ? TIER_VAR[reveal.tier] : TIER_VAR.rare;
-  const got = reveal?.tier === "thank_you" ? "Thank you for coming through" : "You got a Tikka!";
+  const got = reveal?.tier === "thank_you" ? "Thank you for coming through" : "You got a reward!";
 
   return (
     <div className={`tk-cardwrap ${className}`} style={{ ...bizStyle(face), "--tk-rar": rarColor } as CSSProperties}>

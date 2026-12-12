@@ -340,8 +340,8 @@ class Component extends DCLogic {
     const finish = this.props.finish || 'holo';
     const RAR = {
       common: { label: 'Thank-you', n: 1, color: '#C9C4E6', got: 'Thank you for coming through', reward: 'Priority booking', code: 'GS-RT6CE' },
-      rare: { label: 'Rare', n: 2, color: '#F4B63F', got: 'You got a Tikka!', reward: '20% off any service', code: 'GS-7X4QP' },
-      legendary: { label: 'Legendary', n: 3, color: '#FF5C8A', got: 'You got a Tikka!', reward: 'Free signature facial', code: 'GS-K9MWA' }
+      rare: { label: 'Rare', n: 2, color: '#F4B63F', got: 'You got a reward!', reward: '20% off any service', code: 'GS-7X4QP' },
+      legendary: { label: 'Legendary', n: 3, color: '#FF5C8A', got: 'You got a reward!', reward: 'Free signature facial', code: 'GS-K9MWA' }
     };
     const rar = RAR[outcome] || RAR.rare;
     const charging = this.state.charging || beat === 'holding';

@@ -8,9 +8,9 @@ const card = { business_name: "Glow Studio", reward: "20% off any service", tier
 describe("WhatsApp messages", () => {
   it("send the card with its code, date and link", () => {
     expect(compose("card", card, SITE).text).toBe(
-      "🎟 You got a Tikka from Glow Studio! 20% off any service · Rare · Code GS-7X4QP · use by Tue 15 Dec. Show this at the counter: https://usetikka.com/t/abc",
+      "🎉 You got a reward from Glow Studio! 20% off any service · Rare · Code GS-7X4QP · use by Tue 15 Dec. Show this at the counter: https://usetikka.com/t/abc",
     );
-    expect(compose("resend", card, SITE).text).toMatch(/^Here's your Tikka from Glow Studio again\. 🎟 You got a Tikka/);
+    expect(compose("resend", card, SITE).text).toMatch(/^Here's your reward from Glow Studio again\. 🎉 You got a reward/);
   });
 
   it("explain why a claim didn't go through", () => {

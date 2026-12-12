@@ -254,7 +254,7 @@ export async function cardImage(c: CardArt): Promise<ImageResponse> {
   const [wordmark, loadedFonts] = await Promise.all([loadWordmark(), loadFonts()]);
   const rar = TIER_COLOR[c.tier];
   const s = 2;
-  const got = c.tier === "thank_you" ? "Thank you for coming through" : "You got a Tikka!";
+  const got = c.tier === "thank_you" ? "Thank you for coming through" : "You got a reward!";
   const till = new Date(c.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
 
   const art = (

@@ -336,7 +336,7 @@ export default async function StatusVideoPage() {
                     </At>
                   ))}
                 </div>
-                <At style={{ marginTop: 22, fontSize: 24, fontWeight: 800, ...enter("xvWord", 19.8, 0.45) }}>You got a Tikka!</At>
+                <At style={{ marginTop: 22, fontSize: 24, fontWeight: 800, ...enter("xvWord", 19.8, 0.45) }}>You got a reward!</At>
               </div>
             </div>
             <div className="xv-layer" style={{ background: "var(--surface-sunken)", color: "var(--ink)", ...during(21.2, 23.4, 0.2) }}>
@@ -357,7 +357,7 @@ export default async function StatusVideoPage() {
                     <SoloCard zoom={0.42} flipped label="" face={FACE} total={600} reveal={RARE} />
                   </div>
                   <p style={{ marginTop: 6 }}>
-                    🎟 You got a Tikka from Glow Studio! 20% off any service · Code <b>GS-7X4QP</b>. Show this at the counter.
+                    🎉 You got a reward from Glow Studio! 20% off any service · Code <b>GS-7X4QP</b>. Show this at the counter.
                   </p>
                 </At>
               </div>

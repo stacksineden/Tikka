@@ -52,7 +52,7 @@ The card experience is approved: build it to match `design/card-reference/` (loo
 | Confirming | "Confirming on WhatsApp. Send the message WhatsApp opens with, then come straight back here." | The webhook confirms (the page updates live) |
 | Ready | Card front with stub "Claimed by Adaeze · Hold to open", the hold button and ring | Press and hold 1.3s (releasing early cancels) |
 | Flip | The card trembles, the light builds white then turns the rarity colour, the card flips (0.6s) | Flip ends |
-| Revealed | Back: rarity badge, spark, "You got a Tikka!" (thank-you: "Thank you for coming through"), "from Glow Studio · Lekki", "Issued to Adaeze · No. 0412 / 600" printing in; stub: reward, code, "Use by Sun 15 Dec". **Action card:** the stub shows the reward and one line of instruction. Below: "Show this at the counter" with code and QR, "Also sent to your WhatsApp", then **"When will you come in?"**, business actions, "Share my Tikka" | — |
+| Revealed | Back: rarity badge, spark, "You got a reward!" (thank-you: "Thank you for coming through"), "from Glow Studio · Lekki", "Issued to Adaeze · No. 0412 / 600" printing in; stub: reward, code, "Use by Sun 15 Dec". **Action card:** the stub shows the reward and one line of instruction. Below: "Show this at the counter" with code and QR, "Also sent to your WhatsApp", then **"When will you come in?"**, business actions, "Share my Tikka" | — |
 
 **When will you come in?** (after the reveal panel appears)
 - Chips: Today · Tomorrow · This weekend · Pick a day. After a day: Morning · Afternoon · Evening. A "Not sure yet" link skips it.
@@ -102,7 +102,7 @@ The card experience is approved: build it to match `design/card-reference/` (loo
 
 | Message | When | Copy |
 | --- | --- | --- |
-| Card delivered | A claim succeeds | Card image, then "🎟 You got a Tikka from Glow Studio! 20% off any service · Rare · Code GS-7X4QP · use by Sun 15 Dec. Show this at the counter: usetikka.com/t/…" |
+| Card delivered | A claim succeeds | Card image, then "🎉 You got a reward from Glow Studio! 20% off any service · Rare · Code GS-7X4QP · use by Sun 15 Dec. Show this at the counter: usetikka.com/t/…" |
 | Card resent | Repeat claim | "Here's your Tikka from Glow Studio again." + the same card |
 | Blocked, sold out, help | As in A1 | The A1 copy |
 | Expiry reminder | Once per Tikka, at 8:00 on the planned visit day, or 3 days before it expires (10:00), whichever is earlier. Not if redeemed, expired or opted out | Template `tikka_expiry_reminder`: "Your 20% off any service at Glow Studio ends Sun 15 Dec. Show this at the counter: usetikka.com/t/…". On the planned visit day, `tikka_visit_reminder`: "See you this afternoon at Glow Studio! Your 20% off any service is ready and ends Sun 15 Dec. Show this at the counter: usetikka.com/t/…" |

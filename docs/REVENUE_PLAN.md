@@ -490,7 +490,7 @@ All of `CLAUDE.md`'s "Rules that must never break" still hold. In particular:
 - One claim per number per drop.
 - Phone numbers only reach owners (bookings and payments too: staff never see phone numbers).
 - Checking a code never uses it.
-- No gambling words (win, winner, luck, lucky, jackpot, odds, bet, stake, lottery, raffle, prize draw); say "You got a Tikka!", "Every Tikka holds something".
+- No gambling words (win, winner, luck, lucky, jackpot, odds, bet, stake, lottery, raffle, prize draw); say "You got a reward!", "Every Tikka holds something".
 - ₦ always.
 - Nationwide, times in WAT.
 - **The server prices every drop and every payment.**

@@ -39,7 +39,14 @@ const FACE: CardFace = {
   rating: 4.9,
   reviewCount: 86,
   tagline: "Soft glam, bridal and owambe faces.",
+  background: { type: "photo", url: `${IMG}/chair.webp` },
 };
+/* What's inside, as the live wrapper lists it (the business's own wrapper, as on the claim page). */
+const ITEMS = [
+  { tier: "legendary" as const, count: 2, reward: "Free soft glam" },
+  { tier: "rare" as const, count: 8, reward: "20% off any service" },
+  { tier: "thank_you" as const, count: 40, reward: "Free lash fix" },
+];
 const RARE: CardReveal = { tier: "rare", reward: "20% off any service", code: "BG-7X4QP", expiry: "Sun 21 Dec", serial: "0412", claimer: "Adaeze" };
 
 const EASE = "cubic-bezier(.2,.8,.2,1)";
@@ -283,32 +290,32 @@ export default async function BrandVideoPage({ searchParams }: { searchParams: P
 
         <Chapter start={18.5} end={19.9} n="1 · DROPS" title="Bring new customers in" />
 
-        {/* 19.9–24.2 · One limited gift, on one link, everywhere */}
+        {/* 19.9–24.2 · Limited rewards, on one link, everywhere */}
         <Scene start={19.8} end={24.2}>
           <div className="sv-light" />
           <At style={{ position: "absolute", left: 0, right: 0, top: 112, display: "flex", justifyContent: "center", ...enter("xvRise", 19.9, 0.6) }}>
-            <div className="sv-pack" style={{ zoom: 0.56 }}>
-              <TikkaPack as="div" businessName={FACE.name} initials={FACE.initials} brandColor={FACE.brandColor} onBrandColor={FACE.onBrandColor} total={50} contents={{ legendary: 2, rare: 8, thankYou: 40 }} />
+            <div className="sv-pack" style={{ zoom: 0.74 }}>
+              <TikkaPack as="div" businessName={FACE.name} initials={FACE.initials} brandColor={FACE.brandColor} onBrandColor={FACE.onBrandColor} total={50} contents={{ legendary: 2, rare: 8, thankYou: 40 }} items={ITEMS} meta="Makeup artist · Bodija, Ibadan" verified />
             </div>
           </At>
-          <At className="xv-pill" style={{ position: "absolute", left: "50%", top: 412, translate: "-50% 0", background: "var(--surface-raised)", color: "var(--ink)", fontSize: 16, boxShadow: "var(--shadow-raised)", ...enter("xvPop", 20.5, 0.35) }}>
+          <At className="xv-pill" style={{ position: "absolute", left: "50%", top: 450, translate: "-50% 0", background: "var(--surface-raised)", color: "var(--ink)", fontSize: 16, boxShadow: "var(--shadow-raised)", ...enter("xvPop", 20.5, 0.35) }}>
             <span style={{ whiteSpace: "nowrap" }}>🔗 usetikka.com/d/bisiglam</span>
           </At>
           <svg className="sv-line" viewBox="0 0 540 960" width={540} height={960} style={{ position: "absolute", inset: 0 }} aria-hidden="true">
-            {["M270 462 C270 520 75 520 75 580", "M270 462 C270 520 205 520 205 580", "M270 462 C270 520 335 520 335 580", "M270 462 C270 520 465 520 465 580"].map((d, i) => (
+            {["M270 496 C270 545 75 545 75 596", "M270 496 C270 545 205 545 205 596", "M270 496 C270 545 335 545 335 596", "M270 496 C270 545 465 545 465 596"].map((d, i) => (
               <path key={d} d={d} style={{ animation: `svDraw .6s ${EASE} ${20.8 + i * 0.1}s both` }} />
             ))}
           </svg>
           {(["instagram", "tiktok", "whatsapp"] as Platform[]).map((p, i) => (
-            <At key={p} style={{ position: "absolute", left: [42, 172, 302][i], top: 586, ...floatIn(21.3 + i * 0.13) }}>
+            <At key={p} style={{ position: "absolute", left: [42, 172, 302][i], top: 600, ...floatIn(21.3 + i * 0.13) }}>
               <Icon name={p} size={66} />
             </At>
           ))}
-          <At style={{ position: "absolute", left: 432, top: 586, width: 66, height: 66, borderRadius: 19, background: "var(--surface-raised)", padding: 7, boxShadow: "var(--shadow-raised)", ...floatIn(21.7) }}>
+          <At style={{ position: "absolute", left: 432, top: 600, width: 66, height: 66, borderRadius: 19, background: "var(--surface-raised)", padding: 7, boxShadow: "var(--shadow-raised)", ...floatIn(21.7) }}>
             <div style={{ width: "100%", height: "100%" }} dangerouslySetInnerHTML={{ __html: qr }} />
           </At>
-          <Say top={690} at={21.9} words="Put limited gifts on one link." size={34} />
-          <Say top={734} at={22.7} words="Your followers claim them free." size={34} />
+          <Say top={700} at={21.9} words="Put limited rewards on one link." size={34} />
+          <Say top={744} at={22.7} words="Your followers claim them free." size={34} />
         </Scene>
 
         {/* 24.2–29.2 · They claim on WhatsApp */}
@@ -343,7 +350,7 @@ export default async function BrandVideoPage({ searchParams }: { searchParams: P
                           </At>
                         ))}
                       </div>
-                      <At style={{ marginTop: 22, fontSize: 24, fontWeight: 800, ...enter("xvWord", 26.0, 0.45) }}>You got a Tikka!</At>
+                      <At style={{ marginTop: 22, fontSize: 24, fontWeight: 800, ...enter("xvWord", 26.0, 0.45) }}>You got a reward!</At>
                     </div>
                   </div>
                   <div className="xv-layer" style={{ background: "var(--surface-sunken)", color: "var(--ink)", ...during(27.4, 29.4, 0.2) }}>
@@ -364,7 +371,7 @@ export default async function BrandVideoPage({ searchParams }: { searchParams: P
                           <SoloCard zoom={0.42} flipped label="" face={FACE} total={50} reveal={RARE} />
                         </div>
                         <p style={{ marginTop: 6 }}>
-                          🎟 You got a Tikka from Bisi Glam Studio! 20% off any service · Code <b>BG-7X4QP</b>. Show this when you come in.
+                          🎉 You got a reward from Bisi Glam Studio! 20% off any service · Code <b>BG-7X4QP</b>. Show this at the counter.
                         </p>
                       </At>
                     </div>
@@ -428,7 +435,7 @@ export default async function BrandVideoPage({ searchParams }: { searchParams: P
               <span>they spent</span>
             </At>
           </At>
-          <Say top={560} at={35.0} words="The gifts cost about ₦45,000." size={30} />
+          <Say top={560} at={35.0} words="The rewards cost about ₦45,000." size={30} />
         </Scene>
 
         <Chapter start={36.5} end={37.9} n="2 · BOOKINGS" title="Make them show up and pay" />

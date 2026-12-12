@@ -416,7 +416,7 @@ export function ClaimFlow({
 
 
   const revealedLabel = (c: ClaimedCard) =>
-    `${c.tier === "thank_you" ? "Thank you for coming through." : "You got a Tikka!"} ${TIER_LABEL[c.tier]}: ${c.reward}.${c.terms ? ` Only if: ${c.terms}.` : ""}${c.instruction ? ` ${c.instruction}.` : ""} Code ${c.code}, valid till ${shortDate(c.expiresAt)}. Issued to ${c.claimer}, number ${c.serial} of ${count(c.total)}.`;
+    `${c.tier === "thank_you" ? "Thank you for coming through." : "You got a reward!"} ${TIER_LABEL[c.tier]}: ${c.reward}.${c.terms ? ` Only if: ${c.terms}.` : ""}${c.instruction ? ` ${c.instruction}.` : ""} Code ${c.code}, valid till ${shortDate(c.expiresAt)}. Issued to ${c.claimer}, number ${c.serial} of ${count(c.total)}.`;
 
   const flipped = beat === "flipping" || beat === "revealed";
   const holdBeat = beat === "ready";
@@ -741,8 +741,8 @@ export function ClaimFlow({
                 beacon("share");
                 share(
                   status === "live"
-                    ? `I got a Tikka from ${face.name}. Every Tikka holds something: open yours.`
-                    : `I got a Tikka from ${face.name}. Catch their next drop:`,
+                    ? `I got a reward from ${face.name}. There are more to claim: open yours.`
+                    : `I got a reward from ${face.name}. Catch their next drop:`,
                 );
               }}>
               <ShareIcon />
@@ -1037,7 +1037,7 @@ const PAGE_NUMBER_NOTES: Record<string, (business: string) => string> = {
   phone: () => "That doesn't look like a Nigerian mobile number. Check it and try again.",
   invalid_phone: () => "That doesn't look like a Nigerian mobile number. Check it and try again.",
   number_taken: () => "That number already has a Tikka from this drop. Check the number, or use your own.",
-  blocked_new_only: (b) => `This drop is for new customers, and that number already got a Tikka from ${b}. Watch out for their next one.`,
+  blocked_new_only: (b) => `This drop is for new customers, and that number already got a reward from ${b}. Watch out for their next one.`,
   blocked_period: (b) => `That number had a Tikka from ${b} recently. Catch their next drop.`,
 };
 

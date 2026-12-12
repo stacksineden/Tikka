@@ -369,7 +369,7 @@ export default async function ExplainerPage() {
                     <SoloCard zoom={0.4} flipped label="" face={FACE} total={600} reveal={RARE} />
                   </div>
                   <p style={{ marginTop: 6 }}>
-                    🎟 You got a Tikka from Glow Studio! 20% off any service · Rare · Code <b>GS-7X4QP</b> · till Sun 14 Dec. Show this at the counter.
+                    🎉 You got a reward from Glow Studio! 20% off any service · Rare · Code <b>GS-7X4QP</b> · till Sun 14 Dec. Show this at the counter.
                   </p>
                 </At>
               </div>

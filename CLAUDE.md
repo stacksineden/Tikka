@@ -123,7 +123,7 @@ content/studio/               Tikka Studio content: case studies, our ad and con
 5. **Checking a code never uses it.** Redemption is check, then confirm. Action cards need the staff tick before confirming.
 6. **Only people who came in can review**: they redeemed a Tikka, or the business marked their booking Arrived. Once per visit (a booking made with a Tikka is one visit), within 30 days. Businesses can report reviews, never edit or delete them.
 7. **Card replies come first.** Drop-live alerts and other bulk messages go through the queue at lower priority, never ahead of a claimer waiting for their card. Respect opt-outs and the 24-hour rule (TECH_PLAN §5).
-8. **No gambling words** in any copy: win, winner, luck, lucky, jackpot, odds, bet, stake, lottery, raffle, prize draw. Say "You got a Tikka!", "Every Tikka holds something".
+8. **No gambling words** in any copy: win, winner, luck, lucky, jackpot, odds, bet, stake, lottery, raffle, prize draw. Say "You got a reward!" (decided 11 Dec 2026: "Tikka" in the reveal confused customers, and "gift" sounds like a parcel), "Every Tikka holds something".
 9. **Naira is always ₦**, never N or NGN in the UI.
 10. **Tikka is nationwide, not Lagos-only.** Businesses anywhere in Nigeria; locations are state, city and area, shown as "Lekki, Lagos" (`place()` in `lib/format.ts`). People can claim a drop from another city and redeem it in person before it expires, so never assume the claimer is local. Times are West Africa Time (`WAT`; its IANA name happens to be `Africa/Lagos`).
 11. **The server prices every drop.** The browser never sends an amount. Prices come from `drop_tiers` and `drop_packs` (founding prices for founding members); vouchers are checked on the server.
