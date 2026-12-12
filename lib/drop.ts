@@ -113,7 +113,7 @@ export interface DropDraft {
 
 /** maxTotal is the most Tikkas in one drop without talking to Tikka (the paid level's max_cards, 1,000). */
 /** reward and terms are what fits on the card's stub: two lines of reward, one line of terms. */
-export const LIMITS = { name: 40, minTotal: 10, maxTotal: 1_000, maxDays: 30, reward: 44, terms: 40 } as const;
+export const LIMITS = { name: 40, minTotal: 10, maxTotal: 1_000, maxDays: 30, reward: 44, terms: 60 } as const;
 
 /* ------------------------------------------------------------- dates */
 

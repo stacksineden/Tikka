@@ -102,11 +102,11 @@ describe("Conditions", () => {
 describe("The card's limits", () => {
   it("refuse a reward or condition that won't fit", () => {
     const d = blankDraft(new Date("2026-11-13T09:00:00Z"));
-    const long = { ...d, rewards: d.rewards.map((r) => (r.tier === "legendary" ? { ...r, count: 2, type: "perk" as const, what: "y".repeat(45), terms: "z".repeat(41) } : r)) };
+    const long = { ...d, rewards: d.rewards.map((r) => (r.tier === "legendary" ? { ...r, count: 2, type: "perk" as const, what: "y".repeat(45), terms: "z".repeat(61) } : r)) };
     const id = long.rewards.find((r) => r.tier === "legendary")!.id;
     const e = validateStep2(long);
     expect(e[`reward-${id}`]).toMatch(/44 characters/);
-    expect(e[`terms-${id}`]).toMatch(/40 characters/);
+    expect(e[`terms-${id}`]).toMatch(/60 characters/);
   });
 });
 

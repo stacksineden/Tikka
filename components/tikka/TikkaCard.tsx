@@ -150,7 +150,7 @@ export function TikkaCard({
                       </span>
                     </div>
                   </div>
-                  <div className={`tk-stub ${reveal.instruction || reveal.terms ? "has-line" : ""}`}>
+                  <div className={`tk-stub ${reveal.instruction || reveal.terms ? "has-line" : ""}${!reveal.instruction && reveal.terms ? " has-terms" : ""}`}>
                     <div className="tk-perf" />
                     <div className="tk-reward">{reveal.reward}</div>
                     {reveal.instruction ? <div className="tk-instr">{reveal.instruction}</div> : reveal.terms && <div className="tk-instr tk-terms">{reveal.terms}</div>}

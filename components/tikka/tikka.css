@@ -439,6 +439,22 @@
   text-overflow: ellipsis;
   margin-top: -4px;
 }
+/* A reward's condition may run to two lines (up to 60 characters, LIMITS.terms). */
+.tk-back .tk-stub.has-terms {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  gap: 4px;
+}
+.tk-instr.tk-terms {
+  flex-shrink: 0;
+  line-height: 14px;
+  margin-top: -2px;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
 
 /* ---------- the sealed wrapper ---------- */
 .tk-pack {
