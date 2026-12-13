@@ -1,7 +1,8 @@
 -- The second visit (20261231350000_next_visit.sql): after a Tikka is used at the counter, staff and
 -- the owner see the next-visit reward and book the next visit without ever seeing the number; the
 -- booking carries the next-visit Tikka; the usual booking checks apply; another business's code finds
--- nothing; a payment link keeps its Tikka in the ledger.
+-- nothing; a payment link keeps its Tikka in the ledger. And (20261231365000_next_visit_fix.sql) a
+-- customer with no next-visit reward still gets the prompt, the booking and the come-back block.
 begin;
 
 create temp table t (k text primary key, v uuid);
@@ -135,6 +136,32 @@ begin
   r := public.come_back('booking', first_bk.view_token);
   assert (r -> 'next' ->> 'starts_at')::timestamptz > first_bk.starts_at, 'the pass shows the visit after it';
   assert public.come_back('claim', 'not-a-real-token') is null, 'nothing for a wrong token';
+end $$;
+reset role;
+
+-- Bisi came in by booking, with no Tikka and no next-visit reward (most customers).
+insert into public.bookings (business_id, service_id, service_name, minutes, starts_at, ends_at, first_name, phone, status, source, code, view_token)
+values ((select v from t where k = 'biz'), (select v from t where k = 'svc'), 'Soft glam', 90, now() - interval '2 hours', now() - interval '30 minutes',
+        'Bisi', '+2348133000002', 'arrived', 'owner', 'BK-ACDEF7', 'tok133bisi');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-c133-000000000001","role":"authenticated"}', true);
+do $$
+declare
+  biz uuid := (select v from t where k = 'biz');
+  p jsonb := public.next_visit_prompt((select v from t where k = 'biz'), 'BK-ACDEF7');
+  r jsonb;
+begin
+  assert p ->> 'kind' = 'prompt' and p ->> 'name' = 'Bisi' and p -> 'reward' = 'null'::jsonb, 'prompt without a reward: ' || p::text;
+  r := public.book_next_visit(biz, 'BK-ACDEF7', (select v from t where k = 'svc'), ((now() at time zone 'Africa/Lagos')::date + 28 + time '11:00') at time zone 'Africa/Lagos');
+  assert r ->> 'kind' = 'booked', 'booked without a reward: ' || r::text;
+end $$;
+reset role;
+set local role service_role;
+do $$
+declare
+  r jsonb := public.come_back('booking', 'tok133bisi');
+begin
+  assert r is not null and r -> 'reward' = 'null'::jsonb and r -> 'next' ->> 'token' is not null, 'come back without a reward: ' || coalesce(r::text, 'null');
 end $$;
 reset role;
 
