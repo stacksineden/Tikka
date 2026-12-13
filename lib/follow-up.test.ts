@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import type { Client, ClientVisit } from "./clients";
+import { cameBack, defaultBackOffer, dueGapDays, followUpNudgeText, followUps, type FollowUpInput } from "./follow-up";
+
+const NOW = new Date("2026-12-13T15:00:00+01:00");
+const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
+
+function client(name: string, phone: string, history: Partial<ClientVisit>[], extra: Partial<Client> = {}): Client {
+  const h = history.map((x) => ({ kind: "sale", title: "Soft glam", paidKobo: 0, owedKobo: 0, status: "paid", methods: [], at: daysAgo(1), ...x }) as ClientVisit).sort((a, b) => b.at.localeCompare(a.at));
+  const came = h.filter((x) => ["came", "paid", "used"].includes(x.status));
+  return { key: phone, name, phone, visits: came.length, spentKobo: 0, owedKobo: 0, noShows: 0, lastVisit: came[0]?.at, sources: [], joined: "walk_in", history: h, note: {}, ...extra } as Client;
+}
+
+const base = (clients: Client[], more: Partial<FollowUpInput> = {}): FollowUpInput => ({
+  clients,
+  marks: [],
+  nextVisits: [],
+  loyalty: null,
+  rebook: {},
+  category: "Beauty",
+  businessName: "Glow Studio",
+  link: "https://usetikka.com/glow",
+  now: NOW,
+  ...more,
+});
+
+describe("followUps", () => {
+  it("thanks someone who claimed today, once", () => {
+    const ada = client("Ada Obi", "+2348030000001", [{ kind: "tikka", title: "Tikka: ₦5,000 off any makeup", status: "claimed", claimId: "c1", at: daysAgo(0.1), expiresAt: daysAgo(-14) }]);
+    const [row] = followUps(base([ada]));
+    expect(row.kind).toBe("claimed");
+    expect(row.message).toContain("Hi Ada, it's Glow Studio");
+    expect(row.message).toContain("₦5,000 off any makeup");
+    expect(row.message.replace(/https:\/\/\S+/g, "")).not.toMatch(/tikka|drop|\bwin|luck/i);
+    expect(followUps(base([ada], { marks: [{ phone: ada.phone!, kind: "claimed", ref: "c1", skipped: false, at: NOW.toISOString() }] }))).toEqual([]);
+  });
+
+  it("reminds about a reward that runs out tomorrow", () => {
+    const bola = client("Bola", "+2348030000002", [{ kind: "tikka", title: "Tikka: Free lashes", status: "claimed", claimId: "c2", at: daysAgo(6), expiresAt: "2026-12-14T20:00:00+01:00" }]);
+    expect(followUps(base([bola]))[0]).toMatchObject({ kind: "expiring", ref: "c2" });
+  });
+
+  it("nudges a next-visit reward after a week, with the booking link for it", () => {
+    const chi = client("Chi", "+2348030000003", [{ status: "paid", at: daysAgo(8) }]);
+    const nv = { claimId: "n1", phone: chi.phone!, name: "Chi", title: "Free lashes with your next makeup", issuedAt: daysAgo(8), expiresAt: daysAgo(-22), token: "tok", booked: false };
+    const [row] = followUps(base([chi], { nextVisits: [nv] }));
+    expect(row.kind).toBe("next_visit");
+    expect(row.message).toContain("free lashes with your next makeup");
+    expect(row.message).toContain("?tikka=tok");
+    expect(followUps(base([chi], { nextVisits: [{ ...nv, booked: true }] }))).toEqual([]);
+    expect(followUps(base([chi], { nextVisits: [{ ...nv, issuedAt: daysAgo(2) }] }))).toEqual([]);
+  });
+
+  it("finds people due back by the service, and not for bridal", () => {
+    const dee = client("Dee", "+2348030000004", [{ title: "Soft glam", at: daysAgo(30) }]);
+    expect(followUps(base([dee]))[0]).toMatchObject({ kind: "due", why: "Soft glam · 4 weeks ago" });
+    const bride = client("Efe", "+2348030000005", [{ title: "Bridal makeup", at: daysAgo(30) }]);
+    expect(followUps(base([bride]))).toEqual([]);
+    // Something booked, or owing: not due.
+    expect(followUps(base([client("Dee", "+2348030000004", [{ title: "Soft glam", at: daysAgo(30) }], { next: { at: daysAgo(-3), service: "Soft glam" } })]))).toEqual([]);
+    // The owner's own gap wins.
+    expect(followUps(base([dee], { rebook: { "soft glam": 42 } }))).toEqual([]);
+  });
+
+  it("uses their own habit after 3 visits", () => {
+    const f = client("Funmi", "+2348030000006", [
+      { title: "Soft glam", at: daysAgo(14) },
+      { title: "Soft glam", at: daysAgo(28) },
+      { title: "Soft glam", at: daysAgo(42) },
+    ]);
+    expect(dueGapDays(f, "Soft glam", {}, "Beauty")).toBe(14);
+    expect(followUps(base([f]))[0].kind).toBe("due");
+  });
+
+  it("brings back people away 60+ days with the offer, and counts who came back", () => {
+    const g = client("Gift", "+2348030000007", [{ title: "Soft glam", at: daysAgo(90) }]);
+    const [row] = followUps(base([g]));
+    expect(row.kind).toBe("back");
+    expect(row.message).toContain(defaultBackOffer("Beauty"));
+    expect(followUps(base([g], { backOffer: "a free lash fill" }))[0].message).toContain("a free lash fill");
+    expect(followUps(base([g], { marks: [{ phone: g.phone!, kind: "back", ref: "2026-11", skipped: false, at: daysAgo(10) }] }))).toEqual([]);
+    const back = client("Gift", "+2348030000007", [{ at: daysAgo(2) }]);
+    expect(cameBack([back], [{ phone: g.phone!, kind: "back", ref: "2026-11", skipped: false, at: daysAgo(10) }], NOW)).toEqual({ sent: 1, came: 1 });
+  });
+
+  it("asks for a review after a booked visit, and sends loyalty cards not sent", () => {
+    const h = client("Hauwa", "+2348030000008", [{ kind: "booking", title: "Knotless braids", status: "came", bookingId: "b1", passToken: "pass1", at: daysAgo(2) }]);
+    const [row] = followUps(base([h], { loyalty: { friends: {}, sent: {} } }));
+    expect(row.kind).toBe("review");
+    expect(row.also).toEqual(["card"]);
+    expect(followUps(base([h], { loyalty: { friends: {}, sent: { [h.phone!]: daysAgo(1) } }, marks: [{ phone: h.phone!, kind: "review", ref: "b1", skipped: true, at: NOW.toISOString() }] }))).toEqual([]);
+  });
+
+  it("puts one row per person, most pressing first", () => {
+    const i = client("Ife", "+2348030000009", [
+      { kind: "tikka", title: "Tikka: ₦5,000 off", status: "claimed", claimId: "c9", at: daysAgo(0.1), expiresAt: daysAgo(-7) },
+      { title: "Soft glam", at: daysAgo(90) },
+    ]);
+    const rows = followUps(base([i, client("Ada", "+2348030000010", [{ title: "Soft glam", at: daysAgo(30) }])]));
+    expect(rows.map((r) => [r.name, r.kind])).toEqual([["Ife", "claimed"], ["Ada", "due"]]);
+    expect(rows[0].also).toContain("back");
+  });
+});
+
+describe("followUpNudgeText", () => {
+  it("names people, never numbers", () => {
+    expect(followUpNudgeText({ day: "2026-12-13", names: [] })).toBeNull();
+    expect(followUpNudgeText({ day: "2026-12-13", names: ["Ada Obi"] })).toMatchObject({ title: "Follow up: 1 message to send", url: "/app/follow-up" });
+    expect(followUpNudgeText({ day: "2026-12-13", names: ["Ada", "Bola", "Chi", "Dee"] })!.body).toBe("Ada, Bola and 2 more are waiting to hear from you. Tap to send from your WhatsApp.");
+  });
+});

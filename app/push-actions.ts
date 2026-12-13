@@ -5,6 +5,7 @@ import { getBusiness, isDbId } from "@/lib/data";
 import { dbPushSubscribed, dbRemovePush, dbSavePush, pushConfigured, sendTestAlert, sendTestPayAlert } from "@/lib/push";
 import { getOwnerUser } from "@/lib/session";
 import { dbSetTomorrowReminder, dbTomorrowReminderOn } from "@/lib/tomorrow-reminder-data";
+import { dbFollowUpNudgeOn, dbSetFollowUpNudge } from "@/lib/follow-up-nudge-data";
 import { dbMiddayCheckinOn, dbSetMiddayCheckin } from "@/lib/midday-checkin-data";
 
 // New lead alerts on the owner's phone (web push). Owners only: staff never get lead alerts (rule 4),
@@ -82,4 +83,18 @@ export async function setMiddayCheckinAction(endpoint: string, on: boolean): Pro
   const business = await ownerBusiness();
   if (!business || typeof endpoint !== "string" || !endpoint || typeof on !== "boolean") return { ok: false };
   return { ok: await dbSetMiddayCheckin(endpoint, on) };
+}
+
+/** The 6pm Follow up push, on this phone: whether it's on (with alerts on, it is by default). */
+export async function followUpNudgeStateAction(endpoint: string): Promise<{ on: boolean }> {
+  const business = await ownerBusiness();
+  if (!business || typeof endpoint !== "string" || !endpoint) return { on: false };
+  return { on: await dbFollowUpNudgeOn(endpoint) };
+}
+
+/** Switch the Follow up push on or off for this phone (the caller's own phone only, checked in SQL). */
+export async function setFollowUpNudgeAction(endpoint: string, on: boolean): Promise<{ ok: boolean }> {
+  const business = await ownerBusiness();
+  if (!business || typeof endpoint !== "string" || !endpoint || typeof on !== "boolean") return { ok: false };
+  return { ok: await dbSetFollowUpNudge(endpoint, on) };
 }

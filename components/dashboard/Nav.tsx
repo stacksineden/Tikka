@@ -12,6 +12,7 @@ import {
   Layers,
   LogOut,
   Menu,
+  MessageCircleHeart,
   MessageSquareText,
   ScanLine,
   Settings,
@@ -50,6 +51,7 @@ export const NAV_NEW: Item[] = [
   { href: "/app", label: "Today", Icon: Sun },
   { href: "/app/bookings", label: "Calendar", Icon: CalendarDays },
   { href: "/app/leads", label: "Customers", Icon: Users },
+  { href: "/app/follow-up", label: "Follow up", Icon: MessageCircleHeart },
   { href: "/app/money", label: "Money", Icon: Wallet },
   { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
   { href: "/app/page", label: "Your page", Icon: Globe },
@@ -288,6 +290,7 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
       title: "Get more customers",
       rows: [
         { href: "/app/drops", label: "Drops", Icon: Layers, badge: account?.dropLive ? "Live" : undefined },
+        { href: "/app/follow-up", label: "Follow up", Icon: MessageCircleHeart },
         { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
         { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
         { href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin },

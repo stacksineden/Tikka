@@ -2,7 +2,7 @@
 
 import { BellRing, Check, Loader2, Share, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { middayCheckinStateAction, pushStateAction, removePushAction, savePushAction, setMiddayCheckinAction, setTomorrowReminderAction, testPushAction, tomorrowReminderStateAction } from "@/app/push-actions";
+import { followUpNudgeStateAction, middayCheckinStateAction, setFollowUpNudgeAction, pushStateAction, removePushAction, savePushAction, setMiddayCheckinAction, setTomorrowReminderAction, testPushAction, tomorrowReminderStateAction } from "@/app/push-actions";
 
 // New lead alerts on the owner's phone (web push). Owners only; the server checks again.
 // - Android (and desktop Chrome, Edge, Firefox): Turn on alerts → the phone asks Allow → done.
@@ -271,6 +271,7 @@ export function LeadAlertsSetting({ vapidKey }: { vapidKey: string }) {
           </button>
           <ReminderSwitch kind="midday" />
           <ReminderSwitch kind="tomorrow" />
+          <ReminderSwitch kind="followUp" />
         </>
       )}
       {state === "ios-install" && <IosSteps />}
@@ -303,6 +304,12 @@ const REMINDERS = {
     text: "Every evening you have bookings the next day, a notification with how many and who's first. Tap it to see the day.",
     state: tomorrowReminderStateAction,
     set: setTomorrowReminderAction,
+  },
+  followUp: {
+    title: "People to message, at 6pm",
+    text: "When someone claimed today, has a reward running out or a next-visit reward waiting, a notification with who. Tap it to open Follow up.",
+    state: followUpNudgeStateAction,
+    set: setFollowUpNudgeAction,
   },
 } as const;
 

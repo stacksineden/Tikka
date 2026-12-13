@@ -1,0 +1,272 @@
+// Follow up (the second visit, phase 2, 13 Dec 2026): every customer worth a message today, one row
+// per person, with why and the message ready. Messages go from the owner's own WhatsApp; tapping Send
+// or Done records it (follow_up_marks) and the row leaves. Pure, so the screen, Today's card and the
+// tests agree. Owners only (the caller checks, rule 4). Business-first words: no "Tikka", no "drop".
+
+import { reviewAskMessage, watParts } from "./bookings";
+import { BRING_BACK_DAYS } from "./bring-back";
+import type { Client } from "./clients";
+import { clientStage, REVIEW_ASK_DAYS } from "./client-stages";
+import { shortDate } from "./format";
+import { nextVisitGapDays } from "./next-visit";
+import { templateCategory, type TemplateCategory } from "./templates";
+
+export type FollowUpKind = "claimed" | "expiring" | "friend" | "next_visit" | "review" | "due" | "card" | "back";
+
+/** Most pressing first: one row per person shows the first that fits. */
+export const FOLLOW_UP_KINDS: { id: FollowUpKind; label: string }[] = [
+  { id: "claimed", label: "Claimed today" },
+  { id: "expiring", label: "Runs out tomorrow" },
+  { id: "friend", label: "Sent you a friend" },
+  { id: "next_visit", label: "Next-visit reward waiting" },
+  { id: "review", label: "Ask for a review" },
+  { id: "due", label: "Due back" },
+  { id: "card", label: "Loyalty card not sent" },
+  { id: "back", label: "Haven't been back" },
+];
+export const kindLabel = (k: FollowUpKind) => FOLLOW_UP_KINDS.find((x) => x.id === k)!.label;
+
+/** Due back stays on the list this long after they're due; after that, "Haven't been back" takes over. */
+export const DUE_WINDOW_DAYS = 21;
+/** A next-visit reward gets a nudge a week after it's given, or in its last week. */
+export const NEXT_VISIT_NUDGE_DAYS = 7;
+/** Someone sent a comeback message isn't asked again for this long. */
+export const BACK_AGAIN_DAYS = 60;
+/** How long a comeback offer lasts in the message. */
+export const BACK_OFFER_DAYS = 14;
+
+/** The comeback offer when the owner hasn't written one: a free extra for their trade, never a percentage. */
+const BACK_OFFERS: Partial<Record<TemplateCategory, string>> = {
+  beauty_hair: "a free ₦3,000 add-on",
+  photography: "2 extra edited photos",
+  spa_wellness: "a free head massage",
+  fitness: "a free class for a friend",
+  fashion: "free alterations",
+  health_clinics: "a free blood pressure check",
+  education: "a free extra lesson",
+};
+export function defaultBackOffer(category: string): string {
+  return BACK_OFFERS[templateCategory(category)] ?? "a free extra with your visit";
+}
+
+export interface FollowUpMark {
+  phone: string;
+  kind: string;
+  ref: string;
+  skipped: boolean;
+  at: string;
+}
+
+export interface NextVisitTikka {
+  claimId: string;
+  phone: string;
+  name: string;
+  title: string;
+  issuedAt: string;
+  expiresAt: string;
+  token: string;
+  booked: boolean;
+}
+
+export interface FollowUpInput {
+  clients: Client[];
+  marks: FollowUpMark[];
+  nextVisits: NextVisitTikka[];
+  /** The loyalty card while it's live: friend thank-yous waiting and who hasn't had their card. */
+  loyalty: { friends: Record<string, { label: string; until: string; friend?: string; ref: string }[]>; sent: Record<string, string> } | null;
+  /** Each service's days until due back (0: never), by name; missing: Tikka's guess. */
+  rebook: Record<string, number>;
+  category: string;
+  businessName: string;
+  /** Their page, for "Book a time here". */
+  link: string;
+  /** The comeback offer in the owner's words, else the trade's default. */
+  backOffer?: string | null;
+  now: Date;
+}
+
+export interface FollowUp {
+  /** One per person: their number. */
+  phone: string;
+  clientKey: string;
+  name: string;
+  kind: FollowUpKind;
+  /** What the mark is about (Tikka, booking, day, friend, month). */
+  ref: string;
+  /** "₦5,000 off any makeup · claimed 2pm" */
+  why: string;
+  /** The WhatsApp message, ready to send (the owner can change it). Empty for "card": the loyalty card sends itself. */
+  message: string;
+  /** Other reasons for the same person today, after the main one. */
+  also: FollowUpKind[];
+}
+
+const DAY = 86_400_000;
+const first = (name: string) => name.trim().split(/\s+/)[0] || "there";
+const dayOf = (iso: string | Date) => watParts(iso).day;
+const addDays = (day: string, n: number) => dayOf(new Date(new Date(`${day}T12:00:00+01:00`).getTime() + n * DAY));
+const daysBetween = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00+01:00`).getTime() - new Date(`${a}T12:00:00+01:00`).getTime()) / DAY);
+const weeksText = (days: number) => (days >= 60 ? `${Math.round(days / 30)} months` : days >= 14 ? `${Math.round(days / 7)} weeks` : `${days} days`);
+
+/**
+ * How long after their last visit this customer is due back: the owner's gap for the service, else
+ * their own habit after 3+ visits (the middle gap between visits), else Tikka's guess from the
+ * service's name and the trade. 0: never (bridal, events).
+ */
+export function dueGapDays(c: Pick<Client, "history">, title: string, rebook: Record<string, number>, category: string): number {
+  const set = rebook[title.trim().toLowerCase()];
+  if (set !== undefined) return set;
+  const guess = nextVisitGapDays(title, category);
+  if (!guess) return 0;
+  const days = [...new Set(visits(c).map((v) => dayOf(v.at)))].sort();
+  if (days.length >= 3) {
+    const gaps = days.slice(1).map((d, i) => daysBetween(days[i], d)).sort((a, b) => a - b);
+    const mid = gaps[Math.floor(gaps.length / 2)];
+    if (mid >= 7) return Math.min(180, mid);
+  }
+  return guess;
+}
+
+/** Visits that happened (came, paid, used, or a past visit), newest first. */
+function visits(c: Pick<Client, "history">) {
+  return c.history.filter((h) => !h.towards && (h.status === "came" || h.status === "paid" || h.status === "used"));
+}
+
+export function followUps(input: FollowUpInput): FollowUp[] {
+  const { now, businessName: biz, link } = input;
+  const today = dayOf(now);
+  const tomorrow = addDays(today, 1);
+  const marked = new Set(input.marks.map((m) => `${m.phone}|${m.kind}|${m.ref}`));
+  const isMarked = (phone: string, kind: FollowUpKind, ref: string) => marked.has(`${phone}|${kind}|${ref}`);
+  const lastBack = new Map<string, number>();
+  for (const m of input.marks) if (m.kind === "back") lastBack.set(m.phone, Math.max(lastBack.get(m.phone) ?? 0, new Date(m.at).getTime()));
+  const book = (extra = "") => ` Book a time here: ${link}${extra}`;
+  const offer = input.backOffer?.trim() || defaultBackOffer(input.category);
+
+  const out: FollowUp[] = [];
+  const nextByPhone = new Map<string, NextVisitTikka[]>();
+  for (const n of input.nextVisits) nextByPhone.set(n.phone, [...(nextByPhone.get(n.phone) ?? []), n]);
+
+  for (const c of input.clients) {
+    if (!c.phone) continue;
+    const phone = c.phone;
+    const name = first(c.name);
+    const found: Omit<FollowUp, "also" | "phone" | "clientKey" | "name">[] = [];
+    const tikkas = c.history.filter((h) => h.kind === "tikka" && h.status === "claimed" && h.claimId);
+
+    // Claimed today: thank them and get a time in the diary while it's fresh.
+    for (const t of tikkas) {
+      if (dayOf(t.at) !== today || isMarked(phone, "claimed", t.claimId!)) continue;
+      const reward = t.title.replace(/^Tikka: /, "");
+      found.push({ kind: "claimed", ref: t.claimId!, why: reward, message: `Hi ${name}, it's ${biz}. Thank you for claiming your reward: ${reward}. It's yours until ${shortDate(t.expiresAt ?? now.toISOString())}.${book()}` });
+    }
+    // Runs out tomorrow: a Tikka or a next-visit reward.
+    for (const t of tikkas) {
+      if (!t.expiresAt || dayOf(t.expiresAt) !== tomorrow || isMarked(phone, "expiring", t.claimId!)) continue;
+      const reward = t.title.replace(/^Tikka: /, "");
+      found.push({ kind: "expiring", ref: t.claimId!, why: reward, message: `Hi ${name}, it's ${biz}. Your ${reward} runs out tomorrow. Come in today or tomorrow to use it.${book()}` });
+    }
+    for (const n of nextByPhone.get(phone) ?? []) {
+      if (n.booked) continue;
+      if (dayOf(n.expiresAt) === tomorrow) {
+        if (!isMarked(phone, "expiring", n.claimId))
+          found.push({ kind: "expiring", ref: n.claimId, why: n.title, message: `Hi ${name}, it's ${biz}. Your ${lower(n.title)} runs out tomorrow. Come in today or tomorrow to get it.${book(`?tikka=${encodeURIComponent(n.token)}`)}` });
+        continue;
+      }
+      const week = now.getTime() - new Date(n.issuedAt).getTime() >= NEXT_VISIT_NUDGE_DAYS * DAY;
+      const lastWeek = new Date(n.expiresAt).getTime() - now.getTime() <= NEXT_VISIT_NUDGE_DAYS * DAY;
+      if ((week || lastWeek) && !isMarked(phone, "next_visit", n.claimId))
+        found.push({
+          kind: "next_visit",
+          ref: n.claimId,
+          why: `${n.title} · until ${shortDate(n.expiresAt)}`,
+          message: `Hi ${name}, it's ${biz}. Your ${lower(n.title)} is still waiting for you, until ${shortDate(n.expiresAt)}.${book(`?tikka=${encodeURIComponent(n.token)}`)}`,
+        });
+    }
+    // A friend they sent came in: their thank-you is waiting.
+    for (const f of input.loyalty?.friends[phone] ?? []) {
+      if (isMarked(phone, "friend", f.ref)) continue;
+      const who = f.friend ? `sending ${f.friend} to us` : "sending a friend to us";
+      found.push({ kind: "friend", ref: f.ref, why: `${f.label} · until ${shortDate(f.until)}`, message: `Hi ${name}, it's ${biz}. Thank you for ${who}! Your thank-you is waiting: ${lower(f.label)}. Come in any time before ${shortDate(f.until)} to get it.` });
+    }
+    // A booked visit they came to, not long ago: the pass takes their review.
+    const v = c.history.find((h) => h.kind === "booking" && (h.status === "came" || h.status === "paid") && h.passToken && new Date(h.at).getTime() <= now.getTime());
+    if (v && c.lastVisit && dayOf(c.lastVisit) === dayOf(v.at) && now.getTime() - new Date(v.at).getTime() <= REVIEW_ASK_DAYS * DAY && v.bookingId && !isMarked(phone, "review", v.bookingId))
+      found.push({ kind: "review", ref: v.bookingId, why: `${v.title} · ${shortDate(v.at)}`, message: reviewAskMessage(biz, { firstName: name, service: v.title }, v.passToken!) });
+
+    // Due back: their usual gap since the last visit has passed, nothing booked, nothing owed.
+    const last = visits(c)[0];
+    if (last && !c.next && c.owedKobo <= 0) {
+      const lastDay = dayOf(last.at);
+      const title = last.title.replace(/^Tikka: /, "");
+      const gap = dueGapDays(c, title, input.rebook, input.category);
+      if (gap > 0) {
+        const due = addDays(lastDay, gap);
+        if (today >= due && today < addDays(due, DUE_WINDOW_DAYS) && !isMarked(phone, "due", lastDay))
+          found.push({
+            kind: "due",
+            ref: lastDay,
+            why: `${title} · ${weeksText(daysBetween(lastDay, today))} ago`,
+            message: `Hi ${name}, it's ${biz}. It's been ${weeksText(daysBetween(lastDay, today))} since your ${lower(title)}. Ready for the next one?${book()}`,
+          });
+      }
+    }
+    // The loyalty card: they've come in, and nobody has sent them their card yet.
+    if (input.loyalty && c.visits > 0 && !input.loyalty.sent[phone]) found.push({ kind: "card", ref: "card", why: `${c.visits} ${c.visits === 1 ? "visit" : "visits"} on their card`, message: "" });
+
+    // Haven't been back: 60+ days, nothing booked, with the comeback offer. Not again for 60 days.
+    if (clientStage(c, now) === "away" && now.getTime() - (lastBack.get(phone) ?? 0) > BACK_AGAIN_DAYS * DAY) {
+      const until = shortDate(new Date(now.getTime() + BACK_OFFER_DAYS * DAY).toISOString());
+      found.push({
+        kind: "back",
+        ref: today.slice(0, 7),
+        why: `Last came ${weeksText(daysBetween(dayOf(c.lastVisit!), today))} ago · ${c.visits} ${c.visits === 1 ? "visit" : "visits"}`,
+        message: `Hi ${name}, it's ${biz}. We miss you! Come back by ${until} and get ${offer}.${book()}`,
+      });
+    }
+
+    if (!found.length) continue;
+    const rank = (k: FollowUpKind) => FOLLOW_UP_KINDS.findIndex((x) => x.id === k);
+    found.sort((a, b) => rank(a.kind) - rank(b.kind));
+    const [main, ...rest] = found;
+    out.push({ ...main, phone, clientKey: c.key, name: c.name, also: [...new Set(rest.map((r) => r.kind))].filter((k) => k !== main.kind) });
+  }
+  const rank = (k: FollowUpKind) => FOLLOW_UP_KINDS.findIndex((x) => x.id === k);
+  return out.sort((a, b) => rank(a.kind) - rank(b.kind) || a.name.localeCompare(b.name));
+}
+
+/** "4 of 11 came back": comeback messages sent (not skipped) in the last 90 days, and how many came in after. */
+export function cameBack(clients: Client[], marks: FollowUpMark[], now: Date): { sent: number; came: number } {
+  const byPhone = new Map(clients.filter((c) => c.phone).map((c) => [c.phone!, c]));
+  const since = now.getTime() - 90 * DAY;
+  const latest = new Map<string, number>();
+  for (const m of marks) if (m.kind === "back" && !m.skipped && new Date(m.at).getTime() >= since) latest.set(m.phone, Math.max(latest.get(m.phone) ?? 0, new Date(m.at).getTime()));
+  let came = 0;
+  for (const [phone, at] of latest) {
+    const c = byPhone.get(phone);
+    if (c?.lastVisit && new Date(c.lastVisit).getTime() > at) came++;
+  }
+  return { sent: latest.size, came };
+}
+
+/** Lowercase the first letter unless it's a name-like word or a ₦ amount: "Free lashes" → "free lashes". */
+function lower(s: string): string {
+  const t = s.trim();
+  return /^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+}
+
+export { BRING_BACK_DAYS };
+
+/** The 6pm push: "Follow up: 3 messages to send" / "Ada, Bola and Chi are waiting to hear from you." */
+export function followUpNudgeText(a: { day: string; names: string[] }): { title: string; body: string; url: string; tag: string } | null {
+  const names = [...new Set(a.names.map(first))];
+  if (!names.length) return null;
+  const n = names.length;
+  const who = n === 1 ? names[0] : n === 2 ? `${names[0]} and ${names[1]}` : n === 3 ? `${names[0]}, ${names[1]} and ${names[2]}` : `${names[0]}, ${names[1]} and ${n - 2} more`;
+  return {
+    title: `Follow up: ${n} ${n === 1 ? "message" : "messages"} to send`,
+    body: `${who} ${n === 1 ? "is" : "are"} waiting to hear from you. Tap to send from your WhatsApp.`,
+    url: "/app/follow-up",
+    tag: `follow-up-${a.day}`,
+  };
+}

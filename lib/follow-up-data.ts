@@ -1,0 +1,151 @@
+import "server-only";
+
+// Follow up's data (lib/follow-up.ts has the rules). Owners only (rule 4). Real businesses read
+// follow_up_data() (marks, next-visit Tikkas still to use, the comeback offer, each service's gap);
+// the demo keeps its marks, offer and gaps in memory and has no next-visit Tikkas.
+
+import { getClients } from "./clients-data";
+import type { Client } from "./clients";
+import { getBusiness, isDbId } from "./data";
+import { cameBack, followUps, type FollowUp, type FollowUpMark, type NextVisitTikka } from "./follow-up";
+import { getLoyalty, loyaltyLive, loyaltyRows } from "./loyalty-data";
+import { createClient } from "./supabase/server";
+import { siteUrl } from "./supabase/env";
+import type { Business, SessionUser } from "./types";
+
+type Owner = Pick<SessionUser, "id" | "role" | "businessOwnerId">;
+
+interface Extra {
+  marks: FollowUpMark[];
+  nextVisits: NextVisitTikka[];
+  backOffer: string | null;
+  /** Days by service id. */
+  rebook: Record<string, number>;
+}
+
+type DemoStore = Extra;
+const demo: Map<string, DemoStore> = ((globalThis as { __tikkaFollowUp?: Map<string, DemoStore> }).__tikkaFollowUp ??= new Map());
+const demoOf = (id: string) => {
+  let s = demo.get(id);
+  if (!s) demo.set(id, (s = { marks: [], nextVisits: [], backOffer: null, rebook: {} }));
+  return s;
+};
+
+async function extra(user: Owner, b: Business): Promise<Extra> {
+  if (!isDbId(b.id)) return demoOf(user.id);
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("follow_up_data", { p_business: b.id });
+  if (error || !data) return { marks: [], nextVisits: [], backOffer: null, rebook: {} };
+  const d = data as {
+    marks: { phone: string; kind: string; ref: string; skipped: boolean; at: string }[];
+    next_visits: { claim_id: string; phone: string; first_name: string; title: string; issued_at: string; expires_at: string; token: string; booked: boolean }[];
+    back_offer: string | null;
+    rebook: Record<string, number>;
+  };
+  return {
+    marks: d.marks,
+    nextVisits: d.next_visits.map((n) => ({ claimId: n.claim_id, phone: n.phone, name: n.first_name, title: n.title, issuedAt: n.issued_at, expiresAt: n.expires_at, token: n.token, booked: n.booked })),
+    backOffer: d.back_offer,
+    rebook: d.rebook ?? {},
+  };
+}
+
+export interface FollowUpPage {
+  items: FollowUp[];
+  cameBack: { sent: number; came: number };
+  backOffer: string | null;
+  /** Each service and its gap (null: Tikka's guess). */
+  services: { id: string; name: string; days: number | null }[];
+  /** The loyalty card is live: "card" rows send it. */
+  loyaltyOn: boolean;
+}
+
+export async function getFollowUp(user: Owner, b: Business, now = new Date(), clientsIn?: Client[]): Promise<FollowUpPage> {
+  const empty: FollowUpPage = { items: [], cameBack: { sent: 0, came: 0 }, backOffer: null, services: [], loyaltyOn: false };
+  if (user.role !== "owner") return empty;
+  const [clients, x, loyalty] = await Promise.all([clientsIn ? Promise.resolve(clientsIn) : getClients(user), extra(user, b), getLoyalty(user).catch(() => null)]);
+  const live = !!loyalty?.program && loyaltyLive(b, loyalty.program).live;
+  let loyaltyIn: Parameters<typeof followUps>[0]["loyalty"] = null;
+  if (live && loyalty) {
+    const friends: Record<string, { label: string; until: string; friend?: string; ref: string }[]> = {};
+    for (const r of loyaltyRows(clients, loyalty, b, now))
+      for (const ready of r.state.ready)
+        if (ready.slot === "friend" && r.client.phone) (friends[r.client.phone] ??= []).push({ label: ready.label, until: ready.until, friend: ready.friendName?.split(/\s+/)[0], ref: ready.referralId ?? ready.until.slice(0, 10) });
+    loyaltyIn = { friends, sent: loyalty.sent };
+  }
+  const services = b.services.filter((s) => s.id);
+  const rebook: Record<string, number> = {};
+  for (const s of services) if (x.rebook[s.id!] !== undefined) rebook[s.name.trim().toLowerCase()] = x.rebook[s.id!];
+  const items = followUps({
+    clients,
+    marks: x.marks,
+    nextVisits: x.nextVisits,
+    loyalty: loyaltyIn,
+    rebook,
+    category: b.category,
+    businessName: b.name,
+    link: `${siteUrl()}/${b.slug}`,
+    backOffer: x.backOffer,
+    now,
+  });
+  return {
+    items,
+    cameBack: cameBack(clients, x.marks, now),
+    backOffer: x.backOffer,
+    services: services.map((s) => ({ id: s.id!, name: s.name, days: x.rebook[s.id!] ?? null })),
+    loyaltyOn: live,
+  };
+}
+
+/* ------------------------------------------------------------------ writes (owner only) */
+
+async function realBiz(user: Owner): Promise<string | null> {
+  if (user.role !== "owner") return null;
+  const b = await getBusiness(user);
+  return b ? b.id : null;
+}
+
+export async function markFollowUp(user: Owner, m: { phone: string; kind: string; ref: string; skipped: boolean }, undo = false): Promise<boolean> {
+  const biz = await realBiz(user);
+  if (!biz) return false;
+  if (!isDbId(biz)) {
+    const s = demoOf(user.id);
+    s.marks = s.marks.filter((x) => !(x.phone === m.phone && x.kind === m.kind && x.ref === m.ref));
+    if (!undo) s.marks.push({ phone: m.phone, kind: m.kind, ref: m.ref, skipped: m.skipped, at: new Date().toISOString() });
+    return true;
+  }
+  const sb = await createClient();
+  const { data, error } = undo
+    ? await sb.rpc("unmark_follow_up", { p_business: biz, p_phone: m.phone, p_kind: m.kind, p_ref: m.ref })
+    : await sb.rpc("mark_follow_up", { p_business: biz, p_phone: m.phone, p_kind: m.kind, p_ref: m.ref, p_skipped: m.skipped });
+  return !error && data === true;
+}
+
+export async function saveBackOffer(user: Owner, offer: string): Promise<boolean> {
+  const biz = await realBiz(user);
+  if (!biz) return false;
+  const v = offer.replace(/\s+/g, " ").trim();
+  if (v && (v.length < 3 || v.length > 60)) return false;
+  if (!isDbId(biz)) {
+    demoOf(user.id).backOffer = v || null;
+    return true;
+  }
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_back_offer", { p_business: biz, p_offer: v });
+  return !error && data === true;
+}
+
+export async function saveRebookDays(user: Owner, serviceId: string, days: number | null): Promise<boolean> {
+  const biz = await realBiz(user);
+  if (!biz) return false;
+  if (days !== null && (!Number.isInteger(days) || days < 0 || days > 365)) return false;
+  if (!isDbId(biz)) {
+    const s = demoOf(user.id);
+    if (days === null) delete s.rebook[serviceId];
+    else s.rebook[serviceId] = days;
+    return true;
+  }
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_rebook_days", { p_business: biz, p_service: serviceId, p_days: days });
+  return !error && data === true;
+}
