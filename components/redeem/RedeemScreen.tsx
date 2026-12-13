@@ -5,6 +5,7 @@ import { Camera, CheckCircle2, Loader2, ScanLine, Smartphone, XCircle } from "lu
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { checkCodeAction, checkDigitsAction, confirmRedemptionAction, giveMoreTimeAction } from "@/app/app/actions";
 import { BookingAtCounter } from "@/components/bookings/BookingAtCounter";
+import { NextVisitPanel } from "@/components/redeem/NextVisitPanel";
 import { counterExtrasAction } from "@/app/app/paylink-actions";
 import { whenLabel } from "@/lib/bookings";
 import { RarityBadge } from "@/components/tikka/RarityBadge";
@@ -37,7 +38,7 @@ type View =
   | { kind: "valid"; result: Extract<CheckResult, { kind: "valid" }> }
   | { kind: "invalid"; problem: Problem }
   /** `code` and `skipped`: the owner can add what they spent right away if nobody typed it. `booked`: its money is on a booking. */
-  | { kind: "done"; name: string; askReview?: boolean; code: string; skipped: boolean; booked?: boolean };
+  | { kind: "done"; name: string; askReview?: boolean; code: string; skipped: boolean; booked?: boolean; reward?: string };
 
 type Scanner = { start(): Promise<void>; stop(): void; destroy(): void };
 
@@ -294,10 +295,10 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
       const res = await confirmRedemptionAction(r.code, spent, ticked, customer);
       if (res.ok) {
         buzz(30);
-        setView({ kind: "done", name: res.name, askReview: res.askReview, code: r.code, skipped: !spent, booked: !!tikkaBooking });
-        // A page claim: give staff time to ask for the review before the screen moves on.
-        // The owner who skipped the amount gets a moment to add it.
-        backTimer.current = setTimeout(scanAgain, res.askReview || (isOwner && !spent) ? 8000 : 3500);
+        setView({ kind: "done", name: res.name, askReview: res.askReview, code: r.code, skipped: !spent, booked: !!tikkaBooking, reward: r.reward });
+        // Time to ask for the review, add the amount, or see "Book their next visit" (tapping it
+        // stops the screen moving on) before the next code.
+        backTimer.current = setTimeout(scanAgain, 15000);
       } else if (res.result.kind === "needs_action") {
         setConfirmError("Tick the box once they've done it.");
       } else if (res.result.kind === "needs_whatsapp_check") {
@@ -729,6 +730,8 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
           {isOwner && view.skipped && !view.booked && (
             <SpentEdit key={`spent-${view.code}`} variant="panel" target={{ code: view.code }} name={view.name} onOpen={() => clearTimeout(backTimer.current)} />
           )}
+          {/* The second visit: book it before they leave (owners and staff, never the number). */}
+          {!view.booked && <NextVisitPanel key={`next-${view.code}`} code={view.code} service={view.reward} onOpen={() => clearTimeout(backTimer.current)} />}
           <button type="button" className="btn btn-secondary btn-lg mt-5 w-full" onClick={scanAgain}>
             <ScanLine />
             Scan the next code

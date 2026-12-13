@@ -26,6 +26,8 @@ export interface Sale {
   phone?: string;
   /** Asked for on the day ("Wash and beads"), already in the total. */
   added?: { label: string; kobo: number };
+  /** A paid payment link made for a Tikka: that Tikka (its payment and the Tikka are one visit). */
+  claimId?: string;
 }
 
 export const EXPENSE_KINDS = ["Products", "Rent", "Transport", "Helper", "Data", "Light / fuel", "Other"] as const;

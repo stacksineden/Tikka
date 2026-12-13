@@ -92,6 +92,7 @@ export function DayRow({
   onAdd,
   onRemind,
   onDone,
+  onFinished,
 }: {
   x: DayItem;
   /** Loyalty rewards waiting for them: shown on the card, offered at Take payment. */
@@ -101,6 +102,8 @@ export function DayRow({
   onAdd: () => void;
   onRemind: () => void;
   onDone: (message: string) => void;
+  /** After Finish: Today offers "Book their next visit". */
+  onFinished?: (message: string) => void;
 }) {
   const [pending, start] = useTransition();
   const dim = x.state === "done" || x.state === "noshow";
@@ -123,7 +126,7 @@ export function DayRow({
     start(async () => {
       if (!x.bookingId) return;
       const r = await paidAction({ bookingId: x.bookingId, name: x.name, item: x.what, totalNaira: 0, paidNaira: 0, method: "cash", phone: x.phone });
-      onDone(r.ok ? `${first(x.name)} is done. Paid in full.${r.loyalty ? ` ${r.loyalty}` : ""}` : "That didn't work. Try again.");
+      (onFinished ?? onDone)(r.ok ? `${first(x.name)} is done. Paid in full.${r.loyalty ? ` ${r.loyalty}` : ""}` : "That didn't work. Try again.");
     });
   return (
     <div className="grid gap-2.5 rounded-card border border-line bg-surface-raised px-4 py-3.5">

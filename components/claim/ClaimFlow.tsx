@@ -11,6 +11,7 @@ import { firstName } from "@/lib/claim";
 import { clockTime, count, place, shortDate } from "@/lib/format";
 import { VISIT_PARTS, type VisitPart } from "@/lib/visit";
 import type { Business, CardStatus, ClaimedCard, EventKind, PublicDrop, Source } from "@/lib/types";
+import type { ComeBack } from "@/lib/come-back";
 import { WithHat } from "@/components/site/SantaHat";
 
 // The claim page (PRD A1), ported from design/card-reference/Main.dc.html:
@@ -60,6 +61,7 @@ export function ClaimFlow({
   claimMode = "whatsapp",
   turnstileSiteKey,
   booking,
+  comeBack: initialComeBack,
 }: {
   businessSlug: string;
   face: CardFace;
@@ -81,6 +83,8 @@ export function ClaimFlow({
   turnstileSiteKey?: string;
   /** The business takes bookings (docs/BOOKINGS.md 11b): "Book a time to use it", or the booking it has. */
   booking?: { booked?: { when: string; token: string } };
+  /** Once used: their next visit (or "Book your next visit") and the loyalty card (lib/come-back.ts). */
+  comeBack?: ComeBack | null;
 }) {
   const [beat, setBeat] = useState<Beat>(
     claimed ? (firstVisit ? "ready" : "revealed") : initialDrop.status === "sold_out" || initialDrop.status === "ended" ? "closed" : "sealed",
@@ -103,6 +107,7 @@ export function ClaimFlow({
   const [phoneError, setPhoneError] = useState<string>();
   const turnstile = useTurnstile(onPage && beat === "claim" ? turnstileSiteKey : undefined);
   const [cardState, setCardState] = useState<CardStatus | undefined>(claimed?.status);
+  const [comeBack, setComeBack] = useState<ComeBack | null>(initialComeBack ?? null);
   // The next-visit Tikka this used card made, while it's still to use.
   const nextVisit = cardState?.redeemedAt && cardState.nextVisit && !cardState.nextVisit.redeemedAt ? cardState.nextVisit : undefined;
   const [announce, setAnnounce] = useState("");
@@ -155,9 +160,11 @@ export function ClaimFlow({
       try {
         const r = await fetch(`/api/card-status?t=${encodeURIComponent(cardToken)}`, { cache: "no-store" });
         if (r.ok) {
-          const next = ((await r.json()) as { status: CardStatus }).status;
+          const got = (await r.json()) as { status: CardStatus; comeBack?: ComeBack | null };
+          const next = got.status;
           if (next.redeemedAt) {
             setCardState(next);
+            setComeBack(got.comeBack ?? null);
             buzz([20, 60, 20]);
             setAnnounce(next.review === "open" ? `Used. How was ${face.name}? Tap the stars to rate your visit.` : "Used.");
           }
@@ -174,6 +181,22 @@ export function ClaimFlow({
       document.removeEventListener("visibilitychange", check);
     };
   }, [watchCounter, cardToken, face.name]);
+  // Just used at the counter: staff may be booking their next visit now. Look again for a few
+  // minutes, so the booking shows here before they leave.
+  const usedHere = beat === "revealed" && !!cardState?.redeemedAt && !comeBack?.next && Date.now() - new Date(cardState.redeemedAt).getTime() < 15 * 60_000;
+  useEffect(() => {
+    if (!usedHere || !cardToken) return;
+    let n = 0;
+    const id = setInterval(async () => {
+      if (document.hidden) return;
+      if (++n > 40) return clearInterval(id);
+      try {
+        const r = await fetch(`/api/card-status?t=${encodeURIComponent(cardToken)}`, { cache: "no-store" });
+        if (r.ok) setComeBack(((await r.json()) as { comeBack?: ComeBack | null }).comeBack ?? null);
+      } catch {}
+    }, 10_000);
+    return () => clearInterval(id);
+  }, [usedHere, cardToken]);
 
   function settle(r: IntentPoll) {
     setIntent(null);
@@ -640,7 +663,35 @@ export function ClaimFlow({
                       </a>
                     </>
                   ) : (
-                    <p className="tk-redeem-instr">Thanks for visiting {face.name}. Keep an eye out for their next drop.</p>
+                    <p className="tk-redeem-instr">Thanks for visiting {face.name}.{comeBack?.next || comeBack?.loyalty ? "" : " Keep an eye out for their next drop."}</p>
+                  )}
+                  {/* The second visit: the visit they booked, or "Book your next visit", and the loyalty card. */}
+                  {comeBack?.next ? (
+                    <a className="tk-next" href={`/bk/${comeBack.next.token}`}>
+                      <Spark className="tk-next-spark" />
+                      <span className="min-w-0 flex-1">
+                        <span className="tk-next-k">Your next visit</span>
+                        {comeBack.next.when} · {comeBack.next.service}
+                      </span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  ) : comeBack?.bookingsOn ? (
+                    <a
+                      href={`/${businessSlug}${nextVisit && !comeBack.reward?.booked ? `?tikka=${encodeURIComponent(nextVisit.token)}` : ""}`}
+                      className="tk-btn tk-btn-paper mt-3 w-full"
+                    >
+                      Book your next visit
+                    </a>
+                  ) : null}
+                  {comeBack?.loyalty && (
+                    <p className="tk-redeem-instr">
+                      Loyalty card: {comeBack.loyalty.stamps}. {comeBack.loyalty.line}{" "}
+                      {comeBack.loyalty.token && (
+                        <a href={`/l/${comeBack.loyalty.token}`} className="underline">
+                          See your card
+                        </a>
+                      )}
+                    </p>
                   )}
                 </div>
               ) : cardState?.expired ? (

@@ -10,6 +10,7 @@ import { blankDraft, copyDraft, setTotal, showsCardNudge, sizeAdvice } from "@/l
 import { getSessionUser } from "@/lib/session";
 import { sparkState } from "@/lib/studio-db";
 import { templateCategory } from "@/lib/templates";
+import { getLoyalty, loyaltyLive } from "@/lib/loyalty-data";
 import { usable } from "@/lib/vouchers";
 import { LoadingGrid } from "@/components/ui/Loading";
 
@@ -35,8 +36,12 @@ async function Builder({ searchParams }: { searchParams: PageProps<"/app/drops/n
     sparkState(business.id),
     plusQuoteContext(business),
   ]);
+  // One offer, not two: with the loyalty card on, a new drop's next-visit reward starts off.
+  const loyalty = await getLoyalty(user).catch(() => null);
+  const loyaltyOn = loyaltyLive(business, loyalty?.program ?? null).live;
 
-  let initial = blankDraft(now);
+  let initial = blankDraft(now, templateCategory(business.category));
+  if (loyaltyOn) initial = { ...initial, bounceBack: { ...initial.bounceBack, on: false } };
   let screen: "goal" | "offer" | "review" = "goal";
   let editing = false;
   if (draftId) {
@@ -78,6 +83,7 @@ async function Builder({ searchParams }: { searchParams: PageProps<"/app/drops/n
       spark={!SPARK_TEASERS || spark.dismissed.includes("spark_builder") ? null : { onList: spark.onList }}
       pageClaims={claimMode() === "page"}
       cardNudge={showsCardNudge(drops, business.background)}
+      loyaltyOn={loyaltyOn}
     />
   );
 }

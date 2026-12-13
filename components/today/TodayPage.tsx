@@ -100,6 +100,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     payLinks: limit.ready,
     greetingName: user.name && user.name !== "there" ? user.name : "",
     businessName: business.name,
+    category: business.category,
     slug: business.slug,
     dateLabel: dayLabel(now),
     hour: Math.floor(watParts(now).minute / 60),

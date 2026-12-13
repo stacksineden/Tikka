@@ -8,6 +8,7 @@ import { getBookingRules, getTikkaForBooking } from "@/lib/bookings-data";
 import { whenLabel } from "@/lib/bookings";
 import { getBusinessReviews, getCardPage } from "@/lib/data";
 import { qrSvg } from "@/lib/qr";
+import { getComeBack } from "@/lib/come-back";
 
 // A claimer's card (PRD A2), linked from the WhatsApp message. The token is the only key:
 // it shows this one card and nothing about any other claimer.
@@ -21,6 +22,8 @@ async function Card({ params }: PageProps<"/t/[token]">) {
   const [reviews, rules] = await Promise.all([getBusinessReviews(page.ownerId), getBookingRules(page.ownerId, page.business)]);
   // Bookings on: "Book a time to use it" (or the booking it already has). Unused, unexpired Tikkas only.
   const tikka = rules ? await getTikkaForBooking(token, page.ownerId, page.business) : null;
+  // Used: their next visit, any reward and the loyalty card (the second visit).
+  const comeBack = page.status.redeemedAt ? await getComeBack("claim", token) : null;
   return (
     <ClaimFlow
       view="card"
@@ -32,6 +35,7 @@ async function Card({ params }: PageProps<"/t/[token]">) {
       drop={page.drop}
       source="wa"
       claimed={{ card: page.card, status: page.status, qr: await qrSvg(page.card.code) }}
+      comeBack={comeBack}
       booking={tikka ? { booked: tikka.booking ? { when: whenLabel(tikka.booking.startsAt), token: tikka.booking.token } : undefined } : undefined}
     />
   );

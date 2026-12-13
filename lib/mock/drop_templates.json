@@ -35,9 +35,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free ₦3,000 add-on with your next visit",
       "minSpend": null,
       "validityDays": 30
     },
@@ -127,9 +127,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free ₦3,000 add-on with your next visit",
       "minSpend": null,
       "validityDays": 30
     },
@@ -173,9 +173,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free ₦3,000 add-on with your next visit",
       "minSpend": null,
       "validityDays": 30
     },
@@ -219,9 +219,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free ₦3,000 add-on with your next visit",
       "minSpend": null,
       "validityDays": 30
     },
@@ -311,9 +311,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free ₦3,000 add-on with your next visit",
       "minSpend": null,
       "validityDays": 30
     },
@@ -361,9 +361,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free ₦3,000 add-on with your next visit",
       "minSpend": null,
       "validityDays": 30
     },
@@ -412,9 +412,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free ₦3,000 add-on with your next visit",
       "minSpend": null,
       "validityDays": 30
     },
@@ -462,9 +462,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next shoot",
+      "type": "perk",
+      "value": null,
+      "what": "2 extra edited photos with your next shoot",
       "minSpend": null,
       "validityDays": 30
     },
@@ -554,9 +554,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next shoot",
+      "type": "perk",
+      "value": null,
+      "what": "2 extra edited photos with your next shoot",
       "minSpend": null,
       "validityDays": 30
     },
@@ -600,9 +600,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next shoot",
+      "type": "perk",
+      "value": null,
+      "what": "2 extra edited photos with your next shoot",
       "minSpend": null,
       "validityDays": 30
     },
@@ -646,9 +646,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next shoot",
+      "type": "perk",
+      "value": null,
+      "what": "2 extra edited photos with your next shoot",
       "minSpend": null,
       "validityDays": 30
     },
@@ -697,9 +697,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next shoot",
+      "type": "perk",
+      "value": null,
+      "what": "2 extra edited photos with your next shoot",
       "minSpend": null,
       "validityDays": 30
     },
@@ -747,9 +747,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free head massage with your next treatment",
       "minSpend": null,
       "validityDays": 30
     },
@@ -793,9 +793,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free head massage with your next treatment",
       "minSpend": null,
       "validityDays": 30
     },
@@ -885,9 +885,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free head massage with your next treatment",
       "minSpend": null,
       "validityDays": 30
     },
@@ -931,9 +931,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free head massage with your next treatment",
       "minSpend": null,
       "validityDays": 30
     },
@@ -977,9 +977,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free head massage with your next treatment",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1023,9 +1023,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free head massage with your next treatment",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1073,9 +1073,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free head massage with your next treatment",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1124,9 +1124,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free head massage with your next treatment",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1174,9 +1174,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 15,
-      "what": "any monthly plan",
+      "type": "free_item",
+      "value": null,
+      "what": "Free class for a friend with your next plan",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1220,9 +1220,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next plan",
+      "type": "free_item",
+      "value": null,
+      "what": "Free class for a friend with your next plan",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1266,9 +1266,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next plan",
+      "type": "free_item",
+      "value": null,
+      "what": "Free class for a friend with your next plan",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1458,9 +1458,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next purchase",
+      "type": "free_item",
+      "value": null,
+      "what": "Free alterations on your next purchase",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1504,9 +1504,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next purchase",
+      "type": "free_item",
+      "value": null,
+      "what": "Free alterations on your next purchase",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1550,9 +1550,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next purchase",
+      "type": "free_item",
+      "value": null,
+      "what": "Free alterations on your next purchase",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1600,9 +1600,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free blood pressure check with your next visit",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1646,9 +1646,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free blood pressure check with your next visit",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1692,9 +1692,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next visit",
+      "type": "free_item",
+      "value": null,
+      "what": "Free blood pressure check with your next visit",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1742,9 +1742,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next month",
+      "type": "free_item",
+      "value": null,
+      "what": "Free extra lesson with your next month",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1788,9 +1788,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next month",
+      "type": "free_item",
+      "value": null,
+      "what": "Free extra lesson with your next month",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1834,9 +1834,9 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
-      "what": "your next month",
+      "type": "free_item",
+      "value": null,
+      "what": "Free extra lesson with your next month",
       "minSpend": null,
       "validityDays": 30
     },
@@ -1884,10 +1884,10 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
+      "type": "naira_off",
+      "value": 2000,
       "what": "your next order",
-      "minSpend": null,
+      "minSpend": 10000,
       "validityDays": 30
     },
     "validityDays": 14,
@@ -1930,10 +1930,10 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
+      "type": "naira_off",
+      "value": 2000,
       "what": "your next order",
-      "minSpend": null,
+      "minSpend": 10000,
       "validityDays": 30
     },
     "validityDays": 14,
@@ -1976,10 +1976,10 @@
       }
     ],
     "bounceBack": {
-      "type": "percent_off",
-      "value": 10,
+      "type": "naira_off",
+      "value": 2000,
       "what": "your next order",
-      "minSpend": null,
+      "minSpend": 10000,
       "validityDays": 30
     },
     "validityDays": 14,

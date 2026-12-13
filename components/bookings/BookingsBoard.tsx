@@ -746,7 +746,7 @@ function ForceToggle({ force, setForce }: { force: boolean; setForce: (v: boolea
 /** The "Something else" row in Add a booking's service list. */
 const OTHER = "__other";
 
-export type AddPrefill = { name: string; phone: string; tikka?: { claimId: string; reward: string; useBy: string | null } };
+export type AddPrefill = { name: string; phone: string; tikka?: { claimId: string; reward: string; useBy: string | null }; /** Open the times on this day (YYYY-MM-DD): their next visit. */ startDay?: string };
 
 function AddForm({
   services,
@@ -847,7 +847,7 @@ function AddForm({
         </span>
       </div>
       <ForceToggle force={force} setForce={(v) => (setForce(v), setAt(null))} />
-      <TimePicker key={`${serviceId}-${force}`} rules={rules} minutes={minutes} force={force} onPick={setAt} />
+      <TimePicker key={`${serviceId}-${force}`} rules={rules} minutes={minutes} force={force} onPick={setAt} startDay={prefill?.startDay} />
       <label className="grid gap-1">
         <span className="text-label">Their name</span>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required readOnly={!!tikka} />

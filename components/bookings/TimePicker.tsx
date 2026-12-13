@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { slotLabel } from "@/lib/booking";
 import { freeDays, watInstant, type BookingRules } from "@/lib/bookings";
 
@@ -16,14 +16,36 @@ const ANY_TIME = {
  * half hour shows, full or not (the owner knows she can fit them in). Calls onPick with the ISO
  * time, or null when nothing is picked.
  */
-export function TimePicker({ rules, minutes, force, onPick }: { rules: BookingRules; minutes: number; force: boolean; onPick: (iso: string | null) => void }) {
+export function TimePicker({
+  rules,
+  minutes,
+  force,
+  onPick,
+  startDay,
+}: {
+  rules: BookingRules;
+  minutes: number;
+  force: boolean;
+  onPick: (iso: string | null) => void;
+  /** Open on the first free day from this one (YYYY-MM-DD): "Book their next visit" suggests a date. */
+  startDay?: string;
+}) {
   const days = useMemo(
     () => freeDays(force ? { ...rules, hours: ANY_TIME, busy: [], blocked: [], noticeMinutes: 0, capacity: 999 } : rules, minutes, new Date()),
     [rules, minutes, force],
   );
-  const [dayKey, setDayKey] = useState<string | null>(() => days.find((d) => d.slots.length)?.key ?? null);
+  const [dayKey, setDayKey] = useState<string | null>(() => (startDay ? days.find((d) => d.key >= startDay && d.slots.length) : undefined)?.key ?? days.find((d) => d.slots.length)?.key ?? null);
   const [time, setTime] = useState<number | null>(null);
   const day = days.find((d) => d.key === dayKey) ?? days.find((d) => d.slots.length);
+  const row = useRef<HTMLDivElement>(null);
+  // A suggested day weeks ahead: bring it into view once (the row scrolls sideways).
+  useEffect(() => {
+    if (!startDay) return;
+    const el = row.current?.querySelector<HTMLElement>('[aria-checked="true"]');
+    const box = row.current;
+    if (el && box) box.scrollLeft = Math.max(0, el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function pick(d: string, t: number | null) {
     setDayKey(d);
@@ -35,8 +57,8 @@ export function TimePicker({ rules, minutes, force, onPick }: { rules: BookingRu
 
   return (
     <div className="mt-4 grid gap-3">
-      <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]" role="radiogroup" aria-label="Day">
-        <div className="flex gap-2">
+      <div ref={row} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]" role="radiogroup" aria-label="Day">
+        <div className="relative flex gap-2">
           {days.slice(0, 60).map((d) => (
             <button
               key={d.key}

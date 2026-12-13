@@ -18,6 +18,8 @@ import { verifyPayment } from "@/lib/paystack";
 import { sendBookingAlert } from "@/lib/push";
 import { getBookingPass, getPassReview, passBooking } from "@/lib/bookings-data";
 import { PassReview } from "@/components/bookings/PassReview";
+import { ComeBackCard } from "@/components/claim/ComeBack";
+import { getComeBack } from "@/lib/come-back";
 import { PassChange } from "@/components/bookings/PassChange";
 import { place } from "@/lib/format";
 import { bookingNumber } from "@/lib/page";
@@ -60,6 +62,8 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
   const change = byOwner ? null : await passBooking(token);
   // After they came in: rate the visit here (once, within 30 days).
   const review = pass.status === "arrived" ? await getPassReview(token) : null;
+  // After they came in: their next visit, the next-visit reward and the loyalty card (the second visit).
+  const comeBack = pass.status === "arrived" ? await getComeBack("booking", token) : null;
   const b = pass.business;
   const number = bookingNumber(b);
   const cancelled = pass.status === "cancelled";
@@ -204,6 +208,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
       )}
 
       {review && <PassReview token={token} businessName={b.name} shownAs={review.shownAs} state={review.state} review={review.review} />}
+      {comeBack && <ComeBackCard c={comeBack} />}
 
       {number && (
         <a href={whatsappLink(number, message)} target="_blank" rel="noopener noreferrer" className="biz-btn min-h-[52px] w-full bg-ink text-surface-raised">

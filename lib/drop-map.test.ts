@@ -57,7 +57,7 @@ describe("a draft for save_drop_draft()", () => {
 
   it("stores the next-visit Tikka the way redemption reads it", () => {
     const bb = draftTo(draft(), now, "x").bounce_back;
-    expect(bb).toMatchObject({ title: "10% off your next visit", kind: "percent_off", value: 10, validity_days: 30 });
+    expect(bb).toMatchObject({ title: "Free ₦3,000 add-on with your next visit", kind: "free_item", value: null, validity_days: 30 });
     expect(draftTo(draft({ bounceBack: { ...draft().bounceBack, on: false } }), now, "x").bounce_back).toBeNull();
   });
 });

@@ -47,6 +47,7 @@ export function ledgerFrom(r: Row): Ledger & { receipts: Record<string, string> 
     totalKobo: Number(l.kobo),
     payments: [{ at: String(l.paid_at), kobo: Number(l.kobo), method: "pay_link" as const }],
     phone: (l.phone as string | null) ?? undefined,
+    claimId: (l.claim_id as string | null) ?? undefined,
   }));
   return {
     sales: [...sales.map(({ receiptToken: _t, ...s }) => s), ...links].sort((a, b) => a.at.localeCompare(b.at)),

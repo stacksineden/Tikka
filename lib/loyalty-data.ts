@@ -49,7 +49,8 @@ const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), (b)
 /* ------------------------------------------------------------------ mapping */
 
 type RewardRow = { kind: "service"; service_id: string; name: string; price_kobo: number } | { kind: "amount"; kobo: number } | { kind: "percent"; percent: number } | { kind: "own"; text: string } | null;
-const toReward = (r: RewardRow | undefined): LoyaltyReward | null =>
+export type { RewardRow };
+export const toReward = (r: RewardRow | undefined): LoyaltyReward | null =>
   !r ? null : r.kind === "service" ? { kind: "service", serviceId: r.service_id, name: r.name, priceKobo: r.price_kobo } : r.kind === "amount" ? { kind: "amount", kobo: r.kobo } : r.kind === "own" ? { kind: "own", text: r.text } : { kind: "percent", percent: r.percent };
 const fromReward = (r: LoyaltyReward | null): RewardRow =>
   !r ? null : r.kind === "service" ? { kind: "service", service_id: r.serviceId, name: r.name, price_kobo: r.priceKobo } : r.kind === "amount" ? { kind: "amount", kobo: r.kobo } : r.kind === "own" ? { kind: "own", text: r.text } : { kind: "percent", percent: r.percent };

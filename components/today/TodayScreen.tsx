@@ -23,6 +23,7 @@ import { addToBookingAction, addToSaleAction, hereNowAction, payBalanceAction, p
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import { StayFresh } from "@/components/payments/StayFresh";
 import { matchesSearch, phoneKey, phoneTail, repeatedNames } from "@/lib/clients";
+import { nextVisitDay } from "@/lib/next-visit";
 import { WhoSentThem } from "@/components/loyalty/WhoSentThem";
 import { METHOD_LABEL, reminderText, waLink, type ExpenseKind, type PayMethod } from "@/lib/ledger";
 import { ExpenseSheet } from "./ExpenseSheet";
@@ -71,6 +72,8 @@ export interface TodayData {
   payLinks: boolean;
   greetingName: string;
   businessName: string;
+  /** The business's category, for when to suggest their next visit (lib/next-visit.ts). */
+  category: string;
   slug: string;
   dateLabel: string;
   hour: number;
@@ -125,12 +128,22 @@ export function TodayScreen({ d }: { d: TodayData }) {
     if (here) router.replace("/app", { scroll: false });
   }, [here, router]);
   // A plain confirmation after every action ("Saved. Bisi paid ₦6,000 by cash."), for a few seconds.
-  const [toast, setToast] = useState("");
-  const said = (message: string) => {
+  const [toast, setToast] = useState<{ message: string; next?: { href: string; label: string } } | null>(null);
+  const said = (message: string, next?: { href: string; label: string }) => {
     setOpen(null);
-    setToast(message);
+    const t = { message, next };
+    setToast(t);
     router.refresh();
-    setTimeout(() => setToast((t) => (t === message ? "" : t)), 6000);
+    setTimeout(() => setToast((x) => (x === t ? null : x)), next ? 12000 : 6000);
+  };
+  // The second visit: after Finish or Take payment, "Book Ada's next visit" opens Add a booking with
+  // them and a suggested day, unless they already have a later visit booked.
+  const doneWith = (x: DayItem) => (message: string) => {
+    const key = phoneKey(x.phone);
+    const day = key ? nextVisitDay(new Date(), x.what, d.category) : null;
+    const later = key && d.upcoming.some((u) => !u.today && phoneKey(u.phone) === key);
+    const ok = !message.startsWith("That didn't");
+    said(message, ok && key && day && !later ? { href: `/app/bookings?for=${encodeURIComponent(key)}&on=${day}`, label: `Book ${x.name.trim().split(/\s+/)[0]}'s next visit` } : undefined);
   };
   const run = (fn: () => Promise<unknown>) =>
     start(async () => {
@@ -247,6 +260,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
                 if (a) setOpen({ kind: "remind", appt: a });
               }}
               onDone={said}
+              onFinished={doneWith(x)}
             />
           ))}
         </section>
@@ -320,17 +334,24 @@ export function TodayScreen({ d }: { d: TodayData }) {
       </div>
 
       {toast && (
-        <div role="status" className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center gap-2.5 rounded-card bg-ink px-4 py-3 text-surface-raised shadow-raised lg:bottom-8">
-          <CircleCheck size={20} className="shrink-0 text-success" aria-hidden="true" />
-          <span className="text-body flex-1">{toast}</span>
-          <button type="button" className="text-label min-h-11 px-2 opacity-80" onClick={() => setToast("")}>
-            OK
-          </button>
+        <div role="status" className="fixed inset-x-4 bottom-24 z-50 mx-auto grid max-w-md gap-2 rounded-card bg-ink px-4 py-3 text-surface-raised shadow-raised lg:bottom-8">
+          <div className="flex items-center gap-2.5">
+            <CircleCheck size={20} className="shrink-0 text-success" aria-hidden="true" />
+            <span className="text-body flex-1">{toast.message}</span>
+            <button type="button" className="text-label min-h-11 px-2 opacity-80" onClick={() => setToast(null)}>
+              OK
+            </button>
+          </div>
+          {toast.next && (
+            <Link href={toast.next.href} className="btn btn-lg w-full bg-surface-raised text-ink" onClick={() => setToast(null)}>
+              {toast.next.label}
+            </Link>
+          )}
         </div>
       )}
 
-      {open?.kind === "take" && <TakeSheet x={open.x} businessName={d.businessName} payLinks={d.payLinks} rewards={open.x.phone && open.x.bookingId && !open.x.saleId ? d.rewards[open.x.phone] : undefined} onClose={() => setOpen(null)} onDone={said} />}
-      {open?.kind === "add" && <AddSheet x={open.x} services={d.services.map((s) => ({ label: s.label, naira: s.naira }))} onClose={() => setOpen(null)} onDone={said} />}
+      {open?.kind === "take" && <TakeSheet x={open.x} businessName={d.businessName} payLinks={d.payLinks} rewards={open.x.phone && open.x.bookingId && !open.x.saleId ? d.rewards[open.x.phone] : undefined} onClose={() => setOpen(null)} onDone={doneWith(open.x)} />}
+      {open?.kind === "add" && <AddSheet x={open.x} services={d.services.map((s) => ({ label: s.label, naira: s.naira }))} onClose={() => setOpen(null)} onDone={(m) => said(m)} />}
       {open?.kind === "end" && <EndOfDaySheet d={d} items={items} onTake={(x) => setOpen({ kind: "take", x })} onSpent={(k) => setOpen({ kind: "expense", expense: k })} onClose={() => setOpen(null)} />}
       {open?.kind === "remind" && (
         <RemindSheet

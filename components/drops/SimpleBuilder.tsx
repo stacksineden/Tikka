@@ -118,6 +118,7 @@ function Builder({
   spark,
   pageClaims = false,
   cardNudge = false,
+  loyaltyOn = false,
 }: {
   initial: DropDraft;
   /** A saved draft reopens on the offer; "Run it again" opens on the last screen. */
@@ -137,6 +138,8 @@ function Builder({
   spark: { onList: boolean } | null;
   /** Page-claim mode (lib/claim-mode.ts): show "Check WhatsApp at the counter". */
   pageClaims?: boolean;
+  /** The loyalty card is on: it's the reason to come back, so a next-visit reward starts off (one offer, not two). */
+  loyaltyOn?: boolean;
   /** First drop on a plain-colour card: "Make your card yours" on the check screen (lib/drop.ts showsCardNudge). */
   cardNudge?: boolean;
 }) {
@@ -352,7 +355,8 @@ function Builder({
                 onTemplate={(t) => {
                   setPicked(true);
                   if (draft.templateId !== t.id) {
-                    update(draftFromTemplate(draft, t));
+                    const next = draftFromTemplate(draft, t);
+                    update(loyaltyOn ? { ...next, bounceBack: { ...next.bounceBack, on: false } } : next);
                     setErrors({});
                   } else setErrors((e) => ({ ...e, offer: undefined }));
                 }}
@@ -403,7 +407,7 @@ function Builder({
           )}
           {screen === "review" && (
             <Heading title="Your drop" body={summary(filled)}>
-              <StepReview draft={draft} filled={filled} errors={errors} update={update} patch={patch} opensLabel={opensLabel} face={face} expiry={expiry} />
+              <StepReview draft={draft} filled={filled} errors={errors} update={update} patch={patch} opensLabel={opensLabel} face={face} expiry={expiry} loyaltyOn={loyaltyOn} />
               {cardNudge && draft.id && (
                 <Link
                   href={`/app/settings/card?back=${encodeURIComponent(`/app/drops/new?draft=${draft.id}&step=review`)}`}
@@ -1064,7 +1068,9 @@ function StepReview({
   opensLabel,
   face,
   expiry,
+  loyaltyOn = false,
 }: {
+  loyaltyOn?: boolean;
   draft: DropDraft;
   filled: DropDraft;
   errors: Errors;
@@ -1121,7 +1127,7 @@ function StepReview({
         hint="Only you see this, in your dashboard and the share kit."
       />
 
-      <NextVisit draft={draft} error={errors.bounceBack} patch={patch} />
+      <NextVisit draft={draft} error={errors.bounceBack} patch={patch} loyaltyOn={loyaltyOn} />
 
       <section className="grid gap-2" aria-labelledby="check-h">
         <h2 id="check-h" className="text-title text-[17px]">
@@ -1163,7 +1169,7 @@ function StepReview({
 }
 
 /** "When they come in, send them a reason to come back": the next-visit Tikka, in plain words. */
-function NextVisit({ draft, error, patch }: { draft: DropDraft; error?: string; patch: (p: Partial<DropDraft>) => void }) {
+function NextVisit({ draft, error, patch, loyaltyOn = false }: { draft: DropDraft; error?: string; patch: (p: Partial<DropDraft>) => void; loyaltyOn?: boolean }) {
   const b = draft.bounceBack;
   const [text, setText] = useState(() => bounceBackLabel(b));
   return (
@@ -1173,7 +1179,11 @@ function NextVisit({ draft, error, patch }: { draft: DropDraft; error?: string; 
           <span id="bb-h" className="text-title block text-[17px]">
             Give them a reason to come back
           </span>
-          <span className="text-caption block text-ink-muted">After you redeem their Tikka, we send a next-visit Tikka on WhatsApp.</span>
+          <span className="text-caption block text-ink-muted">
+            {loyaltyOn && !b.on
+              ? "Your loyalty card already gives them a stamp when they come in. One clear reason to come back works better than two, so this is off. Turn it on if you want both."
+              : "When they come in, their card gives them this for their next visit. A free extra brings people back better than a small discount."}
+          </span>
         </span>
         <input type="checkbox" role="switch" checked={b.on} onChange={(e) => patch({ bounceBack: { ...b, on: e.target.checked } })} className="peer sr-only" />
         <span
@@ -1186,7 +1196,7 @@ function NextVisit({ draft, error, patch }: { draft: DropDraft; error?: string; 
           label={`Next visit · within ${b.validityDays} days`}
           value={text}
           max={LIMITS.reward}
-          placeholder="e.g. 10% off your next visit"
+          placeholder="e.g. Free lashes with your next makeup"
           error={error}
           onChange={(v) => {
             setText(v);

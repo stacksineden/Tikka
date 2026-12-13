@@ -155,8 +155,11 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
   const forKey = typeof sp.for === "string" ? sp.for.slice(0, 80) : null;
   const who = forKey ? clients.find((c) => c.key === forKey) : null;
   const t = who?.openTikka && !who.openTikka.booked ? who.openTikka : null;
+  // "Book Ada's next visit" from Today: the day to open the times on.
+  const onDay = typeof sp.on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.on) ? sp.on : undefined;
   const prefill = who
     ? {
+        startDay: onDay,
         name: who.name.slice(0, 30),
         phone: who.phone ? formatPhone(who.phone) : "",
         tikka: t ? { claimId: t.claimId, reward: t.reward, useBy: t.expiresAt ? tikkaUseBy(t.expiresAt, now).text : null } : undefined,

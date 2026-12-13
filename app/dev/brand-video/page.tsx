@@ -314,8 +314,8 @@ export default async function BrandVideoPage({ searchParams }: { searchParams: P
           <At style={{ position: "absolute", left: 432, top: 600, width: 66, height: 66, borderRadius: 19, background: "var(--surface-raised)", padding: 7, boxShadow: "var(--shadow-raised)", ...floatIn(21.7) }}>
             <div style={{ width: "100%", height: "100%" }} dangerouslySetInnerHTML={{ __html: qr }} />
           </At>
-          <Say top={700} at={21.9} words="Put limited rewards on one link." size={34} />
-          <Say top={744} at={22.7} words="Your followers claim them free." size={34} />
+          <Say top={688} at={21.9} words="Put limited rewards on one link." size={34} />
+          <Say top={780} at={22.7} words="Your followers claim them free." size={34} />
         </Scene>
 
         {/* 24.2–29.2 · They claim on WhatsApp */}

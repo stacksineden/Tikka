@@ -11,6 +11,8 @@ import { whatsappLink } from "@/lib/booking";
 import { naira } from "@/lib/format";
 import { bookingNumber } from "@/lib/page";
 import { receiptPage } from "@/lib/receipts-data";
+import { ComeBackCard } from "@/components/claim/ComeBack";
+import { getComeBack } from "@/lib/come-back";
 import { LoadingGrid } from "@/components/ui/Loading";
 
 // NEW DIRECTION: a receipt the owner sends a customer: the business, what it was for, each payment
@@ -34,6 +36,8 @@ async function Receipt({ params }: { params: PageProps<"/r/[token]">["params"] }
   const found = await receiptPage(token);
   if (!found) notFound();
   const { receipt: r, business: b } = found;
+  // The second visit: their next visit (or "Book your next visit"), any reward waiting, the loyalty card.
+  const comeBack = await getComeBack("receipt", token);
   const number = bookingNumber(b);
   const full = r.owedKobo === 0;
   const style = { "--biz": b.brandColor, "--on-biz": b.onBrandColor } as React.CSSProperties;
@@ -115,6 +119,7 @@ async function Receipt({ params }: { params: PageProps<"/r/[token]">["params"] }
           )}
         </div>
       </section>
+      {comeBack && <ComeBackCard c={comeBack} />}
       <p className="text-caption text-center text-ink-muted">Keep this link as your receipt. Questions about it? Message {b.name}.</p>
       {number && (
         <a href={whatsappLink(number, `Hi ${b.name}, about my receipt ${r.number} for ${r.item}.`)} target="_blank" rel="noopener noreferrer" className="biz-btn min-h-12 w-full border border-line-strong">

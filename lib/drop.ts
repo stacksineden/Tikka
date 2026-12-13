@@ -3,7 +3,7 @@
 
 import { apportion } from "./deck";
 import { count, naira, percent, shortDate } from "./format";
-import { parseReward, sharesFor, type BounceBack, type DropTemplate, type Goal } from "./templates";
+import { parseReward, sharesFor, type BounceBack, type DropTemplate, type Goal, type TemplateCategory } from "./templates";
 import type { Finish, RewardType, Tier } from "./types";
 
 export type MixId = "generous" | "balanced" | "mostly_thank_you" | "custom";
@@ -310,9 +310,35 @@ export function dropItems(d: DropDraft) {
 
 /* --------------------------------------------------------- the draft */
 
-export const DEFAULT_BOUNCE_BACK: DraftBounceBack = { on: true, type: "percent_off", value: 10, what: "your next visit", minSpend: null, validityDays: 30 };
+/**
+ * The next-visit reward a new drop starts with: a free extra, never a percentage (research, 13 Dec
+ * 2026: "10% off" on a ₦25,000 service is too small to bring anyone back, and a free extra feels
+ * more generous than money off). The owner can type anything else.
+ */
+export const NEXT_VISIT_DEFAULTS: Partial<Record<TemplateCategory, string>> = {
+  beauty_hair: "Free ₦3,000 add-on with your next visit",
+  photography: "2 extra edited photos with your next shoot",
+  spa_wellness: "Free head massage with your next treatment",
+  fitness: "Free class for a friend with your next plan",
+  fashion: "Free alterations on your next purchase",
+  health_clinics: "Free blood pressure check with your next visit",
+  education: "Free extra lesson with your next month",
+};
 
-export function blankDraft(now: Date): DropDraft {
+function nextVisitFrom(text: string): DraftBounceBack {
+  const r = parseReward(text);
+  return { on: true, type: r.type, value: r.value, what: r.what, minSpend: r.minSpend, validityDays: 30 };
+}
+
+export const DEFAULT_BOUNCE_BACK: DraftBounceBack = nextVisitFrom("Free ₦3,000 add-on with your next visit");
+
+/** The next-visit reward for a business's template category. */
+export function defaultBounceBack(category?: TemplateCategory): DraftBounceBack {
+  const text = category && NEXT_VISIT_DEFAULTS[category];
+  return text ? nextVisitFrom(text) : { ...DEFAULT_BOUNCE_BACK };
+}
+
+export function blankDraft(now: Date, category?: TemplateCategory): DropDraft {
   const base: DropDraft = {
     goal: "new_customers",
     name: "",
@@ -331,7 +357,7 @@ export function blankDraft(now: Date): DropDraft {
     durationDays: 14,
     validityDays: 14,
     validWeekdays: null,
-    bounceBack: { ...DEFAULT_BOUNCE_BACK },
+    bounceBack: defaultBounceBack(category),
     audienceBand: null,
     ignoredWarnings: [],
   };

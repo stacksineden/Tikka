@@ -78,6 +78,9 @@ import { paymentPlace, type Payment } from "@/lib/payments";
 import { slugAlternatives, slugError, suggestSlug } from "@/lib/slug";
 import { collectionNameProblem } from "@/lib/portfolio";
 import { getOwnerUser, getSessionUser } from "@/lib/session";
+import { createClient as createSupabase } from "@/lib/supabase/server";
+import { afterVisit } from "@/lib/loyalty-data";
+import type { SessionUser } from "@/lib/types";
 import { processQueue } from "@/lib/whatsapp/send";
 import { LIMITS, normalizeNgPhone, prefixAlternatives, validateCard, type CardDraft, type Errors } from "@/lib/setup";
 import type { CheckResult, DigitsResult } from "@/lib/redeem";
@@ -937,6 +940,8 @@ export async function confirmRedemptionAction(
     if (!r.ok) return { ok: false, result: r.result };
     // The thank-you (with the next-visit Tikka and the review link) leaves right away.
     after(() => processQueue(10).catch(() => {}));
+    // The owner's loyalty card snapshot gets the stamp now, so their card, pass and receipt show it.
+    if (user.role === "owner") after(() => refreshLoyaltyFor(user, code).catch(() => {}));
     revalidatePath("/app", "layout");
     return { ok: true, name: r.name, askReview: await dbRedeemedOnPage(code).catch(() => false) };
   }
@@ -1023,4 +1028,13 @@ export async function adminSetPaymentsAction(id: string, form: FormData): Promis
   const max = Math.round(Number(String(form.get("max") ?? "").replace(/[^\d.]/g, "")));
   await dbAdminSetPayments(id, enabled, max >= 100 && max <= 1_000_000 ? max * 100 : null);
   revalidatePath("/admin", "layout");
+}
+
+/** The used Tikka's number (owners read their own claims) → the loyalty card snapshot. */
+async function refreshLoyaltyFor(user: SessionUser, code: string): Promise<void> {
+  const sb = await createSupabase();
+  const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const { data } = await sb.from("claims").select("phone").eq("code", clean.length === 7 ? `${clean.slice(0, 2)}-${clean.slice(2)}` : clean).maybeSingle();
+  const b = await getBusiness(user);
+  if (data?.phone && b) await afterVisit(user, b, data.phone as string);
 }

@@ -207,7 +207,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
           .sort((a, b) => Math.abs(new Date(a.at).getTime() - t) - Math.abs(new Date(b.at).getTime() - t))[0]
       : undefined;
     if (!host) add(c, "walk_in");
-    c.history.push({ at: s.at, kind: "sale", title: s.item, paidKobo: paid, owedKobo: owed, status: "paid", methods: [...new Set(s.payments.map((p) => p.method))], saleId: s.id, sale: { totalKobo: s.totalKobo, paidKobo: paid, item: s.item }, towards: host ? { bookingId: host.bookingId!, at: host.at, title: host.title } : undefined });
+    c.history.push({ at: s.at, kind: "sale", title: s.item, paidKobo: paid, owedKobo: owed, status: "paid", methods: [...new Set(s.payments.map((p) => p.method))], saleId: s.id, claimId: s.claimId, sale: { totalKobo: s.totalKobo, paidKobo: paid, item: s.item }, towards: host ? { bookingId: host.bookingId!, at: host.at, title: host.title } : undefined });
     c.spentKobo += paid;
     c.owedKobo += owed;
     if (host) {
@@ -226,9 +226,12 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     add(c, "drop");
     joined(c, "tikka", t.claimedAt);
     const linked = t.id ? c.history.find((h) => h.kind === "booking" && h.bookingId && bookingById.get(h.bookingId)?.claimId === t.id && h.status !== "cancelled" && !h.tikka) : undefined;
+    // A payment link made for this Tikka: its payment and the Tikka are one paid visit, whatever day it was paid.
+    const paidFor = t.id && t.redeemedAt ? c.history.find((h) => h.kind === "sale" && h.claimId === t.id && !h.tikka && !h.towards) : undefined;
     const usedDay = t.redeemedAt ? watParts(t.redeemedAt).day : null;
     const host =
       linked ??
+      paidFor ??
       (usedDay ? c.history.find((h) => !h.tikka && !h.towards && (h.kind === "sale" || (h.kind === "booking" && (h.status === "came" || h.status === "booked"))) && watParts(h.at).day === usedDay) : undefined);
     if (host) {
       host.tikka = { reward: t.reward, used: !!t.redeemedAt };

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCardStatus } from "@/lib/data";
+import { getComeBack } from "@/lib/come-back";
 import { tooMany } from "@/lib/rate-limit";
 
 // The card page's light check while the customer is at the counter (page-claim mode): once staff
@@ -11,5 +12,7 @@ export async function GET(request: Request) {
   if (await tooMany(request, "card_status", token)) return NextResponse.json({ ok: false }, { status: 429 });
   const status = await getCardStatus(token);
   if (!status) return NextResponse.json({ ok: false }, { status: 404 });
-  return NextResponse.json({ ok: true, status }, { headers: { "Cache-Control": "no-store" } });
+  // Used: their next visit (booked at the counter a moment ago), any reward and the loyalty card.
+  const comeBack = status.redeemedAt ? await getComeBack("claim", token) : null;
+  return NextResponse.json({ ok: true, status, comeBack }, { headers: { "Cache-Control": "no-store" } });
 }
