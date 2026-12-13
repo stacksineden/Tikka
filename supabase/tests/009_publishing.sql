@@ -221,7 +221,8 @@ begin
 
   -- Packs aren't sold since 20261231120000_drops_with_plus.sql: a month of Plus instead.
   q := public.buy_plus(biz);
-  assert (q ->> 'amount_kobo')::int = 1000000, 'Plus''s price';
+  -- The full price, or the Christmas sale's first month while it runs (20261231260000_christmas_sale.sql).
+  assert (q ->> 'amount_kobo')::int = 1000000 or ((q ->> 'amount_kobo')::int = 500000 and now() < '2027-01-03 23:00+00'), 'Plus''s price: ' || q::text;
   insert into refs values ('pack', q ->> 'reference');
 
   assert public.extend_drop((select v from t where k = 'next'), (select starts_at + interval '31 days' from public.drops where id = (select v from t where k = 'next'))) ->> 'problem' = 'too_long', '30 days at most';
@@ -244,7 +245,7 @@ begin
   update public.payments set created_at = now() - interval '2 hours' where paystack_reference = (select ref from refs where k = 'pack');
   assert public.abandon_stale_payments() >= 1, 'stale payments abandoned';
   assert (select status from public.payments where paystack_reference = (select ref from refs where k = 'pack')) = 'abandoned', 'abandoned';
-  assert public.complete_payment((select ref from refs where k = 'pack'), 1000000) ->> 'kind' = 'plus', 'the money arrived anyway';
+  assert public.complete_payment((select ref from refs where k = 'pack'), (select amount_kobo from public.payments where paystack_reference = (select ref from refs where k = 'pack'))) ->> 'kind' = 'plus', 'the money arrived anyway';
   assert (select count(*) from public.drop_vouchers where business_id = biz and source = 'plus' and used_by_drop_id is null) = 1, 'the month''s drop';
 end $$;
 
