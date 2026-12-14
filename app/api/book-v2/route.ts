@@ -126,6 +126,9 @@ export async function POST(request: Request) {
     after(() => trackServer(businessId, EVENTS.bookingReceived, { deposit: true }));
     // "Pay it all now": the held deposit becomes the whole price, if this business allows it.
     if (body.payFull === true && !tikka) await dbHoldPayFull(r.token, paystackMode());
+    // Paid by transfer to the business (docs/DIRECT_TRANSFERS.md): the pass shows the account and
+    // "I've sent it"; nothing goes to Paystack.
+    if ("pay_by" in r && r.pay_by === "transfer") return withVisitor(NextResponse.json({ ok: true, token: r.token, transfer: true }, { headers: noStore }));
     const start = await startDepositCheckout(r.token);
     if (start.kind !== "url") return fail(start.kind === "paystack" ? "paystack" : "closed");
     return withVisitor(NextResponse.json({ ok: true, pay: start.url, token: r.token }, { headers: noStore }));

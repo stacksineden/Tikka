@@ -18,6 +18,21 @@ export interface PayoutState {
   kyc: { status: KycStatus; note?: string; idType: IdType; registered: Registered; submittedAt: string } | null;
   /** A business that took payments before ID checks: when its grace ends (only while it's ahead). */
   graceUntil: string | null;
+  /** Paying the business directly (supabase/migrations/20261231380000_direct_transfers.sql). */
+  transfer: TransferState;
+}
+
+export interface TransferState {
+  /** Tikka admin has switched direct transfers on. */
+  on: boolean;
+  /** Transfer only, or transfer and cards. */
+  method: "transfer" | "card" | "both";
+  /** Tikka has the full account number. */
+  hasNumber: boolean;
+  /** Tikka has checked this number (a new or changed one waits). */
+  checked: boolean;
+  /** Customers can pay by transfer now. */
+  ready: boolean;
 }
 
 /** The owner's Get paid screen (owner only, in SQL). */
@@ -31,7 +46,9 @@ export async function dbPayoutState(businessId: string): Promise<PayoutState | n
     payout: { bank_name: string; last4: string; account_name: string; confirmed_at: string; mode?: "test" | "live" } | null;
     kyc?: { status: KycStatus; note: string | null; id_type: IdType; registered: Registered; submitted_at: string } | null;
     grace_until?: string | null;
+    transfer?: { on: boolean; method: TransferState["method"]; has_number: boolean; checked: boolean; ready: boolean } | null;
   };
+  const t = r.transfer;
   return {
     problem: r.problem,
     maxKobo: Number(r.max_kobo),
@@ -40,6 +57,13 @@ export async function dbPayoutState(businessId: string): Promise<PayoutState | n
       : null,
     kyc: r.kyc ? { status: r.kyc.status, note: r.kyc.note ?? undefined, idType: r.kyc.id_type, registered: r.kyc.registered, submittedAt: r.kyc.submitted_at } : null,
     graceUntil: r.grace_until ?? null,
+    transfer: {
+      on: t?.on === true,
+      method: t?.method ?? "card",
+      hasNumber: t?.has_number === true,
+      checked: t?.checked === true,
+      ready: t?.ready === true,
+    },
   };
 }
 
@@ -47,7 +71,9 @@ export async function dbPayoutState(businessId: string): Promise<PayoutState | n
 export function bankOpen(state: PayoutState | null): boolean {
   if (!state) return false;
   if (!state.problem) return true;
-  return ["not_enabled", "not_verified", "needs_id"].includes(state.problem) && (state.kyc?.status === "submitted" || state.kyc?.status === "approved");
+  if (!["not_enabled", "not_verified", "needs_id"].includes(state.problem)) return false;
+  // Paid by transfer, the account comes first in setup and the ID after (docs/DIRECT_TRANSFERS.md §12).
+  return state.transfer.on || state.kyc?.status === "submitted" || state.kyc?.status === "approved";
 }
 
 /** The owner sends their ID (owner only, in SQL; the files must be in their own `kyc` folder). */
@@ -180,29 +206,41 @@ export async function dbSeenDepositLive(businessId: string): Promise<void> {
   await sb.rpc("seen_deposit_live", { p_business: businessId });
 }
 
-/** Saves the account once its subaccount exists (server only; the database checks the owner again). */
+/**
+ * Saves the account with its full number (customers see it to pay by transfer) and, when there is
+ * one, its Paystack subaccount (server only; the database checks the owner again). A new or changed
+ * number after the ID was approved waits for Tikka's check (`needsCheck`).
+ */
 export async function dbSavePayout(input: {
   businessId: string;
   userId: string;
   bankCode: string;
   bankName: string;
-  last4: string;
+  accountNumber: string;
   accountName: string;
-  subaccount: string;
-  mode: "test" | "live";
-}): Promise<{ kind: string; replaced?: string | null }> {
-  const { data, error } = await adminClient().rpc("save_payout", {
+  subaccount: string | null;
+  mode: "test" | "live" | null;
+}): Promise<{ kind: string; replaced?: string | null; changed?: boolean; needsCheck?: boolean }> {
+  const { data, error } = await adminClient().rpc("save_payout_account", {
     p_business: input.businessId,
     p_user: input.userId,
     p_bank_code: input.bankCode,
     p_bank_name: input.bankName,
-    p_last4: input.last4,
+    p_account_number: input.accountNumber,
     p_account_name: input.accountName,
     p_subaccount: input.subaccount,
     p_mode: input.mode,
   });
   if (error) return { kind: error.code === "42501" ? "no_access" : "error" };
-  return data as { kind: string; replaced?: string | null };
+  const r = data as { kind: string; replaced?: string | null; changed?: boolean; needs_check?: boolean };
+  return { kind: r.kind, replaced: r.replaced ?? null, changed: r.changed === true, needsCheck: r.needs_check === true };
+}
+
+/** Take cards too, or transfer only (owner only, in SQL). */
+export async function dbSetPayMethod(businessId: string, method: "transfer" | "both"): Promise<boolean> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_pay_method", { p_business: businessId, p_method: method });
+  return !error && data === "saved";
 }
 
 /** Removes the account (owner only); returns its subaccount code so it can be switched off. */
@@ -244,7 +282,11 @@ export async function dbAdminSetPayments(businessId: string, enabled: boolean | 
 }
 
 /** Whether the business can make pay links now: payments open and an account of this key's mode. */
-export function payReady(state: PayoutState | null, mode: "test" | "live" | null): { ready: boolean; maxKobo: number; why?: "closed" | "no_account" | "account_again" } {
+export function payReady(state: PayoutState | null, mode: "test" | "live" | null): { ready: boolean; maxKobo: number; why?: "closed" | "no_account" | "account_again" | "account_check" } {
+  if (state && !state.problem && state.transfer.ready) return { ready: true, maxKobo: state.maxKobo };
+  // Transfers on and the number waiting for Tikka's look: say so rather than "add an account".
+  if (state && !state.problem && state.transfer.on && state.transfer.hasNumber && !state.transfer.checked && state.transfer.method !== "card")
+    return { ready: false, maxKobo: state.maxKobo, why: "account_check" };
   if (!state || !mode || state.problem) return { ready: false, maxKobo: state?.maxKobo ?? 0, why: "closed" };
   if (!state.payout) return { ready: false, maxKobo: state.maxKobo, why: "no_account" };
   if (state.payout.mode !== mode) return { ready: false, maxKobo: state.maxKobo, why: "account_again" };
@@ -320,4 +362,40 @@ export async function dbFeeCapState(businessId: string, mode: "test" | "live" | 
   if (error || !data) return null;
   const r = data as { cap_kobo: number; taken_kobo: number };
   return { capKobo: Number(r.cap_kobo), takenKobo: Number(r.taken_kobo) };
+}
+
+/** Tikka admin has switched direct transfers on (docs/DIRECT_TRANSFERS.md). Off if the check fails. */
+export async function dbDirectTransfersOn(): Promise<boolean> {
+  const { data, error } = await adminClient().rpc("direct_transfers_on");
+  return !error && data === true;
+}
+
+export interface AccountToCheck {
+  businessId: string;
+  name: string;
+  slug: string;
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  idName: string;
+  setAt: string;
+  checkedBefore: boolean;
+}
+
+/** Admin: accounts added or changed after the ID was approved, waiting for Tikka's look. */
+export async function dbAccountsToCheck(): Promise<AccountToCheck[]> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("admin_accounts_to_check");
+  if (error || !Array.isArray(data)) return [];
+  return (data as Record<string, unknown>[]).map((r) => ({
+    businessId: String(r.business_id),
+    name: String(r.name),
+    slug: String(r.slug),
+    bankName: String(r.bank_name ?? ""),
+    accountNumber: String(r.account_number ?? ""),
+    accountName: String(r.account_name ?? ""),
+    idName: String(r.id_name ?? ""),
+    setAt: String(r.set_at ?? ""),
+    checkedBefore: r.checked_before === true,
+  }));
 }

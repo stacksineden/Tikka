@@ -8,6 +8,7 @@ import { LoadingGrid } from "@/components/ui/Loading";
 import { cookies } from "next/headers";
 import { REF_COOKIE } from "@/lib/pilot-db";
 import { dbReferralWho } from "@/lib/partners-db";
+import { dbDirectTransfersOn } from "@/lib/payouts-db";
 
 export const metadata: Metadata = { title: "Set up your business" };
 
@@ -25,7 +26,9 @@ async function Start() {
   // Came through someone's /join link: show who, so they can see it's right (or change it).
   const code = real ? (await cookies()).get(REF_COOKIE)?.value : undefined;
   const who = code ? await dbReferralWho(code).catch(() => null) : null;
-  return <StartFlow real={real} ownerName={user.name} referredBy={who && code ? { code, name: who.name } : undefined} />;
+  // Paid by transfer, the bank account comes into setup (docs/DIRECT_TRANSFERS.md §12).
+  const transfers = real ? await dbDirectTransfersOn() : false;
+  return <StartFlow real={real} transfers={transfers} ownerName={user.name} referredBy={who && code ? { code, name: who.name } : undefined} />;
 }
 
 export default function StartPage() {

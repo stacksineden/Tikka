@@ -18,6 +18,8 @@ import type { Business, SessionUser } from "@/lib/types";
 import { TodayScreen, type TodayData } from "./TodayScreen";
 import { DepositsLiveCard } from "./DepositsLiveCard";
 import { FollowUpCard } from "@/components/follow-up/FollowUpCard";
+import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
+import { dbWaitingTransfers } from "@/lib/transfers-db";
 import { getFollowUp } from "@/lib/follow-up-data";
 import { FeeChangedCard } from "@/components/payments/FeeChangedCard";
 import { PlusSaleCard } from "@/components/promo/PlusSaleCard";
@@ -205,15 +207,18 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   // Customers who picked a time and didn't finish paying (owners only: it shows their numbers).
   const unpaid = real && user.role === "owner" ? await dbUnpaidHolds(business.id).catch(() => []) : [];
   // Follow up: people worth a message today (owners only: the list holds numbers).
+  // Transfers customers say they sent, waiting for the owner's Got it (owners only: numbers).
+  const transfers = real && user.role === "owner" ? await dbWaitingTransfers(business.id).catch(() => []) : [];
   const followUp = user.role === "owner" ? (await getFollowUp(user, business, now, clients).catch(() => null))?.items ?? [] : [];
   const dep = setup?.deposit;
   const needsBank = !!dep && dep.mode !== "off" && payState?.kyc?.status === "approved" && !payState.payout;
-  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || needsBank || askFee || plusEnding || !!plusSale || unpaid.length > 0 || followUp.length > 0;
+  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || needsBank || askFee || plusEnding || !!plusSale || unpaid.length > 0 || followUp.length > 0 || transfers.length > 0;
   return (
     <>
       {prompts && (
         // Setup prompts above Today, inside the same side margins.
         <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-5 sm:px-6 lg:px-8">
+        {transfers.length > 0 && <CheckPaymentsCard rows={transfers} />}
         {unpaid.length > 0 && <UnpaidHolds rows={unpaid} business={business.name} />}
         {liveNotice && <DepositsLiveCard deposit={liveNotice.deposit} />}
         {followUp.length > 0 && <FollowUpCard names={followUp.map((x) => x.name)} />}

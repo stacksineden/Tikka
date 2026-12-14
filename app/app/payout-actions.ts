@@ -5,15 +5,16 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { getBusiness, isDbId } from "@/lib/data";
 import { createSubaccount, deactivateSubaccount, listBanks, paystackConfigured, paystackMode, resolveAccount, type Bank } from "@/lib/paystack";
-import { bankOpen, dbNoteDepositsLive, dbPayoutState, dbRemovePayout, dbSavePayout, dbSubmitKyc } from "@/lib/payouts-db";
+import { bankOpen, dbNoteDepositsLive, dbPayoutState, dbRemovePayout, dbSavePayout, dbSetPayMethod, dbSubmitKyc } from "@/lib/payouts-db";
 import { sendDepositsLiveAlert } from "@/lib/push";
 import { cacNumber, ID_TYPES, REGISTERED, type IdType, type Registered } from "@/lib/kyc";
 import { tooMany } from "@/lib/rate-limit";
 import { getOwnerUser } from "@/lib/session";
 
-// Get paid (REVENUE_PLAN 5.3): the owner adds the bank account payments go to. The account name
-// always comes from the bank through Paystack, never from the browser; the full account number
-// goes to Paystack and only its last 4 digits are kept. The database checks the owner and that
+// Get paid (REVENUE_PLAN 5.3, docs/DIRECT_TRANSFERS.md): the owner adds the bank account payments go
+// to. The account name always comes from the bank through Paystack, never from the browser. Tikka
+// keeps the full number, because customers paying by transfer need it; a Paystack subaccount is made
+// too for cards (required while direct transfers are off). The database checks the owner and that
 // payments are open for the business again.
 
 const ACCOUNT = /^\d{10}$/;
@@ -52,7 +53,7 @@ export async function checkAccountAction(bankCode: string, accountNumber: string
   }
 }
 
-export type SaveResult = { kind: "saved"; name: string } | { kind: "closed" | "bad_number" | "not_found" | "failed" | "slow_down" };
+export type SaveResult = { kind: "saved"; name: string; needsCheck: boolean } | { kind: "closed" | "bad_number" | "not_found" | "failed" | "slow_down" };
 
 /** Step 2: "Yes, this is my account". Creates the Paystack subaccount and saves it. */
 export async function savePayoutAction(bankCode: string, accountNumber: string): Promise<SaveResult> {
@@ -73,35 +74,49 @@ export async function savePayoutAction(bankCode: string, accountNumber: string):
     // The check couldn't run (it may not be available on this Paystack account): creating the
     // subaccount resolves the name too, and the owner sees it before any money moves.
   }
-  let sub: { code: string; accountName: string };
+  // With transfers on, customers pay into this account directly, so a subaccount (for cards) is a
+  // bonus: if Paystack can't make one now, the account is still saved. With them off it's required.
+  let sub: { code: string; accountName: string } | null = null;
   try {
     sub = await createSubaccount({ businessName: o.business.name, bankCode: bank.code, accountNumber: number });
   } catch {
-    return { kind: "failed" };
+    if (!o.state.transfer.on) return { kind: "failed" };
   }
-  const name = (resolved || sub.accountName || "").trim();
+  // A transfer goes to the name the bank gave: never save one the bank didn't confirm.
+  if (!resolved && !sub?.accountName && o.state.transfer.on) return { kind: "failed" };
+  const name = (resolved || sub?.accountName || "").trim();
   const saved = await dbSavePayout({
     businessId: o.business.id,
     userId: o.user.id,
     bankCode: bank.code,
     bankName: bank.name,
-    last4: number.slice(-4),
+    accountNumber: number,
     accountName: name || "Name not shown by the bank",
-    subaccount: sub.code,
+    subaccount: sub?.code ?? null,
     // Test and live subaccounts live in separate worlds at Paystack: remember which this is.
-    mode: paystackMode() ?? "test",
+    mode: sub ? (paystackMode() ?? "test") : null,
   });
   if (saved.kind !== "saved") {
-    await deactivateSubaccount(sub.code);
+    if (sub) await deactivateSubaccount(sub.code);
     return { kind: saved.kind === "error" ? "failed" : "closed" };
   }
-  if (saved.replaced && saved.replaced !== sub.code) await deactivateSubaccount(saved.replaced);
+  // The old subaccount goes when a new one replaced it, or the account changed (it pays elsewhere).
+  if (saved.replaced && saved.replaced !== sub?.code && (sub || saved.changed)) await deactivateSubaccount(saved.replaced);
   // Approved before the bank account came in: the deposit picked in setup starts now. Tell them once.
   const businessId = o.business.id;
   if (await dbNoteDepositsLive(businessId)) after(() => sendDepositsLiveAlert(businessId));
   revalidatePath("/app/settings/get-paid");
   revalidatePath("/app/settings");
-  return { kind: "saved", name };
+  return { kind: "saved", name, needsCheck: saved.needsCheck === true };
+}
+
+/** Take cards too (Paystack, card fees) or transfers only. */
+export async function setPayMethodAction(cards: boolean): Promise<{ ok: boolean }> {
+  const o = await owned();
+  if (!o) return { ok: false };
+  const ok = await dbSetPayMethod(o.business.id, cards ? "both" : "transfer");
+  revalidatePath("/app/settings/get-paid");
+  return { ok };
 }
 
 /** Removes the account; its subaccount is switched off at Paystack. */

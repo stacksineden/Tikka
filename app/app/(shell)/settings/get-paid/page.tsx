@@ -19,6 +19,7 @@ import { CUSTOMER_FEE_LINE, FEE_CAP_NAIRA } from "@/lib/fees";
 import { dbCustomerFeeState, dbGetFeePayer } from "@/lib/customer-fee-db";
 import { FeeChoice } from "@/components/payments/FeeChoice";
 import { IdCheckedNote } from "@/components/payments/IdCheckedNote";
+import { TakeCards } from "@/components/payments/TakeCards";
 
 export const metadata: Metadata = { title: "Get paid" };
 
@@ -47,7 +48,11 @@ async function GetPaid() {
   const problem = !state ? "demo" : !paystackConfigured() ? "not_enabled" : state.problem;
   // An account added with the other kind of Paystack key (test while trying it out, or live) can't
   // take payments here: ask for it again rather than show it as working.
-  const payout = state?.payout && state.payout.mode === paystackMode() ? state.payout : null;
+  // Paid by transfer (docs/DIRECT_TRANSFERS.md), the account is the number, whatever Paystack key it
+  // was made with.
+  const transfer = state?.transfer ?? null;
+  const transferOn = !!transfer?.on && transfer.method !== "card";
+  const payout = state?.payout && (state.payout.mode === paystackMode() || (transferOn && transfer?.hasNumber)) ? state.payout : null;
   const otherMode = !!state?.payout && !payout;
 
   const kyc = state?.kyc ?? null;
@@ -62,7 +67,9 @@ async function GetPaid() {
     ? null
     : !dep
       ? "No deposit yet. Pick one in Booking settings and it starts once we've approved your ID."
-      : live && payout
+      : live && payout && transferOn && !transfer?.checked
+        ? `Your deposit: ${depWords}, starts once we've checked your bank account.`
+        : live && payout
         ? `Your deposit: ${depWords}. Customers pay it when they book.`
         : kyc?.status === "approved" || live
           ? `Your deposit: ${depWords}, starts once your bank account is in.`
@@ -71,7 +78,9 @@ async function GetPaid() {
   return (
     <div className="grid gap-4">
       <p className="text-body text-ink-muted">
-        When customers pay you through Tikka (deposits when they book, and payment links), the money goes straight to your bank account the next working day. Tikka never holds it.
+        {transferOn
+          ? "Customers pay deposits and payment links by bank transfer, straight into your account. Tikka never touches the money and takes nothing from transfers."
+          : "When customers pay you through Tikka (deposits when they book, and payment links), the money goes straight to your bank account the next working day. Tikka never holds it."}
       </p>
       {depLine && !closed && (
         <Link href="/app/bookings?edit=1" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
@@ -135,7 +144,7 @@ async function GetPaid() {
                   Your bank account was added while Tikka was being tested, so it can&apos;t take real payments. Add it again below: it only takes a minute.
                 </p>
               )}
-              <GetPaidForm current={payout} />
+              <GetPaidForm current={payout} transferOn={transferOn} checking={transferOn && !!transfer?.hasNumber && !transfer.checked} />
             </>
           ) : kyc && !paystackConfigured() ? (
             <section className="rounded-card border border-dashed border-line-strong bg-surface-raised p-4 sm:p-5">
@@ -143,9 +152,22 @@ async function GetPaid() {
             </section>
           ) : null}
 
-          {live && (
+          {transferOn && payout && kyc?.status === "approved" && paystackConfigured() && <TakeCards cards={transfer?.method === "both"} />}
+
+          {live && transferOn && transfer?.method !== "both" ? (
             <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
               <h2 className="text-title text-[17px] leading-6">What it costs</h2>
+              <p className="mt-2 text-[22px] leading-tight font-extrabold tracking-[-0.01em]">Transfers are free. You keep every naira.</p>
+              <ul className="text-body mt-2 grid gap-1.5">
+                <li>The money goes straight from your customer&apos;s bank to yours. Tikka never holds it.</li>
+                <li>When a customer says they&apos;ve sent it, check your bank app, then tap Got it.</li>
+                <li>One payment can be up to {naira(state!.maxKobo / 100)}. Need more? Message Tikka.</li>
+              </ul>
+            </section>
+          ) : live && (
+            <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
+              <h2 className="text-title text-[17px] leading-6">What it costs</h2>
+              {transferOn && <p className="text-body mt-2 font-semibold">Transfers are free. For cards:</p>}
               {customerFee.choiceOn && feeChoice ? (
                 <div className="mt-2 grid gap-3">
                   <FeeChoice feePayer={feeChoice.feePayer} chosen={feeChoice.chosen} />
@@ -190,7 +212,10 @@ async function GetPaid() {
       <p className="text-caption flex items-start gap-2 text-ink-muted">
         <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>
-          Payments are processed by Paystack. Tikka keeps your bank, the last 4 digits and the account name, and your ID only for checking your business. Taking
+          {transferOn
+            ? "Tikka keeps your bank, account number and the account name to show customers who pay you, and your ID only for checking your business. Card payments are processed by Paystack."
+            : "Payments are processed by Paystack. Tikka keeps your bank, the last 4 digits and the account name, and your ID only for checking your business."}{" "}
+          Taking
           payments means you follow our{" "}
           <Link href="/acceptable-use" className="underline">
             acceptable use policy

@@ -21,7 +21,17 @@ const PROBLEM: Record<string, string> = {
  * the bank has for it, confirm it's yours. Tikka adds it at Paystack; payments go there the next
  * working day. One decision per step.
  */
-export function GetPaidForm({ current }: { current: { bankName: string; last4: string; accountName: string } | null }) {
+export function GetPaidForm({
+  current,
+  transferOn = false,
+  checking = false,
+}: {
+  current: { bankName: string; last4: string; accountName: string } | null;
+  /** Customers pay into this account by transfer (docs/DIRECT_TRANSFERS.md). */
+  transferOn?: boolean;
+  /** Tikka hasn't checked this account yet. */
+  checking?: boolean;
+}) {
   const router = useRouter();
   const [editing, setEditing] = useState(!current);
   const [banks, setBanks] = useState<Bank[] | null>(null);
@@ -53,6 +63,11 @@ export function GetPaidForm({ current }: { current: { bankName: string; last4: s
           <Landmark size={16} aria-hidden="true" />
           {current.bankName} · ••••{current.last4}
         </p>
+        {transferOn && checking && (
+          <p className="text-body mt-3 rounded-md bg-gold-soft px-3 py-2">
+            We&apos;re checking this account, usually the same day. Until then customers book and pay at your shop.
+          </p>
+        )}
         <div className="mt-4 grid grid-cols-2 gap-2 sm:flex">
           <button type="button" className="btn btn-secondary min-h-11" onClick={() => (setEditing(true), setFound(null), setError(""))}>
             Change account
@@ -62,7 +77,7 @@ export function GetPaidForm({ current }: { current: { bankName: string; last4: s
             className="btn btn-ghost min-h-11 text-danger"
             disabled={pending}
             onClick={() => {
-              if (!confirm("Remove this account? Customers can't pay you online until you add one again.")) return;
+              if (!confirm(transferOn ? "Remove this account? Customers can't pay you before they come until you add one again." : "Remove this account? Customers can't pay you online until you add one again.")) return;
               start(async () => {
                 await removePayoutAction();
                 router.refresh();
@@ -137,14 +152,22 @@ export function GetPaidForm({ current }: { current: { bankName: string; last4: s
             <>
               <p className="text-label text-ink-muted">The bank says this account belongs to</p>
               <p className="text-title">{found.name}</p>
-              <p className="text-body">Is this your business&apos;s account?</p>
+              <p className="text-body">
+                Is this your business&apos;s account?{transferOn ? " Customers send their deposits straight to it, so it must be yours." : ""}
+              </p>
             </>
           ) : (
-            <p className="text-body">We couldn&apos;t check the name right now. Save it and the name will show here: if it isn&apos;t yours, remove it.</p>
+            <p className="text-body">
+              {transferOn
+                ? "We couldn't check the name with the bank right now. Try again in a minute."
+                : "We couldn't check the name right now. Save it and the name will show here: if it isn't yours, remove it."}
+            </p>
           )}
-          <button type="button" className="btn min-h-12" disabled={pending} onClick={save}>
-            {pending ? "Saving…" : found.name ? "Yes, use this account" : "Save and show the name"}
-          </button>
+          {(found.name || !transferOn) && (
+            <button type="button" className="btn min-h-12" disabled={pending} onClick={save}>
+              {pending ? "Saving…" : found.name ? "Yes, use this account" : "Save and show the name"}
+            </button>
+          )}
           <button type="button" className="btn btn-secondary min-h-11" disabled={pending} onClick={() => (setFound(null), setNumber(""))}>
             No, try another
           </button>

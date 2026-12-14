@@ -10,6 +10,7 @@ import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { whatsappLink } from "@/lib/booking";
 import { after } from "next/server";
 import { FinishPaying } from "@/components/payments/FinishPaying";
+import { TransferPay } from "@/components/payments/TransferPay";
 import { bookedMessage, dateBlock, leftToPay, lengthLabel } from "@/lib/bookings";
 import { dbCompleteDeposit } from "@/lib/bookings-db";
 import { dbCustomerFeeFor } from "@/lib/customer-fee-db";
@@ -187,7 +188,22 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
         </section>
       )}
 
-      {pass.status === "held" && pass.depositKobo ? (
+      {pass.status === "held" && pass.depositKobo && pass.transfer ? (
+        // Paid by transfer straight to the business (docs/DIRECT_TRANSFERS.md).
+        <TransferPay
+          kind="booking"
+          token={token}
+          kobo={pass.depositKobo}
+          reference={pass.code}
+          businessName={b.name}
+          account={pass.transfer.account}
+          holdUntil={pass.transfer.holdUntil}
+          sentAt={pass.transfer.sentAt}
+          answer={pass.transfer.answer}
+          cardToo={pass.transfer.cardToo}
+          idChecked={pass.transfer.idChecked}
+        />
+      ) : pass.status === "held" && pass.depositKobo ? (
         <HeldPay token={token} depositKobo={pass.depositKobo} holdLive={!!pass.holdLive} name={b.name} />
       ) : null}
 

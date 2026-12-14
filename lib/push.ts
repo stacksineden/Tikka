@@ -2,6 +2,8 @@ import "server-only";
 
 import webpush from "web-push";
 import { whenLabel } from "./bookings";
+import { CHECK_PAYMENTS_URL, transferAlertText } from "./transfers";
+import { dbTransferAlert } from "./transfers-db";
 import { BOOKING_ALERT_URL, bookingAlertText, DEPOSITS_LIVE_URL, depositsLiveText, depositText, LEAD_ALERT_URL, leadAlertText, PAY_ALERT_URL, payAlertText, testAlertText } from "./lead-alert";
 import { adminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
@@ -86,6 +88,22 @@ export async function sendPayLinkAlert(linkId: string): Promise<void> {
     await sendAll(a.subscriptions, { ...text, tag: `paid-${linkId}`, url: PAY_ALERT_URL });
   } catch {
     // A payment never depends on its alert.
+  }
+}
+
+/**
+ * A customer tapped "I've sent it" (the first time, or again after Not received), or the reminder
+ * for one still unanswered: tell the business's owner(s) to check their bank app. Never throws.
+ */
+export async function sendTransferAlert(kind: "booking" | "link", id: string, reminder = false): Promise<void> {
+  try {
+    if (!setup()) return;
+    const a = await dbTransferAlert(kind, id);
+    if (!a || !a.subscriptions?.length) return;
+    const text = transferAlertText({ businessName: a.business_name, firstName: a.first_name, kobo: Number(a.kobo) || 0, what: a.for, reminder });
+    await sendAll(a.subscriptions, { ...text, tag: `transfer-${id}`, url: CHECK_PAYMENTS_URL });
+  } catch {
+    // The customer's step never depends on its alert.
   }
 }
 

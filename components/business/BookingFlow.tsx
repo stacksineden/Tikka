@@ -52,6 +52,8 @@ interface ServerPrice {
   /** They may pay the whole price now instead of the deposit (0: only the deposit), and its fee. */
   fullKobo?: number;
   fullFeeKobo?: number;
+  /** Paid by transfer to the business: no email, no fee, the pass shows the account. */
+  payBy?: "transfer" | "paystack" | null;
 }
 
 /** "Book a time to use it": the claimer's Tikka, read on the server (getTikkaForBooking). */
@@ -232,7 +234,8 @@ export function BookingFlow({
       : local && full && typed && local.totalNaira >= 1000
         ? { ...local, depositNaira: local.totalNaira, restNaira: 0, depositLabel: "" }
         : local;
-  const needsEmail = !!b.live && !tikka && (server?.depositKobo ?? 0) > 0;
+  const transfer = server?.payBy === "transfer";
+  const needsEmail = !!b.live && !tikka && (server?.depositKobo ?? 0) > 0 && !transfer;
   // Paid in full because of missed bookings (capped at the business's maximum, it's "more of it now").
   const noShow = full && (b.live || !!typed) && !tikka && !!price && price.depositNaira > 0;
   const allNow = (noShow || paysAll) && !!price && price.restNaira === 0;
@@ -732,9 +735,15 @@ export function BookingFlow({
                 {b.live && price.depositNaira > 0 && (
                   <p className="text-body flex gap-2.5 rounded-md bg-gold-soft px-4 py-3">
                     <Info size={20} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" />
-                    <span>
-                      Paying by bank transfer? Send <b className="font-mono">exactly {naira(payNow)}</b>. Paystack sends any other amount back to you.
-                    </span>
+                    {transfer ? (
+                      <span>
+                        You pay by bank transfer, straight to {b.name}. Next you&apos;ll see their account. We keep your time for 30 minutes while you send it.
+                      </span>
+                    ) : (
+                      <span>
+                        Paying by bank transfer? Send <b className="font-mono">exactly {naira(payNow)}</b>. Paystack sends any other amount back to you.
+                      </span>
+                    )}
                   </p>
                 )}
                 {svc.description && (
@@ -815,7 +824,7 @@ export function BookingFlow({
                 disabled={!ready[step] || busy}
                 onClick={step === "review" ? (price.depositNaira > 0 && !b.live ? next : pay) : next}
               >
-                {step === "review" ? (price.depositNaira > 0 ? fee > 0 ? `Pay ${naira(payNow)}` : `Pay ${naira(price.depositNaira)}${allNow ? "" : " deposit"}` : "Book") : "Continue"}
+                {step === "review" ? (price.depositNaira > 0 ? (transfer ? "Book and see their account" : fee > 0 ? `Pay ${naira(payNow)}`  : `Pay ${naira(price.depositNaira)}${allNow ? "" : " deposit"}`) : "Book") : "Continue"}
               </button>
             </div>
           )}

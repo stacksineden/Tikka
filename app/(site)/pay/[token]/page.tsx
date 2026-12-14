@@ -13,9 +13,10 @@ import { getBusinessBySlug } from "@/lib/data";
 import { naira, shortDate } from "@/lib/format";
 import { bookingNumber } from "@/lib/page";
 import { dbCustomerFeeFor } from "@/lib/customer-fee-db";
-import { dbCompletePayLink, dbPayPage } from "@/lib/paylinks-db";
+import { dbCompletePayLink, dbPayPage, type PayPage } from "@/lib/paylinks-db";
 import { demoPayPage, isDemoToken } from "@/lib/paylinks-demo";
 import { DemoPayButton } from "@/components/payments/DemoPayButton";
+import { TransferPay } from "@/components/payments/TransferPay";
 
 /** A real pay link, or (new direction, development) a demo one. */
 const payPage = (token: string) => (isDemoToken(token) ? demoPayPage(token) : dbPayPage(token));
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: PageProps<"/pay/[token]">): P
   if (!link || !found) return { title: "Pay", robots: { index: false, follow: false } };
   const amount = naira(link.amountKobo / 100);
   const title = link.status === "paid" ? `Paid ${amount} to ${found.business.name}` : `Pay ${amount} to ${found.business.name}`;
-  const description = `${link.note}. Pay securely by card, bank transfer or USSD.`;
+  const description = "transfer" in link && link.transfer ? `${link.note}. Pay by bank transfer, straight to ${found.business.name}.` : `${link.note}. Pay securely by card, bank transfer or USSD.`;
   return {
     title: { absolute: `${title} · ${link.note}` },
     description,
@@ -64,7 +65,9 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
   const number = bookingNumber(b);
   const amount = naira(link.amountKobo / 100);
   // The customer's fee on top (lib/fees.ts), on links made after it was switched on. The business gets the amount.
-  const feeKobo = link.status === "open" && !isDemoToken(token) ? await dbCustomerFeeFor("pay_link", token) : 0;
+  // Paid by transfer straight to the business: no fee, no Paystack (docs/DIRECT_TRANSFERS.md).
+  const transfer = "transfer" in link ? (link.transfer as PayPage["transfer"]) : undefined;
+  const feeKobo = link.status === "open" && !isDemoToken(token) && !transfer ? await dbCustomerFeeFor("pay_link", token) : 0;
   const total = naira((link.amountKobo + feeKobo) / 100);
   const style = { "--biz": b.brandColor, "--on-biz": b.onBrandColor } as React.CSSProperties;
 
@@ -87,7 +90,7 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
                 <BadgeCheck size={20} aria-hidden="true" />
                 Paid{link.paidAt ? ` on ${shortDate(link.paidAt)}` : ""}. Thank you{link.customerName ? `, ${link.customerName}` : ""}!
               </p>
-              <p className="text-body text-ink-muted">{isDemoToken(token) ? "" : "Paystack has emailed your receipt. "}Show this page at {b.name} if they ask.</p>
+              <p className="text-body text-ink-muted">{isDemoToken(token) || transfer ? "" : "Paystack has emailed your receipt. "}Show this page at {b.name} if they ask.</p>
               {"receiptToken" in link && link.receiptToken && (
                 <Link href={`/r/${link.receiptToken}`} className="biz-btn min-h-12 w-full border border-line-strong">
                   See your receipt
@@ -97,6 +100,25 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
           ) : link.status === "cancelled" ? (
             <p className="text-body">{b.name} cancelled this payment link. Message them if you still need to pay.</p>
           ) : (
+            transfer ? (
+              <>
+                {link.customerName && <p className="text-body">Hi {link.customerName}, this is from {b.name}.</p>}
+                <TransferPay
+                  kind="link"
+                  token={token}
+                  kobo={link.amountKobo}
+                  reference={token.toUpperCase()}
+                  businessName={b.name}
+                  account={transfer.account}
+                  sentAt={transfer.sentAt}
+                  answer={transfer.answer}
+                  idChecked={transfer.idChecked}
+                />
+                <p className="text-caption text-ink-muted">
+                  The money goes straight to {b.name}&apos;s bank account: Tikka never holds it. Payments aren&apos;t refundable through Tikka; for anything about this payment, message {b.name}.
+                </p>
+              </>
+            ) : (
             <>
               {link.customerName && <p className="text-body">Hi {link.customerName}, this is from {b.name}.</p>}
               {feeKobo > 0 && (
@@ -130,6 +152,7 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
                 </p>
               )}
             </>
+            )
           )}
         </div>
       </section>

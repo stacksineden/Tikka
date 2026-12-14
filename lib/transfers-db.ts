@@ -1,0 +1,106 @@
+import "server-only";
+
+import { adminClient } from "./supabase/admin";
+import { createClient } from "./supabase/server";
+
+// Paying the business directly (supabase/migrations/20261231380000_direct_transfers.sql). Customer
+// steps are server only (their routes are rate-limited); owner steps run as the owner, and the
+// database checks it.
+
+export type SentResult = { kind: "sent"; id: string; businessId: string; alert: boolean } | { kind: string };
+
+/** "I've sent it" on a booking pass. */
+export async function dbMarkTransferSent(token: string): Promise<SentResult> {
+  const { data, error } = await adminClient().rpc("mark_transfer_sent", { p_token: token });
+  if (error || !data) return { kind: "error" };
+  const r = data as { kind: string; id?: string; business_id?: string; alert?: boolean };
+  return r.kind === "sent" ? { kind: "sent", id: String(r.id), businessId: String(r.business_id), alert: r.alert === true } : { kind: r.kind };
+}
+
+/** "I've sent it" on a payment link. */
+export async function dbMarkLinkSent(token: string): Promise<SentResult> {
+  const { data, error } = await adminClient().rpc("mark_link_sent", { p_token: token });
+  if (error || !data) return { kind: "error" };
+  const r = data as { kind: string; id?: string; business_id?: string; alert?: boolean };
+  return r.kind === "sent" ? { kind: "sent", id: String(r.id), businessId: String(r.business_id), alert: r.alert === true } : { kind: r.kind };
+}
+
+/** "Pay by card instead" on a transfer booking: it becomes a Paystack booking. */
+export async function dbSwitchToCard(token: string, email: string, mode: "test" | "live" | null): Promise<string> {
+  const { data, error } = await adminClient().rpc("switch_to_card", { p_token: token, p_email: email, p_mode: mode });
+  if (error || !data) return "error";
+  return String((data as { kind?: string }).kind ?? "error");
+}
+
+export interface WaitingTransfer {
+  kind: "booking" | "link";
+  id: string;
+  firstName: string;
+  phone: string | null;
+  kobo: number;
+  for: string | null;
+  startsAt: string | null;
+  ref: string;
+  sentAt: string;
+  token: string;
+}
+
+/** Payments to check: customers said they sent it, the owner hasn't answered (owner only). */
+export async function dbWaitingTransfers(businessId: string): Promise<WaitingTransfer[]> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("waiting_transfers", { p_business: businessId });
+  if (error || !Array.isArray(data)) return [];
+  return (data as Record<string, unknown>[]).map((r) => ({
+    kind: r.kind === "link" ? "link" : "booking",
+    id: String(r.id),
+    firstName: String(r.first_name ?? "Customer"),
+    phone: (r.phone as string | null) ?? null,
+    kobo: Number(r.kobo ?? 0),
+    for: (r.for as string | null) ?? null,
+    startsAt: (r.starts_at as string | null) ?? null,
+    ref: String(r.ref ?? ""),
+    sentAt: String(r.sent_at),
+    token: String(r.token),
+  }));
+}
+
+export type AnswerResult = { kind: string; token?: string; short?: boolean };
+
+/** Got it / Not received (owner only). `kobo`: what they really sent, when it isn't the amount asked. */
+export async function dbAnswerTransfer(kind: "booking" | "link", id: string, received: boolean, kobo: number | null): Promise<AnswerResult> {
+  const sb = await createClient();
+  const { data, error } =
+    kind === "booking"
+      ? await sb.rpc("answer_transfer", { p_booking: id, p_received: received, p_kobo: kobo })
+      : await sb.rpc("answer_link_transfer", { p_link: id, p_received: received, p_kobo: kobo });
+  if (error || !data) return { kind: error?.code === "42501" ? "no_access" : "error" };
+  const r = data as { kind: string; token?: string; short?: boolean };
+  return { kind: r.kind, token: r.token, short: r.short === true };
+}
+
+/** The owner's alert (server only): first name, amount and what for, never the number. */
+export async function dbTransferAlert(kind: "booking" | "link", id: string) {
+  const { data, error } = await adminClient().rpc("transfer_alert", { p_kind: kind, p_id: id });
+  if (error || !data) return null;
+  return data as {
+    business_id: string;
+    business_name: string;
+    first_name: string;
+    kobo: number;
+    for: string | null;
+    starts_at: string | null;
+    ref: string;
+    subscriptions: { endpoint: string; p256dh: string; auth: string }[];
+  };
+}
+
+/** Unanswered transfers due another reminder (server only, the outbound cron). */
+export async function dbTransfersToRemind(): Promise<{ kind: "booking" | "link"; id: string }[]> {
+  const { data, error } = await adminClient().rpc("transfers_to_remind");
+  if (error || !Array.isArray(data)) return [];
+  return (data as { kind: string; id: string }[]).map((r) => ({ kind: r.kind === "link" ? "link" : "booking", id: String(r.id) }));
+}
+
+export async function dbTransferReminded(kind: "booking" | "link", id: string): Promise<void> {
+  await adminClient().rpc("transfer_reminded", { p_kind: kind, p_id: id });
+}

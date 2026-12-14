@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
+import { dbWaitingTransfers } from "@/lib/transfers-db";
 import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -39,8 +41,21 @@ async function Money() {
   const b = await getBusiness(user);
   if (!b) redirect("/app/setup");
   // NEW DIRECTION, stage 2: in, spent and kept for businesses from the new setup (demo only for now).
-  if (newExperience(b)) return <MoneyWeek user={user} />;
   await connection();
+  // Transfers customers say they sent, waiting for Got it (docs/DIRECT_TRANSFERS.md).
+  const transfers = isDbId(b.id) ? await dbWaitingTransfers(b.id).catch(() => []) : [];
+  const check = transfers.length > 0 && (
+    <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8">
+      <CheckPaymentsCard rows={transfers} />
+    </div>
+  );
+  if (newExperience(b))
+    return (
+      <>
+        {check}
+        <MoneyWeek user={user} />
+      </>
+    );
   const state = isDbId(b.id) ? await dbPayoutState(b.id) : null;
   const ready = payReady(state, paystackMode());
   const [links, deposits] = isDbId(b.id) ? await Promise.all([dbPayLinks(b.id), dbDeposits(b.id)]) : [[], []];
@@ -56,6 +71,7 @@ async function Money() {
 
   return (
     <>
+      {check}
       {/* Payments show the moment Paystack confirms them: no reload needed. */}
       <StayFresh waiting={links.some((l) => l.status === "open")} />
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -73,6 +89,8 @@ async function Money() {
               ? "Add the bank account payments go to, then you can send payment links."
               : ready.why === "account_again"
                 ? "Add your bank account again: the one saved was added while Tikka was being tested."
+                : ready.why === "account_check"
+                  ? "We're checking your new bank account. Payment links work again once we have, usually the same day."
                 : "We're getting payments ready for your business. Message Tikka on WhatsApp and we'll switch them on."}
           </p>
           {ready.why !== "closed" && (

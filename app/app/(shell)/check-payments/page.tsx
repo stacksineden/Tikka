@@ -1,0 +1,48 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { CheckPayments } from "@/components/transfers/CheckPayments";
+import { LoadingGrid } from "@/components/ui/Loading";
+import { getBusiness, isDbId } from "@/lib/data";
+import { dateBlock } from "@/lib/bookings";
+import { getOwnerUser } from "@/lib/session";
+import { dbWaitingTransfers } from "@/lib/transfers-db";
+
+// Check these payments (docs/DIRECT_TRANSFERS.md): the transfer alert and Today's card open it.
+// Owners only: it holds customers' numbers (rule 4).
+
+export const metadata: Metadata = { title: "Check payments" };
+
+async function Check() {
+  await connection();
+  const user = await getOwnerUser();
+  if (!user) redirect("/app/redeem");
+  const b = await getBusiness(user);
+  if (!b) redirect("/app");
+  const rows = isDbId(b.id) ? await dbWaitingTransfers(b.id) : [];
+  return (
+    <div className="mx-auto grid max-w-2xl gap-4 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
+      <div>
+        <h1 className="text-heading">Check payments</h1>
+        <p className="text-body mt-1 text-ink-muted">Customers who say they sent you a transfer. Confirm each one so they know they&apos;re booked.</p>
+      </div>
+      <CheckPayments
+        businessName={b.name}
+        rows={rows.map((r) => {
+          if (!r.startsAt) return r;
+          const d = dateBlock(r.startsAt);
+          return { ...r, when: `${d.weekday} ${d.day} ${d.month}, ${d.time}` };
+        })}
+      />
+    </div>
+  );
+}
+
+export default function CheckPaymentsPage() {
+  return (
+    <Suspense fallback={<LoadingGrid className="mx-auto max-w-2xl px-4 pt-4" />}>
+      <Check />
+    </Suspense>
+  );
+}

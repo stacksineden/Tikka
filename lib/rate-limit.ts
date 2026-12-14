@@ -41,6 +41,8 @@ export const LIMITS = {
   waitlist: [{ max: 6, seconds: 3600 }, { max: 60, seconds: 3600 }],
   // Get paid: checking an account name at Paystack (per owner, per connection).
   resolve_account: [{ max: 15, seconds: 3600 }, { max: 60, seconds: 3600 }],
+  // "I've sent it" on a pass or payment link: each tap can ping the owner, so a few per link.
+  transfer_sent: [{ max: 6, seconds: 3600 }, { max: 120, seconds: 3600 }],
   // Starting a checkout on a pay link.
   pay: [{ max: 10, seconds: 3600 }, { max: 120, seconds: 3600 }],
   enquiry: [{ max: 5, seconds: 3600 }, { max: 40, seconds: 3600 }],

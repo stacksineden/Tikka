@@ -1038,3 +1038,31 @@ async function refreshLoyaltyFor(user: SessionUser, code: string): Promise<void>
   const b = await getBusiness(user);
   if (data?.phone && b) await afterVisit(user, b, data.phone as string);
 }
+
+/** Direct transfers (docs/DIRECT_TRANSFERS.md): off until the lawyer has cleared the terms and privacy text. */
+export async function adminDirectTransfersAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(admin.id)) return { error: "Only Tikka admins can change this." };
+  const { createClient } = await import("@/lib/supabase/server");
+  const sb = await createClient();
+  const { error } = await sb.rpc("admin_set_direct_transfers", { p_on: form.get("on") === "1" });
+  if (error) return { error: "Couldn't save. Try again." };
+  revalidatePath("/admin", "layout");
+  return { savedAt: Date.now() };
+}
+
+/** "Account checked": the bank's name for a new or changed account matches the owner or the business. */
+export async function adminCheckAccountAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(admin.id)) return { error: "Only Tikka admins can check accounts." };
+  const id = String(form.get("business") ?? "");
+  if (!isDbId(id)) return { error: "We couldn't find that business." };
+  const { createClient } = await import("@/lib/supabase/server");
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("admin_check_account", { p_business: id });
+  if (error || data !== "checked") return { error: "Couldn't save. Try again." };
+  const { sendDepositsLiveAlert } = await import("@/lib/push");
+  after(() => sendDepositsLiveAlert(id));
+  revalidatePath("/admin", "layout");
+  return { savedAt: Date.now() };
+}

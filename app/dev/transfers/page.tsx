@@ -1,0 +1,61 @@
+import "@/components/business/site.css";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { CheckPayments } from "@/components/transfers/CheckPayments";
+import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
+import { TransferPay } from "@/components/payments/TransferPay";
+import { TakeCards } from "@/components/payments/TakeCards";
+
+// DEV ONLY: every screen of paying the business directly (docs/DIRECT_TRANSFERS.md) with sample
+// data, for checking at 375px without making bookings in the shared database. Buttons that call the
+// server won't find these sample rows.
+
+export const metadata: Metadata = { title: "Direct transfers", robots: { index: false, follow: false } };
+
+const account = { bankName: "Moniepoint MFB", accountNumber: "8123456789", accountName: "RONKE ADE BEAUTY" };
+// Sample times around now (after connection(), so they're read per request).
+function sampleTimes() {
+  const now = Date.now();
+  return { inHalfAnHour: new Date(now + 30 * 60_000).toISOString(), ago: (m: number) => new Date(now - m * 60_000).toISOString() };
+}
+
+export default function Page() {
+  if (process.env.NODE_ENV === "production") notFound();
+  return (
+    <Suspense>
+      <Screens />
+    </Suspense>
+  );
+}
+
+async function Screens() {
+  await connection();
+  const { inHalfAnHour, ago } = sampleTimes();
+  const rows = [
+    { kind: "booking" as const, id: "b1", firstName: "Ada", phone: "2348150000002", kobo: 1_000_000, for: "Full glam", startsAt: null, when: "Thursday 17 Dec, 10:00am", ref: "BK-7QX2", sentAt: ago(12), token: "x" },
+    { kind: "link" as const, id: "l1", firstName: "Halima", phone: null, kobo: 1_500_000, for: "Balance for bridal trial", startsAt: null, ref: "PL8K2M4QRT", sentAt: ago(190), token: "y" },
+  ];
+  const step = (title: string, children: React.ReactNode) => (
+    <section className="grid gap-2">
+      <h2 className="text-label text-ink-muted">{title}</h2>
+      {children}
+    </section>
+  );
+  return (
+    <main data-theme="light" className="min-h-dvh bg-surface-sunken text-ink">
+      <div className="mx-auto grid max-w-md gap-8 px-4 py-8">
+        <h1 className="text-heading">Direct transfers</h1>
+        {step("Pass: send it", <TransferPay kind="booking" token="0" kobo={1_000_000} reference="BK-7QX2" businessName="Ronke's Glam" account={account} holdUntil={inHalfAnHour} sentAt={null} answer={null} cardToo idChecked />)}
+        {step("Pass: waiting for the owner", <TransferPay kind="booking" token="0" kobo={1_000_000} reference="BK-7QX2" businessName="Ronke's Glam" account={account} holdUntil={inHalfAnHour} sentAt={ago(3)} answer={null} />)}
+        {step("Pass: not received", <TransferPay kind="booking" token="0" kobo={1_000_000} reference="BK-7QX2" businessName="Ronke's Glam" account={account} holdUntil={inHalfAnHour} sentAt={ago(40)} answer="not_received" idChecked />)}
+        {step("Pass: hold ran out, never sent", <TransferPay kind="booking" token="0" kobo={1_000_000} reference="BK-7QX2" businessName="Ronke's Glam" account={null} sentAt={null} answer={null} />)}
+        {step("Payment link", <TransferPay kind="link" token="0" kobo={1_500_000} reference="PL8K2M4QRT" businessName="Ronke's Glam" account={account} sentAt={null} answer={null} idChecked />)}
+        {step("Today, Money and Calendar card", <><CheckPaymentsCard rows={rows.slice(0, 1)} /><CheckPaymentsCard rows={rows} /></>)}
+        {step("Check payments", <CheckPayments rows={rows} businessName="Ronke's Glam" />)}
+        {step("Get paid: how customers pay you", <TakeCards cards={false} />)}
+      </div>
+    </main>
+  );
+}

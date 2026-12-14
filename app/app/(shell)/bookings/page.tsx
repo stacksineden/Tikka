@@ -1,4 +1,6 @@
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
+import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
+import { dbWaitingTransfers } from "@/lib/transfers-db";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
 import type { Metadata } from "next";
@@ -183,6 +185,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         </Link>
       </div>
       {setup.enabled && priceNotice}
+      {isDbId(b.id) && <WaitingTransfers businessId={b.id} />}
       {isDbId(b.id) && <UnpaidHolds rows={await dbUnpaidHolds(b.id).catch(() => [])} business={b.name} />}
       {month && <MonthCalendar days={month} todayKey={todayKey(now)} />}
       {month && (
@@ -270,4 +273,10 @@ export default function Page(props: PageProps<"/app/bookings">) {
       </Suspense>
     </div>
   );
+}
+
+// Times held for a transfer the customer says they sent: Calendar leaves held times out, so say why.
+async function WaitingTransfers({ businessId }: { businessId: string }) {
+  const rows = await dbWaitingTransfers(businessId).catch(() => []);
+  return rows.length > 0 ? <CheckPaymentsCard rows={rows} /> : null;
 }

@@ -135,6 +135,7 @@ export async function payLinkTodayAction(input: {
         bad_note: "Say what it's for.",
         too_big: "That's more than one payment link can be for now.",
         no_account: "Add your bank account on Get paid first.",
+        account_check: "We're checking your new bank account. Try again once we have, usually the same day.",
         needs_id: "Add your ID on Get paid first.",
       };
       return { ok: false, error: why[made.kind] ?? "Payment links aren't ready for your business yet. Open Get paid in Settings." };

@@ -46,7 +46,7 @@ export async function ownerPayLinks(user: Pick<SessionUser, "id" | "role">): Pro
  * switched payments on, or the ID isn't approved), "no_account" (no bank account yet) or
  * "account_again" (the account was made with the other Paystack key).
  */
-export async function payLinkLimit(user: Pick<SessionUser, "id" | "role">): Promise<{ ready: true; maxKobo: number } | { ready: false; why: "closed" | "no_account" | "account_again" }> {
+export async function payLinkLimit(user: Pick<SessionUser, "id" | "role">): Promise<{ ready: true; maxKobo: number } | { ready: false; why: "closed" | "no_account" | "account_again" | "account_check" }> {
   if (!isDbId(user.id)) return { ready: true, maxKobo: DEMO_MAX_KOBO };
   const b = await getBusiness(user);
   if (!b || !isDbId(b.id)) return { ready: false, why: "closed" };

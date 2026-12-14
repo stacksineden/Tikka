@@ -4,6 +4,7 @@ import type { BookingChoice } from "./booking-price";
 import type { Booking, BookingRules, BookingSetup, DepositSettings, ServiceDepositMode } from "./bookings";
 import { DEFAULT_NO_SHOW_RULE, type NoShowRule, type NoShowStatus } from "./no-show";
 import { adminClient } from "./supabase/admin";
+import type { TransferAccount } from "./transfers";
 import { createClient } from "./supabase/server";
 
 // Bookings for businesses in Supabase (supabase/migrations/20261120100000_bookings.sql). Who may
@@ -60,7 +61,7 @@ export async function dbBookingRules(businessId: string, from: Date, days: numbe
   };
 }
 
-export type BookResult = { kind: "booked" | "already" | "pay"; token: string; code?: string; id?: string; deposit_kobo?: number } | { kind: string };
+export type BookResult = { kind: "booked" | "already" | "pay"; token: string; code?: string; id?: string; deposit_kobo?: number; pay_by?: "transfer" | "paystack" } | { kind: string };
 
 /** book_time(): server only, after the route's rate limits. */
 export async function dbBookTime(input: {
@@ -117,6 +118,15 @@ export interface BookingPass {
   /** The owner said nothing more is due. */
   paidInFull?: boolean;
   depositMethod?: Booking["depositMethod"];
+  /** Paid by transfer to the business (docs/DIRECT_TRANSFERS.md): the account while it's held, and where it's at. */
+  transfer?: {
+    account: TransferAccount | null;
+    holdUntil: string | null;
+    sentAt: string | null;
+    answer: "received" | "not_received" | null;
+    cardToo: boolean;
+    idChecked: boolean;
+  };
 }
 
 /** The customer's booking pass, by its link. Never the phone number. */
@@ -147,6 +157,23 @@ export async function dbBookingPass(token: string): Promise<BookingPass | null> 
     source: (r.source as Booking["source"] | null) ?? undefined,
     paidInFull: r.paid_in_full === true,
     depositMethod: (r.deposit_method as Booking["depositMethod"] | null) ?? undefined,
+    transfer:
+      r.pay_by === "transfer"
+        ? {
+            account: r.account
+              ? {
+                  bankName: String((r.account as Row).bank_name ?? ""),
+                  accountNumber: String((r.account as Row).account_number ?? ""),
+                  accountName: String((r.account as Row).account_name ?? ""),
+                }
+              : null,
+            holdUntil: (r.hold_until as string | null) ?? null,
+            sentAt: (r.transfer_sent_at as string | null) ?? null,
+            answer: r.transfer_answer === "received" || r.transfer_answer === "not_received" ? r.transfer_answer : null,
+            cardToo: r.card_too === true,
+            idChecked: r.id_checked === true,
+          }
+        : undefined,
   };
 }
 
@@ -211,6 +238,10 @@ export interface ServerPrice {
   gapMinutes: number;
   /** They missed bookings here before (no-show protection): the deposit is the full price. */
   full: boolean;
+  /** How the deposit is paid: by transfer to the business, or on Paystack (docs/DIRECT_TRANSFERS.md). */
+  payBy: "transfer" | "paystack" | null;
+  /** A transfer business that takes cards too ("Pay by card instead"). */
+  cardToo: boolean;
 }
 
 /**
@@ -218,8 +249,7 @@ export interface ServerPrice {
  * customer's number (the 5-argument form, server only) it says whether they pay in full.
  */
 export async function dbPriceBooking(businessId: string, serviceId: string, choice: ChoiceInput, mode: "test" | "live" | null, phone?: string | null): Promise<ServerPrice | null> {
-  const args = { p_business: businessId, p_service: serviceId, p_choice: choice, p_mode: mode };
-  const { data, error } = await adminClient().rpc("price_booking", phone ? { ...args, p_phone: phone } : args);
+  const { data, error } = await adminClient().rpc("price_booking", { p_business: businessId, p_service: serviceId, p_choice: choice, p_mode: mode, p_phone: phone ?? null });
   if (error || !data) return null;
   const r = data as Row;
   return {
@@ -229,6 +259,8 @@ export async function dbPriceBooking(businessId: string, serviceId: string, choi
     minutes: Number(r.minutes),
     gapMinutes: Number(r.gap_minutes ?? 0),
     full: r.full === true,
+    payBy: r.pay_by === "transfer" || r.pay_by === "paystack" ? r.pay_by : null,
+    cardToo: r.card_too === true,
   };
 }
 

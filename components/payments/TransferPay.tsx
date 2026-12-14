@@ -1,0 +1,223 @@
+"use client";
+
+import { Check, Copy, Landmark, Loader2, ShieldCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { timeLabel, whenLabel } from "@/lib/bookings";
+import { naira } from "@/lib/format";
+import type { TransferAccount } from "@/lib/transfers";
+
+// Paying the business directly (docs/DIRECT_TRANSFERS.md), on the booking pass and the payment-link
+// page: the account the bank confirmed, the exact amount, the reference, then "I've sent it". The
+// business checks its bank app and confirms; this page shows where it's at and checks again by itself.
+
+const PROBLEM: Record<string, string> = {
+  taken: "Someone else booked this time before your transfer was confirmed. Message the business: they'll sort out your money.",
+  confirmed: "Already confirmed. You're booked.",
+  slow_down: "You've tapped this a few times. The business has been told: give them a little time.",
+  not_found: "We couldn't find this payment.",
+};
+
+const dayKey = (d: string | Date) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
+
+export function TransferPay({
+  kind,
+  token,
+  kobo,
+  reference,
+  businessName,
+  account,
+  holdUntil,
+  sentAt,
+  answer,
+  cardToo = false,
+  idChecked = false,
+}: {
+  kind: "booking" | "link";
+  token: string;
+  kobo: number;
+  reference: string;
+  businessName: string;
+  account: TransferAccount | null;
+  /** The time is kept until then (bookings). */
+  holdUntil?: string | null;
+  sentAt: string | null;
+  answer: "received" | "not_received" | null;
+  cardToo?: boolean;
+  idChecked?: boolean;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState<"number" | "amount" | null>(null);
+  const [card, setCard] = useState(false);
+  const [email, setEmail] = useState("");
+  const amount = naira(kobo / 100);
+  const waiting = !!sentAt && answer === null;
+
+  // While the business is checking, look again every 20 seconds so "Confirmed" shows by itself.
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => router.refresh(), 20_000);
+    return () => clearInterval(t);
+  }, [waiting, router]);
+
+  function copy(what: "number" | "amount", text: string) {
+    navigator.clipboard?.writeText(text).then(
+      () => {
+        setCopied(what);
+        setTimeout(() => setCopied(null), 1800);
+      },
+      () => undefined,
+    );
+  }
+
+  async function sent() {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(kind === "booking" ? "/api/book-v2/sent" : "/api/pay/sent", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const data = (await res.json()) as { ok: boolean; reason?: string };
+      if (!data.ok) setError(PROBLEM[data.reason ?? ""] ?? "That didn't go through. Try again.");
+      router.refresh();
+    } catch {
+      setError("Couldn't reach Tikka. Check your connection and try again.");
+    }
+    setBusy(false);
+  }
+
+  async function payByCard() {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/book-v2/card", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token, email }) });
+      const data = (await res.json()) as { ok: boolean; url?: string; reason?: string };
+      if (data.ok && data.url) return window.location.assign(data.url);
+      setError(data.reason === "bad_email" ? "Type your email, for the card receipt." : "Paying by card didn't open. Try again, or pay by transfer.");
+    } catch {
+      setError("Couldn't reach Tikka. Check your connection.");
+    }
+    setBusy(false);
+  }
+
+  // "4:30pm", or "Tue 15 Dec, 4:30pm" when it's not today (a time kept 7 days after "I've sent it").
+  const until = holdUntil ? (dayKey(holdUntil) === dayKey(new Date()) ? timeLabel(holdUntil) : whenLabel(holdUntil)) : null;
+
+  if (waiting) {
+    return (
+      <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4" aria-live="polite">
+        <p className="text-title flex items-center gap-2 text-[17px]">
+          <Loader2 size={20} className="animate-spin text-ink-muted" aria-hidden="true" />
+          Waiting for {businessName} to confirm
+        </p>
+        <p className="text-body text-ink-muted">
+          You said you sent {amount}. {businessName} checks their bank app and confirms here. {kind === "booking" ? "Your time stays kept until they do." : ""} You can close this page: the link shows it when it&apos;s done.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4">
+      {answer === "not_received" ? (
+        <p role="status" className="text-body rounded-md bg-gold-soft px-4 py-3">
+          <b>{businessName} hasn&apos;t seen your transfer yet.</b> Check in your bank app that it went through, then tap I&apos;ve sent it again.
+          {until ? ` Your time is kept until ${until}.` : ""}
+        </p>
+      ) : (
+        <p className="text-body">
+          {kind === "booking" ? (
+            <>
+              Send <b>{amount}</b> to {businessName} to book your time.{until ? ` We keep it for you until ${until}.` : ""}
+            </>
+          ) : (
+            <>
+              Send <b>{amount}</b> to {businessName} by bank transfer.
+            </>
+          )}
+        </p>
+      )}
+
+      {account ? (
+        <dl className="grid gap-2.5 rounded-md bg-surface-sunken px-4 py-3">
+          <div>
+            <dt className="text-caption text-ink-muted">Bank</dt>
+            <dd className="text-body flex items-center gap-2 font-semibold">
+              <Landmark size={16} className="text-ink-muted" aria-hidden="true" />
+              {account.bankName}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-caption text-ink-muted">Account number</dt>
+            <dd className="flex items-center justify-between gap-2">
+              <span className="text-code text-[22px] tracking-[0.06em]">{account.accountNumber}</span>
+              <button type="button" className="btn btn-secondary min-h-11 rounded-pill px-3" onClick={() => copy("number", account.accountNumber)}>
+                {copied === "number" ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+                {copied === "number" ? "Copied" : "Copy"}
+              </button>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-caption text-ink-muted">Account name</dt>
+            <dd className="text-body font-semibold">{account.accountName}</dd>
+          </div>
+          <div>
+            <dt className="text-caption text-ink-muted">Amount, exactly</dt>
+            <dd className="flex items-center justify-between gap-2">
+              <span className="text-code text-[20px]">{amount}</span>
+              <button type="button" className="btn btn-secondary min-h-11 rounded-pill px-3" onClick={() => copy("amount", String(kobo / 100))}>
+                {copied === "amount" ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+                {copied === "amount" ? "Copied" : "Copy"}
+              </button>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-caption text-ink-muted">In the description, write</dt>
+            <dd className="text-code text-[17px]">{reference}</dd>
+          </div>
+        </dl>
+      ) : (
+        <p className="text-body rounded-md bg-surface-sunken px-4 py-3">Your time isn&apos;t held any more. If you already sent it, tap I&apos;ve sent it and {businessName} will check.</p>
+      )}
+
+      {idChecked && account && (
+        <p className="text-caption flex items-start gap-2 text-ink-muted">
+          <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>Tikka checked {businessName}&apos;s ID, and the bank confirmed this account name.</span>
+        </p>
+      )}
+
+      <button type="button" disabled={busy} className="biz-btn min-h-[52px] w-full bg-ink text-surface-raised" onClick={sent}>
+        {busy ? "One moment…" : "I've sent it"}
+      </button>
+      <p className="text-caption text-ink-muted">Tap this once the transfer has gone from your bank. {businessName} gets a message to check.</p>
+
+      {cardToo && !card && (
+        <button type="button" className="text-label min-h-11 justify-self-start text-ink-muted underline underline-offset-4" onClick={() => setCard(true)}>
+          Pay by card instead
+        </button>
+      )}
+      {cardToo && card && (
+        <div className="grid gap-2 rounded-md border border-line px-3 py-3">
+          <label className="grid gap-1">
+            <span className="text-label">Email, for your card receipt</span>
+            <input className="input" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+          </label>
+          <button type="button" disabled={busy} className="btn min-h-12" onClick={payByCard}>
+            Pay by card
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <p role="alert" className="text-caption text-danger">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}

@@ -68,6 +68,9 @@ import {
 import { initialsFrom, normalizeNgPhone, suggestPrefix } from "@/lib/setup";
 import type { OpeningHours, PortfolioPhoto, TravelReach, WorkPlace } from "@/lib/types";
 import { SharePage } from "@/components/page/SharePage";
+import { KycForm } from "@/components/payments/KycForm";
+import { savePayoutAction } from "@/app/app/payout-actions";
+import { PayBank, type PickedBank } from "./PayBank";
 import { EVENTS, track } from "@/lib/analytics";
 
 const TRADE_ICONS: Record<TradeId, LucideIcon> = { hair: Scissors, makeup: Sparkles, nails: Hand, lashes: Eye, barber: UserRound, spa: Flower2, gele: Crown, photo: Camera, video: Video, content: Clapperboard };
@@ -81,18 +84,30 @@ const SOCIALS: [SocialKey, string, string][] = [
   ["facebook", "Facebook", "Page name or link"],
 ];
 
-type Step = "trade" | "name" | "look" | "where" | "work" | "services" | "photos" | "hours" | "live" | "id" | "bank" | "deposit" | "rules" | "done";
+type Step = "trade" | "name" | "look" | "where" | "work" | "services" | "photos" | "hours" | "live" | "id" | "bank" | "deposit" | "rules" | "done" | "pay";
 const STEPS: Step[] = ["trade", "name", "look", "where", "work", "services", "photos", "hours", "live", "id", "bank", "deposit", "rules", "done"];
-// Real accounts add their ID and bank on the real Get paid screens (an admin checks the ID), so their
-// setup goes from the live page to the deposit (saved now, charged from the moment the ID is approved
-// and the bank account is in) and the booking rules.
-const REAL_STEPS: Step[] = STEPS.filter((s) => s !== "id" && s !== "bank");
+// Real accounts: 9 screens (docs/DIRECT_TRANSFERS.md §12). Where you are and where you work are one
+// screen; "How customers pay you" holds the bank (when direct transfers are on), the deposit (saved
+// now, charged once the ID is approved and the account is in) and the booking rules; the last screen
+// is the live page with the 2-minute ID card.
+const REAL_STEPS: Step[] = ["trade", "name", "look", "where", "services", "photos", "hours", "pay", "live"];
 
 const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
 const digits = (s: string) => Number(s.replace(/\D/g, "")) || 0;
 
 /** referredBy: whose /join link brought them (read from the cookie on the server), shown on the name step. */
-export function StartFlow({ real = false, ownerName = "", referredBy }: { real?: boolean; ownerName?: string; referredBy?: { code: string; name: string } }) {
+export function StartFlow({
+  real = false,
+  transfers = false,
+  ownerName = "",
+  referredBy,
+}: {
+  real?: boolean;
+  /** Direct transfers are on: the bank account is part of setup. */
+  transfers?: boolean;
+  ownerName?: string;
+  referredBy?: { code: string; name: string };
+}) {
   const steps = real ? REAL_STEPS : STEPS;
   const [step, setStep] = useState<Step>("trade");
   const [pending, start] = useTransition();
@@ -143,6 +158,11 @@ export function StartFlow({ real = false, ownerName = "", referredBy }: { real?:
   const [depositFixed, setDepositFixed] = useState(5000);
   const [counts, setCounts] = useState(true);
   const [rules, setRules] = useState<string[] | null>(null);
+  // Real setup: the bank picked on "How customers pay you", the rules folded, the ID card sent.
+  const [payBank, setPayBank] = useState<PickedBank>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [idSent, setIdSent] = useState(false);
+  const [bankSaved, setBankSaved] = useState(false);
 
   const index = steps.indexOf(step);
   const go = (s: Step) => {
@@ -193,8 +213,20 @@ export function StartFlow({ real = false, ownerName = "", referredBy }: { real?:
     });
   }
 
-  function saveMoney() {
+  function saveMoney(then: Step = "done", skipBank = false) {
     start(async () => {
+      if (real && transfers && payBank && !skipBank && !bankSaved) {
+        const b = await savePayoutAction(payBank.code, payBank.number);
+        if (b.kind !== "saved") {
+          return setProblem(
+            b.kind === "not_found"
+              ? "The bank couldn't find that account. Change it, or skip it for now."
+              : "We couldn't add your bank account just now. Try again, or skip it for now and add it in Get paid.",
+          );
+        }
+        track(EVENTS.bankAdded, { where: "setup" });
+        setBankSaved(true);
+      }
       const deposit =
         depositMode === "fixed"
           ? { mode: "fixed" as const, amount: depositFixed, counts }
@@ -206,12 +238,20 @@ export function StartFlow({ real = false, ownerName = "", referredBy }: { real?:
       const r = await saveStartMoney({ ownerName: idName, deposit, rules: rules ?? [] });
       if (!r.ok) return setProblem(r.error);
       if (deposit && deposit.mode !== "off") track(EVENTS.depositsOn, { where: "setup", mode: deposit.mode });
-      go("done");
+      go(then);
     });
   }
 
+  const seedRules = () => {
+    if (!rules) setRules(presetRules(workPlace ?? "shop", services.some((s) => s.on && s.item.eventDay)));
+  };
+
   function next() {
     switch (step) {
+      case "where":
+        if (!real) return go("work");
+        seed();
+        return go("services");
       case "work":
         seed();
         return go("services");
@@ -219,7 +259,10 @@ export function StartFlow({ real = false, ownerName = "", referredBy }: { real?:
         // The page exists from here, so photos have somewhere to go.
         return savePage("photos");
       case "hours":
-        return savePage("live");
+        if (real) seedRules();
+        return savePage(real ? "pay" : "live");
+      case "pay":
+        return saveMoney("live");
       case "deposit":
         if (!rules) setRules(presetRules(workPlace ?? "shop", services.some((s) => s.on && s.item.eventDay)));
         return go("rules");
@@ -250,7 +293,7 @@ export function StartFlow({ real = false, ownerName = "", referredBy }: { real?:
   const ready: Record<Step, boolean> = {
     trade: trades.length > 0,
     name: name.trim().length > 1 && !!normalizeNgPhone(whatsapp) && (!refCode.trim() || !!refName) && !refChecking,
-    where: !!state && !!city.trim() && !!area.trim(),
+    where: !!state && !!city.trim() && !!area.trim() && (!real || !!workPlace),
     work: !!workPlace,
     services: services.some((s) => s.on) && services.every((s) => !s.on || !serviceProblem(s.item)),
     look: hasLogo === false || (hasLogo === true && !!logoUrl),
@@ -262,8 +305,9 @@ export function StartFlow({ real = false, ownerName = "", referredBy }: { real?:
     deposit: depositMode === "off" || (depositMode === "fixed" ? depositFixed > 0 : depositMode === "percent" && depositPercent >= MIN_DEPOSIT_PERCENT),
     rules: true,
     done: true,
+    pay: depositMode !== null,
   };
-  const label: Partial<Record<Step, string>> = { live: real ? "Set my deposit" : "Take deposits", id: "Send my ID", deposit: depositMode === "off" ? "Continue" : "Use this deposit", rules: "Save my rules", hours: "Put my page live" };
+  const label: Partial<Record<Step, string>> = { pay: "Continue", live: "Take deposits", id: "Send my ID", deposit: depositMode === "off" ? "Continue" : "Use this deposit", rules: "Save my rules", hours: "Put my page live" };
 
   async function addLogo(file: File | undefined) {
     if (!file) return;
@@ -320,6 +364,122 @@ export function StartFlow({ real = false, ownerName = "", referredBy }: { real?:
   // The owner's own name: from their account (real), or the demo's ID step.
   const firstName = (real ? ownerName.trim() : idName.trim()).split(/\s+/)[0] || "there";
   const noun = TRADES.find((t) => t.id === trades[0])?.noun ?? "beauty";
+
+  // Shared by the demo's own screens and the real setup's merged ones.
+  const workBlock = (
+    <>
+            <div className="grid gap-2.5">
+              <Choice on={workPlace === "shop"} onClick={() => setWorkPlace("shop")} icon={Store} title="Customers come to me" body="At my shop, salon or studio" />
+              <Choice on={workPlace === "home"} onClick={() => setWorkPlace("home")} icon={Car} title="I go to customers" body="Their home, hotel or event" />
+              <Choice on={workPlace === "both"} onClick={() => setWorkPlace("both")} icon={Repeat} title="Both" body="Customers choose when they book" />
+            </div>
+            {workPlace && workPlace !== "shop" && (
+              <div className="grid gap-4 rounded-card border border-line bg-surface-raised p-4">
+                <div>
+                  <span className="text-label mb-1.5 block">How far will you go?</span>
+                  <div className="flex flex-wrap gap-2">
+                    {TRAVEL_REACHES.map((r) => (
+                      <Chip key={r} on={reach === r} onClick={() => setReach(r)}>
+                        {reachLabel(r, { area, city, state })}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+                <Field id="s-fee" label="Travel fee" hint={reach === "nigeria" ? `Typical in ${city}. ${farTripHint(state)}` : `Typical in ${city}. Customers see it before they pay.`}>
+                  <Naira id="s-fee" value={travelFee} onChange={setTravelFee} />
+                </Field>
+              </div>
+            )}
+    </>
+  );
+  const depositBlock = (
+    <>
+            <div className="flex flex-wrap gap-2">
+              {[20, 30, 40, 50].map((p) => (
+                <Chip key={p} on={depositMode === "percent" && depositPercent === p} onClick={() => { setDepositMode("percent"); setDepositPercent(p); }}>
+                  {p}%
+                  {p === SUGGESTED_DEPOSIT_PERCENT && <span className="ml-1 text-xs font-normal opacity-80">most pick this</span>}
+                </Chip>
+              ))}
+              <Chip on={depositMode === "fixed"} onClick={() => setDepositMode("fixed")}>
+                Fixed amount
+              </Chip>
+              {real && (
+                <Chip on={depositMode === "off"} onClick={() => setDepositMode("off")}>
+                  No deposit for now
+                </Chip>
+              )}
+            </div>
+            {depositMode === "off" && <Note icon={Clock}>Without a deposit, people who book and don&apos;t come cost you the time. You can add one later in Booking settings.</Note>}
+            {depositMode === "percent" ? (
+              <Field id="s-dp" label="Or type your own">
+                <PercentInput id="s-dp" value={depositPercent} onChange={setDepositPercent} label="Deposit percentage" />
+                {depositPercent < MIN_DEPOSIT_PERCENT && <p className="text-caption mt-1.5 text-ink-muted">At least {MIN_DEPOSIT_PERCENT}%.</p>}
+              </Field>
+            ) : depositMode === "fixed" ? (
+              <Field id="s-df" label="Deposit for every booking">
+                <Naira id="s-df" value={depositFixed} onChange={setDepositFixed} />
+              </Field>
+            ) : null}
+            {(depositMode === "percent" || depositMode === "fixed") && (
+            <>
+            <div className="grid gap-1.5 rounded-card border border-line bg-surface-raised p-4">
+              <span className="text-caption text-ink-muted">What your customer sees</span>
+              <b className="text-[17px]">
+                {sampleSvc?.item.name ?? "A booking"}
+                {sampleSvc?.item.options ? `, ${sampleSvc.item.options[sampleSvc.item.options.length - 1].label.toLowerCase()}` : ""} · {naira(samplePrice)}
+              </b>
+              <div className="flex justify-between">
+                <span>Deposit now</span>
+                <b className="text-code">{naira(sampleDeposit)}</b>
+              </div>
+              <div className="flex justify-between">
+                <span>Pay at the appointment</span>
+                <b className="text-code">{naira(counts ? samplePrice - sampleDeposit : samplePrice)}</b>
+              </div>
+            </div>
+            <button type="button" aria-pressed={counts} onClick={() => setCounts(!counts)} className="flex min-h-16 items-center justify-between gap-3 rounded-md border border-line bg-surface-raised px-4 text-left">
+              <span>
+                <b className="block">The deposit counts towards the bill</b>
+                <span className="text-caption text-ink-muted">{counts ? "They pay the rest on the day." : "They pay the full price on the day."}</span>
+              </span>
+              <Switch on={counts} />
+            </button>
+            {services.some((s) => s.on && s.item.eventDay) && (
+              <Note icon={Clock}>Event days (weddings, shoots) take {EVENT_DEPOSIT_PERCENT}% to hold the date.</Note>
+            )}
+            {real && (
+              <Note icon={ShieldCheck}>
+                <b>Starts when we approve your ID.</b> You send it on the next screen: it takes 2 minutes. The moment we&apos;ve checked it{transfers ? "" : " and your bank account is in"}, customers pay {depositWords} when they book.
+              </Note>
+            )}
+            </>
+            )}
+    </>
+  );
+  const rulesBlock = rules && (
+    <>
+            <div className="divide-y divide-line rounded-card border border-line bg-surface-raised">
+              {rules.map((r, i) => (
+                <div key={i} className="flex items-start gap-2.5 px-4 py-3 focus-within:outline-2 focus-within:outline-brand">
+                  <CircleCheck size={20} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
+                  <textarea
+                    aria-label={`Rule ${i + 1}`}
+                    className="min-h-11 min-w-0 flex-1 resize-none bg-transparent text-[15px] leading-[22px] outline-none [field-sizing:content]"
+                    value={r}
+                    onChange={(e) => setRules(rules.map((x, j) => (j === i ? e.target.value : x)))}
+                  />
+                  <button type="button" aria-label={`Remove rule ${i + 1}`} className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center text-ink-muted" onClick={() => setRules(rules.filter((_, j) => j !== i))}>
+                    <Trash2 size={18} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button type="button" className="btn btn-secondary rounded-pill justify-self-start" onClick={() => setRules([...rules, ""])}>
+              <Plus aria-hidden="true" /> Add a rule
+            </button>
+    </>
+  );
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-surface">
@@ -607,34 +767,19 @@ export function StartFlow({ real = false, ownerName = "", referredBy }: { real?:
             <Field id="s-area" label="Area" hint="The part of town people know, like Bodija or Lekki Phase 1.">
               <input id="s-area" className="input h-13 text-[17px]" value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. Bodija" maxLength={40} />
             </Field>
+            {real && (
+              <>
+                <h2 className="text-title pt-2">Where do you work?</h2>
+                {workBlock}
+              </>
+            )}
           </>
         )}
 
         {step === "work" && (
           <>
             <Title title="Where do you work?" />
-            <div className="grid gap-2.5">
-              <Choice on={workPlace === "shop"} onClick={() => setWorkPlace("shop")} icon={Store} title="Customers come to me" body="At my shop, salon or studio" />
-              <Choice on={workPlace === "home"} onClick={() => setWorkPlace("home")} icon={Car} title="I go to customers" body="Their home, hotel or event" />
-              <Choice on={workPlace === "both"} onClick={() => setWorkPlace("both")} icon={Repeat} title="Both" body="Customers choose when they book" />
-            </div>
-            {workPlace && workPlace !== "shop" && (
-              <div className="grid gap-4 rounded-card border border-line bg-surface-raised p-4">
-                <div>
-                  <span className="text-label mb-1.5 block">How far will you go?</span>
-                  <div className="flex flex-wrap gap-2">
-                    {TRAVEL_REACHES.map((r) => (
-                      <Chip key={r} on={reach === r} onClick={() => setReach(r)}>
-                        {reachLabel(r, { area, city, state })}
-                      </Chip>
-                    ))}
-                  </div>
-                </div>
-                <Field id="s-fee" label="Travel fee" hint={reach === "nigeria" ? `Typical in ${city}. ${farTripHint(state)}` : `Typical in ${city}. Customers see it before they pay.`}>
-                  <Naira id="s-fee" value={travelFee} onChange={setTravelFee} />
-                </Field>
-              </div>
-            )}
+            {workBlock}
           </>
         )}
 
@@ -743,6 +888,39 @@ export function StartFlow({ real = false, ownerName = "", referredBy }: { real?:
           </>
         )}
 
+        {step === "pay" && (
+          <>
+            <Title
+              title="How customers pay you"
+              lead={
+                transfers
+                  ? "Customers pay you directly by bank transfer. It lands in your account straight away. Tikka takes 0%."
+                  : "Pick a deposit so people who book turn up. If they don't come, you keep it."
+              }
+            />
+            {transfers && <PayBank value={payBank} onChange={setPayBank} />}
+            <h2 className="text-title pt-2">Deposit to book</h2>
+            <p className="text-caption -mt-3 text-ink-muted">
+              Customers pay it when they book. If they don&apos;t come, you keep it. Most {noun} businesses ask for {SUGGESTED_DEPOSIT_PERCENT}%.
+            </p>
+            {depositBlock}
+            {rules && (
+              <div className="rounded-card border border-line bg-surface-raised">
+                <button type="button" aria-expanded={rulesOpen} onClick={() => setRulesOpen(!rulesOpen)} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left">
+                  <span>
+                    <b className="block">Your booking rules</b>
+                    <span className="text-caption text-ink-muted">Customers see these before they pay. We wrote the usual ones.</span>
+                  </span>
+                  <span className="text-label shrink-0 text-brand">
+                    {rules.filter((r) => r.trim()).length} rules · {rulesOpen ? "Done" : "Change"}
+                  </span>
+                </button>
+                {rulesOpen && <div className="grid gap-3 border-t border-line p-3">{rulesBlock}</div>}
+              </div>
+            )}
+          </>
+        )}
+
         {step === "live" && (
           <>
             <div className="grid justify-items-center gap-3 pt-2 text-center">
@@ -775,9 +953,27 @@ export function StartFlow({ real = false, ownerName = "", referredBy }: { real?:
             </Link>
             <SharePage slug={slug} name={name} compact />
             {real ? (
-              <Note icon={ShieldCheck}>
-                <b>Next: stop no-shows.</b> Pick your deposit and booking rules. Deposits start once we&apos;ve checked your ID.
-              </Note>
+              <>
+                {idSent ? (
+                  <Note tone="success" icon={CircleCheck}>
+                    <b>ID sent.</b> We check it the same day and tell you on WhatsApp.
+                    {depositMode && depositMode !== "off" ? ` Your ${depositWords} deposit starts the moment we approve it.` : ""}
+                  </Note>
+                ) : (
+                  <div className="grid gap-2">
+                    <Note tone="gold" icon={ShieldCheck}>
+                      <b>One last thing: your ID (2 minutes).</b>{" "}
+                      {transfers && payBank
+                        ? "Customers will see “ID checked by Tikka” next to your account, so they're happy to send a deposit. Deposits start the moment we approve it."
+                        : "Customers will see “ID checked by Tikka” on your page, so they trust you with a deposit. Deposits start the moment we approve it."}
+                    </Note>
+                    <KycForm short onSent={() => setIdSent(true)} />
+                  </div>
+                )}
+                <Link href="/app" className={`btn btn-lg w-full rounded-pill ${idSent ? "" : "btn-secondary"}`}>
+                  {idSent ? "Go to my dashboard" : "Later, go to my dashboard"} <ArrowRight aria-hidden="true" />
+                </Link>
+              </>
             ) : (
               <Note tone="gold" icon={ShieldCheck}>
                 <b>One more step: stop no-shows.</b> Customers pay a small deposit when they book. If they don&apos;t come, you keep it.
@@ -886,92 +1082,14 @@ export function StartFlow({ real = false, ownerName = "", referredBy }: { real?:
               title="How much deposit?"
               lead={`Customers pay it when they book. If they don't come, you keep it. Most ${noun} businesses ask for ${SUGGESTED_DEPOSIT_PERCENT}%. You can change it any time.`}
             />
-            <div className="flex flex-wrap gap-2">
-              {[20, 30, 40, 50].map((p) => (
-                <Chip key={p} on={depositMode === "percent" && depositPercent === p} onClick={() => { setDepositMode("percent"); setDepositPercent(p); }}>
-                  {p}%
-                  {p === SUGGESTED_DEPOSIT_PERCENT && <span className="ml-1 text-xs font-normal opacity-80">most pick this</span>}
-                </Chip>
-              ))}
-              <Chip on={depositMode === "fixed"} onClick={() => setDepositMode("fixed")}>
-                Fixed amount
-              </Chip>
-              {real && (
-                <Chip on={depositMode === "off"} onClick={() => setDepositMode("off")}>
-                  No deposit for now
-                </Chip>
-              )}
-            </div>
-            {depositMode === "off" && <Note icon={Clock}>Without a deposit, people who book and don&apos;t come cost you the time. You can add one later in Booking settings.</Note>}
-            {depositMode === "percent" ? (
-              <Field id="s-dp" label="Or type your own">
-                <PercentInput id="s-dp" value={depositPercent} onChange={setDepositPercent} label="Deposit percentage" />
-                {depositPercent < MIN_DEPOSIT_PERCENT && <p className="text-caption mt-1.5 text-ink-muted">At least {MIN_DEPOSIT_PERCENT}%.</p>}
-              </Field>
-            ) : depositMode === "fixed" ? (
-              <Field id="s-df" label="Deposit for every booking">
-                <Naira id="s-df" value={depositFixed} onChange={setDepositFixed} />
-              </Field>
-            ) : null}
-            {(depositMode === "percent" || depositMode === "fixed") && (
-            <>
-            <div className="grid gap-1.5 rounded-card border border-line bg-surface-raised p-4">
-              <span className="text-caption text-ink-muted">What your customer sees</span>
-              <b className="text-[17px]">
-                {sampleSvc?.item.name ?? "A booking"}
-                {sampleSvc?.item.options ? `, ${sampleSvc.item.options[sampleSvc.item.options.length - 1].label.toLowerCase()}` : ""} · {naira(samplePrice)}
-              </b>
-              <div className="flex justify-between">
-                <span>Deposit now</span>
-                <b className="text-code">{naira(sampleDeposit)}</b>
-              </div>
-              <div className="flex justify-between">
-                <span>Pay at the appointment</span>
-                <b className="text-code">{naira(counts ? samplePrice - sampleDeposit : samplePrice)}</b>
-              </div>
-            </div>
-            <button type="button" aria-pressed={counts} onClick={() => setCounts(!counts)} className="flex min-h-16 items-center justify-between gap-3 rounded-md border border-line bg-surface-raised px-4 text-left">
-              <span>
-                <b className="block">The deposit counts towards the bill</b>
-                <span className="text-caption text-ink-muted">{counts ? "They pay the rest on the day." : "They pay the full price on the day."}</span>
-              </span>
-              <Switch on={counts} />
-            </button>
-            {services.some((s) => s.on && s.item.eventDay) && (
-              <Note icon={Clock}>Event days (weddings, shoots) take {EVENT_DEPOSIT_PERCENT}% to hold the date.</Note>
-            )}
-            {real && (
-              <Note icon={ShieldCheck}>
-                <b>Starts when we approve your ID.</b> Add your ID and bank account in Get paid after setup. The moment we&apos;ve checked them, customers pay {depositWords} when they book. Nothing more to do.
-              </Note>
-            )}
-            </>
-            )}
+            {depositBlock}
           </>
         )}
 
         {step === "rules" && rules && (
           <>
             <Title title="Your booking rules" lead="Customers see these before they pay. We wrote the usual ones. Tap any line to change it." />
-            <div className="divide-y divide-line rounded-card border border-line bg-surface-raised">
-              {rules.map((r, i) => (
-                <div key={i} className="flex items-start gap-2.5 px-4 py-3 focus-within:outline-2 focus-within:outline-brand">
-                  <CircleCheck size={20} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
-                  <textarea
-                    aria-label={`Rule ${i + 1}`}
-                    className="min-h-11 min-w-0 flex-1 resize-none bg-transparent text-[15px] leading-[22px] outline-none [field-sizing:content]"
-                    value={r}
-                    onChange={(e) => setRules(rules.map((x, j) => (j === i ? e.target.value : x)))}
-                  />
-                  <button type="button" aria-label={`Remove rule ${i + 1}`} className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center text-ink-muted" onClick={() => setRules(rules.filter((_, j) => j !== i))}>
-                    <Trash2 size={18} aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <button type="button" className="btn btn-secondary rounded-pill justify-self-start" onClick={() => setRules([...rules, ""])}>
-              <Plus aria-hidden="true" /> Add a rule
-            </button>
+            {rulesBlock}
           </>
         )}
 
@@ -1046,12 +1164,17 @@ export function StartFlow({ real = false, ownerName = "", referredBy }: { real?:
         )}
       </main>
 
-      {step !== "done" && (
+      {step !== "done" && !(real && step === "live") && (
         <div className="sticky bottom-0 z-10 border-t border-line bg-surface px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
           <button type="button" className="btn btn-lg w-full rounded-pill" disabled={!ready[step] || pending} onClick={next}>
             {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
             {label[step] ?? "Next"} {!pending && <ArrowRight aria-hidden="true" />}
           </button>
+          {step === "pay" && transfers && (
+            <button type="button" className="text-caption mt-1 min-h-11 w-full text-ink-muted" disabled={pending} onClick={() => saveMoney("live", true)}>
+              Skip the bank for now: customers pay at the shop. Add it any time in Get paid.
+            </button>
+          )}
         </div>
       )}
     </div>

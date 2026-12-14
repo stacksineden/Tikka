@@ -16,8 +16,11 @@ import {
   adminCustomerFeeAction,
   adminFeeChoiceAction,
   adminFirstDropFreeAction,
+  adminDirectTransfersAction,
+  adminCheckAccountAction,
 } from "@/app/app/actions";
 import { dbCustomerFeeState, dbFirstDropFree } from "@/lib/customer-fee-db";
+import { dbAccountsToCheck, dbDirectTransfersOn } from "@/lib/payouts-db";
 import { CUSTOMER_FEE_LINE, TIKKA_FEE_LINE } from "@/lib/fees";
 import { dbAdminActive } from "@/lib/pilot-db";
 import { dbAdminPlus, dbPlusPrices } from "@/lib/plus-db";
@@ -116,6 +119,9 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
     real ? dbAdminLaunchWeek() : Promise.resolve([]),
   ]);
   const tries = real && tab === "money" ? await dbAdminPaymentTries(null, 14) : [];
+  // Direct transfers (docs/DIRECT_TRANSFERS.md): the switch, and new or changed accounts to check.
+  const transfersOn = real && tab === "money" ? await dbDirectTransfersOn() : false;
+  const accountsToCheck = real ? await dbAccountsToCheck() : [];
   const partners = real && tab === "growth" ? await dbAdminPartners() : [];
   // Paystack's bank list for partners' accounts (typed instead when Paystack isn't set up).
   const partnerBanks = real && tab === "growth" && paystackConfigured() ? await listBanks().catch(() => []) : [];
@@ -141,12 +147,13 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
   const needs = [
     share >= 0.9 && { label: `Paystack limit ${Math.floor(share * 100)}% used`, tab: "money", urgent: true },
     kycWaiting > 0 && { label: `${count(kycWaiting)} ID check${kycWaiting === 1 ? "" : "s"} to review`, tab: "review", urgent: false },
+    accountsToCheck.length > 0 && { label: `${count(accountsToCheck.length)} bank account${accountsToCheck.length === 1 ? "" : "s"} to check`, tab: "review", urgent: false },
     reports.length > 0 && { label: `${count(reports.length)} report${reports.length === 1 ? "" : "s"} to decide`, tab: "review", urgent: false },
     newEnquiries > 0 && { label: `${count(newEnquiries)} new Studio enquir${newEnquiries === 1 ? "y" : "ies"}`, tab: "growth", urgent: false },
     (plus.requests.filter((r) => r.status === "new").length) > 0 && { label: `${count((plus.requests.filter((r) => r.status === "new").length))} web address request${(plus.requests.filter((r) => r.status === "new").length) === 1 ? "" : "s"}`, tab: "money", urgent: false },
     share >= 0.75 && share < 0.9 && { label: `Paystack limit ${Math.floor(share * 100)}% used`, tab: "money", urgent: false },
   ].filter(Boolean) as { label: string; tab: string; urgent: boolean }[];
-  const counts: Partial<Record<Tab, number>> = { review: kycWaiting + reports.length, growth: newEnquiries };
+  const counts: Partial<Record<Tab, number>> = { review: kycWaiting + reports.length + accountsToCheck.length, growth: newEnquiries };
 
   return (
     <div className="grid gap-6">
@@ -293,6 +300,22 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           note="Every payment Tikka sent to Paystack (deposits, payment links, Tikka Plus, drops) and what happened. Tikka asks Paystack about unfinished ones 20 minutes after they start; open “What they did” for the customer's steps."
         >
           <PaymentTries tries={tries} />
+        </Section>
+      )}
+      {real && (
+        <Section
+          id="transfers-h"
+          title="Direct transfers"
+          note="Customers pay deposits and payment links by bank transfer straight to the business's own account; the owner taps Got it. Tikka takes 0%. Switch on only once the lawyer has cleared the terms and privacy text. Off: everything stays on Paystack as before."
+        >
+          <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+            <p className="text-body">
+              <b>{transfersOn ? "On" : "Off"}</b>
+            </p>
+            <ActionForm action={adminDirectTransfersAction} label={transfersOn ? "Switch off" : "Switch on"} buttonClassName="btn btn-secondary min-h-11 px-4 text-label">
+              <input type="hidden" name="on" value={transfersOn ? "0" : "1"} />
+            </ActionForm>
+          </div>
         </Section>
       )}
       {firstDropFree !== null && firstDropFree !== undefined && (
@@ -556,6 +579,53 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           note="Before payments go on: a clear, valid ID; the name matches the bank account (the owner's or the business's); the business is real (its page and socials); a registered number matches on the CAC search; it sells allowed, in-person services. Set the limit from its own prices."
         >
           <KycReview rows={kycRows} now={new Date()} />
+        </Section>
+      )}
+      {real && (
+        <Section
+          id="accounts-h"
+          title={`Bank accounts to check${accountsToCheck.length ? ` · ${count(accountsToCheck.length)}` : ""}`}
+          note="Added or changed after the ID was approved. Customers see this account when they pay by transfer, so check the bank's name matches the ID or the business before ticking it. Until then that business's customers pay at the shop."
+        >
+          {accountsToCheck.length === 0 ? (
+            <p className="text-body text-ink-muted">None waiting.</p>
+          ) : (
+            <div className="grid gap-3">
+              {accountsToCheck.map((a) => (
+                <div key={a.businessId} className={`${card} grid gap-2`}>
+                  <p className="text-body">
+                    <Link href={`/admin/b/${a.slug}`} className="font-semibold underline underline-offset-4">
+                      {a.name}
+                    </Link>
+                    {a.checkedBefore ? " · changed their account" : " · new account"}
+                  </p>
+                  <dl className="text-body grid gap-1 sm:grid-cols-2">
+                    <div>
+                      <dt className="text-caption text-ink-muted">Bank says</dt>
+                      <dd className="font-semibold">{a.accountName}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-caption text-ink-muted">Name on the ID</dt>
+                      <dd className="font-semibold">{a.idName}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-caption text-ink-muted">Account</dt>
+                      <dd className="text-code">
+                        {a.bankName} · {a.accountNumber}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-caption text-ink-muted">Saved</dt>
+                      <dd>{a.setAt ? shortDate(a.setAt) : ""}</dd>
+                    </div>
+                  </dl>
+                  <ActionForm action={adminCheckAccountAction} label="It matches: checked" buttonClassName="btn min-h-11 px-4 text-label justify-self-start">
+                    <input type="hidden" name="business" value={a.businessId} />
+                  </ActionForm>
+                </div>
+              ))}
+            </div>
+          )}
         </Section>
       )}
 

@@ -28,6 +28,7 @@ const PROBLEM: Record<string, string> = {
   bad_note: "Say what it's for, e.g. \"Braids balance\".",
   no_account: "Add your bank account in Settings → Get paid first.",
   account_again: "Add your bank account again in Settings → Get paid.",
+  account_check: "We're checking your new bank account. Try again once we have, usually the same day.",
   not_enabled: "Getting paid online isn't open for your business yet.",
   not_verified: "Getting paid online needs the Verified badge.",
   not_found: "That Tikka isn't there any more.",

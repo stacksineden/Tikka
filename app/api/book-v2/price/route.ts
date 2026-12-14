@@ -45,9 +45,11 @@ export async function POST(request: Request) {
     phone,
   );
   if (!price) return NextResponse.json({ price }, { status: 404, headers: noStore });
-  const fee = await dbDepositFeePreview(found.business.id, price.depositKobo);
+  // A transfer goes straight to the business: no service fee on it (docs/DIRECT_TRANSFERS.md).
+  const transfer = price.payBy === "transfer";
+  const fee = transfer ? 0 : await dbDepositFeePreview(found.business.id, price.depositKobo);
   // "Pay it all now": offered when there's a deposit below the price and the price fits the business's maximum.
   const fullKobo = price.depositKobo > 0 && !price.full && price.depositKobo < price.totalKobo ? await dbFullPayKobo(found.business.id, body.serviceId, price.totalKobo, paystackMode()) : 0;
-  const fullFeeKobo = fullKobo > 0 ? await dbDepositFeePreview(found.business.id, fullKobo) : 0;
+  const fullFeeKobo = fullKobo > 0 && !transfer ? await dbDepositFeePreview(found.business.id, fullKobo) : 0;
   return NextResponse.json({ price: { ...price, feeKobo: fee, fullKobo, fullFeeKobo } }, { headers: noStore });
 }

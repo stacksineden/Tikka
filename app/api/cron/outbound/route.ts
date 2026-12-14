@@ -4,6 +4,8 @@ import { runReminders } from "@/lib/data";
 import { adminClient } from "@/lib/supabase/admin";
 import { checkPaymentTries } from "@/lib/payment-tries";
 import { paystackMode, verifyDetail } from "@/lib/paystack";
+import { sendTransferAlert } from "@/lib/push";
+import { dbTransferReminded, dbTransfersToRemind } from "@/lib/transfers-db";
 import { processQueue } from "@/lib/whatsapp/send";
 
 // The scheduler every 5 minutes (Supabase pg_cron, see the scheduler migration; TECH_PLAN §5). Queues what's due (expiry reminders, drop-live alerts), tidies
@@ -22,9 +24,18 @@ export async function GET(request: Request) {
   const sent = await processQueue(100);
   // The payment log: ask Paystack what happened to tries that didn't finish (paid, failed, abandoned).
   const paymentsChecked = await checkPaymentTries(paystackMode(), verifyDetail).catch(() => 0);
+  // Transfers a customer says they sent and the owner hasn't answered: remind after 30 minutes, 3
+  // hours and the next morning (docs/DIRECT_TRANSFERS.md). Marked first, so a slow push never repeats.
+  let transferReminders = 0;
+  for (const t of await dbTransfersToRemind().catch(() => [])) {
+    await dbTransferReminded(t.kind, t.id).catch(() => undefined);
+    await sendTransferAlert(t.kind, t.id, true);
+    transferReminders++;
+  }
   // DEMO: the demo store's reminders.
   const demoReminders = await runReminders(new Date());
   return NextResponse.json({
+    transferReminders,
     ok: true,
     queued: { reminders: reminders.data, alerts: alerts.data },
     abandoned: abandoned.data,

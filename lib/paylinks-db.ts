@@ -1,6 +1,7 @@
 import "server-only";
 
 import { adminClient } from "./supabase/admin";
+import type { TransferAccount } from "./transfers";
 import { createClient } from "./supabase/server";
 
 // Pay links (supabase/migrations/20261122100000_pay_links.sql). Who may do what is checked in the
@@ -99,9 +100,11 @@ export interface PayPage {
   businessSlug: string;
   /** Once paid: the receipt (pay_links_sales migration). */
   receiptToken?: string;
+  /** Paid by transfer to the business (docs/DIRECT_TRANSFERS.md): the account while it's open, and where it's at. */
+  transfer?: { account: TransferAccount | null; sentAt: string | null; answer: "received" | "not_received" | null; idChecked: boolean };
 }
 
-/** The public pay page. Never the account. */
+/** The public pay page. A transfer link shows the business's account while it's open, never after. */
 export async function dbPayPage(token: string): Promise<PayPage | null> {
   if (!/^[a-z0-9]{10}$/.test(token)) return null;
   const { data, error } = await adminClient().rpc("pay_link_page", { p_token: token });
@@ -115,6 +118,21 @@ export async function dbPayPage(token: string): Promise<PayPage | null> {
     paidAt: (r.paid_at as string | null) ?? undefined,
     businessSlug: String(r.business_slug),
     receiptToken: (r.receipt_token as string | null) ?? undefined,
+    transfer:
+      r.pay_by === "transfer"
+        ? {
+            account: r.account
+              ? {
+                  bankName: String((r.account as Row).bank_name ?? ""),
+                  accountNumber: String((r.account as Row).account_number ?? ""),
+                  accountName: String((r.account as Row).account_name ?? ""),
+                }
+              : null,
+            sentAt: (r.transfer_sent_at as string | null) ?? null,
+            answer: r.transfer_answer === "received" || r.transfer_answer === "not_received" ? r.transfer_answer : null,
+            idChecked: r.id_checked === true,
+          }
+        : undefined,
   };
 }
 

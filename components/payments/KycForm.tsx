@@ -13,7 +13,7 @@ import { EVENTS, track } from "@/lib/analytics";
  * its CAC certificate if so). Two screens, one decision each. The photos go straight to the owner's
  * own private folder; only Tikka's review team can open them.
  */
-export function KycForm({ again = false }: { again?: boolean }) {
+export function KycForm({ again = false, short = false, onSent }: { again?: boolean; short?: boolean; onSent?: () => void }) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
   const [idType, setIdType] = useState<IdType | "">("");
@@ -46,17 +46,21 @@ export function KycForm({ again = false }: { again?: boolean }) {
     if (name.trim().length < 3) return setError("Type your full name as it is on the ID.");
     if (!idPhoto) return setError("Add a photo of the front of your ID.");
     setError("");
+    // In setup the ID is one screen: CAC papers are optional and added later in Get paid
+    // (docs/DIRECT_TRANSFERS.md §12).
+    if (short) return send("no");
     setStep(2);
   }
 
-  function send() {
-    if (!registered) return setError("Pick one.");
-    if (registered !== "no" && (!cac.trim() || !cacPhoto)) return setError("Add your CAC number and certificate, or pick Not registered yet.");
+  function send(reg: Registered | "" = registered) {
+    if (!reg) return setError("Pick one.");
+    if (reg !== "no" && (!cac.trim() || !cacPhoto)) return setError("Add your CAC number and certificate, or pick Not registered yet.");
     setError("");
     start(async () => {
-      const r = await submitKycAction({ idType, idName: name, idPhoto, registered, cacNumber: cac, cacPhoto });
+      const r = await submitKycAction({ idType, idName: name, idPhoto, registered: reg, cacNumber: cac, cacPhoto });
       if (r.kind === "submitted") {
-        track(EVENTS.idSent);
+        track(EVENTS.idSent, short ? { where: "setup" } : undefined);
+        if (onSent) return onSent();
         return router.refresh();
       }
       setError(
@@ -71,7 +75,7 @@ export function KycForm({ again = false }: { again?: boolean }) {
 
   return (
     <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-5" aria-labelledby="kyc-h">
-      <p className="text-caption text-ink-muted">Step {step} of 2</p>
+      {!short && <p className="text-caption text-ink-muted">Step {step} of 2</p>}
       {step === 1 ? (
         <>
           <h2 id="kyc-h" className="text-title mt-1 text-[17px] leading-6">
@@ -102,8 +106,9 @@ export function KycForm({ again = false }: { again?: boolean }) {
               {error}
             </p>
           )}
-          <button type="button" className="btn btn-lg mt-4 w-full" onClick={next} disabled={!!uploading}>
-            Next
+          <button type="button" className="btn btn-lg mt-4 w-full" onClick={next} disabled={!!uploading || pending}>
+            {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+            {short ? (pending ? "Sending…" : "Send my ID") : "Next"}
           </button>
         </>
       ) : (
@@ -140,7 +145,7 @@ export function KycForm({ again = false }: { again?: boolean }) {
               {error}
             </p>
           )}
-          <button type="button" className="btn btn-lg mt-4 w-full" onClick={send} disabled={pending || !!uploading}>
+          <button type="button" className="btn btn-lg mt-4 w-full" onClick={() => send()} disabled={pending || !!uploading}>
             {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
             {pending ? "Sending…" : "Send for review"}
           </button>
