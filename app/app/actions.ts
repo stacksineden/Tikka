@@ -1,6 +1,6 @@
 "use server";
 
-import { dbAdminSetPayments, dbReviewKyc } from "@/lib/payouts-db";
+import { dbAdminSetPayments, dbAdminSetTransferTest, dbReviewKyc } from "@/lib/payouts-db";
 import { limitFromInput } from "@/lib/kyc";
 
 import { revalidatePath, updateTag } from "next/cache";
@@ -1027,6 +1027,14 @@ export async function adminSetPaymentsAction(id: string, form: FormData): Promis
   const enabled = form.get("enabled") === "on";
   const max = Math.round(Number(String(form.get("max") ?? "").replace(/[^\d.]/g, "")));
   await dbAdminSetPayments(id, enabled, max >= 100 && max <= 1_000_000 ? max * 100 : null);
+  revalidatePath("/admin", "layout");
+}
+
+/** Admin: direct transfers for one business while the main switch is off (/admin/b/[slug]). */
+export async function adminTransferTestAction(id: string, on: boolean): Promise<void> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(id)) return;
+  await dbAdminSetTransferTest(id, on);
   revalidatePath("/admin", "layout");
 }
 

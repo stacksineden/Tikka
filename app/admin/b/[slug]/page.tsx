@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { adminBioLinkAction, adminGrantDropAction, adminGiftPlusAction, adminSetBusinessAction, adminSetPaymentsAction } from "@/app/app/actions";
+import { adminBioLinkAction, adminGrantDropAction, adminGiftPlusAction, adminSetBusinessAction, adminSetPaymentsAction, adminTransferTestAction } from "@/app/app/actions";
 import { SaveButton } from "@/components/admin/SaveButton";
 import { Logo } from "@/components/site/Logo";
 import { LoadingGrid } from "@/components/ui/Loading";
@@ -17,7 +17,7 @@ import { isDbId } from "@/lib/business-db";
 import { adminView, getDropTiers } from "@/lib/data";
 import { appointmentLine, dayTotals, eventText, moneyIn } from "@/lib/day-log";
 import { count, naira, place, shortDate } from "@/lib/format";
-import { dbAdminPaymentSettings, dbKycQueue } from "@/lib/payouts-db";
+import { dbAdminPaymentSettings, dbDirectTransfersOn, dbKycQueue } from "@/lib/payouts-db";
 import { dbAdminActive } from "@/lib/pilot-db";
 import { koboToNaira } from "@/lib/pricing";
 import { getSessionUser } from "@/lib/session";
@@ -59,13 +59,14 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
   const today = todayKey(new Date());
   const day = isDay(sp.day) && sp.day <= today ? sp.day : today;
   const live = real && isDbId(b.id) && !b.isDemo;
-  const [tiers, pay, kycRows, activeRows, log, tries] = await Promise.all([
+  const [tiers, pay, kycRows, activeRows, log, tries, transfersOn] = await Promise.all([
     getDropTiers(),
     live ? dbAdminPaymentSettings() : Promise.resolve({} as Awaited<ReturnType<typeof dbAdminPaymentSettings>>),
     live ? dbKycQueue() : Promise.resolve([]),
     live ? dbAdminActive() : Promise.resolve([]),
     live ? dbAdminDayLog(b.id, day) : Promise.resolve(null),
     live ? dbAdminPaymentTries(b.id, 30) : Promise.resolve([]),
+    live ? dbDirectTransfersOn() : Promise.resolve(false),
   ]);
   const ps = pay[b.id];
   const kyc = kycRows.find((r) => r.businessId === b.id)?.kyc;
@@ -257,6 +258,21 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
               {ps?.last4 ? `Paid to ${ps.accountName} · ${ps.bankName} ••••${ps.last4}${ps.mode === "test" ? " (added in test mode)" : ""}` : "No bank account added yet."}
               {!b.verified ? " Needs the Verified badge first." : ""} Payments also need an approved ID (To review → ID checks).
             </p>
+          </form>
+        )}
+
+        {live && !transfersOn && (
+          <form action={adminTransferTestAction.bind(null, b.id, !ps?.transferTest)} className={`${card} grid gap-2`}>
+            <p className="text-label">Direct transfers test · this business only</p>
+            <p className="text-caption text-ink-muted">
+              {ps?.transferTest
+                ? "On. Customers of this business pay deposits and payment links by bank transfer to its account, and the owner confirms on Check payments. Every other business stays on Paystack."
+                : "Off. Turn it on to test direct transfers with real money on this business only, while the main switch in Money stays off for everyone else. Use it for Tikka's own business."}
+              {!ps?.hasNumber ? " Its full account number isn't in yet, so customers keep paying through Paystack until it is." : ""}
+            </p>
+            <SaveButton className={`btn min-h-11 px-4 text-label justify-self-start ${ps?.transferTest ? "btn-secondary" : ""}`} pressed={ps?.transferTest}>
+              {ps?.transferTest ? "Turn the test off" : "Turn the test on"}
+            </SaveButton>
           </form>
         )}
 

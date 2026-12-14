@@ -268,6 +268,9 @@ export interface AdminPaymentSetting {
   last4?: string;
   accountName?: string;
   mode?: "test" | "live";
+  /** Direct transfers for this business only (its live test), and whether its full number is in. */
+  transferTest: boolean;
+  hasNumber: boolean;
 }
 
 /** Admin: payments settings and accounts by business id. */
@@ -275,11 +278,11 @@ export async function dbAdminPaymentSettings(): Promise<Record<string, AdminPaym
   const sb = await createClient();
   const { data, error } = await sb.rpc("admin_payment_settings");
   if (error || !data) return {};
-  const rows = data as Record<string, { enabled: boolean; max_kobo: number; bank_name: string | null; last4: string | null; account_name: string | null; mode?: "test" | "live" | null }>;
+  const rows = data as Record<string, { enabled: boolean; max_kobo: number; bank_name: string | null; last4: string | null; account_name: string | null; mode?: "test" | "live" | null; transfer_test?: boolean; has_number?: boolean }>;
   return Object.fromEntries(
     Object.entries(rows).map(([id, r]) => [
       id,
-      { enabled: r.enabled, maxKobo: Number(r.max_kobo), bankName: r.bank_name ?? undefined, last4: r.last4 ?? undefined, accountName: r.account_name ?? undefined, mode: r.mode ?? undefined },
+      { enabled: r.enabled, maxKobo: Number(r.max_kobo), bankName: r.bank_name ?? undefined, last4: r.last4 ?? undefined, accountName: r.account_name ?? undefined, mode: r.mode ?? undefined, transferTest: r.transfer_test === true, hasNumber: r.has_number === true },
     ]),
   );
 }
@@ -289,6 +292,13 @@ export async function dbAdminSetPayments(businessId: string, enabled: boolean | 
   const sb = await createClient();
   const { error } = await sb.rpc("admin_set_payments", { p_business: businessId, p_enabled: enabled, p_max_kobo: maxKobo });
   if (error) throw new Error("Couldn't save the payments setting.");
+}
+
+/** Admin: direct transfers for this business only while the main switch is off (its live test). */
+export async function dbAdminSetTransferTest(businessId: string, on: boolean): Promise<void> {
+  const sb = await createClient();
+  const { error } = await sb.rpc("admin_set_transfer_test", { p_business: businessId, p_on: on });
+  if (error) throw new Error("Couldn't save the transfer test.");
 }
 
 /** Whether the business can make pay links now: payments open and an account of this key's mode. */
