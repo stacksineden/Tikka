@@ -4,6 +4,7 @@ import { StudioStrip } from "@/components/landing/StudioAndSpark";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { getDropTiers } from "@/lib/data";
 import { dbPlusPrice, dbPlusSale } from "@/lib/plus-db";
+import { dbTransfersPublic } from "@/lib/payouts-db";
 import { SalePopup } from "@/components/promo/SalePopup";
 import { lastDayLabel } from "@/lib/promo";
 import { priceLabel } from "@/lib/pricing";
@@ -18,7 +19,12 @@ export const BUSINESS_TITLE = "Tikka · Free booking page and deposits for busin
 export const BUSINESS_DESCRIPTION = "Drops that bring your followers through the door, and a free booking page with deposits that stop no-shows. For hair, makeup, nails, lashes and photographers across Nigeria.";
 
 export async function BusinessLanding() {
-  const [tiers, plusKobo, sale] = await Promise.all([getDropTiers(), dbPlusPrice().catch(() => null), dbPlusSale().catch(() => null)]);
+  const [tiers, plusKobo, sale, transfers] = await Promise.all([
+    getDropTiers(),
+    dbPlusPrice().catch(() => null),
+    dbPlusSale().catch(() => null),
+    dbTransfersPublic().catch(() => false),
+  ]);
   return (
     <>
       <div className="stage bg-night">
@@ -26,7 +32,7 @@ export async function BusinessLanding() {
       </div>
       <main className="overflow-x-clip">
         <div className="stage bg-night">
-          <BizHero />
+          <BizHero transfers={transfers} />
           <Suspense fallback={null}>
             <LiveTotals />
           </Suspense>
@@ -34,9 +40,9 @@ export async function BusinessLanding() {
         <BizProblem />
         <BizDrops />
         <BizSteps />
-        <BizFeatures />
-        <BizPricing tiers={tiers} plusKobo={plusKobo} sale={sale} />
-        <BizFaq tiers={tiers} plusKobo={plusKobo} />
+        <BizFeatures transfers={transfers} />
+        <BizPricing tiers={tiers} plusKobo={plusKobo} sale={sale} transfers={transfers} />
+        <BizFaq tiers={tiers} plusKobo={plusKobo} transfers={transfers} />
         <StudioStrip />
         <BizFinal />
       </main>

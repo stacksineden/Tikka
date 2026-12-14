@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
 import { dbWaitingTransfers } from "@/lib/transfers-db";
+import { payWords } from "@/lib/transfers";
 import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -16,7 +17,7 @@ import { dbPayLinks } from "@/lib/paylinks-db";
 import { dbDeposits } from "@/lib/bookings-db";
 import { whenLabel } from "@/lib/bookings";
 import { paystackMode } from "@/lib/paystack";
-import { dbPayoutState, payReady } from "@/lib/payouts-db";
+import { dbPayoutState, dbTransfersPublic, payReady } from "@/lib/payouts-db";
 import { getOwnerUser } from "@/lib/session";
 import { siteUrl } from "@/lib/supabase/env";
 import { newExperience } from "@/lib/experience";
@@ -43,7 +44,8 @@ async function Money() {
   // NEW DIRECTION, stage 2: in, spent and kept for businesses from the new setup (demo only for now).
   await connection();
   // Transfers customers say they sent, waiting for Got it (docs/DIRECT_TRANSFERS.md).
-  const transfers = isDbId(b.id) ? await dbWaitingTransfers(b.id).catch(() => []) : [];
+  const [transfers, transfersOn] = isDbId(b.id) ? await Promise.all([dbWaitingTransfers(b.id).catch(() => []), dbTransfersPublic().catch(() => false)]) : [[], false];
+  const pay = payWords(transfersOn);
   const check = transfers.length > 0 && (
     <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8">
       <CheckPaymentsCard rows={transfers} />
@@ -77,7 +79,7 @@ async function Money() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-heading">Money</h1>
-          <p className="text-body mt-1 text-ink-muted">Payment links, booking deposits and what came in. It goes to your bank the next working day.</p>
+          <p className="text-body mt-1 text-ink-muted">{pay.moneyIntro}</p>
         </div>
         {ready.ready && <SendPayLink businessName={b.name} maxKobo={ready.maxKobo} />}
       </div>
@@ -180,7 +182,7 @@ async function Money() {
 
       <p className="text-caption flex items-start gap-2 text-ink-muted">
         <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-        Payments go through Paystack straight to your bank. Tikka never holds your money and doesn&apos;t refund payments: if you agree a refund with a customer, send it from your bank.
+        {pay.moneyFoot}
       </p>
     </>
   );

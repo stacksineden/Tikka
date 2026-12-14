@@ -7,6 +7,10 @@ import { CheckPayments } from "@/components/transfers/CheckPayments";
 import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
 import { TransferPay } from "@/components/payments/TransferPay";
 import { TakeCards } from "@/components/payments/TakeCards";
+import { CacLater } from "@/components/payments/CacLater";
+import { PaymentsCard } from "@/components/payments/PaymentsTeaser";
+import { BizFaq } from "@/components/landing/ForBusinesses";
+import { DepositVisual } from "@/components/landing/FeatureVisuals";
 
 // DEV ONLY: every screen of paying the business directly (docs/DIRECT_TRANSFERS.md) with sample
 // data, for checking at 375px without making bookings in the shared database. Buttons that call the
@@ -55,6 +59,12 @@ async function Screens() {
         {step("Today, Money and Calendar card", <><CheckPaymentsCard rows={rows.slice(0, 1)} /><CheckPaymentsCard rows={rows} /></>)}
         {step("Check payments", <CheckPayments rows={rows} businessName="Ronke's Glam" />)}
         {step("Get paid: how customers pay you", <TakeCards cards={false} />)}
+        {step("Get paid: CAC papers later", <CacLater />)}
+        {step("Home card (switch on)", <PaymentsCard transfers />)}
+        {step("For businesses: deposit picture (switch on)", <DepositVisual transfers />)}
+      </div>
+      <BizFaq tiers={[]} plusKobo={1_000_000} transfers />
+      <div className="hidden">
       </div>
     </main>
   );

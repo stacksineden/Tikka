@@ -116,7 +116,7 @@ export function KycForm({ again = false, short = false, onSent }: { again?: bool
           <h2 id="kyc-h" className="text-title mt-1 text-[17px] leading-6">
             Is your business registered?
           </h2>
-          <p className="text-body mt-1 text-ink-muted">Not registered is fine: you can still take payments.</p>
+          <p className="text-body mt-1 text-ink-muted">Not registered is fine: you can still take payments. Papers not to hand? Add them later in Get paid.</p>
           <div className="mt-3 grid gap-2" role="radiogroup" aria-label="Registered with CAC">
             {REGISTERED.map((r) => (
               <button
@@ -149,7 +149,10 @@ export function KycForm({ again = false, short = false, onSent }: { again?: bool
             {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
             {pending ? "Sending…" : "Send for review"}
           </button>
-          <button type="button" className="text-label mt-1 min-h-11 w-full text-ink-muted" onClick={() => (setStep(1), setError(""))}>
+          <button type="button" className="text-label mt-1 min-h-11 w-full text-brand" onClick={() => send("no")} disabled={pending || !!uploading}>
+            Send my ID now, add CAC papers later
+          </button>
+          <button type="button" className="text-label min-h-11 w-full text-ink-muted" onClick={() => (setStep(1), setError(""))}>
             Back
           </button>
         </>

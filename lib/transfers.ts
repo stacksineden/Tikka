@@ -2,6 +2,7 @@
 // shared by the pass, the payment-link page, the owner's "Check these payments" and the alerts.
 // Pinned by lib/transfers.test.ts.
 
+import { FEE_HEADLINE, FEE_HOW, TIKKA_FEE_LINE } from "./fees";
 import { naira } from "./format";
 
 /** What a customer is shown to pay into. */
@@ -46,4 +47,66 @@ export function amountFromBox(text: string, maxKobo: number): number | null {
   if (!Number.isFinite(n) || n < 1) return null;
   const kobo = Math.round(n * 100);
   return kobo > maxKobo * 10 ? null : kobo;
+}
+
+/**
+ * How Tikka describes getting paid, on the public pages and the dashboard: Paystack's words while
+ * direct transfers are off, transfer words once Tikka admin switches them on (dbTransfersPublic()).
+ */
+export interface PayWords {
+  /** The hero demo and the deposit picture: under "₦4,500 to your bank". */
+  arrives: string;
+  /** For businesses → No-show protection. */
+  depositBody: string;
+  depositLead: string;
+  depositSmall: string;
+  /** FAQ: "How do I get paid?" */
+  faqHow: string;
+  /** FAQ: "Do I pay anything when customers pay me online?" */
+  faqFee: string;
+  /** Pricing: the line under the two cards, and the cost sentence in "What does it cost?" */
+  pricingLine: string;
+  costLine: string;
+  /** The dashboard Home card and Money. */
+  teaser: string;
+  teaserBold: string;
+  moneyIntro: string;
+  moneyFoot: string;
+}
+
+export function payWords(transfers: boolean): PayWords {
+  if (transfers)
+    return {
+      arrives: "Paid straight to your account",
+      depositBody:
+        "Customers pay a small deposit to hold their time, by bank transfer straight to your account. You check your bank app and tap Got it. If they don't come, the deposit is already yours.",
+      depositLead: "Bank transfers are free. You keep every naira.",
+      depositSmall: `Cards are your choice, with a fee of ${TIKKA_FEE_LINE}. We check your ID before payments switch on.`,
+      faqHow:
+        "Add your ID and bank account in Get paid. Once we've checked them, customers pay deposits and payment links by bank transfer straight to your account, and you tap Got it when it's in. Tikka never holds your money.",
+      faqFee: `No. Bank transfers go straight to your account and Tikka takes nothing. If you choose to take cards too, a card payment has a fee of ${TIKKA_FEE_LINE}, and you choose who pays it.`,
+      pricingLine: `When customers pay you by bank transfer, it goes straight to your account and Tikka takes nothing. Cards are your choice, with a fee of ${TIKKA_FEE_LINE}.`,
+      costLine: `Bank transfers from customers are free. Cards are your choice, with a fee of ${TIKKA_FEE_LINE}.`,
+      teaser: "Add your bank account and customers pay deposits by transfer straight to it.",
+      teaserBold: "Transfers are free: you keep every naira.",
+      moneyIntro: "Payment links, booking deposits and what came in. Transfers go straight to your account.",
+      moneyFoot:
+        "Bank transfers go straight to your account; card payments, if you take them, go through Paystack to your bank. Tikka never holds your money and doesn't refund payments: if you agree a refund with a customer, send it from your bank.",
+    };
+  return {
+    arrives: "In your bank the next working day",
+    depositBody: "Customers pay a small deposit to hold their time. It goes straight to your bank the next working day. If they don't come, the deposit is already yours.",
+    depositLead: FEE_HEADLINE,
+    depositSmall: `${FEE_HOW} We check your ID before payments switch on.`,
+    faqHow:
+      "Add your ID and bank account in Get paid. Once we've checked your ID, deposits and payment links go straight to your bank the next working day. Tikka never holds your money.",
+    faqFee: `${FEE_HOW} If your customer pays it, they see it before they pay.`,
+    pricingLine: `When customers pay you online, the money goes straight to your bank. Tikka's fee is ${TIKKA_FEE_LINE}, and you choose who pays it.`,
+    costLine: `When customers pay you online, Tikka's fee is ${TIKKA_FEE_LINE}, and you choose who pays it.`,
+    teaser: "Add your bank account and the money goes there the next working day.",
+    teaserBold: "Tikka's fee is 3%, and you choose who pays it.",
+    moneyIntro: "Payment links, booking deposits and what came in. It goes to your bank the next working day.",
+    moneyFoot:
+      "Payments go through Paystack straight to your bank. Tikka never holds your money and doesn't refund payments: if you agree a refund with a customer, send it from your bank.",
+  };
 }

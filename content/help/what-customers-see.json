@@ -26,5 +26,25 @@
   "tips": [
     "Customers never need an app or an account. Their WhatsApp number is how you both know who they are."
   ],
+  "transfers": {
+    "steps": [
+      {
+        "title": "They find you",
+        "body": "From your link in your bio, a message from you, your business card's QR, or Tikka's search, where they look for a service near them and see a map."
+      },
+      {
+        "title": "They pick a service and a time",
+        "body": "They choose a service and any choices or extras, and see the total. Only your free times show. If a day is full, they can join your waitlist. If you go to customers, they add their address and see your travel fee."
+      },
+      {
+        "title": "They pay the deposit, if you take one",
+        "body": "Before booking, they see the deposit, what's left to pay at your shop, and your booking rules. Then they see your bank, account number and the exact amount, and send it by transfer from their own bank app. Their time is kept for 30 minutes, and once they tap \"I've sent it\", until you confirm. If you take cards, they can pay by card instead."
+      },
+      {
+        "title": "They get a booking pass",
+        "body": "Their pass shows the time, the service, what they've paid and your address, with a button to message you on WhatsApp. It says \"Waiting for you to confirm\" until you tap Got it. With 24 hours' notice they can move the booking from the pass and keep their deposit."
+      }
+    ]
+  },
   "published": true
 }

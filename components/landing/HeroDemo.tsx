@@ -1,5 +1,6 @@
 import { CalendarCheck, Check, MessageCircle, Wallet } from "lucide-react";
 import type { CSSProperties } from "react";
+import { payWords } from "@/lib/transfers";
 import "./hero-demo.css";
 
 // The For businesses hero (docs/BUSINESS_PAGE_COPY.md): one phone that plays the story in four
@@ -96,7 +97,7 @@ function BookScene() {
 }
 
 /** 3. Booked: the customer's pass, and the owner's phone buzzing with the deposit. */
-function PaidScene() {
+function PaidScene({ arrives }: { arrives: string }) {
   return (
     <div className="hd-scene flex flex-col bg-surface px-3.5 pt-14">
       <div className="hd-drop absolute inset-x-2.5 top-2.5 z-10 rounded-xl border border-line bg-surface-raised p-3 shadow-card" style={at(8, 0.8)}>
@@ -127,7 +128,7 @@ function PaidScene() {
         ))}
       </dl>
       <p className="hd-pop mt-3 text-center text-[11px] text-ink-muted" style={at(8, 2)}>
-        In your bank the next working day
+        {arrives}
       </p>
     </div>
   );
@@ -188,14 +189,15 @@ function WeekScene() {
   );
 }
 
-export function HeroDemo() {
+/** `transfers`: Tikka admin switched direct transfers on, so the money goes straight to the business. */
+export function HeroDemo({ transfers = false }: { transfers?: boolean }) {
   return (
     <figure className="grid justify-items-center gap-5" aria-label="How a booking reaches you on Tikka: they ask the price, pick a free time and pay a deposit, and you see your week.">
       <div aria-hidden="true" className="w-[248px] rounded-[34px] border-[8px] border-night-raised bg-night-raised shadow-card sm:w-[264px]">
         <div data-theme="light" className="hd-screen h-[420px] rounded-[26px] text-ink sm:h-[440px]">
           <AskScene />
           <BookScene />
-          <PaidScene />
+          <PaidScene arrives={payWords(transfers).arrives} />
           <WeekScene />
         </div>
       </div>

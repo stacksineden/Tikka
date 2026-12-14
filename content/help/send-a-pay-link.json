@@ -26,5 +26,26 @@
   "tips": [
     "Payment links need Get paid set up, like deposits."
   ],
+  "transfers": {
+    "summary": "Ask anyone to pay you: a balance, a custom job or paying ahead. They pay by transfer straight to your account.",
+    "steps": [
+      {
+        "title": "Make the link",
+        "body": "In Money, tap \"Send a payment link\". Or open a customer and send one for what they owe. Pick who it's for, type the amount (from ₦100) and a short note of what it's for, then tap \"Make the link\"."
+      },
+      {
+        "title": "Send it",
+        "body": "Tap \"Send on WhatsApp\" and it opens on your phone with the link ready, or copy it. The link shows your bank, account number and the exact amount to send, and they tap \"I've sent it\" once it's gone. If you take cards, they can pay by card instead."
+      },
+      {
+        "title": "Check it came in",
+        "body": "You get a notification when they say they've sent it. Open Check payments, check your bank app balance, and tap Got it. It's then marked paid, counts in your week's money and settles what they owed, and they can see a receipt."
+      }
+    ],
+    "tips": [
+      "Payment links need Get paid set up, like deposits.",
+      "Check your bank app balance, not an SMS or a screenshot, before you tap Got it."
+    ]
+  },
   "published": true
 }

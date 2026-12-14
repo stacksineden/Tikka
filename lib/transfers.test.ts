@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { accountDigits, amountFromBox, sentAgo, transferAlertText } from "./transfers";
+import { guideProblems, withTransfers, type HelpGuide } from "./help-shared";
+import { accountDigits, amountFromBox, payWords, sentAgo, transferAlertText } from "./transfers";
 
 describe("transfers", () => {
   it("keeps account numbers as 10 plain digits", () => {
@@ -29,5 +30,59 @@ describe("transfers", () => {
     expect(amountFromBox("6000", 1_000_000)).toBe(600_000);
     expect(amountFromBox("abc", 1_000_000)).toBeNull();
     expect(amountFromBox("0", 1_000_000)).toBeNull();
+  });
+});
+
+describe("payWords", () => {
+  it("keeps Paystack's words while the switch is off", () => {
+    const w = payWords(false);
+    expect(w.arrives).toBe("In your bank the next working day");
+    expect(w.faqHow).toContain("next working day");
+  });
+  it("says transfers are free and cards are a choice once it's on", () => {
+    const w = payWords(true);
+    expect(w.arrives).not.toContain("next working day");
+    expect(w.depositLead).toBe("Bank transfers are free. You keep every naira.");
+    expect(w.faqFee).toContain("Tikka takes nothing");
+    expect(w.pricingLine).toContain("3%, at least ₦200, never more than ₦2,500");
+  });
+  it("has no gambling words and writes naira as ₦", () => {
+    for (const on of [true, false])
+      for (const t of Object.values(payWords(on))) {
+        expect(t).not.toMatch(/\b(win|winner|luck|lucky|jackpot|odds|bet|stake|lottery|raffle)\b/i);
+        expect(t).not.toMatch(/\bNGN\b|\bN\d/);
+      }
+  });
+});
+
+describe("withTransfers", () => {
+  const guide: HelpGuide = {
+    slug: "get-paid",
+    title: "Get paid",
+    summary: "Paystack",
+    section: "money",
+    order: 1,
+    minutes: 3,
+    steps: [
+      { title: "A", body: "a" },
+      { title: "B", body: "b" },
+    ],
+    tips: ["old"],
+    published: true,
+    transfers: { summary: "Transfers", tips: ["new"] },
+  };
+  it("uses the guide's own words while off", () => {
+    expect(withTransfers(guide, false).summary).toBe("Paystack");
+  });
+  it("swaps in the transfer words while on, keeping the rest", () => {
+    const g = withTransfers(guide, true);
+    expect(g.summary).toBe("Transfers");
+    expect(g.tips).toEqual(["new"]);
+    expect(g.steps).toBe(guide.steps);
+  });
+  it("checks the transfer words like the guide", () => {
+    const bad = { ...guide, transfers: { tips: ["Get lucky"] } } as unknown as Record<string, unknown>;
+    expect(guideProblems(bad).some((p) => p.startsWith("transfers:"))).toBe(true);
+    expect(guideProblems(guide as unknown as Record<string, unknown>)).toEqual([]);
   });
 });

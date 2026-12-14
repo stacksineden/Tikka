@@ -1048,6 +1048,20 @@ export async function adminDirectTransfersAction(_prev: AdminFormState, form: Fo
   const { error } = await sb.rpc("admin_set_direct_transfers", { p_on: form.get("on") === "1" });
   if (error) return { error: "Couldn't save. Try again." };
   revalidatePath("/admin", "layout");
+  // The public pages' wording follows the switch (dbTransfersPublic()).
+  updateTag(PRICES_TAG);
+  return { savedAt: Date.now() };
+}
+
+/** CAC papers added after approval: Tikka admin looked at them (they leave To review). */
+export async function adminCacSeenAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getAdmin();
+  if (!admin || !isDbId(admin.id)) return { error: "Only Tikka admins can do this." };
+  const id = String(form.get("business") ?? "");
+  if (!isDbId(id)) return { error: "We couldn't find that business." };
+  const { dbCacSeen } = await import("@/lib/payouts-db");
+  if (!(await dbCacSeen(id))) return { error: "Couldn't save. Try again." };
+  revalidatePath("/admin", "layout");
   return { savedAt: Date.now() };
 }
 

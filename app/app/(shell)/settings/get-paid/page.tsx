@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { GetPaidForm } from "@/components/payments/GetPaidForm";
+import { CacLater } from "@/components/payments/CacLater";
 import { KycForm } from "@/components/payments/KycForm";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { getBusiness, isDbId } from "@/lib/data";
@@ -135,6 +136,9 @@ async function GetPaid() {
               <KycForm again={kyc?.status === "again"} />
             </>
           )}
+
+          {/* Registered businesses add their CAC papers any time (setup sends the ID on its own). */}
+          {(kyc?.status === "submitted" || kyc?.status === "approved") && kyc.registered === "no" && <CacLater />}
 
           {/* 2. The bank account */}
           {canBank ? (

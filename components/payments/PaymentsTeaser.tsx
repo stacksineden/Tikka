@@ -4,12 +4,14 @@ import { Wallet, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { dismissPaymentsAction } from "@/app/payments-actions";
+import { payWords } from "@/lib/transfers";
 
 // The dashboard Home card for deposits and pay links (REVENUE_PLAN 5.3–5.4): shown to owners who
 // haven't added the bank account payments go to yet, and hidden once they do or tap X.
 
 /** The dashboard Home card: what deposits do, a way to set them up, and a way to hide it (owners only). */
-export function PaymentsCard() {
+export function PaymentsCard({ transfers = false }: { transfers?: boolean }) {
+  const pay = payWords(transfers);
   const [hidden, setHidden] = useState(false);
   if (hidden) return null;
   return (
@@ -18,8 +20,7 @@ export function PaymentsCard() {
         <Wallet size={20} aria-hidden="true" />
       </span>
       <p className="text-body">
-        <span className="font-semibold">Take deposits when customers book,</span> so no-shows don&apos;t cost you. Add your bank account and the money
-        goes there the next working day. <b>Tikka&apos;s fee is 3%, and you choose who pays it.</b>
+        <span className="font-semibold">Take deposits when customers book,</span> so no-shows don&apos;t cost you. {pay.teaser} <b>{pay.teaserBold}</b>
       </p>
       <Link href="/app/settings/get-paid" className="btn btn-secondary min-h-11 justify-self-start text-label">
         Set up deposits

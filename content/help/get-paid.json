@@ -16,7 +16,7 @@
     },
     {
       "title": "Add your ID",
-      "body": "Pick your ID (NIN slip or card, driver's licence, passport or voter's card), type your full name as it is on it, and add a photo of the front. Say whether you're registered with CAC; if you are, add your BN or RC number and certificate. Not being registered doesn't stop you taking payments. Tap \"Send for review\"."
+      "body": "Pick your ID (NIN slip or card, driver's licence, passport or voter's card), type your full name as it is on it, and add a photo of the front. Tap \"Send for review\". If your business is registered with CAC, add your BN or RC number and certificate now or later. Not being registered doesn't stop you taking payments."
     },
     {
       "title": "Add your bank account",
@@ -32,5 +32,35 @@
     "Tikka never holds your money. Paystack sends each payment to your bank the next working day.",
     "Your ID is only seen by Tikka's team, to check your business."
   ],
+  "transfers": {
+    "summary": "Add your ID and bank account once. Customers then pay deposits and payment links by transfer straight to your account.",
+    "steps": [
+      {
+        "title": "Open Get paid",
+        "body": "On a phone, tap More, then Get paid. On a computer, go to Settings, then Get paid."
+      },
+      {
+        "title": "Add your ID",
+        "body": "Pick your ID (NIN slip or card, driver's licence, passport or voter's card), type your full name as it is on it, and add a photo of the front. Tap \"Send for review\". If your business is registered with CAC, add your BN or RC number and certificate now or later. Not being registered doesn't stop you taking payments."
+      },
+      {
+        "title": "Add your bank account",
+        "body": "Pick your bank and type your 10-digit account number. Tikka shows the account name from your bank: check it's yours and confirm. Customers see this bank, number and name when they pay you, so it must be your own account."
+      },
+      {
+        "title": "Wait for the check",
+        "body": "Tikka checks your ID and your account the same day and tells you on WhatsApp. If something needs fixing, Get paid says what. Once you're Verified, customers can pay you by transfer.\n\nIf you change your bank account later, Tikka checks the new one first. Until then, customers book without a deposit and pay at your shop."
+      },
+      {
+        "title": "Cards, if you want them",
+        "body": "Get paid asks how customers pay you: \"Bank transfer only\" or \"Bank transfer and cards\". Transfers are free. A card payment has Tikka's fee (3%, at least ₦200, never more than ₦2,500), and you choose who pays it."
+      }
+    ],
+    "tips": [
+      "Bank transfers go straight to your account and Tikka takes nothing. Tikka never holds your money.",
+      "When a customer says they've sent it, you get a notification. Check your bank app balance, not an SMS or a screenshot, then tap Got it.",
+      "Your ID is only seen by Tikka's team, to check your business."
+    ]
+  },
   "published": true
 }

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { StillStuck } from "@/components/site/StillStuck";
-import { helpGuides } from "@/lib/help";
+import { helpGuidesNow } from "@/lib/help";
 import { bySection } from "@/lib/help-shared";
 
 export const metadata: Metadata = {
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 };
 
 /** The Help centre (/help): every guide, grouped the way an owner's first week goes. */
-export default function HelpPage() {
-  const sections = bySection(helpGuides());
+export default async function HelpPage() {
+  const sections = bySection(await helpGuidesNow());
   return (
     <>
       <div className="stage bg-night">

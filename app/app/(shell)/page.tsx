@@ -25,7 +25,7 @@ import { LeadAlertsCard } from "@/components/alerts/LeadAlerts";
 import { pushConfigured } from "@/lib/push";
 import { earlyAccessState } from "@/lib/studio-db";
 import { paystackMode } from "@/lib/paystack";
-import { dbPayoutState, type PayoutState } from "@/lib/payouts-db";
+import { dbPayoutState, dbTransfersPublic, type PayoutState } from "@/lib/payouts-db";
 import { KycNotice } from "@/components/payments/KycNotice";
 import { SoloCard } from "@/components/tikka/SoloCard";
 import { faceFromBusiness } from "@/components/tikka/TikkaCard";
@@ -82,11 +82,12 @@ async function Home() {
   // Staff never see leads (rule 4); getLeads refuses them.
   const owner = user.role === "owner";
   const payState = owner && isDbId(business.id) ? await dbPayoutState(business.id) : null;
-  const [leads, activity, guarantee, payments] = await Promise.all([
+  const [leads, activity, guarantee, payments, transfersOn] = await Promise.all([
     owner ? getLeads(user) : Promise.resolve([]),
     getActivity(user),
     owner ? getGuaranteeNotice(user) : Promise.resolve(null),
     owner ? depositsCardShown(business.id, payState) : Promise.resolve(false),
+    dbTransfersPublic().catch(() => false),
   ]);
   const live = drops.find((d) => d.status === "live");
   const renderedAt = new Date().toISOString();
@@ -121,7 +122,7 @@ async function Home() {
         </div>
         <div className="grid gap-6">
           <ActivityFeed events={activity} now={now} />
-          {payments && <PaymentsCard />}
+          {payments && <PaymentsCard transfers={transfersOn} />}
           <BioCard slug={business.slug} name={business.name} />
           {scheduled && <ComingUp drop={scheduled} />}
           <FinishPageChecklist business={business} />

@@ -51,7 +51,7 @@ export function WebsiteVisual() {
 }
 
 /** Deposits: the rule they see, and where the money goes. */
-export function DepositVisual() {
+export function DepositVisual({ transfers = false }: { transfers?: boolean }) {
   return (
     <Frame label="Deposits">
       <p className="text-[12px] font-semibold text-ink-muted">Your deposit</p>
@@ -73,7 +73,7 @@ export function DepositVisual() {
         </span>
         <span className="min-w-0 flex-1 text-[13px]">
           <b className="block">₦4,500 to your bank</b>
-          <span className="text-ink-muted">Account ending 4412 · next working day</span>
+          <span className="text-ink-muted">Account ending 4412 · {transfers ? "paid to you directly" : "next working day"}</span>
         </span>
         <Check size={18} className="text-success" />
       </div>

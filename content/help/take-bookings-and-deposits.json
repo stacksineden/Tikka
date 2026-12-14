@@ -32,5 +32,36 @@
     "Tikka doesn't refund deposits. If you agree a refund with a customer, send it from your bank.",
     "Bookings you add yourself never ask for a deposit."
   ],
+  "transfers": {
+    "summary": "Customers pay a small deposit by transfer to hold their time, so no-shows don't cost you. It goes straight to your account.",
+    "steps": [
+      {
+        "title": "Get paid first",
+        "body": "Deposits need your ID and bank account in Get paid. See \"Get paid: your ID and bank account\"."
+      },
+      {
+        "title": "Switch deposits on and pick the amount",
+        "body": "In Booking settings, under Deposit, pick a percentage of the price (30% works well) or a fixed amount. It's never less than ₦1,000. Choose whether it counts towards the bill. A service can have its own rule: no deposit, a fixed amount, or the full price."
+      },
+      {
+        "title": "What your customer sees",
+        "body": "Each service shows \"₦X deposit to book\". Before booking they see the deposit, what's left to pay at your shop and your booking rules. Then they see your bank, account number and the exact amount, and their time is kept for 30 minutes while they send it. Once they tap \"I've sent it\", it's kept until you answer."
+      },
+      {
+        "title": "Check it came in",
+        "body": "You get a notification: \"₦10,000 from Ada?\". Open Check payments (from Today, Money or Calendar), check your bank app balance, and tap Got it: they're booked. Not received gives them 2 more hours. If a different amount came in, type what you got."
+      },
+      {
+        "title": "When they come in",
+        "body": "Today and Check a code show \"Deposit paid\" and what's left to collect. Tap Paid when they pay the rest by cash or transfer."
+      }
+    ],
+    "tips": [
+      "Bank transfers are free: you keep every naira. If you take cards too, a card deposit has Tikka's fee (3%, at least ₦200, never more than ₦2,500), and you choose who pays it.",
+      "Only tap Got it when the money is in your bank app. Fake alerts and screenshots look real.",
+      "Tikka doesn't refund deposits. If you agree a refund with a customer, send it from your bank.",
+      "Bookings you add yourself never ask for a deposit."
+    ]
+  },
   "published": true
 }

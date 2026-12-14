@@ -2,7 +2,8 @@ import "server-only";
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { guideProblems, type HelpGuide } from "./help-shared";
+import { guideProblems, withTransfers, type HelpGuide } from "./help-shared";
+import { dbTransfersPublic } from "./payouts-db";
 
 // The Help centre's guides: JSON files in content/help/, read on the server. Only published
 // guides show; a file that fails its checks is left out (and fails the unit test).
@@ -20,4 +21,14 @@ export function helpGuides(): HelpGuide[] {
 
 export function helpGuide(slug: string): HelpGuide | null {
   return helpGuides().find((g) => g.slug === slug) ?? null;
+}
+
+/** The guides as they read now: payment guides use their transfer words while direct transfers are on. */
+export async function helpGuidesNow(): Promise<HelpGuide[]> {
+  const on = await dbTransfersPublic().catch(() => false);
+  return helpGuides().map((g) => withTransfers(g, on));
+}
+
+export async function helpGuideNow(slug: string): Promise<HelpGuide | null> {
+  return (await helpGuidesNow()).find((g) => g.slug === slug) ?? null;
 }

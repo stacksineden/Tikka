@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChevronLeft, Search, Star } from "lucide-react";
+import { ChevronLeft, ExternalLink, Search, Star } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -17,10 +17,11 @@ import {
   adminFeeChoiceAction,
   adminFirstDropFreeAction,
   adminDirectTransfersAction,
+  adminCacSeenAction,
   adminCheckAccountAction,
 } from "@/app/app/actions";
 import { dbCustomerFeeState, dbFirstDropFree } from "@/lib/customer-fee-db";
-import { dbAccountsToCheck, dbDirectTransfersOn } from "@/lib/payouts-db";
+import { dbAccountsToCheck, dbCacAdded, dbDirectTransfersOn } from "@/lib/payouts-db";
 import { CUSTOMER_FEE_LINE, TIKKA_FEE_LINE } from "@/lib/fees";
 import { dbAdminActive } from "@/lib/pilot-db";
 import { dbAdminPlus, dbPlusPrices } from "@/lib/plus-db";
@@ -122,6 +123,8 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
   // Direct transfers (docs/DIRECT_TRANSFERS.md): the switch, and new or changed accounts to check.
   const transfersOn = real && tab === "money" ? await dbDirectTransfersOn() : false;
   const accountsToCheck = real ? await dbAccountsToCheck() : [];
+  // CAC papers an approved business added later (Get paid), until looked at.
+  const cacAdded = real && tab === "review" ? await dbCacAdded() : [];
   const partners = real && tab === "growth" ? await dbAdminPartners() : [];
   // Paystack's bank list for partners' accounts (typed instead when Paystack isn't set up).
   const partnerBanks = real && tab === "growth" && paystackConfigured() ? await listBanks().catch(() => []) : [];
@@ -626,6 +629,37 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
               ))}
             </div>
           )}
+        </Section>
+      )}
+
+      {real && cacAdded.length > 0 && (
+        <Section id="cac-h" title={`CAC papers added · ${count(cacAdded.length)}`} note="Added after the ID was approved. Check the number on CAC's search and that the certificate matches the business. Nothing changes for the business either way.">
+          <div className="grid gap-3">
+            {cacAdded.map((c) => (
+              <div key={c.businessId} className={`${card} grid gap-2`}>
+                <p className="text-body">
+                  <Link href={`/admin/b/${c.slug}`} className="font-semibold underline underline-offset-4">
+                    {c.name}
+                  </Link>{" "}
+                  · {c.registered === "bn" ? "business name" : "company"} · name on the ID: {c.idName}
+                </p>
+                <p className="text-body flex flex-wrap items-center gap-3">
+                  <a href="https://search.cac.gov.ng/" target="_blank" rel="noopener noreferrer" className="text-code inline-flex min-h-11 items-center gap-1 text-brand underline underline-offset-4">
+                    {c.cacNumber} <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                  {c.photoUrl && (
+                    <a href={c.photoUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary min-h-11 text-label">
+                      See the certificate
+                    </a>
+                  )}
+                  <span className="text-caption text-ink-muted">Added {c.addedAt ? shortDate(c.addedAt) : ""}</span>
+                </p>
+                <ActionForm action={adminCacSeenAction} label="Looked at" buttonClassName="btn btn-secondary min-h-11 px-4 text-label justify-self-start">
+                  <input type="hidden" name="business" value={c.businessId} />
+                </ActionForm>
+              </div>
+            ))}
+          </div>
         </Section>
       )}
 

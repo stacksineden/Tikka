@@ -33,6 +33,18 @@ export interface HelpGuide {
   /** Short extra advice, shown after the steps. */
   tips?: string[];
   published: boolean;
+  /**
+   * The words while direct transfers are on (docs/DIRECT_TRANSFERS.md): any of these replace the
+   * guide's own, so a payment guide describes Paystack until Tikka admin switches transfers on.
+   */
+  transfers?: { summary?: string; steps?: HelpStep[]; tips?: string[] };
+}
+
+/** The guide as it reads now: its transfer words while direct transfers are on. */
+export function withTransfers(g: HelpGuide, on: boolean): HelpGuide {
+  if (!on || !g.transfers) return g;
+  const t = g.transfers;
+  return { ...g, summary: t.summary ?? g.summary, steps: t.steps ?? g.steps, tips: t.tips ?? g.tips };
 }
 
 // Copy rules from CLAUDE.md: no gambling words, and naira is always ₦.
@@ -71,6 +83,15 @@ export function guideProblems(g: Record<string, unknown>): string[] {
   const word = all.match(GAMBLING);
   if (word) p.push(`copy: no gambling words ("${word[0]}")`);
   if (NAIRA_WRONG.test(all)) p.push("copy: write naira as ₦");
+  // The transfer words pass the same checks as the guide itself.
+  if (g.transfers !== undefined) {
+    const t = g.transfers as Record<string, unknown> | null;
+    if (!t || typeof t !== "object") p.push("transfers: an object with summary, steps or tips");
+    else {
+      const merged = { ...g, transfers: undefined, summary: t.summary ?? g.summary, steps: t.steps ?? g.steps, tips: t.tips ?? g.tips };
+      for (const q of guideProblems(merged)) p.push(`transfers: ${q}`);
+    }
+  }
   return p;
 }
 

@@ -1,4 +1,6 @@
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { PRICES_TAG } from "./admin-db";
 
 import { adminClient } from "./supabase/admin";
 import { depositText } from "./lead-alert";
@@ -96,6 +98,14 @@ export async function dbSubmitKyc(input: {
     p_cac_number: input.cacNumber,
     p_cac_photo: input.cacPhoto,
   });
+  if (error) return error.code === "42501" ? "no_access" : "error";
+  return String((data as { kind?: string } | null)?.kind ?? "error");
+}
+
+/** CAC papers added after the ID was sent (owner only, in SQL); the ID check's status stays. */
+export async function dbAddCacPapers(businessId: string, registered: "bn" | "rc", cacNumber: string, cacPhoto: string): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("add_cac_papers", { p_business: businessId, p_registered: registered, p_cac_number: cacNumber, p_cac_photo: cacPhoto });
   if (error) return error.code === "42501" ? "no_access" : "error";
   return String((data as { kind?: string } | null)?.kind ?? "error");
 }
@@ -370,6 +380,20 @@ export async function dbDirectTransfersOn(): Promise<boolean> {
   return !error && data === true;
 }
 
+/**
+ * The switch for the public pages' wording (For businesses, help, the Home card): cached like the
+ * prices, and the admin switch clears the tag. A failed read throws so it isn't cached; callers
+ * fall back to off.
+ */
+export async function dbTransfersPublic(): Promise<boolean> {
+  "use cache";
+  cacheTag(PRICES_TAG);
+  cacheLife("hours");
+  const { data, error } = await adminClient().rpc("direct_transfers_on");
+  if (error) throw new Error("direct_transfers_on");
+  return data === true;
+}
+
 export interface AccountToCheck {
   businessId: string;
   name: string;
@@ -383,6 +407,48 @@ export interface AccountToCheck {
 }
 
 /** Admin: accounts added or changed after the ID was approved, waiting for Tikka's look. */
+export interface CacAdded {
+  businessId: string;
+  name: string;
+  slug: string;
+  registered: Registered;
+  cacNumber: string;
+  idName: string;
+  addedAt: string;
+  /** A 10-minute signed link to the certificate (the private kyc bucket). */
+  photoUrl?: string;
+}
+
+/** CAC papers added after the ID was approved, until Tikka admin marks them looked at. */
+export async function dbCacAdded(): Promise<CacAdded[]> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("admin_cac_added");
+  if (error || !Array.isArray(data)) return [];
+  const rows = (data as Record<string, unknown>[]).map((r) => ({
+    businessId: String(r.business_id),
+    name: String(r.name),
+    slug: String(r.slug),
+    registered: r.registered as Registered,
+    cacNumber: String(r.cac_number ?? ""),
+    idName: String(r.id_name ?? ""),
+    addedAt: String(r.added_at ?? ""),
+    photo: r.cac_photo ? String(r.cac_photo) : null,
+  }));
+  const paths = rows.map((r) => r.photo).filter((x): x is string => !!x);
+  const url = new Map<string, string>();
+  if (paths.length) {
+    const { data: signed } = await sb.storage.from("kyc").createSignedUrls(paths, 60 * 10);
+    for (const s of signed ?? []) if (s.path && s.signedUrl) url.set(s.path, s.signedUrl);
+  }
+  return rows.map(({ photo, ...r }) => ({ ...r, photoUrl: photo ? url.get(photo) : undefined }));
+}
+
+export async function dbCacSeen(businessId: string): Promise<boolean> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("admin_cac_seen", { p_business: businessId });
+  return !error && data === "seen";
+}
+
 export async function dbAccountsToCheck(): Promise<AccountToCheck[]> {
   const sb = await createClient();
   const { data, error } = await sb.rpc("admin_accounts_to_check");

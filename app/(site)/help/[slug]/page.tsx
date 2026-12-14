@@ -5,7 +5,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { StillStuck } from "@/components/site/StillStuck";
 import { claimMode } from "@/lib/claim-mode";
-import { helpGuide, helpGuides } from "@/lib/help";
+import { helpGuideNow, helpGuides, helpGuidesNow } from "@/lib/help";
 import { HELP_SECTIONS, nextGuide, paragraphs } from "@/lib/help-shared";
 
 /** While customers claim on the page (TIKKA_CLAIM_MODE=page), guides that describe WhatsApp claiming say so. Gone once WhatsApp is on. */
@@ -25,7 +25,7 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/help/[slug]">): Promise<Metadata> {
-  const g = helpGuide((await params).slug);
+  const g = await helpGuideNow((await params).slug);
   if (!g) return { title: "Help" };
   return { title: `${g.title} · Help`, description: g.summary };
 }
@@ -40,12 +40,12 @@ const MOVED: Record<string, string> = {
 
 export default async function HelpGuidePage({ params }: PageProps<"/help/[slug]">) {
   const slug = (await params).slug;
-  const g = helpGuide(slug);
+  const g = await helpGuideNow(slug);
   if (!g) {
     if (MOVED[slug]) permanentRedirect(`/help/${MOVED[slug]}`);
     notFound();
   }
-  const next = nextGuide(helpGuides(), g.slug);
+  const next = nextGuide(await helpGuidesNow(), g.slug);
   const section = HELP_SECTIONS.find((s) => s.id === g.section)?.label;
 
   return (

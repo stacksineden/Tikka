@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { getBusiness, isDbId } from "@/lib/data";
 import { createSubaccount, deactivateSubaccount, listBanks, paystackConfigured, paystackMode, resolveAccount, type Bank } from "@/lib/paystack";
-import { bankOpen, dbNoteDepositsLive, dbPayoutState, dbRemovePayout, dbSavePayout, dbSetPayMethod, dbSubmitKyc } from "@/lib/payouts-db";
+import { bankOpen, dbAddCacPapers, dbNoteDepositsLive, dbPayoutState, dbRemovePayout, dbSavePayout, dbSetPayMethod, dbSubmitKyc } from "@/lib/payouts-db";
 import { sendDepositsLiveAlert } from "@/lib/push";
 import { cacNumber, ID_TYPES, REGISTERED, type IdType, type Registered } from "@/lib/kyc";
 import { tooMany } from "@/lib/rate-limit";
@@ -156,4 +156,25 @@ export async function submitKycAction(input: { idType: string; idName: string; i
   if (kind === "submitted") return { kind };
   if (kind === "missing_file" || kind === "already_verified") return { kind };
   return { kind: kind === "error" ? "failed" : "closed" };
+}
+
+/** CAC papers, added later on Get paid: the BN or RC number and the certificate. The ID check stays as it is. */
+export async function addCacAction(input: { registered: string; cacNumber: string; cacPhoto: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const o = await owned();
+  if (!o) return { ok: false, error: "Only the owner can add these." };
+  const type = input.registered === "bn" || input.registered === "rc" ? input.registered : null;
+  if (!type) return { ok: false, error: "Pick business name (BN) or company (RC)." };
+  const num = cacNumber(type, String(input.cacNumber ?? ""));
+  if (!num) return { ok: false, error: `Type your ${type.toUpperCase()} number, like ${type.toUpperCase()} 1234567.` };
+  if (!input.cacPhoto) return { ok: false, error: "Add a photo of your CAC certificate." };
+  const kind = await dbAddCacPapers(o.business.id, type, num, input.cacPhoto);
+  revalidatePath("/app/settings/get-paid");
+  if (kind === "added") return { ok: true };
+  const why: Record<string, string> = {
+    bad_number: `Check your ${type.toUpperCase()} number and try again.`,
+    missing_file: "The certificate photo didn't upload. Add it again.",
+    already_added: "Your CAC papers are already with us. To change them, message Tikka on WhatsApp.",
+    no_id: "Send your ID first.",
+  };
+  return { ok: false, error: why[kind] ?? "Couldn't save. Try again." };
 }
