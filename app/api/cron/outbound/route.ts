@@ -4,8 +4,8 @@ import { runReminders } from "@/lib/data";
 import { adminClient } from "@/lib/supabase/admin";
 import { checkPaymentTries } from "@/lib/payment-tries";
 import { paystackMode, verifyDetail } from "@/lib/paystack";
-import { sendTransferAlert } from "@/lib/push";
-import { dbTransferReminded, dbTransfersToRemind } from "@/lib/transfers-db";
+import { sendTransferAlert, sendTransferNudge } from "@/lib/push";
+import { dbTransferNudged, dbTransferReminded, dbTransfersToNudge, dbTransfersToRemind } from "@/lib/transfers-db";
 import { processQueue } from "@/lib/whatsapp/send";
 
 // The scheduler every 5 minutes (Supabase pg_cron, see the scheduler migration; TECH_PLAN §5). Queues what's due (expiry reminders, drop-live alerts), tidies
@@ -32,10 +32,19 @@ export async function GET(request: Request) {
     await sendTransferAlert(t.kind, t.id, true);
     transferReminders++;
   }
+  // Copied the account number 10 minutes ago and never tapped "I've sent it": tell the owner once, so a
+  // customer who paid and left isn't missed (15 Dec 2026). Marked first, like the reminders.
+  let transferNudges = 0;
+  for (const t of await dbTransfersToNudge().catch(() => [])) {
+    await dbTransferNudged(t.kind, t.id).catch(() => undefined);
+    await sendTransferNudge(t.kind, t.id);
+    transferNudges++;
+  }
   // DEMO: the demo store's reminders.
   const demoReminders = await runReminders(new Date());
   return NextResponse.json({
     transferReminders,
+    transferNudges,
     ok: true,
     queued: { reminders: reminders.data, alerts: alerts.data },
     abandoned: abandoned.data,

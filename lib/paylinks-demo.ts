@@ -37,6 +37,8 @@ export interface DemoPayLink {
   /** The sale this payment landed on, and its receipt (made when it's paid). */
   saleId?: string;
   receiptToken?: string;
+  /** Real links only: paid by transfer straight to the business ("They paid me" while it's open). */
+  payBy?: "transfer" | "paystack";
 }
 
 const store: Map<string, DemoPayLink> = ((globalThis as { __tikkaDemoPayLinks?: Map<string, DemoPayLink> }).__tikkaDemoPayLinks ??= new Map());

@@ -104,3 +104,61 @@ export async function dbTransfersToRemind(): Promise<{ kind: "booking" | "link";
 export async function dbTransferReminded(kind: "booking" | "link", id: string): Promise<void> {
   await adminClient().rpc("transfer_reminded", { p_kind: kind, p_id: id });
 }
+
+/** The customer copied the account number or the amount (server only, the first copy). */
+export async function dbMarkTransferCopied(kind: "booking" | "link", token: string): Promise<boolean> {
+  const { data, error } = await adminClient().rpc("mark_transfer_copied", { p_kind: kind, p_token: token });
+  return !error && data === "ok";
+}
+
+export interface UnsentTransfer {
+  kind: "booking" | "link";
+  id: string;
+  firstName: string;
+  phone: string | null;
+  kobo: number;
+  for: string | null;
+  startsAt: string | null;
+  ref: string;
+  token: string;
+  createdAt: string;
+  /** When they copied the account number or amount: they probably paid. */
+  copiedAt: string | null;
+  /** The owner said Not received earlier: the money may still come. */
+  notReceived: boolean;
+  /** A booking whose 30 minutes ran out. */
+  expired: boolean;
+}
+
+/** Transfers the customer hasn't marked as sent (owner only): the owner can confirm them from the bank. */
+export async function dbUnsentTransfers(businessId: string): Promise<UnsentTransfer[]> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("unsent_transfers", { p_business: businessId });
+  if (error || !Array.isArray(data)) return [];
+  return (data as Record<string, unknown>[]).map((r) => ({
+    kind: r.kind === "link" ? "link" : "booking",
+    id: String(r.id),
+    firstName: String(r.first_name ?? "Customer"),
+    phone: (r.phone as string | null) ?? null,
+    kobo: Number(r.kobo ?? 0),
+    for: (r.for as string | null) ?? null,
+    startsAt: (r.starts_at as string | null) ?? null,
+    ref: String(r.ref ?? ""),
+    token: String(r.token),
+    createdAt: String(r.created_at),
+    copiedAt: (r.copied_at as string | null) ?? null,
+    notReceived: r.not_received === true,
+    expired: r.expired === true,
+  }));
+}
+
+/** Copied 10 minutes ago and still not marked as sent: due one nudge (server only, the outbound cron). */
+export async function dbTransfersToNudge(): Promise<{ kind: "booking" | "link"; id: string }[]> {
+  const { data, error } = await adminClient().rpc("transfers_to_nudge");
+  if (error || !Array.isArray(data)) return [];
+  return (data as { kind: string; id: string }[]).map((r) => ({ kind: r.kind === "link" ? "link" : "booking", id: String(r.id) }));
+}
+
+export async function dbTransferNudged(kind: "booking" | "link", id: string): Promise<void> {
+  await adminClient().rpc("transfer_nudged", { p_kind: kind, p_id: id });
+}

@@ -1,6 +1,7 @@
 import { CircleCheck, Clock3 } from "lucide-react";
 import { PayLinkActions } from "@/components/payments/PayLinkActions";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
+import { TheyPaidMe } from "@/components/transfers/TheyPaidMe";
 import type { DemoPayLink } from "@/lib/paylinks-demo";
 import { siteUrl } from "@/lib/supabase/env";
 
@@ -40,6 +41,12 @@ export function PayLinkList({ links, empty, businessName }: { links: DemoPayLink
             </span>
           </div>
           {l.status === "open" && <PayLinkActions id={l.id} url={`${siteUrl()}/pay/${l.token}`} />}
+          {/* A transfer the customer never marked as sent: the owner confirms from their bank (15 Dec 2026). */}
+          {l.status === "open" && l.payBy === "transfer" && (
+            <div className="grid">
+              <TheyPaidMe kind="link" id={l.id} firstName={l.customerName ?? "They"} kobo={l.amountKobo} />
+            </div>
+          )}
           {l.status === "paid" && l.saleId && (
             <div>
               <ReceiptButton saleId={l.saleId} name={l.customerName ?? ""} phone={l.phone} item={l.note} businessName={businessName} />

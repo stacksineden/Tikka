@@ -38,6 +38,7 @@ export async function ownerPayLinks(user: Pick<SessionUser, "id" | "role">): Pro
       paidAt: l.paidAt,
       saleId: l.saleId,
       receiptToken: l.receiptToken,
+      payBy: l.payBy,
     }));
 }
 

@@ -27,6 +27,8 @@ export interface PayLink {
   /** The Tikka claimer's number (owners only). */
   phone?: string;
   mode: "test" | "live";
+  /** Paid by transfer straight to the business, or through Paystack. */
+  payBy?: "transfer" | "paystack";
   /** The sale it settles, or the sale it became once paid, and that sale's receipt (pay_links_sales migration). */
   saleId?: string;
   receiptToken?: string;
@@ -81,6 +83,7 @@ export async function dbPayLinks(businessId: string): Promise<PayLink[]> {
     saleId: (r.sale_id as string | null) ?? undefined,
     receiptToken: (r.receipt_token as string | null) ?? undefined,
     mode: (r.mode as "test" | "live") ?? "live",
+    payBy: r.pay_by === "transfer" ? "transfer" : r.pay_by === "paystack" ? "paystack" : undefined,
   }));
 }
 

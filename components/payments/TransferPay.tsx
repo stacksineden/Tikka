@@ -2,7 +2,7 @@
 
 import { Check, Copy, Landmark, Loader2, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { timeLabel, whenLabel } from "@/lib/bookings";
 import { naira } from "@/lib/format";
 import type { TransferAccount } from "@/lib/transfers";
@@ -54,6 +54,12 @@ export function TransferPay({
   const [email, setEmail] = useState("");
   const amount = naira(kobo / 100);
   const waiting = !!sentAt && answer === null;
+  // Copied the number or amount: they're probably paying in their bank app (15 Dec 2026). The first
+  // copy is recorded so the owner is asked to check if "I've sent it" never comes, and when they come
+  // back to this page we ask them straight away.
+  const [paying, setPaying] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const told = useRef(false);
 
   // While the business is checking, look again every 20 seconds so "Confirmed" shows by itself.
   useEffect(() => {
@@ -62,7 +68,29 @@ export function TransferPay({
     return () => clearInterval(t);
   }, [waiting, router]);
 
+  // Back from the bank app: ask "Did you send it?", and look again in case the business already confirmed.
+  useEffect(() => {
+    if (!paying || waiting) return;
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      setAsk(true);
+      router.refresh();
+    };
+    document.addEventListener("visibilitychange", back);
+    // The business can confirm from their bank without the tap: show it when they do.
+    const t = setInterval(() => router.refresh(), 30_000);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      clearInterval(t);
+    };
+  }, [paying, waiting, router]);
+
   function copy(what: "number" | "amount", text: string) {
+    setPaying(true);
+    if (!told.current && token !== "0") {
+      told.current = true;
+      fetch("/api/transfer/copied", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, token }), keepalive: true }).catch(() => undefined);
+    }
     navigator.clipboard?.writeText(text).then(
       () => {
         setCopied(what);
@@ -123,6 +151,19 @@ export function TransferPay({
 
   return (
     <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4">
+      {ask && account && (
+        <div role="status" className="grid gap-2.5 rounded-md border-2 border-ink bg-gold-soft px-4 py-3">
+          <p className="text-body">
+            <b>
+              Did you send {amount} to {businessName}?
+            </b>{" "}
+            Tap I&apos;ve sent it so they know to check. If you haven&apos;t sent it yet, the details are below.
+          </p>
+          <button type="button" disabled={busy} className="biz-btn min-h-[52px] w-full bg-ink text-surface-raised" onClick={sent}>
+            {busy ? "One moment…" : "I've sent it"}
+          </button>
+        </div>
+      )}
       {answer === "not_received" ? (
         <p role="status" className="text-body rounded-md bg-gold-soft px-4 py-3">
           <b>{businessName} hasn&apos;t seen your transfer yet.</b> Check in your bank app that it went through, then tap I&apos;ve sent it again.
@@ -191,10 +232,15 @@ export function TransferPay({
         </p>
       )}
 
-      <button type="button" disabled={busy} className="biz-btn min-h-[52px] w-full bg-ink text-surface-raised" onClick={sent}>
+      <button
+        type="button"
+        disabled={busy}
+        className={`biz-btn min-h-[52px] w-full bg-ink text-surface-raised ${paying ? "sticky bottom-3 z-10 shadow-lg" : ""}`}
+        onClick={sent}
+      >
         {busy ? "One moment…" : "I've sent it"}
       </button>
-      <p className="text-caption text-ink-muted">Tap this once the transfer has gone from your bank. {businessName} gets a message to check.</p>
+      <p className="text-caption text-ink-muted">Tap this once the transfer has gone from your bank, so {businessName} knows to check. Don&apos;t send a screenshot: they check their bank.</p>
 
       {cardToo && !card && (
         <button type="button" className="text-label min-h-11 justify-self-start text-ink-muted underline underline-offset-4" onClick={() => setCard(true)}>

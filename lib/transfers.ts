@@ -30,6 +30,21 @@ export function transferAlertText(a: { businessName: string; firstName: string; 
     : { title: `${amount} from ${who}? · ${a.businessName}`, body: `${who} says they sent ${amount}${what}. Check your bank app, then tap Got it.` };
 }
 
+/** They copied the account number but never tapped "I've sent it": "Did ₦20,000 come in from Bisi?" */
+export function transferNudgeText(a: { firstName: string; kobo: number }): { title: string; body: string } {
+  const who = a.firstName.trim() || "A customer";
+  const amount = naira(a.kobo / 100);
+  return {
+    title: `Did ${amount} come in from ${who}?`,
+    body: `${who} copied your account number over 10 minutes ago but hasn't said they sent it. Check your bank app. If it's there, tap They paid me.`,
+  };
+}
+
+/** Transfers worth a look now: copied at least 10 minutes ago, so they probably paid. */
+export function probablyPaid<T extends { copiedAt: string | null; notReceived?: boolean }>(rows: T[], now: Date = new Date()): T[] {
+  return rows.filter((r) => r.copiedAt && !r.notReceived && now.getTime() - new Date(r.copiedAt).getTime() >= 10 * 60_000);
+}
+
 /** How long ago they said they sent it: "just now", "12 min ago", "3 hours ago", "yesterday". */
 export function sentAgo(sentAt: string, now: Date = new Date()): string {
   const mins = Math.max(0, Math.round((now.getTime() - new Date(sentAt).getTime()) / 60_000));

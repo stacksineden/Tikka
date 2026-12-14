@@ -3,6 +3,7 @@
 import { CircleAlert, MessageCircle } from "lucide-react";
 import { useState, useTransition } from "react";
 import { dismissUnpaidAction } from "@/app/app/unpaid-actions";
+import { TheyPaidMe } from "@/components/transfers/TheyPaidMe";
 import { naira } from "@/lib/format";
 import { waLink } from "@/lib/leads";
 
@@ -19,6 +20,8 @@ export interface UnpaidRow {
   depositKobo: number;
   tries: number;
   askedKobo: number | null;
+  /** By transfer: they may have paid and never said so, so the owner can confirm it. */
+  transfer?: boolean;
 }
 
 function when(iso: string): string {
@@ -58,6 +61,16 @@ export function UnpaidHolds({ rows, business }: { rows: UnpaidRow[]; business: s
                 {r.askedKobo ? ` · asked to pay ${naira(r.askedKobo / 100)}` : ""}
                 {r.tries > 1 ? ` · tried ${r.tries} times` : ""}
               </p>
+              {r.transfer && (
+                <p className="text-caption text-ink-muted">
+                  This was by transfer. If {r.firstName} sent it, check your bank app and tap They paid me: it books the time if it&apos;s still free.
+                </p>
+              )}
+              {r.transfer && (
+                <div className="grid">
+                  <TheyPaidMe kind="booking" id={r.id} firstName={r.firstName} kobo={r.depositKobo} />
+                </div>
+              )}
               <div className="flex flex-wrap gap-2">
                 {href && (
                   <a href={href} target="_blank" rel="noopener noreferrer" className="btn min-h-11 rounded-pill px-4">

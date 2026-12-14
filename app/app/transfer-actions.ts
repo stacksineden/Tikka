@@ -23,6 +23,9 @@ export async function answerTransferAction(kind: "booking" | "link", id: string,
   const r = await dbAnswerTransfer(kind, id, received, kobo);
   revalidatePath("/app/check-payments");
   revalidatePath("/app");
+  revalidatePath("/app/money");
+  revalidatePath("/app/money/links");
+  revalidatePath("/app/bookings");
   if (r.kind === "received") {
     if (kind === "booking") after(() => sendBookingAlert(id));
     const businessId = b.id;

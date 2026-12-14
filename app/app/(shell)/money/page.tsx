@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
-import { dbWaitingTransfers } from "@/lib/transfers-db";
-import { CHECK_PAYMENTS_URL, payWords } from "@/lib/transfers";
+import { dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
+import { CHECK_PAYMENTS_URL, payWords, probablyPaid } from "@/lib/transfers";
 import { ChevronRight, Landmark, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -44,12 +44,15 @@ async function Money() {
   // NEW DIRECTION, stage 2: in, spent and kept for businesses from the new setup (demo only for now).
   await connection();
   // Transfers customers say they sent, waiting for Got it (docs/DIRECT_TRANSFERS.md).
-  const [transfers, transfersOn] = isDbId(b.id) ? await Promise.all([dbWaitingTransfers(b.id).catch(() => []), dbTransfersPublic().catch(() => false)]) : [[], false];
+  const [transfers, transfersOn, unsent] = isDbId(b.id)
+    ? await Promise.all([dbWaitingTransfers(b.id).catch(() => []), dbTransfersPublic().catch(() => false), dbUnsentTransfers(b.id).catch(() => [])])
+    : [[], false, []];
+  const maybe = probablyPaid(unsent);
   const pay = payWords(transfersOn);
   // Waiting transfers get the big card; otherwise, with transfers on, a quiet way in to Check payments.
-  const check = transfers.length > 0 ? (
+  const check = transfers.length > 0 || maybe.length > 0 ? (
     <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8">
-      <CheckPaymentsCard rows={transfers} />
+      <CheckPaymentsCard rows={transfers} maybe={maybe} />
     </div>
   ) : (
     transfersOn && (
@@ -58,7 +61,7 @@ async function Money() {
           <Landmark size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <b className="block">Check payments</b>
-            <span className="text-caption block text-ink-muted">Bank transfers customers say they sent. Nothing waiting now.</span>
+            <span className="text-caption block text-ink-muted">Bank transfers waiting for your answer, and payment links not marked as sent.</span>
           </span>
           <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
         </Link>

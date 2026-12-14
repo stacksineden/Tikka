@@ -21,7 +21,8 @@ import { FollowUpCard } from "@/components/follow-up/FollowUpCard";
 import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
 import { TransfersOnCard } from "@/components/transfers/TransfersOnCard";
 import { earlyAccessState } from "@/lib/studio-db";
-import { dbWaitingTransfers } from "@/lib/transfers-db";
+import { dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
+import { probablyPaid } from "@/lib/transfers";
 import { getFollowUp } from "@/lib/follow-up-data";
 import { FeeChangedCard } from "@/components/payments/FeeChangedCard";
 import { PlusSaleCard } from "@/components/promo/PlusSaleCard";
@@ -215,6 +216,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   // Follow up: people worth a message today (owners only: the list holds numbers).
   // Transfers customers say they sent, waiting for the owner's Got it (owners only: numbers).
   const transfers = real && user.role === "owner" ? await dbWaitingTransfers(business.id).catch(() => []) : [];
+  // Copied the account number over 10 minutes ago without saying they sent it: they may have paid (15 Dec 2026).
+  const maybePaid = real && user.role === "owner" ? probablyPaid(await dbUnsentTransfers(business.id).catch(() => [])) : [];
   const followUp = user.role === "owner" ? (await getFollowUp(user, business, now, clients).catch(() => null))?.items ?? [] : [];
   const dep = setup?.deposit;
   // Take deposits: at the top until deposits work (owners only; they may have skipped it in setup).
@@ -234,14 +237,14 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     !!payState.payout &&
     !payState.transfer.hasNumber &&
     !(await earlyAccessState(business.id, "payments").catch(() => ({ dismissed: [] as string[] }))).dismissed.includes("direct_transfers");
-  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || !!depositCard || askFee || plusEnding || !!plusSale || unpaid.length > 0 || followUp.length > 0 || transfers.length > 0 || directNew;
+  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || !!depositCard || askFee || plusEnding || !!plusSale || unpaid.length > 0 || followUp.length > 0 || transfers.length > 0 || maybePaid.length > 0 || directNew;
   return (
     <>
       {prompts && (
         // Setup prompts above Today, inside the same side margins.
         <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-5 sm:px-6 lg:px-8">
         {depositCard && <TakeDepositsCard card={depositCard} />}
-        {transfers.length > 0 && <CheckPaymentsCard rows={transfers} />}
+        {(transfers.length > 0 || maybePaid.length > 0) && <CheckPaymentsCard rows={transfers} maybe={maybePaid} />}
         {directNew && <TransfersOnCard />}
         {unpaid.length > 0 && <UnpaidHolds rows={unpaid} business={business.name} />}
         {liveNotice && <DepositsLiveCard deposit={liveNotice.deposit} />}

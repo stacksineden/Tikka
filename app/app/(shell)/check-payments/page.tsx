@@ -7,7 +7,7 @@ import { LoadingGrid } from "@/components/ui/Loading";
 import { getBusiness, isDbId } from "@/lib/data";
 import { dateBlock } from "@/lib/bookings";
 import { getOwnerUser } from "@/lib/session";
-import { dbWaitingTransfers } from "@/lib/transfers-db";
+import { dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
 import { dbBookings } from "@/lib/bookings-db";
 import { phoneKey } from "@/lib/clients";
 import { nextVisitDay } from "@/lib/next-visit";
@@ -23,12 +23,12 @@ async function Check() {
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
   if (!b) redirect("/app");
-  const rows = isDbId(b.id) ? await dbWaitingTransfers(b.id) : [];
+  const [rows, unsent] = isDbId(b.id) ? await Promise.all([dbWaitingTransfers(b.id), dbUnsentTransfers(b.id)]) : [[], []];
   // After Got it on a payment link: "Book {name}'s next visit", unless they already have one booked.
   const now = new Date();
-  const ahead = rows.some((r) => r.kind === "link") && isDbId(b.id) ? await dbBookings(b.id, now, new Date(now.getTime() + 400 * 86_400_000)).catch(() => []) : [];
+  const ahead = [...rows, ...unsent].some((r) => r.kind === "link") && isDbId(b.id) ? await dbBookings(b.id, now, new Date(now.getTime() + 400 * 86_400_000)).catch(() => []) : [];
   const booked = new Set(ahead.filter((x) => x.status === "booked" || x.status === "held").map((x) => phoneKey(x.phone)).filter(Boolean));
-  const nextFor = (r: (typeof rows)[number]) => {
+  const nextFor = (r: { kind: "booking" | "link"; phone: string | null; for: string | null }) => {
     const key = r.kind === "link" ? phoneKey(r.phone ?? undefined) : null;
     const day = key && !booked.has(key) ? nextVisitDay(now, r.for ?? undefined, b.category) : null;
     return key && day ? `/app/bookings?for=${encodeURIComponent(key)}&on=${day}` : undefined;
@@ -37,11 +37,16 @@ async function Check() {
     <div className="mx-auto grid max-w-2xl gap-4 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
       <div>
         <h1 className="text-heading">Check payments</h1>
-        <p className="text-body mt-1 text-ink-muted">Customers who say they sent you a transfer. Confirm each one so they know they&apos;re booked.</p>
+        <p className="text-body mt-1 text-ink-muted">Transfers to you that are waiting for your answer. Confirm each one from your bank app so they know they&apos;re booked or paid.</p>
       </div>
       <CheckPayments
         businessName={b.name}
         rows={rows.map((r) => {
+          if (!r.startsAt) return { ...r, next: nextFor(r) };
+          const d = dateBlock(r.startsAt);
+          return { ...r, when: `${d.weekday} ${d.day} ${d.month}, ${d.time}` };
+        })}
+        unsent={unsent.map((r) => {
           if (!r.startsAt) return { ...r, next: nextFor(r) };
           const d = dateBlock(r.startsAt);
           return { ...r, when: `${d.weekday} ${d.day} ${d.month}, ${d.time}` };

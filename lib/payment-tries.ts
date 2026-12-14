@@ -139,6 +139,8 @@ export interface UnpaidHold {
   tries: number;
   /** What the last try asked them to pay (deposit plus any fee). */
   askedKobo: number | null;
+  /** By transfer: the owner can confirm it from their bank ("They paid me"). */
+  transfer: boolean;
 }
 
 export async function dbUnpaidHolds(businessId: string): Promise<UnpaidHold[]> {
@@ -156,6 +158,7 @@ export async function dbUnpaidHolds(businessId: string): Promise<UnpaidHold[]> {
     createdAt: String(r.created_at),
     tries: Number(r.tries ?? 1),
     askedKobo: r.paid_kobo == null ? null : Number(r.paid_kobo),
+    transfer: r.pay_by === "transfer",
   }));
 }
 

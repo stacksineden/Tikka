@@ -2,7 +2,7 @@ import "server-only";
 
 import webpush from "web-push";
 import { whenLabel } from "./bookings";
-import { CHECK_PAYMENTS_URL, transferAlertText } from "./transfers";
+import { CHECK_PAYMENTS_URL, transferAlertText, transferNudgeText } from "./transfers";
 import { dbTransferAlert } from "./transfers-db";
 import { BOOKING_ALERT_URL, bookingAlertText, DEPOSITS_LIVE_URL, depositsLiveText, depositText, LEAD_ALERT_URL, leadAlertText, PAY_ALERT_URL, payAlertText, testAlertText } from "./lead-alert";
 import { adminClient } from "./supabase/admin";
@@ -104,6 +104,19 @@ export async function sendTransferAlert(kind: "booking" | "link", id: string, re
     await sendAll(a.subscriptions, { ...text, tag: `transfer-${id}`, url: CHECK_PAYMENTS_URL });
   } catch {
     // The customer's step never depends on its alert.
+  }
+}
+
+/** They copied the account number 10 minutes ago and didn't tap "I've sent it": ask the owner to look. Never throws. */
+export async function sendTransferNudge(kind: "booking" | "link", id: string): Promise<void> {
+  try {
+    if (!setup()) return;
+    const a = await dbTransferAlert(kind, id);
+    if (!a || !a.subscriptions?.length) return;
+    const text = transferNudgeText({ firstName: a.first_name, kobo: Number(a.kobo) || 0 });
+    await sendAll(a.subscriptions, { ...text, tag: `transfer-${id}`, url: CHECK_PAYMENTS_URL });
+  } catch {
+    // The customer's payment never depends on the owner's alert.
   }
 }
 

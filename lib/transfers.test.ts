@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { guideProblems, withTransfers, type HelpGuide } from "./help-shared";
-import { accountDigits, amountFromBox, payWords, sentAgo, transferAlertText } from "./transfers";
+import { accountDigits, amountFromBox, payWords, probablyPaid, sentAgo, transferAlertText, transferNudgeText } from "./transfers";
 
 describe("transfers", () => {
   it("keeps account numbers as 10 plain digits", () => {
@@ -85,5 +85,25 @@ describe("withTransfers", () => {
     const bad = { ...guide, transfers: { tips: ["Get lucky"] } } as unknown as Record<string, unknown>;
     expect(guideProblems(bad).some((p) => p.startsWith("transfers:"))).toBe(true);
     expect(guideProblems(guide as unknown as Record<string, unknown>)).toEqual([]);
+  });
+
+  it("asks the owner to check when a customer copied the number but never said they sent it", () => {
+    const t = transferNudgeText({ firstName: "Bisi", kobo: 2_000_000 });
+    expect(t.title).toBe("Did ₦20,000 come in from Bisi?");
+    expect(t.body).toContain("copied your account number");
+    expect(t.body).toContain("They paid me");
+    expect(t.body).not.toMatch(/screenshot|234|080/);
+  });
+
+  it("counts a copy as probably paid only after 10 minutes, and not after Not received", () => {
+    const now = new Date("2026-12-15T18:00:00Z");
+    const at = (m: number) => new Date(now.getTime() - m * 60_000).toISOString();
+    const rows = [
+      { id: "a", copiedAt: at(12), notReceived: false },
+      { id: "b", copiedAt: at(5), notReceived: false },
+      { id: "c", copiedAt: null, notReceived: false },
+      { id: "d", copiedAt: at(30), notReceived: true },
+    ];
+    expect(probablyPaid(rows, now).map((r) => r.id)).toEqual(["a"]);
   });
 });

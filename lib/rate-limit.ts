@@ -43,6 +43,8 @@ export const LIMITS = {
   resolve_account: [{ max: 15, seconds: 3600 }, { max: 60, seconds: 3600 }],
   // "I've sent it" on a pass or payment link: each tap can ping the owner, so a few per link.
   transfer_sent: [{ max: 6, seconds: 3600 }, { max: 120, seconds: 3600 }],
+  // Copying the account number or amount on a transfer: recorded once, so a few per page is plenty.
+  transfer_copied: [{ max: 10, seconds: 3600 }, { max: 200, seconds: 3600 }],
   // Starting a checkout on a pay link.
   pay: [{ max: 10, seconds: 3600 }, { max: 120, seconds: 3600 }],
   enquiry: [{ max: 5, seconds: 3600 }, { max: 40, seconds: 3600 }],
