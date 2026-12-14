@@ -12,6 +12,7 @@ import { clockTime, count, place, shortDate } from "@/lib/format";
 import { VISIT_PARTS, type VisitPart } from "@/lib/visit";
 import type { Business, CardStatus, ClaimedCard, EventKind, PublicDrop, Source } from "@/lib/types";
 import type { ComeBack } from "@/lib/come-back";
+import { BringFriend } from "@/components/loyalty/BringFriend";
 import { WithHat } from "@/components/site/SantaHat";
 
 // The claim page (PRD A1), ported from design/card-reference/Main.dc.html:
@@ -692,6 +693,18 @@ export function ClaimFlow({
                         </a>
                       )}
                     </p>
+                  )}
+                  {comeBack?.friend && (
+                    <div className="mt-3">
+                      <BringFriend
+                        url={comeBack.friend.url}
+                        business={face.name}
+                        welcome={comeBack.friend.welcome}
+                        thanks={comeBack.friend.thanks}
+                        className="tk-btn tk-btn-paper flex w-full items-center justify-center gap-2"
+                        noteClassName="tk-redeem-instr"
+                      />
+                    </div>
                   )}
                 </div>
               ) : cardState?.expired ? (

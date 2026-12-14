@@ -34,7 +34,7 @@ import { EVENTS } from "@/lib/analytics";
 import { getBookingSetup } from "@/lib/bookings-data";
 import { dbDepositLiveNotice, dbPayoutState } from "@/lib/payouts-db";
 import { depositText } from "@/lib/lead-alert";
-import { getLoyalty, loyaltyRows } from "@/lib/loyalty-data";
+import { getLoyalty, waitingRewards } from "@/lib/loyalty-data";
 
 // Home becomes Today for every real business (docs/DB_MOVE.md step 8) and the new-setup demo ones.
 
@@ -57,10 +57,10 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   // Loyalty rewards waiting for today's customers (Take payment offers them).
   const loyalty = await getLoyalty(user).catch(() => null);
   const rewardsByPhone: TodayData["rewards"] = {};
-  if (loyalty?.program) {
-    for (const row of loyaltyRows(clients, loyalty, business, now)) {
-      if (row.state.ready.length) rewardsByPhone[row.client.phone!] = row.state.ready.map((r) => ({ slot: r.slot, card: r.card, referralId: r.referralId, label: r.label, reward: r.reward, friendName: r.friendName }));
-    }
+  // The loyalty card's rewards and Bring a friend's (a thank-you for a friend, a friend's welcome).
+  if (loyalty) {
+    for (const [phone, ready] of Object.entries(waitingRewards(clients, loyalty, business, now)))
+      rewardsByPhone[phone] = ready.map((r) => ({ slot: r.slot, card: r.card, referralId: r.referralId, label: r.label, reward: r.reward, friendName: r.friendName }));
   }
   // A drop running now: how it's going, one tap from its results.
   const liveDrop = drops.find((x) => x.status === "live");

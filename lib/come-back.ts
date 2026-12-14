@@ -8,6 +8,8 @@ import "server-only";
 import { connection } from "next/server";
 import { whenLabel } from "./bookings";
 import { shortDate } from "./format";
+import { rewardWords, welcomeWords, friendUrl } from "./bring-friend";
+import { siteUrl } from "./supabase/env";
 import { halfAt, nextLine, rewardGets, rewardLabel, stampsText, type LoyaltyState } from "./loyalty";
 import { toReward, type RewardRow } from "./loyalty-data";
 import { adminClient } from "./supabase/admin";
@@ -22,6 +24,8 @@ export interface ComeBack {
   reward: { title: string; until: string; token: string | null; booked: boolean } | null;
   /** The loyalty card (Tikka Plus, on): stamps and the next reward, or one waiting; the card link once sent. */
   loyalty: { stamps: string; line: string; token: string | null } | null;
+  /** Bring a friend (Tikka Plus, on): their own link, what a friend gets and their thank-you. */
+  friend: { url: string; welcome: string; thanks: string } | null;
 }
 
 type Row = {
@@ -30,6 +34,7 @@ type Row = {
   next: { starts_at: string; service: string; token: string } | null;
   reward: { title: string; expires_at: string; token: string | null; booked: boolean } | null;
   loyalty: { size: number; half: RewardRow; full: RewardRow; token: string | null; on_card: number | null; half_used: boolean | null; ready: { label: string; until: string }[] | null } | null;
+  friend?: { token: string; welcome: RewardRow; thanks: RewardRow } | null;
 };
 
 export async function getComeBack(kind: "claim" | "booking" | "receipt", token: string): Promise<ComeBack | null> {
@@ -46,6 +51,7 @@ export async function getComeBack(kind: "claim" | "booking" | "receipt", token: 
       next: r.next ? { when: whenLabel(r.next.starts_at), service: r.next.service, token: r.next.token } : null,
       reward: r.reward ? { title: r.reward.title, until: shortDate(r.reward.expires_at), token: r.reward.token, booked: r.reward.booked } : null,
       loyalty: r.loyalty ? loyaltyLines(r.loyalty) : null,
+      friend: friendLines(r),
     };
   } catch {
     return null;
@@ -64,4 +70,11 @@ function loyaltyLines(l: NonNullable<Row["loyalty"]>): ComeBack["loyalty"] {
     line: ready ? `Ready for you: ${ready.label}, until ${shortDate(ready.until)}.` : onCard === 0 ? `Every visit gets a stamp. After ${l.size} visits, ${rewardGets(rewardLabel(full))}.` : `${nextLine(s, { half, full })}.`,
     token: l.token,
   };
+}
+
+function friendLines(r: Row): ComeBack["friend"] {
+  const welcome = r.friend ? toReward(r.friend.welcome) : null;
+  const thanks = r.friend ? toReward(r.friend.thanks) : null;
+  if (!r.friend || !welcome || !thanks) return null;
+  return { url: friendUrl(siteUrl(), r.business.slug, r.friend.token), welcome: welcomeWords(welcome), thanks: rewardWords(thanks) };
 }

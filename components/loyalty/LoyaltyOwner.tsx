@@ -32,7 +32,7 @@ export function LoyaltyOnSwitch({ on, disabled }: { on: boolean; disabled?: bool
 }
 
 /** "Change the card": the setup screen in a sheet. */
-export function LoyaltyChange(props: { look: CardLook; services: PricedService[]; initial: { size: number; half: LoyaltyReward | null; full: LoyaltyReward | null; friend: LoyaltyReward | null; minNaira: number; countPast: boolean; on: boolean } }) {
+export function LoyaltyChange(props: { look: CardLook; services: PricedService[]; initial: { size: number; half: LoyaltyReward | null; full: LoyaltyReward | null; friend?: LoyaltyReward | null; minNaira: number; countPast: boolean; on: boolean } }) {
   const [open, setOpen] = useState(false);
   return (
     <>

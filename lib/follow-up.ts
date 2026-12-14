@@ -73,7 +73,7 @@ export interface FollowUpInput {
   marks: FollowUpMark[];
   nextVisits: NextVisitTikka[];
   /** The loyalty card while it's live: friend thank-yous waiting and who hasn't had their card. */
-  loyalty: { friends: Record<string, { label: string; until: string; friend?: string; ref: string }[]>; sent: Record<string, string> } | null;
+  loyalty: { friends: Record<string, { label: string; until: string; friend?: string; ref: string }[]>; sent?: Record<string, string> } | null;
   /** Each service's days until due back (0: never), by name; missing: Tikka's guess. */
   rebook: Record<string, number>;
   category: string;
@@ -212,7 +212,7 @@ export function followUps(input: FollowUpInput): FollowUp[] {
       }
     }
     // The loyalty card: they've come in, and nobody has sent them their card yet.
-    if (input.loyalty && c.visits > 0 && !input.loyalty.sent[phone]) found.push({ kind: "card", ref: "card", why: `${c.visits} ${c.visits === 1 ? "visit" : "visits"} on their card`, message: "" });
+    if (input.loyalty?.sent && c.visits > 0 && !input.loyalty.sent[phone]) found.push({ kind: "card", ref: "card", why: `${c.visits} ${c.visits === 1 ? "visit" : "visits"} on their card`, message: "" });
 
     // Haven't been back: 60+ days, nothing booked, with the comeback offer. Not again for 60 days.
     if (clientStage(c, now) === "away" && now.getTime() - (lastBack.get(phone) ?? 0) > BACK_AGAIN_DAYS * DAY) {

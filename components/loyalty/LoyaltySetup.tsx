@@ -9,7 +9,8 @@ import { halfAt, LOYALTY_SIZES, type LoyaltyReward } from "@/lib/loyalty";
 import { LoyaltyCard, type CardLook } from "./LoyaltyCard";
 
 // Setting up the loyalty card (one screen): how many visits, the halfway reward, the full card
-// reward, the friend thank-you, a minimum spend and whether past visits count. The card beside it
+// reward, a minimum spend and whether past visits count. Friends are Bring a friend's (/app/friends).
+// RewardField is shared with Bring a friend's setup. The card beside it
 // shows what customers will see as they type.
 
 export interface PricedService {
@@ -18,8 +19,8 @@ export interface PricedService {
   priceKobo: number;
 }
 
-type Kind = "none" | "service" | "amount" | "percent" | "own";
-interface Draft {
+export type Kind = "none" | "service" | "amount" | "percent" | "own";
+export interface Draft {
   kind: Kind;
   serviceId: string;
   naira: number;
@@ -28,7 +29,7 @@ interface Draft {
   text: string;
 }
 
-const toDraft = (
+export const toDraft = (
   r: LoyaltyReward | null,
   services: PricedService[],
   fallback: Kind,
@@ -40,7 +41,7 @@ const toDraft = (
   text: r?.kind === "own" ? r.text : "",
 });
 
-function fromDraft(d: Draft, services: PricedService[]): LoyaltyReward | null {
+export function fromDraft(d: Draft, services: PricedService[]): LoyaltyReward | null {
   if (d.kind === "service") {
     const s = services.find((x) => x.id === d.serviceId);
     return s
@@ -63,7 +64,7 @@ function fromDraft(d: Draft, services: PricedService[]): LoyaltyReward | null {
   return null;
 }
 
-function RewardField({
+export function RewardField({
   id,
   title,
   hint,
@@ -174,7 +175,7 @@ export function LoyaltySetup({
     size: number;
     half: LoyaltyReward | null;
     full: LoyaltyReward | null;
-    friend: LoyaltyReward | null;
+    friend?: LoyaltyReward | null;
     minNaira: number;
     countPast: boolean;
     on: boolean;
@@ -199,19 +200,11 @@ export function LoyaltySetup({
       services.length ? "service" : "percent",
     ),
   );
-  const [friend, setFriend] = useState<Draft>(
-    toDraft(
-      initial ? initial.friend : { kind: "amount", kobo: 200_000 },
-      services,
-      initial ? "none" : "amount",
-    ),
-  );
   const [min, setMin] = useState(initial?.minNaira ?? 0);
   const [countPast, setCountPast] = useState(initial?.countPast ?? true);
 
   const halfR = fromDraft(half, services);
   const fullR = fromDraft(full, services);
-  const friendR = fromDraft(friend, services);
   const h = halfAt(size);
 
   const save = () =>
@@ -222,7 +215,7 @@ export function LoyaltySetup({
         size,
         half: halfR,
         full: fullR,
-        friend: friendR,
+        friend: null,
         minNaira: min,
         countPast,
       });
@@ -263,15 +256,6 @@ export function LoyaltySetup({
             value={full}
             onChange={setFull}
             services={services}
-          />
-          <RewardField
-            id="friend"
-            title="When a friend they bring comes in"
-            hint="For friends who are new to you and pay for their visit. They get it on their next visit."
-            value={friend}
-            onChange={setFriend}
-            services={services}
-            optional
           />
           <div className="grid gap-1.5">
             <label htmlFor="ly-min" className="text-label">

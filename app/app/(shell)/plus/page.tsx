@@ -22,6 +22,8 @@ import { dbPlusState } from "@/lib/plus-db";
 import { priceLabel } from "@/lib/pricing";
 import { lastDayLabel } from "@/lib/promo";
 import { getOwnerUser } from "@/lib/session";
+import { getLoyalty } from "@/lib/loyalty-data";
+import { HandHeart } from "lucide-react";
 import { TrackOnce } from "@/components/analytics/TrackOnce";
 import { EVENTS } from "@/lib/analytics";
 
@@ -54,6 +56,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
   const on = !!state?.until;
   const left = plusDaysLeft(state?.until);
   const help = founderWhatsApp();
+  const friendSet = sp.paid === "1" && on ? !!(await getLoyalty(user)).friend?.welcome : true;
 
   return (
     <div className="mx-auto grid max-w-xl grid-cols-1 gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
@@ -88,6 +91,16 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
         <p role="status" className="text-body flex items-center gap-2 rounded-md bg-success-soft px-4 py-3 text-success">
           <CircleCheck size={20} aria-hidden="true" /> Plus is on until {shortDate(state!.until!)}.
         </p>
+      )}
+      {/* The guided step after buying: Bring a friend, nothing on until they tap Turn on. */}
+      {sp.paid === "1" && on && !friendSet && (
+        <Link href="/app/friends" className="grid gap-1 rounded-card border-2 border-brand bg-brand-soft p-5">
+          <span className="text-label text-brand">Next step</span>
+          <span className="text-title inline-flex items-center gap-2">
+            <HandHeart size={22} aria-hidden="true" /> Set up Bring a friend
+          </span>
+          <span className="text-body text-ink-muted">Your customers send their friends to you. Takes a minute: we&apos;ve filled in rewards that work for your trade.</span>
+        </Link>
       )}
 
       {sale && !demo && (

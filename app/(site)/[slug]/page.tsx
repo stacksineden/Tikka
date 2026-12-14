@@ -17,6 +17,7 @@ import { PortfolioPage } from "@/components/business/styles/PortfolioPage";
 import { FilmPage } from "@/components/business/styles/FilmPage";
 import { CalendarSheet } from "@/components/business/CalendarSheet";
 import { BookingFlow } from "@/components/business/BookingFlow";
+import { FriendWelcome } from "@/components/business/FriendWelcome";
 import { sheetTheme } from "@/lib/sheet-theme";
 import { reachLabel } from "@/lib/presets";
 import { bizSerif } from "@/components/business/fonts";
@@ -206,6 +207,8 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
     <>
       {/* Counts the visit for the owner's Your page (a style preview isn't a visit). */}
       {!isPageStyle(sp.preview) && <PageViewBeacon slug={b.slug} />}
+      {/* Bring a friend: who sent them and what they get. */}
+      <FriendWelcome slug={b.slug} business={b.name} />
       {calendar && (b.trades?.length || isDbId(found.ownerId)) ? (
         // The booking sheet with choices, extras, home service, event days and the deposit. Every real
         // business (docs/DB_MOVE.md: everyone gets the new experience) and the new-setup demo ones.

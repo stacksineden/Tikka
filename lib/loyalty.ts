@@ -36,7 +36,8 @@ export interface LoyaltyProgram {
   countFrom: string;
 }
 
-export type LoyaltySlot = "half" | "full" | "friend";
+/** half / full: the loyalty card; friend: the thank-you for a friend they brought; welcome: a brought friend's own reward (Bring a friend). */
+export type LoyaltySlot = "half" | "full" | "friend" | "welcome";
 
 export interface LoyaltyUse {
   phone: string;
@@ -163,6 +164,47 @@ export function countedVisits(history: ClientVisit[], program: Pick<LoyaltyProgr
   return [...byDay.values()].sort((a, b) => a.at.localeCompare(b.at));
 }
 
+/**
+ * Thank-yous for friends a customer brought (Bring a friend): earned when the friend's first paid visit
+ * counts, after they were brought; at most 3 waiting at any moment; each for 90 days; once each.
+ */
+export function friendThanksFor(input: {
+  phone: string | undefined;
+  thanks: LoyaltyReward | null;
+  uses: LoyaltyUse[];
+  referrals: LoyaltyReferral[];
+  friendVisits: Record<string, string | undefined>;
+  now: Date;
+  stopAt?: string;
+}): { ready: ReadyReward[]; friends: number; invited: string[] } {
+  const { phone, now } = input;
+  const mine = input.uses.filter((u) => u.phone === phone);
+  const mineRefs = input.referrals.filter((r) => r.referrer === phone);
+  const earned = mineRefs
+    .map((r) => ({ r, at: input.friendVisits[r.friend] }))
+    .filter((x): x is { r: LoyaltyReferral; at: string } => !!x.at && x.at >= x.r.at && (!input.stopAt || x.at <= input.stopAt))
+    .sort((a, b) => a.at.localeCompare(b.at));
+  const friendUse = (id: string) => mine.find((u) => u.slot === "friend" && u.referralId === id);
+  const kept: { r: LoyaltyReferral; at: string }[] = [];
+  for (const e of earned) {
+    const t = new Date(e.at).getTime();
+    const waiting = kept.filter((k) => {
+      const u = friendUse(k.r.id);
+      return (!u || new Date(u.at).getTime() > t) && new Date(k.at).getTime() + REWARD_DAYS * DAY > t;
+    }).length;
+    if (waiting < FRIEND_WAITING_MAX) kept.push(e);
+  }
+  const ready: ReadyReward[] = [];
+  if (input.thanks) {
+    for (const k of kept) {
+      const until = new Date(k.at).getTime() + REWARD_DAYS * DAY;
+      if (friendUse(k.r.id) || until <= now.getTime()) continue;
+      ready.push({ slot: "friend", referralId: k.r.id, friendName: k.r.friendName, reward: input.thanks, label: rewardLabel(input.thanks), until: new Date(until).toISOString() });
+    }
+  }
+  return { ready, friends: earned.length, invited: mineRefs.filter((r) => !input.friendVisits[r.friend]).map((r) => r.friendName) };
+}
+
 export function loyaltyFor(input: {
   client: Pick<Client, "phone" | "history">;
   program: LoyaltyProgram;
@@ -226,30 +268,10 @@ export function loyaltyFor(input: {
     ready.push({ slot: p.slot, card: p.card, reward, label: rewardLabel(reward), until: new Date(until).toISOString() });
   }
 
-  // Friends: earned when the friend's first visit counts; at most 3 waiting at any moment.
-  const mineRefs = input.referrals.filter((r) => r.referrer === phone);
-  const earned = mineRefs
-    .map((r) => ({ r, at: input.friendVisits[r.friend] }))
-    .filter((x): x is { r: LoyaltyReferral; at: string } => !!x.at && x.at >= x.r.at && (!input.stopAt || x.at <= input.stopAt))
-    .sort((a, b) => a.at.localeCompare(b.at));
-  const friendUse = (id: string) => mine.find((u) => u.slot === "friend" && u.referralId === id);
-  const kept: { r: LoyaltyReferral; at: string }[] = [];
-  for (const e of earned) {
-    const t = new Date(e.at).getTime();
-    const waiting = kept.filter((k) => {
-      const u = friendUse(k.r.id);
-      return (!u || new Date(u.at).getTime() > t) && new Date(k.at).getTime() + REWARD_DAYS * DAY > t;
-    }).length;
-    if (waiting < FRIEND_WAITING_MAX) kept.push(e);
-  }
-  if (program.friend) {
-    for (const k of kept) {
-      const until = new Date(k.at).getTime() + REWARD_DAYS * DAY;
-      if (friendUse(k.r.id) || until <= now.getTime()) continue;
-      ready.push({ slot: "friend", referralId: k.r.id, friendName: k.r.friendName, reward: program.friend, label: rewardLabel(program.friend), until: new Date(until).toISOString() });
-    }
-  }
-  const invited = mineRefs.filter((r) => !input.friendVisits[r.friend]).map((r) => r.friendName);
+  const fr = friendThanksFor({ phone, thanks: program.friend, uses: input.uses, referrals: input.referrals, friendVisits: input.friendVisits, now, stopAt: input.stopAt });
+  ready.push(...fr.ready);
+  const earned = { length: fr.friends };
+  const invited = fr.invited;
 
   return {
     card,

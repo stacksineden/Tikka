@@ -39,7 +39,7 @@ export function LoyaltyCard({
   const icon = (r: LoyaltyReward) => (r.kind === "service" ? "🎁" : "✦");
   const fullState = { ...state, size: n, halfAt: half, invited: [], visits: [] } as LoyaltyState;
   const line = nextLine(fullState, program);
-  const readyNow = state.ready.filter((r) => r.slot !== "friend");
+  const readyNow = state.ready.filter((r) => r.slot !== "friend" && r.slot !== "welcome");
   const style = { "--lyc": look.brandColor, "--lyc-deep": /^#f/i.test(look.onBrandColor) ? deepen(look.brandColor, 12) : look.brandColor, "--lyc-on": look.onBrandColor } as React.CSSProperties;
   const sinceText = since ? (() => { const d = new Date(since); return `since ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; })() : "";
   return (

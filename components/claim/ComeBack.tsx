@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BringFriend } from "@/components/loyalty/BringFriend";
 import type { ComeBack } from "@/lib/come-back";
 
 /**
@@ -8,7 +9,7 @@ import type { ComeBack } from "@/lib/come-back";
  */
 export function ComeBackCard({ c }: { c: ComeBack }) {
   const book = !c.next && c.bookingsOn ? `/${c.businessSlug}${c.reward?.token && !c.reward.booked ? `?tikka=${encodeURIComponent(c.reward.token)}` : ""}` : null;
-  if (!c.next && !book && !c.reward && !c.loyalty) return null;
+  if (!c.next && !book && !c.reward && !c.loyalty && !c.friend) return null;
   return (
     <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-5" aria-labelledby="come-back-h">
       <h2 id="come-back-h" className="text-title">
@@ -48,6 +49,16 @@ export function ComeBackCard({ c }: { c: ComeBack }) {
         <Link href={book} className="biz-btn min-h-[52px] w-full" style={{ background: "var(--biz)", color: "var(--on-biz)" }}>
           Book your next visit
         </Link>
+      )}
+      {c.friend && (
+        <BringFriend
+          url={c.friend.url}
+          business={c.businessName}
+          welcome={c.friend.welcome}
+          thanks={c.friend.thanks}
+          className="biz-btn flex min-h-12 w-full items-center justify-center gap-2 border border-line-strong"
+          noteClassName="text-caption text-ink-muted"
+        />
       )}
     </section>
   );

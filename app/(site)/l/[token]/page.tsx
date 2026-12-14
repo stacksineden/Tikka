@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { bizSerif } from "@/components/business/fonts";
 import { BringFriend } from "@/components/loyalty/BringFriend";
+import { welcomeWords } from "@/lib/bring-friend";
 import { LoyaltyCard } from "@/components/loyalty/LoyaltyCard";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { friendLink, halfAt, rewardLabel } from "@/lib/loyalty";
@@ -35,8 +36,9 @@ async function Card({ params }: { params: PageProps<"/l/[token]">["params"] }) {
   const { business: b, program: p, state: s } = found;
   const style = { "--lyp": b.brandColor, "--lyp-on": b.onBrandColor } as React.CSSProperties;
   const friends = s.ready.filter((r) => r.slot === "friend");
-  const rewards = s.ready.filter((r) => r.slot !== "friend");
+  const rewards = s.ready.filter((r) => r.slot !== "friend" && r.slot !== "welcome");
   const thanks = p.friend ? rewardLabel(p.friend).replace(/^Free /, "a free ") : undefined;
+  const welcome = p.friend && p.welcome ? welcomeWords(p.welcome) : undefined;
   const half = p.half ? halfAt(p.size) : null;
 
   return (
@@ -98,7 +100,7 @@ async function Card({ params }: { params: PageProps<"/l/[token]">["params"] }) {
         <Link href={`/${b.slug}#book`} className="lyp-solid flex min-h-13 items-center justify-center gap-2 rounded-pill text-[16px] font-bold">
           <CalendarDays size={20} aria-hidden="true" /> Book your next visit
         </Link>
-        <BringFriend url={friendLink(siteUrl(), b.slug, token)} business={b.name} thanks={thanks} />
+        <BringFriend url={friendLink(siteUrl(), b.slug, token)} business={b.name} thanks={thanks} welcome={welcome} />
 
         {s.visits.length > 0 && (
           <section className="grid gap-1 rounded-card bg-surface-raised px-4 py-1" aria-label="Visits on this card">

@@ -8,7 +8,7 @@ import { getClients } from "./clients-data";
 import type { Client } from "./clients";
 import { getBusiness, isDbId } from "./data";
 import { cameBack, followUps, type FollowUp, type FollowUpMark, type NextVisitTikka } from "./follow-up";
-import { getLoyalty, loyaltyLive, loyaltyRows } from "./loyalty-data";
+import { getLoyalty, loyaltyLive, waitingRewards } from "./loyalty-data";
 import { createClient } from "./supabase/server";
 import { siteUrl } from "./supabase/env";
 import type { Business, SessionUser } from "./types";
@@ -66,12 +66,13 @@ export async function getFollowUp(user: Owner, b: Business, now = new Date(), cl
   const [clients, x, loyalty] = await Promise.all([clientsIn ? Promise.resolve(clientsIn) : getClients(user), extra(user, b), getLoyalty(user).catch(() => null)]);
   const live = !!loyalty?.program && loyaltyLive(b, loyalty.program).live;
   let loyaltyIn: Parameters<typeof followUps>[0]["loyalty"] = null;
-  if (live && loyalty) {
+  if (loyalty && (live || loyalty.friend)) {
+    // Thank-yous for friends (Bring a friend), with or without the loyalty card.
     const friends: Record<string, { label: string; until: string; friend?: string; ref: string }[]> = {};
-    for (const r of loyaltyRows(clients, loyalty, b, now))
-      for (const ready of r.state.ready)
-        if (ready.slot === "friend" && r.client.phone) (friends[r.client.phone] ??= []).push({ label: ready.label, until: ready.until, friend: ready.friendName?.split(/\s+/)[0], ref: ready.referralId ?? ready.until.slice(0, 10) });
-    loyaltyIn = { friends, sent: loyalty.sent };
+    for (const [phone, ready] of Object.entries(waitingRewards(clients, loyalty, b, now)))
+      for (const r of ready)
+        if (r.slot === "friend") (friends[phone] ??= []).push({ label: r.label, until: r.until, friend: r.friendName?.split(/\s+/)[0], ref: r.referralId ?? r.until.slice(0, 10) });
+    loyaltyIn = { friends, sent: live ? loyalty.sent : undefined };
   }
   const services = b.services.filter((s) => s.id);
   const rebook: Record<string, number> = {};

@@ -60,8 +60,7 @@ async function Loyalty() {
             </span>
             <p className="text-title">{regulars ? `${regulars} of your customers have come 3 or more times` : "Give your customers a reason to come back"}</p>
             <p className="text-body text-ink-muted">
-              A loyalty card on their phone: every visit fills it, and they get something free halfway and when it&apos;s full. Friends they bring earn them a thank-you.
-              {close ? ` Their visits so far count, so ${close} of them would start close to a reward.` : ""}
+              A loyalty card on their phone: every visit fills it, and they get something free halfway and when it&apos;s full.              {close ? ` Their visits so far count, so ${close} of them would start close to a reward.` : ""}
             </p>
             <Link href="/app/plus" className="btn bg-gold text-on-gold min-h-12 rounded-pill">
               See Tikka Plus
@@ -198,7 +197,7 @@ async function Loyalty() {
             holder={sample ? sample.client.name.split(/\s+/)[0] : "Ada"}
             state={sample ? sample.state : { card: 1, onCard: 2, total: 2, friends: 0, halfUsed: false, ready: [] }}
           />
-          <LoyaltyChange look={look} services={pricedServices(b)} initial={{ size: program.size, half: program.half, full: program.full, friend: program.friend, minNaira: Math.round(program.minKobo / 100), countPast: program.countPast, on: program.on }} />
+          <LoyaltyChange look={look} services={pricedServices(b)} initial={{ size: program.size, half: program.half, full: program.full, minNaira: Math.round(program.minKobo / 100), countPast: program.countPast, on: program.on }} />
         </div>
       </div>
     </Shell>
@@ -233,7 +232,7 @@ function Shell({ children, intro }: { children: React.ReactNode; intro?: string 
     <div className="mx-auto grid max-w-4xl gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
       <div className="grid gap-1">
         <h1 className="text-heading">Loyalty card</h1>
-        <p className="text-body text-ink-muted">{intro ?? "Their visits fill their card. Friends they bring earn them a thank-you. Their WhatsApp number is their card, so nobody signs up."}</p>
+        <p className="text-body text-ink-muted">{intro ?? "Their visits fill their card. Their WhatsApp number is their card, so nobody signs up."}</p>
       </div>
       {children}
     </div>

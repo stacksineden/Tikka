@@ -107,6 +107,21 @@ export function BookingFlow({
   via?: "search";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Bring a friend: what this visitor gets from the customer who sent them (FriendWelcome keeps it).
+  const [friendWelcome, setFriendWelcome] = useState<{ from: string; welcome: string } | null>(null);
+  useEffect(() => {
+    const read = () => {
+      try {
+        const v = sessionStorage.getItem(`tikka-ref-welcome:${b.slug}`);
+        if (v) setFriendWelcome(JSON.parse(v));
+      } catch {
+        // nothing to show
+      }
+    };
+    read();
+    window.addEventListener("tikka-friend-welcome", read);
+    return () => window.removeEventListener("tikka-friend-welcome", read);
+  }, [b.slug]);
   const router = useRouter();
   const [svc, setSvc] = useState<ServiceItem | null>(null);
   const [step, setStep] = useState<Step>("option");
@@ -663,6 +678,11 @@ export function BookingFlow({
                     <Line label="Total" value={naira(price.totalNaira)} mono strong />
                   </div>
                 </div>
+                {friendWelcome && (
+                  <p className="text-body rounded-md bg-surface-sunken px-4 py-3">
+                    From {friendWelcome.from}&apos;s link: you get <b>{friendWelcome.welcome}</b>. It&apos;s taken off at your visit.
+                  </p>
+                )}
                 {noShow && (
                   <p className="text-body flex gap-2.5 rounded-md bg-gold-soft px-4 py-3">
                     <Info size={20} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" /> {noShowNotice(allNow)}
