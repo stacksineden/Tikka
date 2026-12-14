@@ -42,8 +42,8 @@ describe("Bring them back", () => {
   });
 
   it("writes a short message with their first name and the business", () => {
-    expect(bringBackMessage("away", { name: "Ada Obi" }, "Glow Studio")).toBe("Hi Ada, it's Glow Studio. We miss you! It's been a while, come and see us soon.");
-    expect(bringBackMessage("birthday", { name: "Ada" }, "Glow", "https://usetikka.com/glow")).toContain("Book a time here: https://usetikka.com/glow");
+    expect(bringBackMessage("away", { name: "Ada Obi" }, "Glow Studio")).toBe("Hi Ada, it's Glow Studio. It's been a while, how are you? We'd love to see you again. Shall I book you in?");
+    expect(bringBackMessage("birthday", { name: "Ada" }, "Glow", "https://usetikka.com/glow")).toContain("Or pick a time here: https://usetikka.com/glow");
     expect(bringBackMessage("never", { name: "Ada" }, "Glow")).not.toMatch(/\b(win|luck|prize)/i);
   });
 });

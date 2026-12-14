@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Client, ClientVisit } from "./clients";
-import { cameBack, defaultBackOffer, dueGapDays, followUpNudgeText, followUps, type FollowUpInput } from "./follow-up";
+import { cameBack, defaultBackOffer, dueGapDays, followUpNudgeText, followUps, offerWords, type FollowUpInput } from "./follow-up";
 
 const NOW = new Date("2026-12-13T15:00:00+01:00");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
@@ -24,13 +24,33 @@ const base = (clients: Client[], more: Partial<FollowUpInput> = {}): FollowUpInp
   ...more,
 });
 
+describe("offerWords", () => {
+  it("reads like something the customer has", () => {
+    expect(offerWords("₦5,000 off any makeup")).toBe("₦5,000 off any makeup");
+    expect(offerWords("Free photoshoot with your makeup")).toBe("a free photoshoot with your makeup");
+    expect(offerWords("Free lashes with your next makeup")).toBe("free lashes with your next makeup");
+    expect(offerWords("Free alterations")).toBe("free alterations");
+    expect(offerWords("Free head massage")).toBe("a free head massage");
+  });
+});
+
 describe("followUps", () => {
+  it("every message asks a question they can answer, and never sounds like a system", () => {
+    const ada = client("Ada Obi", "+2348030000001", [{ kind: "tikka", title: "Tikka: ₦5,000 off any makeup", status: "claimed", claimId: "c1", at: daysAgo(0.1), expiresAt: daysAgo(-14) }]);
+    const bola = client("Bola", "+2348030000002", [{ kind: "tikka", title: "Tikka: Free lashes", status: "claimed", claimId: "c2", at: daysAgo(6), expiresAt: "2026-12-14T20:00:00+01:00" }]);
+    for (const row of followUps(base([ada, bola]))) {
+      expect(row.message.split(" Or pick a time here:")[0]).toContain("?");
+      expect(row.message).not.toMatch(/reward|claim|tikka:|we miss you/i);
+    }
+  });
+
   it("thanks someone who claimed today, once", () => {
     const ada = client("Ada Obi", "+2348030000001", [{ kind: "tikka", title: "Tikka: ₦5,000 off any makeup", status: "claimed", claimId: "c1", at: daysAgo(0.1), expiresAt: daysAgo(-14) }]);
     const [row] = followUps(base([ada]));
     expect(row.kind).toBe("claimed");
-    expect(row.message).toContain("Hi Ada, it's Glow Studio");
-    expect(row.message).toContain("₦5,000 off any makeup");
+    expect(row.message).toContain("Hi Ada! It's Glow Studio");
+    expect(row.message).toContain("You have ₦5,000 off any makeup with us");
+    expect(row.message).not.toMatch(/reward|claim/i);
     expect(row.message.replace(/https:\/\/\S+/g, "")).not.toMatch(/tikka|drop|\bwin|luck/i);
     expect(followUps(base([ada], { marks: [{ phone: ada.phone!, kind: "claimed", ref: "c1", skipped: false, at: NOW.toISOString() }] }))).toEqual([]);
   });

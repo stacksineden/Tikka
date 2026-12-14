@@ -140,7 +140,8 @@ export function followUps(input: FollowUpInput): FollowUp[] {
   const isMarked = (phone: string, kind: FollowUpKind, ref: string) => marked.has(`${phone}|${kind}|${ref}`);
   const lastBack = new Map<string, number>();
   for (const m of input.marks) if (m.kind === "back") lastBack.set(m.phone, Math.max(lastBack.get(m.phone) ?? 0, new Date(m.at).getTime()));
-  const book = (extra = "") => ` Book a time here: ${link}${extra}`;
+  // Ask, don't announce: a question they can answer with one word, and the link as the other way.
+  const book = (extra = "") => ` Or pick a time here: ${link}${extra}`;
   const offer = input.backOffer?.trim() || defaultBackOffer(input.category);
 
   const out: FollowUp[] = [];
@@ -158,19 +159,19 @@ export function followUps(input: FollowUpInput): FollowUp[] {
     for (const t of tikkas) {
       if (dayOf(t.at) !== today || isMarked(phone, "claimed", t.claimId!)) continue;
       const reward = t.title.replace(/^Tikka: /, "");
-      found.push({ kind: "claimed", ref: t.claimId!, why: reward, message: `Hi ${name}, it's ${biz}. Thank you for claiming your reward: ${reward}. It's yours until ${shortDate(t.expiresAt ?? now.toISOString())}.${book()}` });
+      found.push({ kind: "claimed", ref: t.claimId!, why: reward, message: `Hi ${name}! It's ${biz} 😊 Thank you for getting our offer today. You have ${offerWords(reward)} with us, any time until ${shortDate(t.expiresAt ?? now.toISOString())}. When would you like to come in?${book()}` });
     }
     // Runs out tomorrow: a Tikka or a next-visit reward.
     for (const t of tikkas) {
       if (!t.expiresAt || dayOf(t.expiresAt) !== tomorrow || isMarked(phone, "expiring", t.claimId!)) continue;
       const reward = t.title.replace(/^Tikka: /, "");
-      found.push({ kind: "expiring", ref: t.claimId!, why: reward, message: `Hi ${name}, it's ${biz}. Your ${reward} runs out tomorrow. Come in today or tomorrow to use it.${book()}` });
+      found.push({ kind: "expiring", ref: t.claimId!, why: reward, message: `Hi ${name}, quick one from ${biz}: tomorrow is the last day to use your ${lower(reward)}. Can you come in today or tomorrow? Reply and I'll keep a time for you.${book()}` });
     }
     for (const n of nextByPhone.get(phone) ?? []) {
       if (n.booked) continue;
       if (dayOf(n.expiresAt) === tomorrow) {
         if (!isMarked(phone, "expiring", n.claimId))
-          found.push({ kind: "expiring", ref: n.claimId, why: n.title, message: `Hi ${name}, it's ${biz}. Your ${lower(n.title)} runs out tomorrow. Come in today or tomorrow to get it.${book(`?tikka=${encodeURIComponent(n.token)}`)}` });
+          found.push({ kind: "expiring", ref: n.claimId, why: n.title, message: `Hi ${name}, quick one from ${biz}: tomorrow is the last day to use your ${lower(n.title)}. Can you come in today or tomorrow? Reply and I'll keep a time for you.${book(`?tikka=${encodeURIComponent(n.token)}`)}` });
         continue;
       }
       const week = now.getTime() - new Date(n.issuedAt).getTime() >= NEXT_VISIT_NUDGE_DAYS * DAY;
@@ -180,14 +181,14 @@ export function followUps(input: FollowUpInput): FollowUp[] {
           kind: "next_visit",
           ref: n.claimId,
           why: `${n.title} · until ${shortDate(n.expiresAt)}`,
-          message: `Hi ${name}, it's ${biz}. Your ${lower(n.title)} is still waiting for you, until ${shortDate(n.expiresAt)}.${book(`?tikka=${encodeURIComponent(n.token)}`)}`,
+          message: `Hi ${name}! It's ${biz}. Just reminding you, you still have ${offerWords(n.title)} with us, any time until ${shortDate(n.expiresAt)}. Shall I book you in?${book(`?tikka=${encodeURIComponent(n.token)}`)}`,
         });
     }
     // A friend they sent came in: their thank-you is waiting.
     for (const f of input.loyalty?.friends[phone] ?? []) {
       if (isMarked(phone, "friend", f.ref)) continue;
-      const who = f.friend ? `sending ${f.friend} to us` : "sending a friend to us";
-      found.push({ kind: "friend", ref: f.ref, why: `${f.label} · until ${shortDate(f.until)}`, message: `Hi ${name}, it's ${biz}. Thank you for ${who}! Your thank-you is waiting: ${lower(f.label)}. Come in any time before ${shortDate(f.until)} to get it.` });
+      const who = f.friend ? `sending ${f.friend} our way` : "sending your friend our way";
+      found.push({ kind: "friend", ref: f.ref, why: `${f.label} · until ${shortDate(f.until)}`, message: `Hi ${name}! It's ${biz}. Thank you so much for ${who} 🙏 As a thank-you, you get ${offerWords(f.label)} on your next visit, any time before ${shortDate(f.until)}. When are you coming in?` });
     }
     // A booked visit they came to, not long ago: the pass takes their review.
     const v = c.history.find((h) => h.kind === "booking" && (h.status === "came" || h.status === "paid") && h.passToken && new Date(h.at).getTime() <= now.getTime());
@@ -207,7 +208,7 @@ export function followUps(input: FollowUpInput): FollowUp[] {
             kind: "due",
             ref: lastDay,
             why: `${title} · ${weeksText(daysBetween(lastDay, today))} ago`,
-            message: `Hi ${name}, it's ${biz}. It's been ${weeksText(daysBetween(lastDay, today))} since your ${lower(title)}. Ready for the next one?${book()}`,
+            message: `Hi ${name}! It's ${biz}. It's been ${weeksText(daysBetween(lastDay, today))} since your ${lower(title)}, so you might be due for the next one. Want me to book you in this week?${book()}`,
           });
       }
     }
@@ -221,7 +222,7 @@ export function followUps(input: FollowUpInput): FollowUp[] {
         kind: "back",
         ref: today.slice(0, 7),
         why: `Last came ${weeksText(daysBetween(dayOf(c.lastVisit!), today))} ago · ${c.visits} ${c.visits === 1 ? "visit" : "visits"}`,
-        message: `Hi ${name}, it's ${biz}. We miss you! Come back by ${until} and get ${offer}.${book()}`,
+        message: `Hi ${name}, it's ${biz}. It's been a while, how are you? We'd love to see you again, so here's something just for you: ${offer} on your next visit, if you come by ${until}. Shall I book you in?${book()}`,
       });
     }
 
@@ -247,6 +248,18 @@ export function cameBack(clients: Client[], marks: FollowUpMark[], now: Date): {
     if (c?.lastVisit && new Date(c.lastVisit).getTime() > at) came++;
   }
   return { sent: latest.size, came };
+}
+
+/**
+ * An offer in words a customer reads as theirs: "₦5,000 off any makeup", "a free photoshoot with
+ * your makeup", "free alterations". Never "your reward" or "your Tikka".
+ */
+export function offerWords(s: string): string {
+  const t = lower(s);
+  if (!/^free\s/i.test(t)) return t;
+  // "free photoshoot with your makeup" → "a free …"; "free alterations", "free lashes" stay plural.
+  const noun = t.split(/\s+(?:with|on|for|when|after|at)\s+/i)[0].trim().split(/\s+/).pop() ?? "";
+  return /[^s]s$/i.test(noun) ? t : `a ${t}`;
 }
 
 /** Lowercase the first letter unless it's a name-like word or a ₦ amount: "Free lashes" → "free lashes". */

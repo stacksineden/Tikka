@@ -254,7 +254,7 @@ export function passMessage(business: string, b: Pick<Booking, "firstName" | "se
 
 /** The owner's message after a visit: the pass, where the customer can rate it (once, within 30 days). */
 export function reviewAskMessage(business: string, b: Pick<Booking, "firstName" | "service">, token: string): string {
-  return `Hi ${b.firstName}, thank you for coming to ${business} for your ${b.service}! How was it? It would mean a lot if you left a quick review here: ${passUrl(token)}`;
+  return `Hi ${b.firstName}! It's ${business}. Thank you for coming in for your ${/^[A-Z][a-z]/.test(b.service) ? b.service.charAt(0).toLowerCase() + b.service.slice(1) : b.service}, how did you find it? If you have a minute, a quick review would really help us: ${passUrl(token)}`;
 }
 
 /** The owner's message after moving a booking. */

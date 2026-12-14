@@ -89,8 +89,8 @@ export function stageAction(c: Client, stage: ClientStage, ctx: { business: stri
     case "new":
       if (c.openTikka && !c.openTikka.booked) return book("Book them in");
       if (c.history.some((h) => h.kind === "tikka")) {
-        const book = ctx.link ? ` Book a time here: ${ctx.link}` : "";
-        return wa("Message", `Hi ${name}, it's ${ctx.business}. We'd love to see you, come in soon.${book}`);
+        const book = ctx.link ? ` Or pick a time here: ${ctx.link}` : "";
+        return wa("Message", `Hi ${name}! It's ${ctx.business}. We'd love to see you. When would you like to come in?${book}`);
       }
       return book("Book them in");
     case "came": {

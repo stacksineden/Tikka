@@ -54,6 +54,10 @@ export function FollowUpScreen({
   const [items, setItems] = useState(initial);
   const [undo, setUndo] = useState<FollowUp | null>(null);
   const [stepping, setStepping] = useState(false);
+  // The owner's own changes to a message, by row, kept while the screen is open.
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const textOf = (x: FollowUp) => edits[rowKey(x)] ?? x.message;
+  const setText = (x: FollowUp, t: string) => setEdits((e) => ({ ...e, [rowKey(x)]: t }));
   const [, start] = useTransition();
 
   const mark = (x: FollowUp, skipped: boolean) => {
@@ -80,7 +84,7 @@ export function FollowUpScreen({
         <h1 className="text-heading">Follow up</h1>
         <p className="text-body text-ink-muted">
           {items.length
-            ? `${items.length} ${items.length === 1 ? "person" : "people"} to message today. Tap Send and WhatsApp opens with the message ready. Change it if you like.`
+            ? `${items.length} ${items.length === 1 ? "person" : "people"} to message today. Tap Send and WhatsApp opens with the message ready. Tap "See or change the message" to put it in your own words.`
             : "Nobody to message right now. Check back tomorrow: people show here when they claim, when their reward is about to run out, and when they're due back."}
         </p>
       </div>
@@ -106,7 +110,7 @@ export function FollowUpScreen({
           </div>
           <ul className="grid gap-2">
             {g.rows.slice(0, 40).map((x) => (
-              <Row key={`${x.phone}-${x.kind}-${x.ref}`} x={x} onSent={() => mark(x, false)} onDone={() => mark(x, true)} />
+              <Row key={rowKey(x)} x={x} text={textOf(x)} onText={(t) => setText(x, t)} onSent={() => mark(x, false)} onDone={() => mark(x, true)} />
             ))}
           </ul>
           {g.rows.length > 40 && <p className="text-caption text-ink-muted">And {g.rows.length - 40} more after these.</p>}
@@ -126,14 +130,45 @@ export function FollowUpScreen({
         </div>
       )}
 
-      {stepping && <SendAll items={sendable.filter((x) => items.includes(x))} onSent={(x) => mark(x, false)} onSkip={(x) => mark(x, true)} onClose={() => setStepping(false)} />}
+      {stepping && <SendAll items={sendable.filter((x) => items.includes(x))} textOf={textOf} onText={setText} onSent={(x) => mark(x, false)} onSkip={(x) => mark(x, true)} onClose={() => setStepping(false)} />}
     </>
   );
 }
 
-function Row({ x, onSent, onDone }: { x: FollowUp; onSent: () => void; onDone: () => void }) {
+const rowKey = (x: FollowUp) => `${x.phone}-${x.kind}-${x.ref}`;
+const MAX_MESSAGE = 1000;
+
+/** The message, editable: what's in the box is what WhatsApp opens with. */
+function MessageBox({ x, text, onText, className = "" }: { x: FollowUp; text: string; onText: (t: string) => void; className?: string }) {
+  const changed = text !== x.message;
+  const empty = !text.trim();
+  return (
+    <div className={`grid gap-1 ${className}`}>
+      <label htmlFor={`msg-${rowKey(x)}`} className="sr-only">
+        Message to {x.name}
+      </label>
+      <textarea
+        id={`msg-${rowKey(x)}`}
+        value={text}
+        onChange={(e) => onText(e.target.value.slice(0, MAX_MESSAGE))}
+        rows={Math.min(9, Math.max(4, Math.ceil(text.length / 38)))}
+        className="text-body w-full resize-y rounded-md border border-line bg-surface p-3"
+      />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-caption text-ink-muted">{empty ? "Write something before you send." : changed ? "Your words. Send uses this." : "Change anything you like before you send."}</span>
+        {changed && (
+          <button type="button" className="text-caption min-h-11 shrink-0 px-1 font-semibold text-brand" onClick={() => onText(x.message)}>
+            Use ours again
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Row({ x, text, onText, onSent, onDone }: { x: FollowUp; text: string; onText: (t: string) => void; onSent: () => void; onDone: () => void }) {
   const [open, setOpen] = useState(false);
-  const href = x.message ? waLink(x.phone, x.message) : null;
+  const href = x.message && text.trim() ? waLink(x.phone, text.trim()) : null;
   return (
     <li className="grid gap-2 rounded-card border border-line bg-surface-raised px-4 py-3">
       <div className="flex items-start gap-3">
@@ -155,20 +190,34 @@ function Row({ x, onSent, onDone }: { x: FollowUp; onSent: () => void; onDone: (
       {x.message && (
         <div className="flex items-center gap-2">
           <button type="button" className="text-caption inline-flex min-h-11 flex-1 items-center gap-1 text-left text-ink-muted" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-            <ChevronDown size={14} className={open ? "rotate-180" : ""} aria-hidden="true" /> {open ? "Hide the message" : "See the message"}
+            <ChevronDown size={14} className={open ? "rotate-180" : ""} aria-hidden="true" /> {open ? "Hide the message" : "See or change the message"}
           </button>
           <button type="button" className="text-caption inline-flex min-h-11 items-center gap-1 px-2 font-semibold text-ink-muted" onClick={onDone}>
             <Check size={14} aria-hidden="true" /> Done
           </button>
         </div>
       )}
-      {open && <p className="text-body whitespace-pre-line rounded-md bg-surface p-3">{x.message}</p>}
+      {open && <MessageBox x={x} text={text} onText={onText} />}
     </li>
   );
 }
 
 /** Send all: one person at a time, a tap each (phones only open WhatsApp from a tap). */
-function SendAll({ items, onSent, onSkip, onClose }: { items: FollowUp[]; onSent: (x: FollowUp) => void; onSkip: (x: FollowUp) => void; onClose: () => void }) {
+function SendAll({
+  items,
+  textOf,
+  onText,
+  onSent,
+  onSkip,
+  onClose,
+}: {
+  items: FollowUp[];
+  textOf: (x: FollowUp) => string;
+  onText: (x: FollowUp, t: string) => void;
+  onSent: (x: FollowUp) => void;
+  onSkip: (x: FollowUp) => void;
+  onClose: () => void;
+}) {
   const [list] = useState(items);
   const [i, setI] = useState(0);
   const x = list[i];
@@ -182,13 +231,14 @@ function SendAll({ items, onSent, onSkip, onClose }: { items: FollowUp[]; onSent
         </button>
       </Sheet>
     );
-  const href = waLink(x.phone, x.message);
+  const text = textOf(x);
+  const href = text.trim() ? waLink(x.phone, text.trim()) : null;
   return (
     <Sheet title={`${i + 1} of ${list.length}: ${x.name}`} onClose={onClose}>
       <p className="text-caption text-ink-muted">
         {kindLabel(x.kind)} · {x.why}
       </p>
-      <p className="text-body mt-3 whitespace-pre-line rounded-md bg-surface p-3">{x.message}</p>
+      <MessageBox key={rowKey(x)} x={x} text={text} onText={(t) => onText(x, t)} className="mt-3" />
       {href && (
         <a
           href={href}
@@ -244,7 +294,7 @@ function OfferEditor({ offer, fallback }: { offer: string | null; fallback: stri
         Your comeback offer
       </label>
       <p className="text-caption text-ink-muted">
-        In &quot;We miss you! Come back by … and get <b>{text.trim() || fallback}</b>.&quot; A free extra works better than a small discount.
+        In &quot;We&apos;d love to see you again, so here&apos;s something just for you: <b>{text.trim() || fallback}</b> on your next visit.&quot; A free extra works better than a small discount.
       </p>
       <div className="flex gap-2">
         <input

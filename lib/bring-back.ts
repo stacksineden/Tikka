@@ -17,9 +17,9 @@ export const BRING_BACK_LISTS: { id: BringBackList; title: string; why: string; 
 const first = (name: string) => name.trim().split(/\s+/)[0] || "there";
 
 export function bringBackMessage(list: BringBackList, c: Pick<Client, "name">, businessName: string, link?: string): string {
-  const hi = `Hi ${first(c.name)}, it's ${businessName}.`;
-  const book = link ? ` Book a time here: ${link}` : "";
-  if (list === "birthday") return `${hi} Happy birthday this month! Come and treat yourself, we'd love to see you.${book}`;
-  if (list === "never") return `${hi} Your reward from us is still waiting. Come in and use it before it runs out.${book}`;
-  return `${hi} We miss you! It's been a while, come and see us soon.${book}`;
+  const name = first(c.name);
+  const book = link ? ` Or pick a time here: ${link}` : "";
+  if (list === "birthday") return `Hi ${name}! It's ${businessName}. Happy birthday month 🎉 Come and treat yourself, we'd love to have you. Shall I book you in?${book}`;
+  if (list === "never") return `Hi ${name}, it's ${businessName}. You still have our offer waiting for you, and I don't want you to miss it. When can you come in?${book}`;
+  return `Hi ${name}, it's ${businessName}. It's been a while, how are you? We'd love to see you again. Shall I book you in?${book}`;
 }
