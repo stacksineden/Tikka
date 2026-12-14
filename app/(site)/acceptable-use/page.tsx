@@ -7,7 +7,7 @@ import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
 // payments only after an ID check (supabase/migrations/20261129100000_id_verification.sql), money
 // split straight to the business's own Paystack subaccount, Tikka never refunds (REVENUE_PLAN 5.2).
 // To be checked by Tikka's lawyer like the terms and privacy policy.
-const UPDATED = "5 December 2026";
+const UPDATED = "14 December 2026";
 const CONTACT = "hello@usetikka.com";
 
 export const metadata: Metadata = {
@@ -96,7 +96,7 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          Your customer&apos;s payment goes straight to your bank account through Paystack. Tikka never holds it, so Tikka can&apos;t refund it. You are responsible
+          Your customer&apos;s payment goes straight to your bank account, by bank transfer or by card through Paystack. Tikka never holds it, so Tikka can&apos;t refund it. You are responsible
           for your service and for any refund.
         </p>
         <ul>

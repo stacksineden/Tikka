@@ -7,7 +7,7 @@ import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
 // refund and liability wording is interim. scripts/check-legal.ts refuses a production build if a
 // blank or the placeholder marker comes back.
 const DRAFT = false;
-const UPDATED = "5 December 2026";
+const UPDATED = "14 December 2026";
 const CONTACT = "hello@usetikka.com";
 
 export const metadata: Metadata = {
@@ -69,7 +69,12 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>
-          When you pay a business online through Tikka (a booking deposit or a payment link), Tikka charges a service fee of 3% of the payment, at least ₦200 and
+          If the business takes bank transfers, you send the money straight to the business&apos;s own bank account, shown with its name from the bank. Tikka
+          doesn&apos;t receive or hold it and charges no fee on it. The business checks its bank and confirms it arrived; your booking or payment link is marked paid
+          then. Send exactly the amount shown, to that account only.
+        </li>
+        <li>
+          When you pay a business by card through Tikka (a booking deposit or a payment link), Tikka charges a service fee of 3% of the payment, at least ₦200 and
           never more than ₦2,500. The business chooses whether you pay it on top of its amount or it comes out of its amount. If you pay it, you see the fee and the
           total before you pay.
         </li>
@@ -141,7 +146,12 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>
-          Tikka&apos;s service fee on every payment your customers make through Tikka (deposits and payment links) is 3% of the payment, at least ₦200 and never
+          Bank transfers: your customers pay deposits and payment links straight into your own bank account. Tikka doesn&apos;t receive, hold or refund them and
+          charges no fee on them. Confirm each one on Tikka only after you see it in your bank balance (not from an SMS or a screenshot). Keep your account details
+          on Tikka correct: customers pay the account Tikka shows.
+        </li>
+        <li>
+          Tikka&apos;s service fee on every card payment your customers make through Tikka (deposits and payment links) is 3% of the payment, at least ₦200 and never
           more than ₦2,500. Paystack&apos;s fee comes out of Tikka&apos;s fee. You choose in Get paid whether your customer pays it on top or it comes out of the
           payment; until you choose, it comes out of the payment. A payment link or booking keeps the choice that applied when it was made.
         </li>

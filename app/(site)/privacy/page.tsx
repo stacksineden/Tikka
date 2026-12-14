@@ -10,7 +10,7 @@ import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
 // address in once the CAC issues it. scripts/check-legal.ts refuses a production build if a
 // blank or the placeholder marker comes back.
 const DRAFT = false;
-const UPDATED = "3 December 2026";
+const UPDATED = "14 December 2026";
 const CONTACT = "hello@usetikka.com";
 
 export const metadata: Metadata = {
@@ -150,10 +150,11 @@ const sections: LegalSection[] = [
           for your alerts and daily summary, your staff&apos;s emails, and your payments. Payments are handled by Paystack; we never see your card number.
         </p>
         <p>
-          If you take payments from your customers through Tikka, we also collect the bank account they go to (the bank, the last 4 digits and the account name
+          If you take payments from your customers through Tikka, we also collect the bank account they go to (the bank, the account number and the account name
           from your bank), a photo of the owner&apos;s ID with the name on it, and, if your business is registered, your CAC number and certificate. We use them only
           to check your business before switching payments on, to meet our payment partner&apos;s rules, and to deal with disputes or fraud. They&apos;re stored
-          privately: only Tikka&apos;s review team can see them, never your customers or staff. We keep them while your business takes payments and for 12 months
+          privately: only Tikka&apos;s review team can see them, never your customers or staff. The one exception is your bank account: if you take bank
+          transfers, customers paying you see the bank, the account number and the account name, so they can send the money. We keep them while your business takes payments and for 12 months
           after, unless the law needs us to keep them longer.
         </p>
         <p>
@@ -220,7 +221,7 @@ const sections: LegalSection[] = [
           <li>Supabase: our database, sign-in and file storage (stored in Ireland).</li>
           <li>Vercel: hosts the website.</li>
           <li>Meta (WhatsApp Business Platform): sends and receives WhatsApp messages.</li>
-          <li>Paystack: takes payments from businesses, and from customers paying a business (deposits and payment links) with Tikka&apos;s service fee.</li>
+          <li>Paystack: takes payments from businesses, card payments from customers paying a business (deposits and payment links) with Tikka&apos;s service fee, and checks the name on a bank account with the bank.</li>
           <li>Google: sign-in with Google for businesses, and the fonts on our pages.</li>
           <li>PostHog: how businesses use the dashboard, and errors (stored in the European Union).</li>
         </ul>
