@@ -454,7 +454,7 @@ export function BookingsBoard({
           <Sheet
             open={sheet?.kind === "deposit"}
             onClose={() => setSheet(null)}
-            title="A deposit they paid you"
+            title={sheet?.kind === "deposit" && sheet.b.depositPaidKobo ? "Change the deposit" : "Add a deposit"}
             sub={sheet?.kind === "deposit" ? `${sheet.b.firstName} · ${sheet.b.service} · ${whenLabel(sheet.b.startsAt)}` : undefined}
           >
             {sheet?.kind === "deposit" && (
@@ -527,7 +527,7 @@ export function BookingsBoard({
                     {depositEditable(b) && (
                       <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "deposit", b })}>
                         <Wallet size={18} aria-hidden="true" />
-                        {b.depositPaidKobo ? "Change the deposit" : "Add a deposit"}
+                        {b.depositPaidKobo ? "Change the deposit" : payLinks && b.phone ? "Add a deposit or send a payment link" : "Add a deposit"}
                       </button>
                     )}
                     {b.status === "booked" && (
@@ -980,6 +980,12 @@ function DepositForm({ b, pending, error, onSubmit, payLinks, onLink, onDone }: 
   const [paid, setPaid] = useState<{ id: string; kobo: number; note: string; paidAt: string }[]>([]);
   const [linking, startLink] = useTransition();
   const [linkError, setLinkError] = useState("");
+  // Two ways in, one decision (14 Dec 2026): send a payment link for it, or record money they already paid.
+  // The link used to sit at the bottom under the "already paid" form, so owners sent one from Money instead
+  // and it never reached the booking.
+  const canLink = !had && payLinks && !!b.phone;
+  const [mode, setMode] = useState<null | "link" | "paid">(canLink ? null : "paid");
+  const [linkAmount, setLinkAmount] = useState(0);
   useEffect(() => {
     if (had || !b.phone) return;
     let live = true;
@@ -1026,6 +1032,36 @@ function DepositForm({ b, pending, error, onSubmit, payLinks, onLink, onDone }: 
           )}
         </div>
       )}
+      {canLink && (
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Has the customer paid yet">
+          <button type="button" className={`btn min-h-14 ${mode === "link" ? "" : "btn-secondary"}`} aria-pressed={mode === "link"} onClick={() => setMode("link")}>
+            Send a payment link
+          </button>
+          <button type="button" className={`btn min-h-14 ${mode === "paid" ? "" : "btn-secondary"}`} aria-pressed={mode === "paid"} onClick={() => setMode("paid")}>
+            They already paid me
+          </button>
+        </div>
+      )}
+      {mode === "link" && (
+        <div className="grid gap-2.5 rounded-md bg-surface-sunken p-3">
+          <label htmlFor="bk-link" className="text-label">How much should they pay now?</label>
+          <NairaInput id="bk-link" value={linkAmount} onChange={setLinkAmount} label="How much should they pay now?" />
+          {b.priceKobo ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-caption text-ink-muted">Their price is {naira(b.priceKobo / 100)}.</span>
+              <Chip on={linkAmount === Math.round(b.priceKobo / 100)} onClick={() => setLinkAmount(Math.round(b.priceKobo! / 100))}>
+                All of it
+              </Chip>
+            </div>
+          ) : null}
+          <p className="text-caption text-ink-muted">When {b.firstName} pays, it shows on this booking as their deposit, on Today and in Money.</p>
+          <button type="button" className="btn min-h-12" disabled={pending || linkAmount < 100} onClick={() => onLink(linkAmount)}>
+            {pending ? "Making the link…" : linkAmount >= 100 ? `Send a ${naira(linkAmount)} payment link` : "Type the amount"}
+          </button>
+        </div>
+      )}
+      {mode === "paid" && (
+        <>
       <p className="text-body text-ink-muted">Money they sent you or paid you in person for this booking.</p>
       <DepositFields deposit={deposit} setDeposit={setDeposit} method={method} setMethod={setMethod} paidOn={paidOn} setPaidOn={setPaidOn} bookedOn={bookedOn} more={more} setMore={setMore} />
       <button type="button" className="btn min-h-12" disabled={pending || !deposit || !method} onClick={() => onSubmit(deposit, method!, paidOn, !more)}>
@@ -1036,13 +1072,7 @@ function DepositForm({ b, pending, error, onSubmit, payLinks, onLink, onDone }: 
           Remove the deposit
         </button>
       )}
-      {!had && payLinks && b.phone && (
-        <div className="grid gap-1.5 border-t border-line pt-3">
-          <p className="text-body text-ink-muted">Not paid yet? Send them a payment link for it. When they pay, it shows here as the deposit.</p>
-          <button type="button" className="btn btn-secondary min-h-12" disabled={pending || deposit < 100} onClick={() => onLink(deposit)}>
-            {deposit ? `Send a ${naira(deposit)} payment link` : "Type the amount, then send a payment link"}
-          </button>
-        </div>
+        </>
       )}
       <p role="alert" className="text-caption min-h-5 text-danger">
         {error}

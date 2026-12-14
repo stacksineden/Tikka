@@ -6,13 +6,13 @@
   "minutes": 2,
   "summary": "Ask anyone to pay you online: a balance, a custom job or paying ahead. It goes straight to your bank.",
   "app": {
-    "href": "/app/money",
-    "label": "Open Money"
+    "href": "/app/bookings",
+    "label": "Open Calendar"
   },
   "steps": [
     {
       "title": "Make the link",
-      "body": "In Money, tap \"Send a payment link\". Or open a customer and send one for what they owe. Pick who it's for, type the amount (from ₦100) and a short note of what it's for, then tap \"Make the link\"."
+      "body": "Start from what it's for, so the payment lands in the right place. For a booking, open it on Calendar, tap More, then \"Add a deposit or send a payment link\". For someone here today, tap Take payment on Today. For anything else, open the customer and tap \"Send a payment link\". Type the amount (from ₦100) and send it."
     },
     {
       "title": "Send it",
@@ -31,7 +31,7 @@
     "steps": [
       {
         "title": "Make the link",
-        "body": "In Money, tap \"Send a payment link\". Or open a customer and send one for what they owe. Pick who it's for, type the amount (from ₦100) and a short note of what it's for, then tap \"Make the link\"."
+        "body": "Start from what it's for, so the payment lands in the right place. For a booking, open it on Calendar, tap More, then \"Add a deposit or send a payment link\". For someone here today, tap Take payment on Today. For anything else, open the customer and tap \"Send a payment link\". Type the amount (from ₦100) and send it."
       },
       {
         "title": "Send it",

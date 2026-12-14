@@ -11,7 +11,7 @@ export type KnownCustomer = { name: string; phone: string };
  * One name per number (4 Dec 2026). When a known number is typed with another name ("Mofyn" for
  * 0803 … saved as "Mofinyinfoluwa"), the form asks: use the saved name, or change their name to the
  * new one everywhere. Until then the form waits (`waiting`). A known number typed with no name yet
- * fills the name in (`fillFrom`). Used by New sale, Add a booking and a payment link from Money.
+ * fills the name in (`fillFrom`). Used by New sale, Add a booking and a payment link from a customer.
  */
 export function useOneName(customers: KnownCustomer[] | undefined, name: string, phone: string, setName: (n: string) => void) {
   // "phone|name" the owner chose to keep (their name was changed to it).

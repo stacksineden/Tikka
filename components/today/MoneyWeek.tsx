@@ -1,12 +1,9 @@
 import { Bell, ChevronRight, CircleAlert, Moon } from "lucide-react";
-import { getClients } from "@/lib/clients-data";
-import { knownCustomers } from "@/lib/clients";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getBookings } from "@/lib/bookings-data";
 import { todayKey, watInstant } from "@/lib/bookings";
 import { StayFresh } from "@/components/payments/StayFresh";
-import { PayLinkSheet } from "@/components/payments/PayLinkSheet";
 import { getBusiness, isDbId } from "@/lib/data";
 import { getLedger } from "@/lib/ledger-data";
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
@@ -29,13 +26,12 @@ export async function MoneyWeek({ user }: { user: SessionUser }) {
   const now = new Date();
   const from = weekStart(now);
   const to = new Date(from.getTime() + 7 * 86_400_000);
-  const [ledger, bookings, links, b, limit, clients] = await Promise.all([
+  const [ledger, bookings, links, b, limit] = await Promise.all([
     getLedger(user),
     getBookings(user, new Date(from.getTime() - 60 * 86_400_000), new Date(now.getTime() + 120 * 86_400_000)),
     ownerPayLinks(user),
     getBusiness(user),
     payLinkLimit(user),
-    getClients(user),
   ]);
   const deposits = depositsOf(bookings);
   const m = moneyBetween(ledger, deposits, from, to);
@@ -84,9 +80,13 @@ export async function MoneyWeek({ user }: { user: SessionUser }) {
             {waiting.length} waiting · {naira(waiting.reduce((n, l) => n + l.amountKobo, 0))}. They turn to Paid as soon as the customer pays.
           </p>
         )}
-        <PayLinkList businessName={b?.name ?? ""} links={waitingFirst(links).slice(0, 5)} empty="Send one for a balance, a custom job or paying ahead. You'll see it here as Waiting, then Paid." />
+        <PayLinkList businessName={b?.name ?? ""} links={waitingFirst(links).slice(0, 5)} empty="Links you send show here as Waiting, then Paid." />
+        {/* No "Send a payment link" here (14 Dec 2026): a link from Money knew no booking, so a booking it paid
+            for still asked for the money on Today. Links start from the booking, Today or the customer. */}
         {limit.ready ? (
-          <PayLinkSheet businessName={b?.name ?? "us"} maxKobo={limit.maxKobo} customers={knownCustomers(clients)} className="btn btn-secondary btn-lg rounded-pill" />
+          <p className="text-caption text-ink-muted">
+            To send one, open their booking on Calendar, tap Take payment on Today, or open the customer&apos;s page. That way it lands on the right booking or bill.
+          </p>
         ) : (
           <PayLinksOff why={limit.why} />
         )}
