@@ -17,6 +17,9 @@ import {
   draftFromTemplate,
   dropItems,
   flowFor,
+  isOneReward,
+  suggestOneReward,
+  toOneReward,
   ELIGIBILITY,
   FINISHES,
   LIMITS,
@@ -161,7 +164,10 @@ function Builder({
   const main = useRef<HTMLElement>(null);
 
   const own = !draft.templateId;
-  const flow = flowFor(own);
+  /** "One reward": everyone gets the same card (no Legendary or Rare). Suggested for big-ticket services. */
+  const [one, setOne] = useState(() => isOneReward(initial));
+  const oneSuggested = useMemo(() => suggestOneReward(business.services), [business.services]);
+  const flow = flowFor(own, one);
   const at = changing ? flow.indexOf("cards") : Math.max(0, flow.indexOf(screen));
   const isTier = screen === "legendary" || screen === "rare" || screen === "thank_you";
 
@@ -324,7 +330,7 @@ function Builder({
             </Link>
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-label truncate">{changing ? `Change ${TIER_COPY[screen as Tier].word}` : screen === "goal" || screen === "offer" ? draft.name.trim() || (editing ? "Your draft" : TITLES[screen]) : TITLES[screen]}</div>
+            <div className="text-label truncate">{changing ? `Change ${TIER_COPY[screen as Tier].word}` : screen === "goal" || screen === "offer" ? draft.name.trim() || (editing ? "Your draft" : TITLES[screen]) : one && screen === "cards" ? "Your card" : TITLES[screen]}</div>
             <div className="text-caption text-ink-muted">
               {changing ? "Back to your cards when you're done" : `Step ${at + 1} of ${flow.length}`}
               {saved && !changing ? " · Draft saved" : ""}
@@ -352,18 +358,32 @@ function Builder({
                 templates={forGoal}
                 errors={errors}
                 spark={spark}
+                one={one}
+                oneSuggested={oneSuggested}
+                onOne={(v) => {
+                  setOne(v);
+                  if (!picked) return;
+                  const t = templates.find((x) => x.id === draft.templateId);
+                  if (v) update(toOneReward(draft));
+                  else if (t) {
+                    const next = { ...draftFromTemplate(draft, t), name: draft.name };
+                    update(loyaltyOn ? { ...next, bounceBack: { ...next.bounceBack, on: false } } : next);
+                  } else update(ownOffer(draft));
+                  setErrors({});
+                }}
                 onTemplate={(t) => {
                   setPicked(true);
-                  if (draft.templateId !== t.id) {
-                    const next = draftFromTemplate(draft, t);
+                  if (draft.templateId !== t.id || one !== isOneReward(draft)) {
+                    const base = draftFromTemplate(draft, t);
+                    const next = one ? toOneReward(base) : base;
                     update(loyaltyOn ? { ...next, bounceBack: { ...next.bounceBack, on: false } } : next);
                     setErrors({});
                   } else setErrors((e) => ({ ...e, offer: undefined }));
                 }}
                 onOwn={() => {
                   setPicked(true);
-                  if (draft.templateId || !picked) {
-                    update(ownOffer(draft));
+                  if (draft.templateId || !picked || one !== isOneReward(draft)) {
+                    update(one ? toOneReward(ownOffer(draft)) : ownOffer(draft));
                     setErrors({});
                   } else setErrors((e) => ({ ...e, offer: undefined }));
                 }}
@@ -371,8 +391,11 @@ function Builder({
             </Heading>
           )}
           {screen === "cards" && (
-            <Heading title="Your three cards" body="All filled in from the offer you picked. Happy? Continue. Want different words or numbers? Tap Change.">
-              <StepCards filled={filled} draft={draft} errors={errors} face={face} expiry={expiry} onChange={(t) => show(t, true)} />
+            <Heading
+              title={one ? "Your card" : "Your three cards"}
+              body={one ? "Everyone who claims gets this. Happy? Continue. Want different words? Tap Change." : "All filled in from the offer you picked. Happy? Continue. Want different words or numbers? Tap Change."}
+            >
+              <StepCards filled={filled} draft={draft} errors={errors} face={face} expiry={expiry} one={one} onChange={(t) => show(t, true)} />
             </Heading>
           )}
           {isTier && (
@@ -385,6 +408,7 @@ function Builder({
               face={face}
               expiry={expiry}
               onReward={setReward}
+              one={one}
               onRemove={(id) => update(withThankYouFilled({ ...draft, mix: "custom", rewards: draft.rewards.filter((x) => x.id !== id) }), [id])}
             />
           )}
@@ -528,6 +552,9 @@ function StepOffer({
   templates,
   errors,
   spark,
+  one,
+  oneSuggested,
+  onOne,
   onTemplate,
   onOwn,
 }: {
@@ -536,12 +563,44 @@ function StepOffer({
   templates: DropTemplate[];
   errors: Errors;
   spark: { onList: boolean } | null;
+  one: boolean;
+  oneSuggested: boolean;
+  onOne: (one: boolean) => void;
   onTemplate: (t: DropTemplate) => void;
   onOwn: () => void;
 }) {
   const ownOn = picked && !draft.templateId;
+  const styles: { one: boolean; title: string; body: string }[] = [
+    { one: false, title: "Mixed rewards", body: "A few special cards, and everyone gets something." },
+    { one: true, title: "One reward", body: "Everyone gets the same thing. Clear and sure." },
+  ];
   return (
     <>
+      <fieldset className="grid gap-2">
+        <legend className="text-label mb-1.5">How do you want to give rewards?</legend>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="How rewards are given">
+          {styles.map((x) => {
+            const on = one === x.one;
+            return (
+              <button
+                key={x.title}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => onOne(x.one)}
+                className={`grid content-start gap-1 rounded-card border p-3 text-left ${on ? "border-2 border-brand bg-brand-soft p-[11px]" : "border-line bg-surface-raised"}`}
+              >
+                <span className="text-label">{x.title}</span>
+                <span className="text-caption text-ink-muted">{x.body}</span>
+                {x.one && oneSuggested && <span className="text-caption w-fit rounded-pill bg-gold-soft px-2 py-0.5 font-bold text-gold-text">Suggested for your prices</span>}
+              </button>
+            );
+          })}
+        </div>
+        {oneSuggested && !one && (
+          <p className="text-caption text-ink-muted">Your services are big bookings. One sure reward usually brings more people in than a few special cards.</p>
+        )}
+      </fieldset>
       <div className="grid gap-3 lg:grid-cols-2" role="radiogroup" aria-label="Offers">
         {templates.map((t) => {
           const on = picked && draft.templateId === t.id;
@@ -564,9 +623,9 @@ function StepOffer({
                 </span>
               </span>
               <span className="grid gap-1.5">
-                {t.rewards.map((r, i) => (
+                {(one ? t.rewards.filter((r) => r.tier === "thank_you").slice(0, 1) : t.rewards).map((r, i) => (
                   <span key={`${r.tier}-${i}`} className="flex items-start gap-2">
-                    <RarityBadge tier={r.tier} />
+                    {one ? <span className="text-caption pt-0.5 font-bold text-ink-muted">Everyone gets</span> : <RarityBadge tier={r.tier} />}
                     <span className="text-label min-w-0 pt-0.5">{rewardLabel({ ...r, ...splitCondition(r) })}</span>
                   </span>
                 ))}
@@ -589,7 +648,7 @@ function StepOffer({
           <Sparkles size={20} className="shrink-0 text-brand" aria-hidden="true" />
           <span>
             <span className="text-title block text-[17px]">Make my own</span>
-            <span className="text-caption block text-ink-muted">Write every reward yourself, one card at a time, and see each card as you type.</span>
+            <span className="text-caption block text-ink-muted">{one ? "Write the reward yourself and see the card as you type." : "Write every reward yourself, one card at a time, and see each card as you type."}</span>
           </span>
         </button>
       </div>
@@ -612,6 +671,7 @@ function StepCards({
   errors,
   face,
   expiry,
+  one = false,
   onChange,
 }: {
   draft: DropDraft;
@@ -619,6 +679,7 @@ function StepCards({
   errors: Errors;
   face: React.ComponentProps<typeof LiveCard>["face"] & { prefix: string };
   expiry: string;
+  one?: boolean;
   onChange: (t: Tier) => void;
 }) {
   return (
@@ -640,9 +701,9 @@ function StepCards({
               <LiveCard reward={first} face={face} total={draft.total} finish={draft.finish} prefix={face.prefix} expiry={expiry} />
             </div>
             <div className="grid min-w-0 gap-1">
-              <span className="text-title text-[17px]">{TIER_COPY[tier].word}</span>
+              <span className="text-title text-[17px]">{one ? "Everyone gets" : TIER_COPY[tier].word}</span>
               <span className="text-caption tabular-nums text-on-night-muted">
-                {count(n)} Tikkas · {TIER_COPY[tier].share}
+                {count(n)} Tikkas · {one ? "every one the same" : TIER_COPY[tier].share}
                 {rewards.length > 1 ? ` · ${rewards.length} rewards` : ""}
               </span>
               {problem && (

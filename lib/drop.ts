@@ -469,8 +469,38 @@ export function copyDraft(from: DropDraft, now: Date, fromId: string): DropDraft
  *  "Make my own" writes each tier on its own screen. */
 export type Screen = "goal" | "offer" | "cards" | Tier | "when" | "review";
 
-export function flowFor(own: boolean): Screen[] {
-  return own ? ["goal", "offer", "legendary", "rare", "thank_you", "when", "review"] : ["goal", "offer", "cards", "when", "review"];
+export function flowFor(own: boolean, one = false): Screen[] {
+  if (own) return one ? ["goal", "offer", "thank_you", "when", "review"] : ["goal", "offer", "legendary", "rare", "thank_you", "when", "review"];
+  return ["goal", "offer", "cards", "when", "review"];
+}
+
+/* ------------------------------------------------- one reward or mixed */
+
+// "Mixed rewards" (Legendary, Rare and Thank-you) or "One reward" (everyone gets the same, sure thing;
+// the second visit, phase 4, 14 Dec 2026). A sure offer works better for big-ticket services, where a
+// few special cards can't carry the drop. One reward is simply a drop with only thank-you cards: the
+// deck, the claim and the counter need nothing new. Never called a surprise or a wild card.
+
+/** Every card is the same: no Legendary or Rare in it. */
+export function isOneReward(d: Pick<DropDraft, "rewards">): boolean {
+  return d.rewards.length > 0 && d.rewards.every((r) => r.tier === "thank_you");
+}
+
+/** Keeps the thank-you reward (the one most people come in for) and gives it to everyone. */
+export function toOneReward(d: DropDraft): DropDraft {
+  const keep = d.rewards.filter((r) => r.tier === "thank_you").slice(0, 1);
+  return withThankYouFilled({ ...d, mix: "custom", rewards: keep.length ? keep : [newReward("thank_you", {})] });
+}
+
+/** The price at which One reward is suggested: the business's middle priced service at ₦100,000 or more. */
+export const ONE_REWARD_FROM_NAIRA = 100_000;
+export function suggestOneReward(services: { price?: number | null; priceKind?: string }[]): boolean {
+  const prices = services
+    .filter((s) => s.priceKind !== "ask" && typeof s.price === "number" && s.price > 0)
+    .map((s) => s.price as number)
+    .sort((a, b) => a - b);
+  if (!prices.length) return false;
+  return prices[Math.floor((prices.length - 1) / 2)] >= ONE_REWARD_FROM_NAIRA;
 }
 
 /* -------------------------------------------------------- validation */
@@ -508,7 +538,7 @@ export function validateStep2(d: DropDraft): Errors {
     if (r.type === "percent_off" && (!r.value || r.value < 1 || r.value > 100)) e[key] = "Enter a percentage from 1 to 100.";
     else if (r.type === "naira_off" && (!r.value || r.value < 100)) e[key] = "Enter an amount in naira, at least ₦100.";
     else if ((r.type === "free_item" || r.type === "perk") && !r.what.trim())
-      e[key] = r.tier === "thank_you" ? "Name the small benefit everyone else gets." : "Say what they get.";
+      e[key] = r.tier === "thank_you" ? (isOneReward(d) ? "Say what everyone gets." : "Name the small benefit everyone else gets.") : "Say what they get.";
     else if (r.type === "action" && (!r.action.trim() || !r.what.trim())) e[key] = "Say what they do, and what they get for it.";
     else if (rewardLabel(r).length > LIMITS.reward) e[key] = `Keep it to ${LIMITS.reward} characters so it fits on the card.`;
     if (r.terms.length > LIMITS.terms) e[`terms-${r.id}`] = `Keep it to ${LIMITS.terms} characters so it fits on the card.`;

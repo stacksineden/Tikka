@@ -14,7 +14,9 @@ import { RarityBadge } from "@/components/tikka/RarityBadge";
 import { claimMode } from "@/lib/claim-mode";
 import { broughtInNote, rate } from "@/lib/dashboard";
 import { ResultsCard } from "@/components/drops/ResultsCard";
-import { getBusiness, getDrop, getDropDashboard, getDropFeed, getDropReport, getDropTiers, getDrops, getPosters } from "@/lib/data";
+import { cameBackAgain } from "@/lib/report";
+import { getClients } from "@/lib/clients-data";
+import { getBusiness, getDrop, getDropDashboard, getDropFeed, getDropReport, getDropTiers, getDrops, getLeads, getPosters } from "@/lib/data";
 import { LIMITS } from "@/lib/drop";
 import { clockTime, count, nairaShort, percent, shortDate, timeLeft } from "@/lib/format";
 import { SOURCE_LABEL } from "@/lib/leads";
@@ -69,6 +71,8 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
   if (drop.status === "draft") redirect(`/app/drops/new?draft=${drop.id}`);
   if (!stats) notFound();
   const spark = await sparkState(business.id);
+  // "X of Y came back again": owners only (it reads the leads and the client book).
+  const again = report && user.role === "owner" ? cameBackAgain(await getLeads(user), await getClients(user), drop.id) : null;
 
   const url = `${SITE}/d/${business.slug}/${drop.slug}`;
   // The counter poster (every business has one): it opens whatever drop is live.
@@ -180,7 +184,7 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
             <LiveFeed dropId={drop.id} initial={feed ?? []} now={now.toISOString()} live={drop.status === "live"} />
           </div>
 
-          {report && drop.status !== "scheduled" && <ResultsCard report={report} posters={stats.qrByPoster} />}
+          {report && drop.status !== "scheduled" && <ResultsCard report={report} posters={stats.qrByPoster} again={again ?? undefined} />}
 
           {/* Spark isn't built yet: a "coming soon" card only (PRD B12), hidden once dismissed. */}
           {SPARK_TEASERS && !spark.dismissed.includes("spark_dashboard") && (

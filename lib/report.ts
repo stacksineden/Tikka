@@ -126,3 +126,30 @@ export function dropReport(drop: { goal?: Goal; validWeekdays?: number[] | null 
     cameBack: claims.filter((c) => c.kind === "bounce_back" && c.redeemed).length,
   };
 }
+
+/**
+ * "4 of 10 came back again" (the second visit, phase 4): of the people who came in with this drop's
+ * Tikka, how many have come in again on a later day (WAT), in any way: a booking they came to, a sale,
+ * a next-visit Tikka or a past visit the owner added. Worked out from the client book each time.
+ */
+export function cameBackAgain(
+  leads: { phone: string; dropId: string; redeemedAt?: string }[],
+  clients: { phone?: string; history: { at: string; status: string }[] }[],
+  dropId: string,
+): { came: number; of: number } {
+  const day = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date(iso));
+  const first = new Map<string, string>();
+  for (const l of leads) {
+    if (l.dropId !== dropId || !l.redeemedAt) continue;
+    const was = first.get(l.phone);
+    if (!was || l.redeemedAt < was) first.set(l.phone, l.redeemedAt);
+  }
+  const byPhone = new Map(clients.filter((c) => c.phone).map((c) => [c.phone!, c]));
+  let came = 0;
+  for (const [phone, at] of first) {
+    const used = day(at);
+    const c = byPhone.get(phone);
+    if (c?.history.some((v) => (v.status === "came" || v.status === "used" || v.status === "paid") && day(v.at) > used)) came++;
+  }
+  return { came, of: first.size };
+}

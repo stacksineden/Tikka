@@ -63,6 +63,7 @@ export function TierStep({
   expiry,
   onReward,
   onRemove,
+  one = false,
 }: {
   tier: Tier;
   draft: DropDraft;
@@ -74,8 +75,10 @@ export function TierStep({
   expiry: string;
   onReward: (id: string, next: DraftReward, countChanged?: boolean) => void;
   onRemove: (id: string) => void;
+  /** One reward: everyone gets this card. */
+  one?: boolean;
 }) {
-  const copy = TIER_COPY[tier];
+  const copy = one ? { ...TIER_COPY[tier], heading: "Your reward", sub: "Everyone who claims gets this. Make it worth a visit: a sure reward people want brings them in." } : TIER_COPY[tier];
   const rewards = filled.rewards.filter((r) => r.tier === tier);
   const first = rewards[0];
   if (!first) return null;

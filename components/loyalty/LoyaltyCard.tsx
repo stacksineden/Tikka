@@ -1,6 +1,6 @@
 import "./loyalty-card.css";
 import { deepen } from "@/lib/color";
-import { halfAt, nextLine, rewardShort, type LoyaltyReward, type LoyaltyState } from "@/lib/loyalty";
+import { cardLine, halfAt, rewardShort, type LoyaltyReward, type LoyaltyState } from "@/lib/loyalty";
 
 // The loyalty card itself (design/prototypes/loyalty.html), drawn the same on the customer's card
 // page and the owner's preview. Server-rendered, no JavaScript. The business's own colours.
@@ -38,7 +38,7 @@ export function LoyaltyCard({
   const initial = look.name.trim().charAt(0).toUpperCase() || "T";
   const icon = (r: LoyaltyReward) => (r.kind === "service" ? "🎁" : "✦");
   const fullState = { ...state, size: n, halfAt: half, invited: [], visits: [] } as LoyaltyState;
-  const line = nextLine(fullState, program);
+  const line = cardLine(fullState, program);
   const readyNow = state.ready.filter((r) => r.slot !== "friend" && r.slot !== "welcome");
   const style = { "--lyc": look.brandColor, "--lyc-deep": /^#f/i.test(look.onBrandColor) ? deepen(look.brandColor, 12) : look.brandColor, "--lyc-on": look.onBrandColor } as React.CSSProperties;
   const sinceText = since ? (() => { const d = new Date(since); return `since ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; })() : "";

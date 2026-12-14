@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveLoyaltyAction } from "@/app/app/loyalty-actions";
 import { Chip, NairaInput, PercentInput } from "@/components/today/Sheet";
-import { halfAt, LOYALTY_SIZES, type LoyaltyReward } from "@/lib/loyalty";
+import { halfAt, halfStepsDown, LOYALTY_SIZES, SUGGESTED_SIZES, type LoyaltyReward } from "@/lib/loyalty";
 import { LoyaltyCard, type CardLook } from "./LoyaltyCard";
 
 // Setting up the loyalty card (one screen): how many visits, the halfway reward, the full card
@@ -206,6 +206,8 @@ export function LoyaltySetup({
   const halfR = fromDraft(half, services);
   const fullR = fromDraft(full, services);
   const h = halfAt(size);
+  // Prices a % reward for the step-down check: the middle priced service.
+  const typicalKobo = [...services].sort((a, b) => a.priceKobo - b.priceKobo)[Math.floor((services.length - 1) / 2)]?.priceKobo ?? 0;
 
   const save = () =>
     start(async () => {
@@ -240,6 +242,11 @@ export function LoyaltySetup({
                 </Chip>
               ))}
             </div>
+            <p className="text-caption text-ink-muted">
+              {SUGGESTED_SIZES.includes(size)
+                ? "4 to 6 suits most businesses: customers reach a reward while it still feels close."
+                : `Most customers come every 4 to 6 weeks, so ${size} visits can take most of a year. 4 to 6 keeps the reward in sight.`}
+            </p>
           </fieldset>
           <RewardField
             id="half"
@@ -257,6 +264,11 @@ export function LoyaltySetup({
             onChange={setFull}
             services={services}
           />
+          {halfStepsDown(halfR, fullR, typicalKobo) && (
+            <p role="alert" className="text-body rounded-md bg-gold-soft px-4 py-3">
+              Your halfway reward is worth as much as the full card, or more. Make the full card the bigger one, so customers have a reason to keep coming.
+            </p>
+          )}
           <div className="grid gap-1.5">
             <label htmlFor="ly-min" className="text-label">
               Only visits over{" "}

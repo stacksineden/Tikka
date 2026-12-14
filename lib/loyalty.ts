@@ -309,6 +309,37 @@ export function nextLine(s: LoyaltyState, program: Pick<LoyaltyProgram, "half" |
   return `${n.left} more visits to ${rewardGets(n.label)}`;
 }
 
+/**
+ * What the customer's own card says, by how far along they are (the second visit, phase 4): early on
+ * it counts what's done ("2 stamps done already"), near the end what's left ("Only 2 more visits").
+ * Owners' screens keep nextLine().
+ */
+export function cardLine(s: LoyaltyState, program: Pick<LoyaltyProgram, "half" | "full">): string {
+  const n = nextReward(s, program);
+  const gets = rewardGets(n.label);
+  if (n.left <= 1) return `Just 1 more visit to ${gets}!`;
+  if (n.left === 2) return `Only 2 more visits to ${gets}`;
+  if (s.onCard >= 1 && s.onCard < n.left) return `${s.onCard} ${s.onCard === 1 ? "stamp" : "stamps"} done already. ${n.left} more visits to ${gets}`;
+  return `${n.left} more visits to ${gets}`;
+}
+
+/** Card sizes that suit most businesses: a customer who comes every 4 to 6 weeks fills them inside the year. */
+export const SUGGESTED_SIZES: readonly number[] = [4, 5, 6];
+
+/**
+ * Never step down (Haisley & Loewenstein): the halfway reward should be worth less than the full card.
+ * Compares what can be compared (₦ with ₦, a priced service by its price, % with %); "own words"
+ * rewards can't be, so no warning. `typicalKobo` prices a % reward (the business's middle price).
+ */
+export function halfStepsDown(half: LoyaltyReward | null, full: LoyaltyReward | null, typicalKobo = 0): boolean {
+  if (!half || !full || half.kind === "own" || full.kind === "own") return false;
+  if (half.kind === "percent" && full.kind === "percent") return half.percent >= full.percent;
+  const worth = (r: LoyaltyReward) => (r.kind === "service" ? r.priceKobo : r.kind === "amount" ? r.kobo : r.kind === "percent" && typicalKobo > 0 ? Math.round((typicalKobo * r.percent) / 100) : null);
+  const h = worth(half);
+  const f = worth(full);
+  return h !== null && f !== null && h >= f;
+}
+
 /** "3 stamps out of 6": plainer than "3 of 6". */
 export function stampsText(s: Pick<LoyaltyState, "onCard" | "size">): string {
   return `${s.onCard} ${s.onCard === 1 ? "stamp" : "stamps"} out of ${s.size}`;

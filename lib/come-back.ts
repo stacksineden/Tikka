@@ -10,7 +10,7 @@ import { whenLabel } from "./bookings";
 import { shortDate } from "./format";
 import { rewardWords, welcomeWords, friendUrl } from "./bring-friend";
 import { siteUrl } from "./supabase/env";
-import { halfAt, nextLine, rewardGets, rewardLabel, stampsText, type LoyaltyState } from "./loyalty";
+import { cardLine, halfAt, rewardGets, rewardLabel, stampsText, type LoyaltyState } from "./loyalty";
 import { toReward, type RewardRow } from "./loyalty-data";
 import { adminClient } from "./supabase/admin";
 
@@ -67,7 +67,7 @@ function loyaltyLines(l: NonNullable<Row["loyalty"]>): ComeBack["loyalty"] {
   const s = { onCard, size: l.size, halfAt: half ? halfAt(l.size) : null, halfUsed: !!l.half_used } as LoyaltyState;
   return {
     stamps: stampsText(s),
-    line: ready ? `Ready for you: ${ready.label}, until ${shortDate(ready.until)}.` : onCard === 0 ? `Every visit gets a stamp. After ${l.size} visits, ${rewardGets(rewardLabel(full))}.` : `${nextLine(s, { half, full })}.`,
+    line: ready ? `Ready for you: ${ready.label}, until ${shortDate(ready.until)}.` : onCard === 0 ? `Every visit gets a stamp. After ${l.size} visits, ${rewardGets(rewardLabel(full))}.` : cardLine(s, { half, full }).replace(/([^!.])$/, "$1."),
     token: l.token,
   };
 }

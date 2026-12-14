@@ -4,7 +4,7 @@ import type { DropReport } from "@/lib/report";
 const money = (kobo: number) => naira(kobo / 100);
 
 /** The drop report's results (PRD B6): sales are "recorded", reward costs "estimated". */
-export function ResultsCard({ report: r, posters = [] }: { report: DropReport; posters?: { label: string; views: number; claims: number }[] }) {
+export function ResultsCard({ report: r, posters = [], again }: { report: DropReport; posters?: { label: string; views: number; claims: number }[]; /** Came in again on a later day (cameBackAgain()). */ again?: { came: number; of: number } }) {
   const rows: [string, string, string?][] = [
     ["Customers who came in", count(r.customers), r.customers ? `${count(r.newCustomers)} new · ${count(r.returningCustomers)} been before` : undefined],
     ["Recorded sales", money(r.recordedSalesKobo), "What staff typed at the counter"],
@@ -20,7 +20,10 @@ export function ResultsCard({ report: r, posters = [] }: { report: DropReport; p
     ["Tikka fee", r.feeLabel],
     ["Cost " + r.costPerLabel, r.costPerCustomerKobo === null ? "—" : money(r.costPerCustomerKobo), "Reward cost and Tikka fee, shared out"],
     ["Spent beyond the reward", count(r.spentBeyondReward)],
-    ["Came back", count(r.cameBack), "Next-visit Tikkas used"],
+    ...(again && again.of > 0
+      ? ([["Came back again", `${count(again.came)} of ${count(again.of)}`, "Came in again on a later day, any way"]] as [string, string, string][])
+      : []),
+    ["Next-visit Tikkas used", count(r.cameBack)],
     ["Shared their Tikka", count(r.shares), "Tapped \u201cShare my Tikka\u201d"],
   ];
   const usedPosters = posters.filter((p) => p.views > 0 || p.claims > 0);
