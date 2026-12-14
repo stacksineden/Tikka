@@ -10,9 +10,9 @@ import { FEE_SHEET_LINE } from "@/lib/fees";
 import { useOneName, type KnownCustomer } from "@/components/clients/OneName";
 import { Banknote, CalendarCheck, Check, ChevronRight, Copy, Gift, Loader2, PenLine, Receipt } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { depositLinkAction } from "@/app/app/bookings-actions";
-import { createPayLinkAction } from "@/app/app/paylink-actions";
+import { createPayLinkAction, takesTransfersAction } from "@/app/app/paylink-actions";
 import { Sheet } from "@/components/today/Sheet";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { payReasonNote, phoneKey, type PayReason } from "@/lib/clients";
@@ -244,12 +244,32 @@ export function PayLinkReady({ url, message, amountKobo, note, first, phone, aft
 
 /** For a customer who asks to pay by transfer instead: the owner's reply, from their own WhatsApp. */
 export function TransferReply({ first, phone, url }: { first: string; phone?: string; url: string }) {
+  const transfers = useTakesTransfers();
   const message = transferReply(first, url);
+  if (transfers !== false) return null;
   return (
     <a className="btn btn-ghost min-h-11" target="_blank" rel="noopener noreferrer" href={waLink(phone, message) ?? `https://wa.me/?text=${encodeURIComponent(message)}`}>
       {TRANSFER_REPLY_LABEL}
     </a>
   );
+}
+
+/**
+ * null while asking, then whether this business is paid by transfer. The reply only makes sense when
+ * the link goes through Paystack; with direct transfers the link already shows the account.
+ */
+export function useTakesTransfers(): boolean | null {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    takesTransfersAction()
+      .then((v) => live && setOn(v))
+      .catch(() => live && setOn(false));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return on;
 }
 
 /** The WhatsApp message that goes with a pay link. */

@@ -10,6 +10,7 @@ import { phoneKey } from "@/lib/clients";
 import { cancelDemoPayLink, createDemoPayLink, isDemoToken, payDemoLink } from "@/lib/paylinks-demo";
 import { getOwnerUser, getSessionUser } from "@/lib/session";
 import { siteUrl } from "@/lib/supabase/env";
+import { dbPayoutState } from "@/lib/payouts-db";
 import { trackAction } from "@/lib/analytics-server";
 import { EVENTS } from "@/lib/analytics";
 
@@ -102,4 +103,16 @@ export async function payDemoLinkAction(token: string): Promise<{ kind: string }
   revalidatePath(`/pay/${t}`);
   revalidatePath("/app", "layout");
   return { kind: r.kind };
+}
+
+/**
+ * Whether this business's payment links are paid by bank transfer straight to its account (direct
+ * transfers). "They want to transfer instead?" hides then: the link already shows the account.
+ */
+export async function takesTransfersAction(): Promise<boolean> {
+  const user = await getOwnerUser();
+  const b = user ? await getBusiness(user) : null;
+  if (!b || !isDbId(b.id)) return false;
+  const state = await dbPayoutState(b.id).catch(() => null);
+  return !!state?.transfer.ready;
 }

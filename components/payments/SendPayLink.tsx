@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { createPayLinkAction } from "@/app/app/paylink-actions";
 import { Sheet } from "@/components/bookings/Sheet";
+import { useTakesTransfers } from "@/components/payments/PayLinkSheet";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { whatsappLink } from "@/lib/booking";
 import { naira } from "@/lib/format";
@@ -48,6 +49,8 @@ export function SendPayLink({
   const [note, setNote] = useState(claim?.reward ? `${claim.reward} (your Tikka)` : "");
   const [name, setName] = useState("");
   const [url, setUrl] = useState<string | null>(null);
+  // With direct transfers the link already shows the account: no "transfer instead" reply.
+  const transfers = useTakesTransfers();
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -96,14 +99,16 @@ export function SendPayLink({
               {copied ? "Copied" : "Copy link"}
             </button>
             <p className="text-caption break-all text-ink-muted">{url}</p>
-            <a
-              className="btn btn-ghost min-h-11"
-              target="_blank"
-              rel="noopener noreferrer"
-              href={claim?.phone ? whatsappLink(claim.phone, transferReply(first, url)) : `https://wa.me/?text=${encodeURIComponent(transferReply(first, url))}`}
-            >
-              {TRANSFER_REPLY_LABEL}
-            </a>
+            {transfers === false && (
+              <a
+                className="btn btn-ghost min-h-11"
+                target="_blank"
+                rel="noopener noreferrer"
+                href={claim?.phone ? whatsappLink(claim.phone, transferReply(first, url)) : `https://wa.me/?text=${encodeURIComponent(transferReply(first, url))}`}
+              >
+                {TRANSFER_REPLY_LABEL}
+              </a>
+            )}
           </div>
         ) : (
           <form
