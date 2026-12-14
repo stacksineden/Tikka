@@ -160,11 +160,12 @@ export async function acceptStaffInvite(token: string, _prev: FormState, form: F
  * NEW DIRECTION, stage 1 (development only): a brand-new demo business with no account, so the new
  * setup can be tried from the first screen. It lives in memory only and never touches Supabase.
  */
-export async function startNewDemoBusiness() {
+export async function startNewDemoBusiness(form?: FormData) {
   if (!demoAllowed) redirect("/sign-in");
+  const transfers = form?.get("transfers") === "1";
   const id = `user_demo_new_${randomBytes(4).toString("hex")}`;
   await setDemoSession({ id, email: "new@demo.tikka", name: "there", role: "owner", isNew: false });
-  redirect("/app/start");
+  redirect(transfers ? "/app/start?transfers=1" : "/app/start");
 }
 
 /** DEMO (development only): opens the Glow Studio demo business without an account. */

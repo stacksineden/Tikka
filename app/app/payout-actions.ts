@@ -9,7 +9,7 @@ import { bankOpen, dbAddCacPapers, dbNoteDepositsLive, dbPayoutState, dbRemovePa
 import { sendDepositsLiveAlert } from "@/lib/push";
 import { cacNumber, ID_TYPES, REGISTERED, type IdType, type Registered } from "@/lib/kyc";
 import { tooMany } from "@/lib/rate-limit";
-import { getOwnerUser } from "@/lib/session";
+import { demoAllowed, getOwnerUser } from "@/lib/session";
 
 // Get paid (REVENUE_PLAN 5.3, docs/DIRECT_TRANSFERS.md): the owner adds the bank account payments go
 // to. The account name always comes from the bank through Paystack, never from the browser. Tikka
@@ -177,4 +177,27 @@ export async function addCacAction(input: { registered: string; cacNumber: strin
     no_id: "Send your ID first.",
   };
   return { ok: false, error: why[kind] ?? "Couldn't save. Try again." };
+}
+
+/**
+ * DEMO (development only): the demo setup asks Paystack for the real bank list and the real account
+ * name, so an owner's journey can be tried with a real account. Nothing is saved.
+ */
+export async function demoBanksAction(): Promise<Bank[]> {
+  const user = await getOwnerUser();
+  if (!demoAllowed || !user || isDbId(user.id) || !paystackConfigured()) return [];
+  return listBanks().catch(() => []);
+}
+
+export async function demoCheckAccountAction(bankCode: string, accountNumber: string): Promise<CheckResult> {
+  const user = await getOwnerUser();
+  if (!demoAllowed || !user || isDbId(user.id) || !paystackConfigured()) return { kind: "cant_check" };
+  const number = String(accountNumber ?? "").replace(/\D/g, "");
+  if (!ACCOUNT.test(number) || typeof bankCode !== "string" || !bankCode) return { kind: "bad_number" };
+  try {
+    const name = await resolveAccount(bankCode, number);
+    return name ? { kind: "found", name } : { kind: "not_found" };
+  } catch {
+    return { kind: "cant_check" };
+  }
 }

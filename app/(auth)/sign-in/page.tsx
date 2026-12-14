@@ -39,6 +39,9 @@ export default function SignInPage() {
           <button type="submit" className="btn btn-primary mt-3 w-full">
             Start a new business (demo)
           </button>
+          <button type="submit" name="transfers" value="1" className="btn btn-secondary mt-2 w-full">
+            Start a new business (demo, paid by bank transfer)
+          </button>
         </form>
       )}
     </>

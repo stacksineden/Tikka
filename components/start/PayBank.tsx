@@ -2,7 +2,7 @@
 
 import { CircleCheck, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { banksAction, checkAccountAction } from "@/app/app/payout-actions";
+import { banksAction, checkAccountAction, demoBanksAction, demoCheckAccountAction } from "@/app/app/payout-actions";
 import type { Bank } from "@/lib/paystack";
 
 // Setup's "How customers pay you" (docs/DIRECT_TRANSFERS.md §12, screen 8): the bank and the account
@@ -19,7 +19,17 @@ const PROBLEM: Record<string, string> = {
   slow_down: "Too many tries. Wait a little and try again.",
 };
 
-export function PayBank({ value, onChange }: { value: PickedBank; onChange: (v: PickedBank) => void }) {
+// The demo (development only) asks Paystack for real (demoBanksAction, demoCheckAccountAction) and
+// saves nothing. If Paystack can't be reached it falls back to a short list and a pretend name.
+const DEMO_BANKS: Bank[] = [
+  { code: "044", name: "Access Bank" },
+  { code: "058", name: "GTBank" },
+  { code: "50515", name: "Moniepoint MFB" },
+  { code: "999992", name: "OPay Digital Services Limited (OPay)" },
+  { code: "232", name: "Sterling Bank" },
+];
+
+export function PayBank({ value, onChange, demo = false }: { value: PickedBank; onChange: (v: PickedBank) => void; demo?: boolean }) {
   const [banks, setBanks] = useState<Bank[] | null>(null);
   const [bank, setBank] = useState(value?.code ?? "");
   const [number, setNumber] = useState(value?.number ?? "");
@@ -30,11 +40,11 @@ export function PayBank({ value, onChange }: { value: PickedBank; onChange: (v: 
 
   useEffect(() => {
     let live = true;
-    banksAction().then((b) => live && setBanks(b));
+    (demo ? demoBanksAction().then((b) => (b.length ? b : DEMO_BANKS)) : banksAction()).then((b) => live && setBanks(b));
     return () => {
       live = false;
     };
-  }, []);
+  }, [demo]);
 
   // The name from the bank, once the bank and all 10 digits are in.
   useEffect(() => {
@@ -43,14 +53,16 @@ export function PayBank({ value, onChange }: { value: PickedBank; onChange: (v: 
     asked.current = key;
     setChecking(true);
     setError("");
-    checkAccountAction(bank, number)
+    (demo
+      ? demoCheckAccountAction(bank, number).then((r) => (r.kind === "cant_check" ? ({ kind: "found", name: "ADA OKORO BEAUTY (DEMO)" } as const) : r))
+      : checkAccountAction(bank, number))
       .then((r) => {
         if (asked.current !== key) return;
         if (r.kind === "found") setFound(r.name);
         else setError(PROBLEM[r.kind] ?? "Something went wrong. Try again.");
       })
       .finally(() => setChecking(false));
-  }, [bank, number, value]);
+  }, [bank, number, value, demo]);
 
   const reset = () => {
     asked.current = "";
@@ -69,7 +81,18 @@ export function PayBank({ value, onChange }: { value: PickedBank; onChange: (v: 
             {banks?.find((b) => b.code === value.code)?.name ?? "Your bank"} · ••••{value.number.slice(-4)}
           </span>
         </div>
-        <button type="button" className="text-label min-h-11 px-2 text-brand" onClick={() => (reset(), setNumber(""))}>
+        <button
+          type="button"
+          className="text-label min-h-11 px-2 text-brand"
+          onClick={() => {
+            // Back to what they typed, so they can fix the bank or a digit without starting again.
+            setBank(value.code);
+            setNumber(value.number);
+            asked.current = `${value.code}|${value.number}`;
+            setFound(value.name);
+            onChange(null);
+          }}
+        >
           Change
         </button>
       </div>

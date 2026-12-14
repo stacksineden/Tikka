@@ -14,12 +14,14 @@ import {
   Check,
   CircleCheck,
   Clock,
+  CreditCard,
   Crown,
   ExternalLink,
   Eye,
   Flower2,
   Hand,
   ImagePlus,
+  Landmark,
   Loader2,
   Palette,
   PartyPopper,
@@ -69,7 +71,8 @@ import { initialsFrom, normalizeNgPhone, suggestPrefix } from "@/lib/setup";
 import type { OpeningHours, PortfolioPhoto, TravelReach, WorkPlace } from "@/lib/types";
 import { SharePage } from "@/components/page/SharePage";
 import { KycForm } from "@/components/payments/KycForm";
-import { savePayoutAction } from "@/app/app/payout-actions";
+import { savePayoutAction, setPayMethodAction } from "@/app/app/payout-actions";
+import { TIKKA_FEE_LINE } from "@/lib/fees";
 import { PayBank, type PickedBank } from "./PayBank";
 import { EVENTS, track } from "@/lib/analytics";
 
@@ -108,7 +111,10 @@ export function StartFlow({
   ownerName?: string;
   referredBy?: { code: string; name: string };
 }) {
-  const steps = real ? REAL_STEPS : STEPS;
+  // Real accounts, and the demo started "paid by bank transfer", get the 9 screens; the other demo
+  // keeps the older order (ID, bank, deposit and rules after the page is live).
+  const flow9 = real || transfers;
+  const steps = flow9 ? REAL_STEPS : STEPS;
   const [step, setStep] = useState<Step>("trade");
   const [pending, start] = useTransition();
   const [problem, setProblem] = useState<string>();
@@ -160,6 +166,8 @@ export function StartFlow({
   const [rules, setRules] = useState<string[] | null>(null);
   // Real setup: the bank picked on "How customers pay you", the rules folded, the ID card sent.
   const [payBank, setPayBank] = useState<PickedBank>(null);
+  // How customers pay (only while direct transfers are on): nothing picked until the owner picks.
+  const [payHow, setPayHow] = useState<"transfer" | "both" | "later" | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [idSent, setIdSent] = useState(false);
   const [bankSaved, setBankSaved] = useState(false);
@@ -215,6 +223,7 @@ export function StartFlow({
 
   function saveMoney(then: Step = "done", skipBank = false) {
     start(async () => {
+      if (transfers && payHow === "later") skipBank = true;
       if (real && transfers && payBank && !skipBank && !bankSaved) {
         const b = await savePayoutAction(payBank.code, payBank.number);
         if (b.kind !== "saved") {
@@ -227,8 +236,11 @@ export function StartFlow({
         track(EVENTS.bankAdded, { where: "setup" });
         setBankSaved(true);
       }
+      if (real && transfers && payBank && !skipBank) await setPayMethodAction(payHow === "both");
       const deposit =
-        depositMode === "fixed"
+        transfers && payHow === "later"
+          ? { mode: "off" as const, counts }
+          : depositMode === "fixed"
           ? { mode: "fixed" as const, amount: depositFixed, counts }
           : depositMode === "percent"
             ? { mode: "percent" as const, percent: depositPercent, counts }
@@ -249,7 +261,7 @@ export function StartFlow({
   function next() {
     switch (step) {
       case "where":
-        if (!real) return go("work");
+        if (!flow9) return go("work");
         seed();
         return go("services");
       case "work":
@@ -259,8 +271,8 @@ export function StartFlow({
         // The page exists from here, so photos have somewhere to go.
         return savePage("photos");
       case "hours":
-        if (real) seedRules();
-        return savePage(real ? "pay" : "live");
+        if (flow9) seedRules();
+        return savePage(flow9 ? "pay" : "live");
       case "pay":
         return saveMoney("live");
       case "deposit":
@@ -305,9 +317,18 @@ export function StartFlow({
     deposit: depositMode === "off" || (depositMode === "fixed" ? depositFixed > 0 : depositMode === "percent" && depositPercent >= MIN_DEPOSIT_PERCENT),
     rules: true,
     done: true,
-    pay: depositMode !== null,
+    pay: transfers ? payHow === "later" || (payHow !== null && !!payBank && depositMode !== null) : depositMode !== null,
   };
-  const label: Partial<Record<Step, string>> = { pay: "Continue", live: "Take deposits", id: "Send my ID", deposit: depositMode === "off" ? "Continue" : "Use this deposit", rules: "Save my rules", hours: "Put my page live" };
+  // The pay screen's button says what's still missing, so it never just sits greyed out.
+  const payLabel =
+    transfers && payHow === null
+      ? "Pick how customers pay"
+      : transfers && payHow !== "later" && !payBank
+        ? "Add your bank account"
+        : !(transfers && payHow === "later") && depositMode === null
+          ? "Pick a deposit amount"
+          : "Continue";
+  const label: Partial<Record<Step, string>> = { pay: payLabel, live: "Take deposits", id: "Send my ID", deposit: depositMode === "off" ? "Continue" : "Use this deposit", rules: "Save my rules", hours: "Put my page live" };
 
   async function addLogo(file: File | undefined) {
     if (!file) return;
@@ -404,7 +425,7 @@ export function StartFlow({
               <Chip on={depositMode === "fixed"} onClick={() => setDepositMode("fixed")}>
                 Fixed amount
               </Chip>
-              {real && (
+              {flow9 && !transfers && (
                 <Chip on={depositMode === "off"} onClick={() => setDepositMode("off")}>
                   No deposit for now
                 </Chip>
@@ -448,7 +469,7 @@ export function StartFlow({
             {services.some((s) => s.on && s.item.eventDay) && (
               <Note icon={Clock}>Event days (weddings, shoots) take {EVENT_DEPOSIT_PERCENT}% to hold the date.</Note>
             )}
-            {real && (
+            {flow9 && (
               <Note icon={ShieldCheck}>
                 <b>Starts when we approve your ID.</b> You send it on the next screen: it takes 2 minutes. The moment we&apos;ve checked it{transfers ? "" : " and your bank account is in"}, customers pay {depositWords} when they book.
               </Note>
@@ -767,7 +788,7 @@ export function StartFlow({
             <Field id="s-area" label="Area" hint="The part of town people know, like Bodija or Lekki Phase 1.">
               <input id="s-area" className="input h-13 text-[17px]" value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. Bodija" maxLength={40} />
             </Field>
-            {real && (
+            {flow9 && (
               <>
                 <h2 className="text-title pt-2">Where do you work?</h2>
                 {workBlock}
@@ -894,17 +915,56 @@ export function StartFlow({
               title="How customers pay you"
               lead={
                 transfers
-                  ? "Customers pay you directly by bank transfer. It lands in your account straight away. Tikka takes 0%."
+                  ? "Customers pay a small deposit when they book, so they turn up. If they don't come, you keep it."
                   : "Pick a deposit so people who book turn up. If they don't come, you keep it."
               }
             />
-            {transfers && <PayBank value={payBank} onChange={setPayBank} />}
-            <h2 className="text-title pt-2">Deposit to book</h2>
-            <p className="text-caption -mt-3 text-ink-muted">
-              Customers pay it when they book. If they don&apos;t come, you keep it. Most {noun} businesses ask for {SUGGESTED_DEPOSIT_PERCENT}%.
-            </p>
-            {depositBlock}
-            {rules && (
+            {transfers && (
+              <>
+                <h2 className="text-title pt-2">How can customers pay the deposit?</h2>
+                <div className="grid gap-2.5" role="radiogroup" aria-label="How can customers pay the deposit?">
+                  <Choice
+                    on={payHow === "transfer"}
+                    onClick={() => setPayHow("transfer")}
+                    icon={Landmark}
+                    title="Bank transfer"
+                    body="They send it straight to your bank account. You check your bank app and tap Got it. Tikka takes 0%."
+                  />
+                  <Choice
+                    on={payHow === "both"}
+                    onClick={() => setPayHow("both")}
+                    icon={CreditCard}
+                    title="Bank transfer or card"
+                    body={`The same, and they can pay by card too. A card payment has a fee of ${TIKKA_FEE_LINE}. Transfers stay at 0%.`}
+                  />
+                  <Choice
+                    on={payHow === "later"}
+                    onClick={() => setPayHow("later")}
+                    icon={Store}
+                    title="Not now"
+                    body="No deposit for now: customers pay everything at your shop. You can add your bank any time in Get paid."
+                  />
+                </div>
+                <p className="text-caption text-ink-muted">You can change this any time in Get paid.</p>
+              </>
+            )}
+            {transfers && (payHow === "transfer" || payHow === "both") && (
+              <>
+                <h2 className="text-title pt-2">Your bank account</h2>
+                <p className="text-caption -mt-3 text-ink-muted">Customers send their deposit here. Use your business account if you have one.</p>
+                <PayBank value={payBank} onChange={setPayBank} demo={!real} />
+              </>
+            )}
+            {(!transfers || ((payHow === "transfer" || payHow === "both") && payBank)) && (
+              <>
+                <h2 className="text-title pt-2">How much deposit?</h2>
+                <p className="text-caption -mt-3 text-ink-muted">
+                  Customers pay it when they book. If they don&apos;t come, you keep it. Most {noun} businesses ask for {SUGGESTED_DEPOSIT_PERCENT}%.
+                </p>
+                {depositBlock}
+              </>
+            )}
+            {rules && (!transfers || payHow !== null) && (
               <div className="rounded-card border border-line bg-surface-raised">
                 <button type="button" aria-expanded={rulesOpen} onClick={() => setRulesOpen(!rulesOpen)} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left">
                   <span>
@@ -972,6 +1032,15 @@ export function StartFlow({
                 )}
                 <Link href="/app" className={`btn btn-lg w-full rounded-pill ${idSent ? "" : "btn-secondary"}`}>
                   {idSent ? "Go to my dashboard" : "Later, go to my dashboard"} <ArrowRight aria-hidden="true" />
+                </Link>
+              </>
+            ) : transfers ? (
+              <>
+                <Note tone="gold" icon={ShieldCheck}>
+                  <b>Here a real business sends its ID (2 minutes).</b> The demo skips it. Once Tikka approves the ID, the bank account counts as checked and deposits start by themselves.
+                </Note>
+                <Link href="/app" className="btn btn-lg w-full rounded-pill">
+                  Go to my dashboard <ArrowRight aria-hidden="true" />
                 </Link>
               </>
             ) : (
@@ -1164,17 +1233,12 @@ export function StartFlow({
         )}
       </main>
 
-      {step !== "done" && !(real && step === "live") && (
+      {step !== "done" && !(flow9 && step === "live") && (
         <div className="sticky bottom-0 z-10 border-t border-line bg-surface px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
           <button type="button" className="btn btn-lg w-full rounded-pill" disabled={!ready[step] || pending} onClick={next}>
             {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
             {label[step] ?? "Next"} {!pending && <ArrowRight aria-hidden="true" />}
           </button>
-          {step === "pay" && transfers && (
-            <button type="button" className="text-caption mt-1 min-h-11 w-full text-ink-muted" disabled={pending} onClick={() => saveMoney("live", true)}>
-              Skip the bank for now: customers pay at the shop. Add it any time in Get paid.
-            </button>
-          )}
         </div>
       )}
     </div>
