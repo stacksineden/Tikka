@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { NotifyMe } from "@/components/market/NotifyMe";
+import { claimMode } from "@/lib/claim-mode";
 import { clockTime, count, shortDate } from "@/lib/format";
 import type { PageDrop } from "@/lib/page";
 import type { Business } from "@/lib/types";
@@ -34,6 +35,9 @@ export function DropBand({ b, live, next, dark = false, fromCard = false }: { b:
       </div>
     );
   }
+  const page = claimMode() === "page";
+  // Page-claim mode: Notify me is off, so with no drop coming there's nothing to offer.
+  if (page && !next) return null;
   return (
     <div className={`border-y px-4 py-4 sm:px-8 ${dark ? "pg-band" : "border-[var(--biz-rule)]"}`}>
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
@@ -52,6 +56,7 @@ export function DropBand({ b, live, next, dark = false, fromCard = false }: { b:
           dropSlug={next?.slug}
           opensLabel={next ? `${shortDate(next.startsAt)}, ${clockTime(next.startsAt)}` : undefined}
           className={dark ? "biz-btn pg-btn-line" : "biz-btn border border-ink bg-transparent text-ink"}
+          page={page}
         >
           {next ? "Notify me" : "Get notified"}
         </NotifyMe>

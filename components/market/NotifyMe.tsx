@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Check, Loader2, X } from "lucide-react";
+import { Bell, CalendarPlus, Check, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /**
@@ -14,6 +14,7 @@ export function NotifyMe({
   dropSlug,
   opensLabel,
   className = "btn btn-secondary min-h-11",
+  page = false,
   children,
 }: {
   businessSlug: string;
@@ -22,6 +23,41 @@ export function NotifyMe({
   dropSlug?: string;
   opensLabel?: string;
   className?: string;
+  /**
+   * Page-claim mode (`claimMode() === "page"`): Notify me works through Tikka's WhatsApp, which
+   * isn't connected, so a scheduled drop offers "Add to calendar" instead, and with no drop
+   * there's nothing to show.
+   */
+  page?: boolean;
+  children?: ReactNode;
+}) {
+  if (page) return dropSlug ? <AddToCalendar businessSlug={businessSlug} dropSlug={dropSlug} className={className} /> : null;
+  return <NotifySheet businessSlug={businessSlug} businessName={businessName} dropSlug={dropSlug} opensLabel={opensLabel} className={className}>{children}</NotifySheet>;
+}
+
+/** A calendar event for the opening time (`/api/calendar`): iPhones open it in Calendar, Android in Google Calendar. */
+export function AddToCalendar({ businessSlug, dropSlug, className }: { businessSlug: string; dropSlug: string; className?: string }) {
+  return (
+    <a href={`/api/calendar?b=${encodeURIComponent(businessSlug)}&d=${encodeURIComponent(dropSlug)}`} className={className}>
+      <CalendarPlus aria-hidden="true" />
+      Add to calendar
+    </a>
+  );
+}
+
+function NotifySheet({
+  businessSlug,
+  businessName,
+  dropSlug,
+  opensLabel,
+  className,
+  children,
+}: {
+  businessSlug: string;
+  businessName: string;
+  dropSlug?: string;
+  opensLabel?: string;
+  className: string;
   children?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);

@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Fragment } from "react";
 import { NotifyMe } from "@/components/market/NotifyMe";
+import { claimMode } from "@/lib/claim-mode";
 import { ACTION_LABEL, ActionIcon, actionHref } from "@/components/tikka/ActionIcon";
 import { clockTime, count, naira, place, shortDate } from "@/lib/format";
 import { focalPosition, heroHeadline, priceText, servicesByGroup, showsLocation, whereLine, type PageDrop } from "@/lib/page";
@@ -242,6 +243,9 @@ export function Contacts({ d, cls }: { d: PageData; cls: string }) {
  */
 export function StyleDropBand({ b, live, next, fromCard, cls }: Pick<StylePageProps, "b" | "live" | "next" | "fromCard"> & { cls: string }) {
   if (live) return <LiveBand b={b} live={live} fromCard={fromCard} cls={cls} />;
+  const page = claimMode() === "page";
+  // Page-claim mode: Notify me is off, so with no drop coming there's nothing to offer.
+  if (page && !next) return null;
   return (
     <div className={`st-band ${cls}-band`}>
       <p>
@@ -259,7 +263,7 @@ export function StyleDropBand({ b, live, next, fromCard, cls }: Pick<StylePagePr
           </>
         )}
       </p>
-      <NotifyMe businessSlug={b.slug} businessName={b.name} dropSlug={next?.slug} opensLabel={next ? `${shortDate(next.startsAt)}, ${clockTime(next.startsAt)}` : undefined} className={`st-notify ${cls}-notify`}>
+      <NotifyMe businessSlug={b.slug} businessName={b.name} dropSlug={next?.slug} opensLabel={next ? `${shortDate(next.startsAt)}, ${clockTime(next.startsAt)}` : undefined} className={`st-notify ${cls}-notify`} page={page}>
         {next ? "Notify me" : "Get notified"}
       </NotifyMe>
     </div>

@@ -581,7 +581,7 @@ export function ClaimFlow({
         {beat === "closed" && (
           <div className="tk-copy">
             <h1 className="tk-h">{status === "sold_out" ? `All ${count(drop.total)} claimed` : "This drop has ended."}</h1>
-            <p className="tk-p">Get notified when {face.name} drops again.</p>
+            <p className="tk-p">{onPage ? `See what ${face.name} has on now.` : `Get notified when ${face.name} drops again.`}</p>
           </div>
         )}
 
@@ -823,15 +823,22 @@ export function ClaimFlow({
             </button>
           ) : (
             <>
-              <NotifyMe
-                businessSlug={businessSlug}
-                businessName={face.name}
-                dropSlug={status === "scheduled" ? drop.slug : undefined}
-                opensLabel={status === "scheduled" ? opensLabel.replace(/^Opens /, "") : undefined}
-                className="tk-btn tk-btn-paper"
-              >
-                Notify me
-              </NotifyMe>
+              {onPage && status !== "scheduled" ? (
+                <a href={`/${businessSlug}`} className="tk-btn tk-btn-paper">
+                  See {face.name}
+                </a>
+              ) : (
+                <NotifyMe
+                  businessSlug={businessSlug}
+                  businessName={face.name}
+                  dropSlug={status === "scheduled" ? drop.slug : undefined}
+                  opensLabel={status === "scheduled" ? opensLabel.replace(/^Opens /, "") : undefined}
+                  className="tk-btn tk-btn-paper"
+                  page={onPage}
+                >
+                  Notify me
+                </NotifyMe>
+              )}
               {status === "scheduled" && (
                 <button type="button" className="tk-btn tk-btn-text" onClick={() => share(`${face.name} has a Tikka drop coming. Every Tikka holds something.`)}>
                   Tell a friend

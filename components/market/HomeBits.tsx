@@ -9,6 +9,7 @@ import type { MarketDrop, MarketPin } from "@/lib/types";
 import { Carousel } from "./Carousel";
 import { Countdown } from "./Countdown";
 import { NotifyMe } from "./NotifyMe";
+import { claimMode } from "@/lib/claim-mode";
 
 // The marketplace home's pieces (PRD A5): busy, live and server-rendered. Only the countdowns,
 // the ranking tabs and Notify me run JavaScript.
@@ -134,6 +135,7 @@ export function Featured({ items, now }: { items: { pin: MarketPin; d: MarketDro
                     dropSlug={d.dropSlug}
                     opensLabel={`${shortDate(d.startsAt)}, ${clockTime(d.startsAt)}`}
                     className="btn btn-lg w-full bg-on-night text-night"
+                    page={claimMode() === "page"}
                   >
                     <Bell />
                     Notify me · {count(d.waiting)} waiting
