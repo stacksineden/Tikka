@@ -27,7 +27,7 @@ export function GroupField({ id, value, groups, onChange }: { id: string; value:
   return (
     <div className="grid gap-1.5">
       <label htmlFor={id} className="text-label">
-        Group
+        Group (optional)
       </label>
       <span className="text-caption text-ink-muted">
         Services in the same group show together under one tab on your page, like Makeup or Hair. Pick one{groups.length ? "" : " later"} or type a new one.

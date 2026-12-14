@@ -24,6 +24,7 @@ import { slugAlternatives, suggestSlug } from "@/lib/slug";
 import { parseSocial } from "@/lib/social";
 import type { Business, OpeningHours, ServiceExtra, ServiceItem, TravelReach, WorkPlace } from "@/lib/types";
 import { cookies } from "next/headers";
+import { dbFinishSetup } from "@/lib/setup-state";
 import { dbRecordReferral, REF_COOKIE } from "@/lib/pilot-db";
 
 export interface StartPage {
@@ -192,6 +193,8 @@ export async function saveStartPage(input: StartPage): Promise<Result> {
     travelReach: input.workPlace === "shop" ? undefined : input.travelReach,
     // Real businesses are never demo ones (the database keeps is_demo for Tikka anyway).
     isDemo: real ? current?.isDemo : true,
+    // Demo: still in setup until the pay step (real ones: businesses.setup_done_at, lib/setup-state.ts).
+    setupDone: real ? undefined : (current?.setupDone ?? false),
   };
   // Their best photo opens the page until they pick a cover under Your page.
   const first = next.portfolio.find((p) => p.kind !== "video");
@@ -227,6 +230,34 @@ export async function saveStartPage(input: StartPage): Promise<Result> {
   return { ok: true, slug };
 }
 
+/**
+ * The hours step: opening hours and how many at once, nothing else (14 Dec 2026). The page itself was
+ * saved on the services screen; an owner who comes back to finish setup never rewrites it from here.
+ */
+export async function saveStartHours(input: { hours: OpeningHours; capacity: number }): Promise<Result> {
+  const user = await setupOwner();
+  if (!user) return { ok: false, error: "Sign in again to set up your business." };
+  const b = await getBusiness(user);
+  if (!b) return { ok: false, error: "Set up your page first." };
+  const days = [input.hours.weekdays, input.hours.saturday, input.hours.sunday];
+  const ok = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+  if (!days.some((d) => d?.open) || days.some((d) => d?.open && (!ok(d.from) || !ok(d.to) || d.to <= d.from))) {
+    return { ok: false, error: "Check your hours: closing time must be after opening time." };
+  }
+  const next: Business = { ...b, hours: input.hours };
+  // Their best photo opens the page until they pick a cover under Your page.
+  const first = next.portfolio.find((p) => p.kind !== "video");
+  if (first && !next.page?.heroImageUrl) next.page = { ...next.page, heroImageUrl: first.url };
+  try {
+    await saveBusiness(user, next);
+    await saveBookingSettings(user, { enabled: true, capacity: Math.max(1, Math.min(8, Math.round(input.capacity))), noticeMinutes: 120, aheadDays: 92, minutes: {} });
+  } catch (e) {
+    return { ok: false, error: e instanceof BusinessSaveError ? e.message : "We couldn't save your hours. Try again." };
+  }
+  revalidatePath("/app", "layout");
+  return { ok: true, slug: b.slug };
+}
+
 /** Saves the deposit and booking rules (the ID and bank steps are pretend in the demo). */
 export async function saveStartMoney(input: StartMoney): Promise<Result> {
   const user = await setupOwner();
@@ -248,10 +279,12 @@ export async function saveStartMoney(input: StartMoney): Promise<Result> {
   }
   const rules = input.rules.map((r) => r.trim().slice(0, 240)).filter(Boolean).slice(0, 10);
   try {
-    await saveBusiness(user, { ...b, bookingRules: rules });
+    await saveBusiness(user, { ...b, bookingRules: rules, ...(real ? {} : { setupDone: true }) });
   } catch (e) {
     return { ok: false, error: e instanceof BusinessSaveError ? e.message : "We couldn't save your rules. Try again." };
   }
+  // Setup is finished: the dashboard stops sending them back into it.
+  if (real) await dbFinishSetup(b.id).catch(() => undefined);
   const first = input.ownerName.trim().split(/\s+/)[0];
   if (!real && first) await setDemoSession({ ...user, name: first.slice(0, 30) });
   revalidatePath("/app", "layout");

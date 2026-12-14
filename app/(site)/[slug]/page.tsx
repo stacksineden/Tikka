@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { ArrowUpRight, CalendarDays, MapPin, Star } from "lucide-react";
 import { VerifiedSeal } from "@/components/business/VerifiedSeal";
 import Link from "next/link";
+import { NotHere } from "@/components/site/NotHere";
+import { dbPageStatus } from "@/lib/business-db";
 import { notFound } from "next/navigation";
 import { redirectIfMoved } from "@/lib/moved";
 import { Fragment, Suspense } from "react";
@@ -50,7 +52,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/[sl
   // A style preview (?preview=luxe, from Your page) is never indexed.
   const preview = isPageStyle((await searchParams).preview);
   const found = await getBusinessBySlug(slug);
-  if (!found) return { title: "Page not found" };
+  if (!found) return { title: (await dbPageStatus(slug)) === "unavailable" ? "Page not available" : "Page not found", robots: { index: false } };
   const b = found.business;
   const title = `${b.name} · ${place(b.area, b.city)} · Tikka`;
   const description = b.page?.subline || b.about || `${b.name}: ${b.category} in ${place(b.area, b.city)}. Services, prices, photos and reviews.`;
@@ -152,6 +154,8 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
   const found = await getBusinessBySlug(slug);
   if (!found) {
     await redirectIfMoved(slug, (to) => `/${to}`, sp);
+    // A business that's switched off says so, instead of "not found" (nothing about it is shown).
+    if ((await dbPageStatus(slug)) === "unavailable") return <NotHere kind="unavailable" />;
     notFound();
   }
   // Services without a group show under "Other" once any has one (withGroups()).

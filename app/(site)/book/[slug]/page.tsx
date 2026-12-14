@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, Clock3, Globe, MapPin, Star } from "lucide-react";
 import Link from "next/link";
+import { NotHere } from "@/components/site/NotHere";
+import { dbPageStatus } from "@/lib/business-db";
 import { notFound } from "next/navigation";
 import { redirectIfMoved } from "@/lib/moved";
 import { connection } from "next/server";
@@ -30,7 +32,7 @@ import { blurProps } from "@/lib/blur";
 export async function generateMetadata({ params }: PageProps<"/book/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const found = await getBusinessBySlug(slug);
-  if (!found) return { title: "Not found" };
+  if (!found) return { title: (await dbPageStatus(slug)) === "unavailable" ? "Page not available" : "Page not found", robots: { index: false } };
   const b = found.business;
   return {
     title: `Book ${b.name} · ${place(b.area, b.city)}`,
@@ -66,6 +68,7 @@ async function Listing({ params }: { params: PageProps<"/book/[slug]">["params"]
   const found = await getBusinessBySlug(slug);
   if (!found) {
     await redirectIfMoved(slug, (to) => `/book/${to}`);
+    if ((await dbPageStatus(slug)) === "unavailable") return <NotHere kind="unavailable" />;
     notFound();
   }
   const b: Business = { ...found.business, services: withGroups(found.business.services) };

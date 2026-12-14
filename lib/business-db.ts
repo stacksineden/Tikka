@@ -103,6 +103,21 @@ export async function dbPageMovedTo(slug: string): Promise<string | null> {
   return typeof data === "string" && data ? data : null;
 }
 
+/**
+ * A link that belongs to a business that's switched off (suspended): "unavailable", else null.
+ * Never anything about the business (supabase/migrations/20261231450000_page_status.sql).
+ */
+export async function dbPageStatus(slug: string): Promise<"unavailable" | null> {
+  if (!/^[a-z0-9-]{3,30}$/i.test(slug)) return null;
+  try {
+    const sb = await createClient();
+    const { data } = await sb.rpc("page_status", { p_slug: slug.toLowerCase() });
+    return data === "unavailable" ? "unavailable" : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Page addresses and code prefixes in use by businesses in the database. */
 export async function dbTaken(): Promise<{ slugs: Set<string>; prefixes: Set<string> }> {
   const sb = await createClient();

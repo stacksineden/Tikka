@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ArrowRight, Check, Share2 } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { setupFinished } from "@/lib/setup-state";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ComingIn } from "@/components/leads/ComingIn";
@@ -74,6 +75,8 @@ async function Home() {
   // No business yet: the new setup (real owners, and new-setup demo accounts).
   const demoNew = String(user.id).startsWith("user_demo_new_");
   if (!business && user.role === "owner" && (isDbId(user.id) || demoNew)) redirect("/app/start");
+  // Left setup after the services screen (logged out, closed the app): back to where they stopped.
+  if (business && user.role === "owner" && (isDbId(user.id) || demoNew) && !(await setupFinished(business))) redirect("/app/start");
   // The new experience (every real business, docs/DB_MOVE.md step 8): owners open on Today.
   if (newExperience(business) && business && user.role === "owner") return <TodayPage user={user} business={business} />;
   const today = business && user.role === "owner" ? <TodayBookings user={user} /> : null;

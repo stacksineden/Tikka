@@ -38,6 +38,9 @@ import { EVENTS } from "@/lib/analytics";
 import { getBookingSetup } from "@/lib/bookings-data";
 import { dbDepositLiveNotice, dbPayoutState } from "@/lib/payouts-db";
 import { depositText } from "@/lib/lead-alert";
+import { paystackMode } from "@/lib/paystack";
+import { takeDeposits } from "@/lib/take-deposits";
+import { TakeDepositsCard } from "./TakeDepositsCard";
 import { getLoyalty, waitingRewards } from "@/lib/loyalty-data";
 
 // Home becomes Today for every real business (docs/DB_MOVE.md step 8) and the new-setup demo ones.
@@ -181,7 +184,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const missing = finishSetupMissing(business);
   // The same four steps as Your page's "Finish your page" (pageChecklist()); the row goes once they're done.
   const pageSteps = pageChecklist(business);
-  const pageTodo = pageSteps.filter((x) => !x.done);
+  // Photos first when they skipped them in setup ("I'll add them later"): they're what makes people book.
+  const pageTodo = pageSteps.filter((x) => !x.done).sort((a, b) => Number(b.id === "portfolio" && business.portfolio.length < 3) - Number(a.id === "portfolio" && business.portfolio.length < 3));
   const graceDay =
     business.listingGraceUntil && new Date(business.listingGraceUntil).getTime() > now.getTime()
       ? new Date(new Date(business.listingGraceUntil).getTime() - 1).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Lagos" })
@@ -213,7 +217,15 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const transfers = real && user.role === "owner" ? await dbWaitingTransfers(business.id).catch(() => []) : [];
   const followUp = user.role === "owner" ? (await getFollowUp(user, business, now, clients).catch(() => null))?.items ?? [] : [];
   const dep = setup?.deposit;
-  const needsBank = !!dep && dep.mode !== "off" && payState?.kyc?.status === "approved" && !payState.payout;
+  // Take deposits: at the top until deposits work (owners only; they may have skipped it in setup).
+  const depositCard =
+    real && user.role === "owner" && payState && !liveNotice
+      ? takeDeposits({
+          kyc: payState.kyc,
+          hasBank: (!!payState.payout && payState.payout.mode === paystackMode()) || payState.transfer.ready,
+          deposit: dep && dep.mode !== "off" ? depositText({ mode: dep.mode, percent: dep.percent, fixedKobo: dep.fixedKobo }) : null,
+        })
+      : null;
   // Direct transfers switched on: owners paid through Paystack before, without their full number yet.
   const directNew =
     real &&
@@ -222,12 +234,13 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     !!payState.payout &&
     !payState.transfer.hasNumber &&
     !(await earlyAccessState(business.id, "payments").catch(() => ({ dismissed: [] as string[] }))).dismissed.includes("direct_transfers");
-  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || needsBank || askFee || plusEnding || !!plusSale || unpaid.length > 0 || followUp.length > 0 || transfers.length > 0 || directNew;
+  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || !!depositCard || askFee || plusEnding || !!plusSale || unpaid.length > 0 || followUp.length > 0 || transfers.length > 0 || directNew;
   return (
     <>
       {prompts && (
         // Setup prompts above Today, inside the same side margins.
         <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-5 sm:px-6 lg:px-8">
+        {depositCard && <TakeDepositsCard card={depositCard} />}
         {transfers.length > 0 && <CheckPaymentsCard rows={transfers} />}
         {directNew && <TransfersOnCard />}
         {unpaid.length > 0 && <UnpaidHolds rows={unpaid} business={business.name} />}
@@ -280,15 +293,6 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
               <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep a drop every month and your place at the top of search.
             </span>
             <span className="text-label shrink-0 text-brand">Renew</span>
-          </Link>
-        )}
-        {needsBank && dep && (
-          <Link href="/app/settings/get-paid" className="flex items-center gap-3 rounded-card border-2 border-gold bg-gold-soft px-4 py-3.5">
-            <span className="min-w-0 flex-1">
-              <b className="block text-[17px]">Your ID is approved. Add your bank account</b>
-              <span className="text-caption text-ink-muted">Your {depositText({ mode: dep.mode, percent: dep.percent, fixedKobo: dep.fixedKobo })} deposit starts the moment it&apos;s in.</span>
-            </span>
-            <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
           </Link>
         )}
         {missing.length > 0 && (

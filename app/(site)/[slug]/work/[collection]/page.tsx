@@ -2,6 +2,8 @@ import "@/components/business/site.css";
 import type { Metadata } from "next";
 import { ArrowLeft, CalendarDays } from "lucide-react";
 import Link from "next/link";
+import { NotHere } from "@/components/site/NotHere";
+import { dbPageStatus } from "@/lib/business-db";
 import { notFound } from "next/navigation";
 import { redirectIfMoved } from "@/lib/moved";
 import { Suspense } from "react";
@@ -62,6 +64,7 @@ async function CollectionPage({ params, searchParams }: { params: Props["params"
   if (!found) {
     const { slug, collection } = await params;
     await redirectIfMoved(slug, (to) => `/${to}/work/${encodeURIComponent(collection)}`);
+    if ((await dbPageStatus(slug)) === "unavailable") return <NotHere kind="unavailable" />;
     notFound();
   }
   const { b, c, others, ownerId } = found;

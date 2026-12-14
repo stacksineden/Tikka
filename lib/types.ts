@@ -73,6 +73,8 @@ export interface Business {
   travelReach?: TravelReach;
   /** NEW DIRECTION (demo only for now): the booking rules customers see before they pay. */
   bookingRules?: string[];
+  /** Demo only: false while a new-setup demo business is still in setup (real ones: businesses.setup_done_at, lib/setup-state.ts). */
+  setupDone?: boolean;
   /** NEW DIRECTION (demo only for now): minutes kept free after every booking (clean-up), and extra after a home visit (travel). */
   gapMinutes?: number;
   homeGapMinutes?: number;
