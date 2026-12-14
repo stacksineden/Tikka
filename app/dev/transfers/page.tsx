@@ -8,6 +8,7 @@ import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
 import { TransferPay } from "@/components/payments/TransferPay";
 import { TakeCards } from "@/components/payments/TakeCards";
 import { CacLater } from "@/components/payments/CacLater";
+import { TransfersOnCard } from "@/components/transfers/TransfersOnCard";
 import { PaymentsCard } from "@/components/payments/PaymentsTeaser";
 import { BizFaq } from "@/components/landing/ForBusinesses";
 import { DepositVisual } from "@/components/landing/FeatureVisuals";
@@ -60,6 +61,7 @@ async function Screens() {
         {step("Check payments", <CheckPayments rows={rows} businessName="Ronke's Glam" />)}
         {step("Get paid: how customers pay you", <TakeCards cards={false} />)}
         {step("Get paid: CAC papers later", <CacLater />)}
+        {step("Today: existing owners once the switch is on", <TransfersOnCard />)}
         {step("Home card (switch on)", <PaymentsCard transfers />)}
         {step("For businesses: deposit picture (switch on)", <DepositVisual transfers />)}
       </div>

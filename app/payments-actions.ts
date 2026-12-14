@@ -12,3 +12,11 @@ export async function dismissPaymentsAction(): Promise<{ ok: boolean }> {
   if (!business) return { ok: false };
   return { ok: await dismissTeaser(business.id, "payments_dashboard") };
 }
+
+/** "Customers can now pay you directly" on Today (components/transfers/TransfersOnCard.tsx): hiding it. */
+export async function dismissTransfersAction(): Promise<{ ok: boolean }> {
+  const owner = await getOwnerUser();
+  const business = owner ? await getBusiness(owner) : null;
+  if (!business) return { ok: false };
+  return { ok: await dismissTeaser(business.id, "direct_transfers") };
+}

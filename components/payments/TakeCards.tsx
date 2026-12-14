@@ -27,8 +27,8 @@ export function TakeCards({ cards }: { cards: boolean }) {
   };
 
   const options = [
-    { cards: false, icon: Landmark, title: "Bank transfer only", note: "Free. Customers send it straight to your account." },
-    { cards: true, icon: CreditCard, title: "Bank transfer and cards", note: `Transfers stay free. A card payment has a fee of ${TIKKA_FEE_LINE}.` },
+    { cards: false, icon: Landmark, title: "Bank transfer only", note: "0% fees. Customers send it straight to your account." },
+    { cards: true, icon: CreditCard, title: "Bank transfer and cards", note: `Transfers stay at 0%. A card payment has a fee of ${TIKKA_FEE_LINE}.` },
   ];
 
   return (

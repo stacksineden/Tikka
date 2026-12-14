@@ -42,8 +42,9 @@ describe("payWords", () => {
   it("says transfers are free and cards are a choice once it's on", () => {
     const w = payWords(true);
     expect(w.arrives).not.toContain("next working day");
-    expect(w.depositLead).toBe("Bank transfers are free. You keep every naira.");
-    expect(w.faqFee).toContain("Tikka takes nothing");
+    expect(w.depositLead).toBe("0% fees. Every naira goes straight to your account.");
+    expect(w.heroChip).toBe("0% fees on bank transfers");
+    expect(w.faqFee).toContain("Tikka takes 0% on bank transfers");
     expect(w.pricingLine).toContain("3%, at least ₦200, never more than ₦2,500");
   });
   it("has no gambling words and writes naira as ₦", () => {

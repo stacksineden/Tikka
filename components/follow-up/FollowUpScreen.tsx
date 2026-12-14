@@ -22,7 +22,7 @@ const WHY: Record<FollowUpKind, string> = {
   review: "They came in recently. Reviews bring the next customers.",
   due: "Their usual time between visits has passed and nothing is booked.",
   card: "They've come in but haven't had their loyalty card yet.",
-  back: "No visit in a while. Your comeback offer gives them a reason.",
+  back: "No visit in 2 months and nothing booked. Your offer below gives them a reason to come back.",
 };
 
 const GAPS: { days: number; label: string }[] = [
@@ -118,7 +118,6 @@ export function FollowUpScreen({
         </section>
       ))}
 
-      {!groups.some((g) => g.id === "back") && <OfferEditor offer={backOffer} fallback={defaultOffer} />}
       <DueBack services={services} />
 
       {undo && (
@@ -291,10 +290,11 @@ function OfferEditor({ offer, fallback }: { offer: string | null; fallback: stri
       }}
     >
       <label htmlFor="back-offer" className="text-label">
-        Your comeback offer
+        Your offer for customers who haven&apos;t been back in 2 months
       </label>
       <p className="text-caption text-ink-muted">
-        In &quot;We&apos;d love to see you again, so here&apos;s something just for you: <b>{text.trim() || fallback}</b> on your next visit.&quot; A free extra works better than a small discount.
+        It goes in the messages above: &quot;…here&apos;s something just for you: <b>{text.trim() || fallback}</b> on your next visit.&quot; Tikka doesn&apos;t keep track of it, so give it to them
+        when they come in. A free extra works better than a small discount.
       </p>
       <div className="flex gap-2">
         <input

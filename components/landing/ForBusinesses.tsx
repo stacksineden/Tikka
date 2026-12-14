@@ -23,6 +23,7 @@ function Eyebrow({ children, onNight = false }: { children: React.ReactNode; onN
 /* ---------------------------------------------------------------- Hero */
 
 export function BizHero({ transfers = false }: { transfers?: boolean }) {
+  const pay = payWords(transfers);
   return (
     <section className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-8 px-5 pt-4 pb-10 sm:gap-10 sm:pt-6 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-6 lg:pb-14">
       <div className="max-w-xl">
@@ -39,7 +40,7 @@ export function BizHero({ transfers = false }: { transfers?: boolean }) {
         </p>
         <p className="mt-4 inline-flex items-center gap-2 rounded-pill bg-night-raised px-3.5 py-2 text-[15px] font-extrabold whitespace-nowrap text-on-night ring-1 ring-on-night-muted/30 sm:mt-5 sm:text-lg">
           <Tick className="size-5 shrink-0 text-gold" />
-          You choose who pays the fee
+          {pay.heroChip}
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
           <Link href="/sign-up" className="btn btn-paper btn-lg">
@@ -51,7 +52,7 @@ export function BizHero({ transfers = false }: { transfers?: boolean }) {
         </div>
         <WatchDropLink />
         <ul className="text-label mt-8 hidden flex-wrap gap-x-5 gap-y-2 text-on-night-muted sm:flex">
-          {["Free website and bookings", "Deposits go straight to your bank", "Customers need no app"].map((t) => (
+          {["Free website and bookings", pay.heroTick, "Customers need no app"].map((t) => (
             <li key={t} className="flex items-center gap-1.5">
               <Tick className="size-4 text-gold" />
               {t}
@@ -295,10 +296,10 @@ export function BizPricing({ tiers, plusKobo, sale, transfers = false }: { tiers
         <div className="mt-6 rounded-card bg-ink p-5 text-surface sm:p-6">
           {transfers ? (
             <>
-              <p className="text-[24px] leading-tight font-extrabold tracking-[-0.01em] sm:text-[30px]">Bank transfers are free. You keep every naira.</p>
+              <p className="text-[24px] leading-tight font-extrabold tracking-[-0.01em] sm:text-[30px]">{payWords(true).bannerTitle}</p>
               <p className="text-body mt-2 opacity-85">
-                Customers pay deposits and payment links by transfer straight to your account. On a ₦10,000 deposit, you get ₦10,000. Cards are your choice, with a fee of{" "}
-                {TIKKA_FEE_LINE} that you choose who pays.
+                Customers pay deposits and payment links by transfer straight into your account. Tikka takes nothing: on a ₦10,000 deposit, you get ₦10,000. Cards are optional, with a
+                fee of {TIKKA_FEE_LINE} that you choose who pays.
               </p>
             </>
           ) : (

@@ -41,7 +41,7 @@ export async function dbJoinEarlyAccessContact(contact: string): Promise<boolean
 
 /** What a business can ask to hear about first: Spark, and payments and deposits (revenue plan item 6). */
 export type Feature = "spark" | "payments";
-export type Teaser = "spark_builder" | "spark_dashboard" | "payments_dashboard";
+export type Teaser = "spark_builder" | "spark_dashboard" | "payments_dashboard" | "direct_transfers";
 export interface SparkState {
   onList: boolean;
   dismissed: Teaser[];

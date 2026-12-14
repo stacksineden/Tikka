@@ -156,12 +156,12 @@ async function GetPaid() {
             </section>
           ) : null}
 
-          {transferOn && payout && kyc?.status === "approved" && paystackConfigured() && <TakeCards cards={transfer?.method === "both"} />}
+          {transferOn && payout && kyc?.status === "approved" && paystackConfigured() && <TakeCards cards={transfer?.method !== "transfer"} />}
 
-          {live && transferOn && transfer?.method !== "both" ? (
+          {live && transferOn && transfer?.method === "transfer" ? (
             <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
               <h2 className="text-title text-[17px] leading-6">What it costs</h2>
-              <p className="mt-2 text-[22px] leading-tight font-extrabold tracking-[-0.01em]">Transfers are free. You keep every naira.</p>
+              <p className="mt-2 text-[22px] leading-tight font-extrabold tracking-[-0.01em]">0% on bank transfers. Every naira is yours.</p>
               <ul className="text-body mt-2 grid gap-1.5">
                 <li>The money goes straight from your customer&apos;s bank to yours. Tikka never holds it.</li>
                 <li>When a customer says they&apos;ve sent it, check your bank app, then tap Got it.</li>
@@ -171,7 +171,7 @@ async function GetPaid() {
           ) : live && (
             <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
               <h2 className="text-title text-[17px] leading-6">What it costs</h2>
-              {transferOn && <p className="text-body mt-2 font-semibold">Transfers are free. For cards:</p>}
+              {transferOn && <p className="text-body mt-2 font-semibold">Bank transfers: 0%. For cards:</p>}
               {customerFee.choiceOn && feeChoice ? (
                 <div className="mt-2 grid gap-3">
                   <FeeChoice feePayer={feeChoice.feePayer} chosen={feeChoice.chosen} />
