@@ -138,12 +138,16 @@ export function TodayScreen({ d }: { d: TodayData }) {
   };
   // The second visit: after Finish or Take payment, "Book Ada's next visit" opens Add a booking with
   // them and a suggested day, unless they already have a later visit booked.
-  const doneWith = (x: DayItem) => (message: string) => {
+  const nextVisitHref = (x: DayItem) => {
     const key = phoneKey(x.phone);
     const day = key ? nextVisitDay(new Date(), x.what, d.category) : null;
     const later = key && d.upcoming.some((u) => !u.today && phoneKey(u.phone) === key);
+    return key && day && !later ? `/app/bookings?for=${encodeURIComponent(key)}&on=${day}` : undefined;
+  };
+  const doneWith = (x: DayItem) => (message: string) => {
+    const href = nextVisitHref(x);
     const ok = !message.startsWith("That didn't");
-    said(message, ok && key && day && !later ? { href: `/app/bookings?for=${encodeURIComponent(key)}&on=${day}`, label: `Book ${x.name.trim().split(/\s+/)[0]}'s next visit` } : undefined);
+    said(message, ok && href ? { href, label: `Book ${x.name.trim().split(/\s+/)[0]}'s next visit` } : undefined);
   };
   const run = (fn: () => Promise<unknown>) =>
     start(async () => {
@@ -261,6 +265,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
               }}
               onDone={said}
               onFinished={doneWith(x)}
+              nextVisit={x.state === "done" ? nextVisitHref(x) : undefined}
             />
           ))}
         </section>

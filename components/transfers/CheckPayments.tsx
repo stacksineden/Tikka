@@ -1,6 +1,7 @@
 "use client";
 
-import { Landmark, MessageCircle } from "lucide-react";
+import { CalendarPlus, Landmark, MessageCircle } from "lucide-react";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { answerTransferAction } from "@/app/app/transfer-actions";
 import { whatsappLink } from "@/lib/booking";
@@ -12,10 +13,12 @@ import type { WaitingTransfer } from "@/lib/transfers-db";
 // first. The owner looks at their bank app's balance, then Got it (booked, or the link paid) or Not
 // received (the time stays 2 more hours and the customer sees it). One decision per card.
 
-type Row = WaitingTransfer & { when?: string };
+/** next: after Got it on a payment link, Add a booking for them on the suggested day. */
+type Row = WaitingTransfer & { when?: string; next?: string };
+type Done = { text: string; next?: { href: string; label: string } };
 
 export function CheckPayments({ rows, businessName }: { rows: Row[]; businessName: string }) {
-  const [done, setDone] = useState<Record<string, string>>({});
+  const [done, setDone] = useState<Record<string, Done>>({});
   const left = rows.filter((r) => !done[r.id]);
   return (
     <div className="grid gap-3">
@@ -26,17 +29,22 @@ export function CheckPayments({ rows, businessName }: { rows: Row[]; businessNam
       {rows.map((r) =>
         done[r.id] ? (
           <p key={r.id} role="status" className="text-body rounded-card border border-line bg-success-soft px-4 py-3">
-            {done[r.id]}
+            {done[r.id].text}
+            {done[r.id].next && (
+              <Link href={done[r.id].next!.href} className="text-label mt-2 flex min-h-11 items-center gap-1.5 text-brand">
+                <CalendarPlus size={18} aria-hidden="true" /> {done[r.id].next!.label}
+              </Link>
+            )}
           </p>
         ) : (
-          <PaymentCard key={r.id} row={r} businessName={businessName} onDone={(text) => setDone((d) => ({ ...d, [r.id]: text }))} />
+          <PaymentCard key={r.id} row={r} businessName={businessName} onDone={(text, next) => setDone((d) => ({ ...d, [r.id]: { text, next } }))} />
         ),
       )}
     </div>
   );
 }
 
-function PaymentCard({ row, businessName, onDone }: { row: Row; businessName: string; onDone: (text: string) => void }) {
+function PaymentCard({ row, businessName, onDone }: { row: Row; businessName: string; onDone: (text: string, next?: { href: string; label: string }) => void }) {
   const [other, setOther] = useState(false);
   const [box, setBox] = useState("");
   const [error, setError] = useState("");
@@ -55,6 +63,7 @@ function PaymentCard({ row, businessName, onDone }: { row: Row; businessName: st
         row.kind === "booking"
           ? `Saved. ${row.firstName} is booked: ${got} paid by transfer.${r.short ? " It's less than the deposit, so the rest is to pay on the day." : ""}`
           : `Saved. ${row.firstName} paid ${got} by transfer.`,
+        row.kind === "link" && row.next ? { href: row.next, label: `Book ${row.firstName}'s next visit` } : undefined,
       );
     });
   }

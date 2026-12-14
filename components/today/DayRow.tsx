@@ -5,7 +5,8 @@
 // sheet ("Bisi has ₦6,000 left to pay": Cash, Transfer, Send payment link), and anything they ask for
 // on the day goes on their bill ("Add to bill"), so "Paid in full" becomes "₦5,000 left to pay".
 
-import { Banknote, Car, Check, CircleCheck, Gift, Link2, Loader2, MapPin, Plus, Send, Smartphone, Star, UserCheck } from "lucide-react";
+import { Banknote, CalendarPlus, Car, Check, CircleCheck, Gift, Link2, Loader2, MapPin, Plus, Send, Smartphone, Star, UserCheck } from "lucide-react";
+import Link from "next/link";
 import { reviewAskMessage } from "@/lib/bookings";
 import { whatsappLink } from "@/lib/booking";
 import { useState, useTransition } from "react";
@@ -93,6 +94,7 @@ export function DayRow({
   onRemind,
   onDone,
   onFinished,
+  nextVisit,
 }: {
   x: DayItem;
   /** Loyalty rewards waiting for them: shown on the card, offered at Take payment. */
@@ -104,6 +106,8 @@ export function DayRow({
   onDone: (message: string) => void;
   /** After Finish: Today offers "Book their next visit". */
   onFinished?: (message: string) => void;
+  /** Done, with a number and nothing booked later: "Book next visit" (Add a booking, suggested day). */
+  nextVisit?: string;
 }) {
   const [pending, start] = useTransition();
   const dim = x.state === "done" || x.state === "noshow";
@@ -199,6 +203,11 @@ export function DayRow({
             <a className={SECOND} href={whatsappLink(x.phone, reviewAskMessage(businessName, { firstName: first(x.name), service: x.what }, x.viewToken))} target="_blank" rel="noopener noreferrer">
               <Star size={16} aria-hidden="true" /> Ask for a review
             </a>
+          )}
+          {x.state === "done" && nextVisit && (
+            <Link className={SECOND} href={nextVisit}>
+              <CalendarPlus size={16} aria-hidden="true" /> Book next visit
+            </Link>
           )}
           {x.state === "done" && x.saleId && x.paidKobo > 0 && <ReceiptButton saleId={x.saleId} name={x.name} phone={x.phone} item={x.what} businessName={businessName} />}
         </div>

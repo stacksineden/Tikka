@@ -41,9 +41,18 @@ export function TimePicker({
   // A suggested day weeks ahead: bring it into view once (the row scrolls sideways).
   useEffect(() => {
     if (!startDay) return;
-    const el = row.current?.querySelector<HTMLElement>('[aria-checked="true"]');
-    const box = row.current;
-    if (el && box) box.scrollLeft = Math.max(0, el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2);
+    // The sheet is still opening on the first frame (no width yet), so try again once it has settled.
+    const center = () => {
+      const el = row.current?.querySelector<HTMLElement>('[aria-checked="true"]');
+      const box = row.current;
+      if (el && box && box.clientWidth) box.scrollLeft = Math.max(0, el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2);
+    };
+    const frame = requestAnimationFrame(center);
+    const later = setTimeout(center, 350);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(later);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
