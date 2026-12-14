@@ -1,10 +1,11 @@
 // Partners (supabase/migrations/20261231320000_partners.sql): people outside Tikka who bring
 // businesses in through their own usetikka.com/join/<code> link. Pure rules shared by /admin.
-// The terms (agreed 7 Dec 2026, lawyer before signing): ₦1,000 once when a business they brought
-// takes its first online deposit, and 30% of that business's Tikka Plus payments for its first
-// 12 months. Tikka pays by hand; the database works the numbers out (admin_partners()).
+// The terms (agreed 7 Dec 2026, lawyer before signing): 30% of each business's Tikka Plus payments
+// for its first 12 months. The ₦1,000 first-deposit bonus was dropped on 14 Dec 2026
+// (20261231430000_partner_no_bonus.sql): Tikka earns nothing on transfer deposits, so partners are
+// paid only from Tikka Plus money Tikka has received. Tikka pays by hand; the database works the
+// numbers out (admin_partners()). The first deposit still shows as a step.
 
-export const PARTNER_BONUS_KOBO = 100_000;
 export const PARTNER_SHARE = 0.3;
 
 export interface PartnerBusiness {
@@ -45,7 +46,7 @@ export interface Partner {
   payouts: PartnerPayout[];
 }
 
-/** Earned (bonuses + share), paid out, and still owed (never below ₦0). */
+/** Earned (the Tikka Plus share; bonusKobo is 0 since 14 Dec 2026), paid out, and still owed (never below ₦0). */
 export function partnerTotals(p: Pick<Partner, "bonusKobo" | "shareKobo" | "paidOutKobo">): { earnedKobo: number; paidKobo: number; owedKobo: number } {
   const earnedKobo = p.bonusKobo + p.shareKobo;
   return { earnedKobo, paidKobo: p.paidOutKobo, owedKobo: Math.max(0, earnedKobo - p.paidOutKobo) };
@@ -120,8 +121,8 @@ export interface PartnerPage {
 }
 
 /** What one business has earned them so far. */
-export function businessEarned(b: Pick<PartnerPageBusiness, "firstDepositAt" | "plusKobo">): number {
-  return (b.firstDepositAt ? PARTNER_BONUS_KOBO : 0) + Math.round(b.plusKobo * PARTNER_SHARE);
+export function businessEarned(b: Pick<PartnerPageBusiness, "plusKobo">): number {
+  return Math.round(b.plusKobo * PARTNER_SHARE);
 }
 
 /** What admin_save_partner() and admin_record_partner_payout() answer, in words. */

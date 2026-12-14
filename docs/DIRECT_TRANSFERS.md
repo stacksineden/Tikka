@@ -259,7 +259,7 @@ today's 3% fee and the owner's fee choice. Off, Paystack is never called for pay
 
 Anything that means "this business takes deposits" now means **a deposit the owner confirmed**
 (transfer or card), not only a Paystack one:
-- Partners' ₦1,000 per business with a live online deposit (`admin_partners()`, the partner page).
+- Partners' first deposit shows as a step only: the ₦1,000 bonus was dropped on 14 Dec 2026 (`20261231430000_partner_no_bonus.sql`); partners earn only 30% of Tikka Plus.
 - `deposit_received` analytics, "first deposit" on the partner page, /admin's active-business checks
   where they look at deposits.
 - `deposit_live_at` / "You're approved. Deposits are on." fires when the ID is approved and a

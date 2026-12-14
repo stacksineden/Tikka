@@ -101,7 +101,7 @@ export function Partners({ partners, today, banks = [] }: { partners: Partner[];
                   {(
                     [
                       ["Businesses", `${count(p.businesses.length)}`, `${count(active)} active`],
-                      ["Earned", money(t.earnedKobo), `${money(p.bonusKobo)} bonus · ${money(p.shareKobo)} Plus`],
+                      ["Earned", money(t.earnedKobo), "30% of Tikka Plus"],
                       ["Paid", money(t.paidKobo), `${count(p.payouts.length)} payout${p.payouts.length === 1 ? "" : "s"}`],
                     ] as const
                   ).map(([label, value, sub]) => (
@@ -126,7 +126,7 @@ export function Partners({ partners, today, banks = [] }: { partners: Partner[];
                         <ul className="flex flex-wrap gap-1.5 text-[12px]">
                           <li className={`rounded-pill px-2.5 py-1 ${b.active ? "bg-success-soft text-success" : "bg-surface-sunken text-ink-muted"}`}>{b.active ? "Active" : "Not active yet"}</li>
                           <li className={`rounded-pill px-2.5 py-1 ${b.firstDepositAt ? "bg-success-soft text-success" : "bg-surface-sunken text-ink-muted"}`}>
-                            {b.firstDepositAt ? `First deposit ${shortDate(b.firstDepositAt)} · ${money(100_000)}` : "No online deposit yet"}
+                            {b.firstDepositAt ? `First deposit ${shortDate(b.firstDepositAt)}` : "No deposit yet"}
                           </li>
                           <li className={`rounded-pill px-2.5 py-1 ${b.plusKobo > 0 ? "bg-success-soft text-success" : "bg-surface-sunken text-ink-muted"}`}>
                             {b.plusKobo > 0 ? `Plus ${money(b.plusKobo)} · 30% ${money(Math.round(b.plusKobo * 0.3))}` : "No Plus yet"}

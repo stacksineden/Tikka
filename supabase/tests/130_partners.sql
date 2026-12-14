@@ -132,7 +132,7 @@ begin
   b := p -> 'businesses' -> 0;
   assert b ->> 'slug' = 'new130' and b ->> 'first_deposit_at' is not null, 'the live deposit: ' || b::text;
   assert (b ->> 'plus_kobo')::int = 1000000, 'Plus in the first 12 months: ' || b::text;
-  assert (p ->> 'bonus_kobo')::int = 100000, 'the ₦1,000 bonus';
+  assert (p ->> 'bonus_kobo')::int = 0, 'no bonus: partners earn only from Tikka Plus (140)';
   assert (p ->> 'share_kobo')::int = 300000, '30% of ₦10,000';
   assert (p ->> 'paid_out_kobo')::int = 150000, 'paid out';
   select x into p from jsonb_array_elements(public.admin_partners()) x where x ->> 'code' = 'bisi';

@@ -3,7 +3,7 @@ import { businessEarned, normalizePartnerCode, partnerLink, partnerMessage, part
 
 describe("partners", () => {
   it("works out what's owed, never below ₦0", () => {
-    expect(partnerTotals({ bonusKobo: 100_000, shareKobo: 300_000, paidOutKobo: 150_000 })).toEqual({ earnedKobo: 400_000, paidKobo: 150_000, owedKobo: 250_000 });
+    expect(partnerTotals({ bonusKobo: 0, shareKobo: 300_000, paidOutKobo: 150_000 })).toEqual({ earnedKobo: 300_000, paidKobo: 150_000, owedKobo: 150_000 });
     expect(partnerTotals({ bonusKobo: 0, shareKobo: 0, paidOutKobo: 50_000 }).owedKobo).toBe(0);
   });
 
@@ -21,8 +21,8 @@ describe("partners", () => {
     expect(suggestPartnerCode("Chí-Chí")).toBe("chichi");
   });
 
-  it("works out what one business earned", () => {
-    expect(businessEarned({ firstDepositAt: "2026-12-12", plusKobo: 1_000_000 })).toBe(400_000);
+  it("works out what one business earned: 30% of Tikka Plus only, nothing for a deposit", () => {
+    expect(businessEarned({ plusKobo: 1_000_000 })).toBe(300_000);
     expect(businessEarned({ plusKobo: 0 })).toBe(0);
   });
 

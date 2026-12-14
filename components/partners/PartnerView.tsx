@@ -2,7 +2,7 @@ import { Check, Circle } from "lucide-react";
 import { PartnerShare } from "@/components/partners/PartnerShare";
 import { Logo } from "@/components/site/Logo";
 import { naira, shortDate } from "@/lib/format";
-import { PARTNER_BONUS_KOBO, PARTNER_SHARE, businessEarned, partnerTotals, type PartnerPage } from "@/lib/partners";
+import { PARTNER_SHARE, businessEarned, partnerTotals, type PartnerPage } from "@/lib/partners";
 import { PLUS_FEATURES } from "@/lib/plus";
 
 // The partner's own page (/p/[token]): drawn from partner_page() and the Tikka Plus prices.
@@ -59,10 +59,6 @@ export function PartnerView({ p, monthKobo, quarterKobo, help }: { p: PartnerPag
         <h2 className="text-title">What you earn</h2>
         <ul className="grid gap-3">
           <li className="text-body">
-            <b className="block">{k(PARTNER_BONUS_KOBO)} for each business that takes its first deposit</b>
-            <span className="text-ink-muted">The first time a customer books them and pays a deposit online.</span>
-          </li>
-          <li className="text-body">
             <b className="block">{Math.round(PARTNER_SHARE * 100)}% of their Tikka Plus, for a year</b>
             <span className="text-ink-muted">
               Every Tikka Plus payment they make in their first 12 months: {share(month)} of each {k(month)} month
@@ -72,7 +68,7 @@ export function PartnerView({ p, monthKobo, quarterKobo, help }: { p: PartnerPag
         </ul>
         <div className="rounded-md bg-brand-soft px-4 py-3">
           <p className="text-body">
-            <b>Your money grows with every business you bring.</b> 10 businesses on Tikka Plus every month is {share(month * 10)} a month for you, plus {k(PARTNER_BONUS_KOBO * 10)} when they each take their first deposit.
+            <b>Your money grows with every business you bring.</b> 10 businesses on Tikka Plus every month is {share(month * 10)} a month for you, every month, for a year.
           </p>
         </div>
         <p className="text-caption text-ink-muted">The full terms are in your partner agreement.</p>
@@ -109,7 +105,7 @@ export function PartnerView({ p, monthKobo, quarterKobo, help }: { p: PartnerPag
             {p.businesses.map((b, i) => {
               const steps: [boolean, string][] = [
                 [true, `Joined ${shortDate(b.joinedAt)}`],
-                [!!b.firstDepositAt, b.firstDepositAt ? `First deposit ${shortDate(b.firstDepositAt)}: ${k(PARTNER_BONUS_KOBO)}` : `First deposit: ${k(PARTNER_BONUS_KOBO)} when it comes`],
+                [!!b.firstDepositAt, b.firstDepositAt ? `First customer deposit ${shortDate(b.firstDepositAt)}` : "First customer deposit: not yet"],
                 [b.plusKobo > 0, b.plusKobo > 0 ? `Tikka Plus: ${k(b.plusKobo)} paid, ${share(b.plusKobo)} to you` : "Tikka Plus: not yet"],
               ];
               return (
