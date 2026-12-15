@@ -1,0 +1,80 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Space+Mono:wght@700&display=block" rel="stylesheet">
+<style>
+  /* Tikka's everyday ad (Dec 2026): six pains a beauty or photo business knows, each answered by the
+     Tikka feature that fixes it, then what's free and what Tikka Plus adds. For Tikka and partners.
+     ?f=status → 1080×1920 (top and bottom 250px hold nothing important), ?f=post → 1080×1350.
+     Colours from design/tokens.css; gold only inside the logo. */
+  :root { --night:#1B1440; --night-raised:#2A2160; --on-night:#F6F3FF; --muted:#B3ABD6; --brand:#3E2BB0; --brand-soft:#ECE8FC; --brand-dark:#A797FF; --pink:#FF5C8A; --ink:#1B1440; --ink-muted:#5E5873; }
+  * { margin:0; box-sizing:border-box; }
+  html, body { width:1080px; overflow:hidden; }
+  body { font-family:"Bricolage Grotesque", sans-serif; color:var(--on-night); background:var(--night); position:relative; }
+  body.status { height:1920px; } body.post { height:1350px; }
+  .glow { position:absolute; inset:0; background: radial-gradient(800px 600px at 15% 30%, rgba(62,43,176,.5), transparent 70%), radial-gradient(700px 500px at 90% 85%, rgba(255,92,138,.14), transparent 70%); }
+  .wrap { position:absolute; left:56px; right:56px; display:flex; flex-direction:column; }
+  .status .wrap { top:240px; bottom:240px; } .post .wrap { top:44px; bottom:40px; }
+  .top { display:flex; align-items:center; justify-content:space-between; }
+  .logo { width:170px; }
+  .who { font-family:"Space Mono", monospace; font-weight:700; font-size:21px; letter-spacing:.1em; color:var(--muted); }
+  h1 { margin-top:26px; font-size:96px; line-height:.95; font-weight:800; letter-spacing:-.04em; font-variation-settings:"opsz" 96; }
+  h1 em { font-style:normal; color:var(--pink); }
+  .sub { margin-top:12px; font-size:32px; color:var(--muted); font-weight:500; }
+  .rows { margin-top:30px; display:grid; gap:14px; }
+  .row { display:grid; grid-template-columns:43% 1fr; align-items:stretch; border-radius:28px; overflow:hidden; }
+  .pain { background:var(--night-raised); padding:18px 20px; display:flex; flex-direction:column; justify-content:center; border:1px solid rgba(179,171,214,.18); border-right:none; border-radius:28px 0 0 28px; }
+  .pain q { quotes:none; font-size:27px; font-weight:600; line-height:1.15; }
+  .pain span { margin-top:6px; font-family:"Space Mono", monospace; font-weight:700; font-size:19px; color:var(--pink); line-height:1.2; }
+  .fix { background:var(--brand-soft); color:var(--ink); padding:16px 22px 16px 26px; position:relative; display:flex; flex-direction:column; justify-content:center; }
+  .fix::before { content:""; position:absolute; left:-1px; top:50%; transform:translate(-50%,-50%) rotate(45deg); width:26px; height:26px; background:var(--brand-soft); }
+  .fix b { font-size:27px; font-weight:800; line-height:1.12; letter-spacing:-.01em; }
+  .fix small { margin-top:4px; font-size:21px; line-height:1.2; color:var(--ink-muted); font-weight:500; }
+  .fix .plus { display:inline-block; margin-left:6px; vertical-align:2px; font-size:15px; font-weight:800; letter-spacing:.04em; color:#fff; background:var(--brand); border-radius:999px; padding:2px 10px; }
+  .plans { margin-top:24px; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .plan { border-radius:28px; padding:20px 22px; border:2px solid rgba(179,171,214,.25); }
+  .plan.p { border-color:var(--brand-dark); background:rgba(62,43,176,.35); }
+  .plan h3 { font-size:30px; font-weight:800; letter-spacing:-.01em; }
+  .plan h3 span { font-size:22px; font-weight:600; color:var(--muted); }
+  .plan ul { margin-top:8px; list-style:none; padding:0; display:grid; gap:4px; }
+  .plan li { font-size:22px; line-height:1.2; font-weight:500; color:var(--on-night); }
+  .plan li::before { content:"✓ "; color:var(--brand-dark); font-weight:800; }
+  .cta { margin-top:auto; padding-top:26px; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+  .cta .go { font-size:46px; font-weight:800; letter-spacing:-.02em; line-height:1; }
+  .cta .go small { display:block; margin-top:8px; font-size:24px; font-weight:500; color:var(--muted); letter-spacing:0; }
+  .cta .url { flex:none; font-family:"Space Mono", monospace; font-weight:700; font-size:30px; background:var(--brand-soft); color:var(--brand); padding:16px 26px; border-radius:999px; }
+  /* The post: a little tighter. */
+  .post h1 { font-size:84px; margin-top:20px; } .post .sub { font-size:28px; margin-top:10px; }
+  .post .rows { margin-top:24px; gap:12px; }
+  .post .pain { padding:14px 18px; } .post .fix { padding:13px 20px 13px 24px; }
+  .post .pain q, .post .fix b { font-size:25px; } .post .pain span { font-size:17px; margin-top:4px; } .post .fix small { font-size:19px; margin-top:3px; }
+  .post .plans { margin-top:20px; } .post .plan { padding:16px 20px; } .post .plan h3 { font-size:27px; } .post .plan li { font-size:20px; } .post .plan ul { gap:3px; margin-top:6px; }
+  .post .cta { padding-top:20px; } .post .cta .go { font-size:40px; } .post .cta .go small { font-size:21px; } .post .cta .url { font-size:28px; padding:14px 24px; }
+</style></head>
+<body>
+  <div class="glow"></div>
+  <div class="wrap">
+    <div class="top"><img class="logo" src="tikka-lockup-reversed.svg" alt="Tikka"><span class="who">HAIR · MAKEUP · NAILS · PHOTOGRAPHY</span></div>
+    <h1>Busy online.<br><em>Empty chair.</em></h1>
+    <p class="sub">Sound familiar? Here's what Tikka does about each one 👇</p>
+    <div class="rows">
+      <div class="row"><div class="pain"><q>"1.2k viewed my status"</q><span>0 bookings.</span></div>
+        <div class="fix"><b>Drops bring new people in <i class="plus">PLUS</i></b><small>A limited offer they claim on WhatsApp, then come in to use</small></div></div>
+      <div class="row"><div class="pain"><q>"How much for knotless?"</q><span>Seen. Never replied.</span></div>
+        <div class="fix"><b>Your own booking page, free</b><small>Real prices and free times. They book themselves, even at midnight</small></div></div>
+      <div class="row"><div class="pain"><q>"See you 2pm 🙏"</q><span>2:45pm. Didn't come.</span></div>
+        <div class="fix"><b>A deposit holds the time</b><small>Miss twice and they pay in full to book again</small></div></div>
+      <div class="row"><div class="pain"><q>"I've sent it, check 🙏"</q><span>Nothing came in.</span></div>
+        <div class="fix"><b>Deposits go straight to your bank</b><small>0% on transfers. Check your balance, not a screenshot</small></div></div>
+      <div class="row"><div class="pain"><q>"She came once…"</q><span>Never saw her again.</span></div>
+        <div class="fix"><b>Loyalty card + Bring a friend <i class="plus">PLUS</i></b><small>Stamps every visit. Regulars bring their friends</small></div></div>
+      <div class="row"><div class="pain"><q>"Who still owes me?"</q><span>Lost in your chats.</span></div>
+        <div class="fix"><b>Today shows it all</b><small>Who's coming, who paid, who owes. Payment links and reminders</small></div></div>
+    </div>
+    <div class="plans">
+      <div class="plan"><h3>Free</h3><ul><li>Booking page for your bio</li><li>Deposits to your bank</li><li>Today, customers &amp; money</li></ul></div>
+      <div class="plan p"><h3>Tikka Plus <span>₦10,000/month</span></h3><ul><li>A drop every month</li><li>Loyalty card &amp; Bring a friend</li><li>First in search</li></ul></div>
+    </div>
+    <div class="cta"><div class="go">Start free today<small>Set up in 10 minutes · WhatsApp 0802 221 1241</small></div><span class="url">usetikka.com</span></div>
+  </div>
+  <script>document.body.className = new URLSearchParams(location.search).get("f") === "post" ? "post" : "status";</script>
+</body></html>

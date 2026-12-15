@@ -1,0 +1,60 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Space+Mono:wght@700&display=block" rel="stylesheet">
+<style>
+  /* Boost vs Drop challenge flyer (Dec 2026). ?f=status → 1080×1920 (top and bottom 250px hold nothing
+     important), ?f=post → 1080×1350. Colours from design/tokens.css; gold only inside the logo. */
+  :root { --night:#1B1440; --night-raised:#2A2160; --on-night:#F6F3FF; --muted:#B3ABD6; --brand:#3E2BB0; --brand-soft:#ECE8FC; --brand-dark:#A797FF; --pink:#FF5C8A; }
+  * { margin:0; box-sizing:border-box; }
+  html, body { width:1080px; overflow:hidden; }
+  body { font-family:"Bricolage Grotesque", sans-serif; color:var(--on-night); background:var(--night); position:relative; }
+  body.status { height:1920px; } body.post { height:1350px; }
+  .glow { position:absolute; inset:0; background:
+      radial-gradient(700px 520px at 18% 48%, rgba(62,43,176,.55), transparent 70%),
+      radial-gradient(700px 520px at 82% 52%, rgba(255,92,138,.22), transparent 70%); }
+  .wrap { position:absolute; left:72px; right:72px; display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .status .wrap { top:250px; bottom:250px; } .status h1 { font-size:128px; } .status .label { margin-top:34px; } .status .row { margin-top:40px; } .status .same { margin-top:36px; font-size:44px; } .status .rent { margin-bottom:0; } .status .ask { margin-top:30px; } .status .url { margin-top:22px; } .post .wrap { top:70px; bottom:70px; }
+  .logo { width:230px; }
+  .label { margin-top:46px; font-family:"Space Mono", monospace; font-weight:700; font-size:30px; letter-spacing:.14em; color:var(--muted); }
+  .post .label { margin-top:26px; } .naira { font-family:"Bricolage Grotesque", sans-serif; font-weight:800; }
+  h1 { margin-top:18px; font-size:150px; line-height:.92; font-weight:800; letter-spacing:-.04em; font-variation-settings:"opsz" 96; }
+  .post h1 { font-size:112px; } .post h1 .vs { display:inline; font-size:.5em; margin:0 18px; vertical-align:.18em; }
+  h1 .vs { display:block; font-size:.42em; color:var(--muted); letter-spacing:0; margin:10px 0 6px; font-weight:700; }
+  .row { margin-top:54px; display:grid; grid-template-columns:1fr 1fr; gap:22px; width:100%; }
+  .post .row { margin-top:30px; } .post .card { padding:24px 24px 26px; } .post .card .ic { font-size:56px; } .post .card h2 { font-size:44px; margin-top:8px; }
+  .card { border-radius:36px; padding:34px 28px 36px; background:var(--night-raised); border:2px solid rgba(179,171,214,.25); }
+  .card .ic { font-size:72px; line-height:1; }
+  .card h2 { margin-top:14px; font-size:52px; font-weight:800; letter-spacing:-.02em; }
+  .card .amt { margin-top:6px; font-weight:800; font-size:52px; letter-spacing:-.01em; }
+  .card p { margin-top:10px; font-size:30px; line-height:1.2; color:var(--muted); font-weight:500; }
+  .card.boost .amt { color:var(--brand-dark); } .card.drop .amt { color:var(--pink); }
+  .same { margin-top:46px; font-size:46px; line-height:1.15; font-weight:700; letter-spacing:-.02em; }
+  .post .same { margin-top:30px; font-size:40px; }
+  .count { margin-top:26px; display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  .count span { font-size:30px; font-weight:600; background:rgba(246,243,255,.08); border:1px solid rgba(246,243,255,.16); border-radius:999px; padding:12px 24px; }
+  .rent { margin-top:30px; margin-bottom:40px; font-size:34px; color:var(--muted); font-weight:500; }
+  .post .rent { display:none; }
+  .ask { margin-top:auto; font-size:58px; font-weight:800; letter-spacing:-.02em; }
+  .post .ask { font-size:48px; margin-top:44px; } .post .wrap { justify-content:center; } .post .count { margin-top:20px; }
+  .ask small { display:block; margin-top:8px; font-size:34px; font-weight:500; color:var(--muted); letter-spacing:0; }
+  .url { margin-top:30px; font-family:"Space Mono", monospace; font-weight:700; font-size:32px; background:var(--brand-soft); color:var(--brand); padding:16px 30px; border-radius:999px; }
+  .post .url { margin-top:22px; }
+</style></head>
+<body>
+  <div class="glow"></div>
+  <div class="wrap">
+    <img class="logo" src="tikka-lockup-reversed.svg" alt="Tikka">
+    <div class="label">THE <span class="naira">₦</span>10,000 CHALLENGE</div>
+    <h1>Boost<span class="vs">vs</span>Drop</h1>
+    <div class="row">
+      <div class="card boost"><div class="ic">🚀</div><h2>Boost</h2><div class="amt">₦10,000</div><p>on an Instagram or TikTok boost</p></div>
+      <div class="card drop"><div class="ic">🎟️</div><h2>Drop</h2><div class="amt">₦10,000</div><p>on a Tikka drop</p></div>
+    </div>
+    <div class="same">One real business.<br>Same money. 1 week each.</div>
+    <div class="count"><span>👥 People who came in</span><span>💳 Deposits paid</span><span>💰 Naira made</span></div>
+    <div class="rent">Views and likes don't pay rent.</div>
+    <div class="ask">Your guess? 👇<small>Comment 🚀 or 🎟️ · results coming</small></div>
+    <span class="url">usetikka.com</span>
+  </div>
+  <script>document.body.className = new URLSearchParams(location.search).get("f") === "post" ? "post" : "status";</script>
+</body></html>
