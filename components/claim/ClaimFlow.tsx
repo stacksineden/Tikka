@@ -430,9 +430,9 @@ export function ClaimFlow({
         const res = await fetch(`/api/card-image?t=${encodeURIComponent(card.token)}`).catch(() => null);
         const blob = res?.ok ? await res.blob() : null;
         const file = blob && new File([blob], "my-tikka.png", { type: "image/png" });
-        if (file && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title: `A Tikka from ${face.name}`, text: `${text} ${url}` });
+        if (file && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title: `Get a reward from ${face.name}`, text: `${text} ${url}` });
       }
-      if (navigator.share) return await navigator.share({ title: `A Tikka from ${face.name}`, text, url });
+      if (navigator.share) return await navigator.share({ title: `Get a reward from ${face.name}`, text, url });
       await navigator.clipboard.writeText(url);
       setNote("Link copied. Send it to a friend.");
     } catch {}
@@ -840,7 +840,7 @@ export function ClaimFlow({
                 </NotifyMe>
               )}
               {status === "scheduled" && (
-                <button type="button" className="tk-btn tk-btn-text" onClick={() => share(`${face.name} has a Tikka drop coming. Every Tikka holds something.`)}>
+                <button type="button" className="tk-btn tk-btn-text" onClick={() => share(`${face.name} has rewards coming soon. Get yours here:`)}>
                   Tell a friend
                 </button>
               )}

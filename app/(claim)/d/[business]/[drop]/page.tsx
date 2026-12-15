@@ -21,18 +21,15 @@ export async function generateMetadata({ params }: PageProps<"/d/[business]/[dro
   const found = await getPublicDrop(business, drop);
   if (!found) return { title: "Drop not found" };
   const { business: b, drop: d } = found;
-  const title = `A Tikka from ${b.name}`;
-  const parts = [
-    d.contents.legendary && `${count(d.contents.legendary)} legendary`,
-    d.contents.rare && `${count(d.contents.rare)} rare`,
-    d.contents.thankYou && `${count(d.contents.thankYou)} thank-you`,
-  ].filter(Boolean);
-  const description = `${b.name} in ${place(b.area, b.city)} has a limited drop of ${count(d.total)} Tikkas: ${parts.join(", ")}. Tear it open and see what you get.`;
+  // Plain words for people who've never heard of Tikka: this is what WhatsApp and the browser tab
+  // show when the link is shared, so it matches the page's own headline ("Get a reward from …").
+  const title = `Get a reward from ${b.name}`;
+  const description = `${b.name} in ${place(b.area, b.city)} is giving rewards to ${count(d.total)} people. Open the link to see yours, then use it at ${b.name}.`;
   const image = `/api/og/drop?b=${encodeURIComponent(business)}&d=${encodeURIComponent(drop)}`;
   return {
-    title: { absolute: `${title} · Tikka` },
+    title: { absolute: title },
     description,
-    openGraph: { title, description, type: "website", images: [{ url: image, width: 1200, height: 630, alt: `A sealed Tikka from ${b.name}` }] },
+    openGraph: { title, description, type: "website", images: [{ url: image, width: 1200, height: 630, alt: `A reward from ${b.name}` }] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
     robots: { index: false },
   };

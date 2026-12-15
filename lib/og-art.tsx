@@ -188,7 +188,7 @@ export async function dropImage(b: Business, drop: PublicDrop, layout: Layout, l
           <div style={{ display: "flex", fontSize: 28, fontWeight: 500, color: TOKENS.onNightMuted, marginTop: 18 }}>
             {b.category} · {place(b.area, b.city)}
           </div>
-          <div style={{ display: "flex", fontSize: 26, fontWeight: 500, marginTop: 44 }}>Tear it open. Every Tikka holds something.</div>
+          <div style={{ display: "flex", fontSize: 26, fontWeight: 500, marginTop: 44 }}>Open the link to see your reward.</div>
         </div>
       </div>
     ) : (
