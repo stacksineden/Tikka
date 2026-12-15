@@ -1922,6 +1922,20 @@ export async function getCardPage(token: string): Promise<CardPageData | null> {
   };
 }
 
+/** The card link's business name, for its title and link preview. Read only: unlike getCardPage it never marks the card opened. */
+export async function getCardBusinessName(token: string): Promise<string | null> {
+  const c = claimStore.get(token);
+  if (c) {
+    const d = findDropById(c.dropId);
+    const b = d ? await getBusiness({ id: d.ownerId }) : null;
+    return b?.name ?? null;
+  }
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return null;
+  const owner = await dbCardOwner(token);
+  const found = owner && (await getBusinessBySlug(owner.businessSlug));
+  return found ? found.business.name : null;
+}
+
 /** The card link from WhatsApp, for a card from a drop in the database. */
 async function dbCardPage(token: string): Promise<CardPageData | null> {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return null;

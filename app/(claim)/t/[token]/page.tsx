@@ -6,14 +6,20 @@ import { faceFromBusiness } from "@/components/tikka/TikkaCard";
 import { claimProfile } from "@/lib/claim";
 import { getBookingRules, getTikkaForBooking } from "@/lib/bookings-data";
 import { whenLabel } from "@/lib/bookings";
-import { getBusinessReviews, getCardPage } from "@/lib/data";
+import { getBusinessReviews, getCardBusinessName, getCardPage } from "@/lib/data";
 import { qrSvg } from "@/lib/qr";
 import { getComeBack } from "@/lib/come-back";
 
 // A claimer's card (PRD A2), linked from the WhatsApp message. The token is the only key:
 // it shows this one card and nothing about any other claimer.
 
-export const metadata: Metadata = { title: "Your Tikka", robots: { index: false, follow: false } };
+// Plain words if they forward it: someone who's never heard of Tikka sees whose reward it is.
+export async function generateMetadata({ params }: PageProps<"/t/[token]">): Promise<Metadata> {
+  const { token } = await params;
+  const name = await getCardBusinessName(token);
+  const title = name ? `Your reward from ${name}` : "Your reward";
+  return { title: { absolute: title }, openGraph: { title }, robots: { index: false, follow: false } };
+}
 
 async function Card({ params }: PageProps<"/t/[token]">) {
   const { token } = await params;
