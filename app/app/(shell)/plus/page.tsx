@@ -14,7 +14,7 @@ import { dbMyReferral } from "@/lib/pilot-db";
 const INVITES_ON = true;
 import { siteUrl } from "@/lib/supabase/env";
 import { LoadingGrid } from "@/components/ui/Loading";
-import { isDbId } from "@/lib/data";
+import { getBusiness, isDbId } from "@/lib/data";
 import { shortDate } from "@/lib/format";
 import { PLUS_FEATURES, plusDaysLeft } from "@/lib/plus";
 import { guaranteeTerms } from "@/lib/guarantee";
@@ -22,7 +22,9 @@ import { dbPlusState } from "@/lib/plus-db";
 import { priceLabel } from "@/lib/pricing";
 import { lastDayLabel } from "@/lib/promo";
 import { getOwnerUser } from "@/lib/session";
-import { getLoyalty } from "@/lib/loyalty-data";
+import { getLoyalty, loyaltyLive } from "@/lib/loyalty-data";
+import { getPlusValue } from "@/lib/plus-value-data";
+import { PlusValueCard } from "@/components/plus/PlusValue";
 import { HandHeart } from "lucide-react";
 import { TrackOnce } from "@/components/analytics/TrackOnce";
 import { EVENTS } from "@/lib/analytics";
@@ -56,7 +58,14 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
   const on = !!state?.until;
   const left = plusDaysLeft(state?.until);
   const help = founderWhatsApp();
-  const friendSet = sp.paid === "1" && on ? !!(await getLoyalty(user)).friend?.welcome : true;
+  // What Tikka Plus brought in this month (lib/plus-value.ts): while Plus is on, and as a preview in the demo.
+  const showValue = on || demo;
+  const [business, loyalty] = showValue || sp.paid === "1" ? await Promise.all([getBusiness(user), getLoyalty(user).catch(() => null)]) : [null, null];
+  const friendSet = sp.paid === "1" && on ? !!loyalty?.friend?.welcome : true;
+  const value = showValue && business ? await getPlusValue(user, business, { loyalty }).catch(() => null) : null;
+  const next = business
+    ? { drop: !!state?.dropLeft, loyalty: !loyaltyLive(business, loyalty?.program ?? null).live, friend: !loyalty?.friend?.on }
+    : undefined;
 
   return (
     <div className="mx-auto grid max-w-xl grid-cols-1 gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
@@ -64,6 +73,8 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
         <h1 className="text-heading">Tikka Plus</h1>
         <p className="text-body mt-1 text-ink-muted">A drop every month to bring your followers through the door. Everything you have now stays free.</p>
       </div>
+
+      {value && <PlusValueCard value={value} priceKobo={state?.priceKobo} preview={demo} next={next} />}
 
       {/* The drop first: what it did for a real salon, and the promise (docs/PLAN_DEC_2026.md, Step 8). */}
       <section className="grid gap-3 rounded-card bg-night p-5 text-on-night" data-theme="light">

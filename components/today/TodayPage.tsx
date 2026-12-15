@@ -21,7 +21,7 @@ import { FollowUpCard } from "@/components/follow-up/FollowUpCard";
 import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
 import { TransfersOnCard } from "@/components/transfers/TransfersOnCard";
 import { earlyAccessState } from "@/lib/studio-db";
-import { dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
+import { dbPartPaidTransfers, dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
 import { probablyPaid } from "@/lib/transfers";
 import { getFollowUp } from "@/lib/follow-up-data";
 import { FeeChangedCard } from "@/components/payments/FeeChangedCard";
@@ -43,6 +43,8 @@ import { paystackMode } from "@/lib/paystack";
 import { takeDeposits } from "@/lib/take-deposits";
 import { TakeDepositsCard } from "./TakeDepositsCard";
 import { getLoyalty, waitingRewards } from "@/lib/loyalty-data";
+import { getPlusValue } from "@/lib/plus-value-data";
+import { PlusValueLine } from "@/components/plus/PlusValue";
 
 // Home becomes Today for every real business (docs/DB_MOVE.md step 8) and the new-setup demo ones.
 
@@ -208,6 +210,9 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   // Tikka Plus ends within 3 days: a reminder with a way to renew.
   const plusLeft = business.plusUntil && new Date(business.plusUntil).getTime() > now.getTime() ? plusDaysLeft(business.plusUntil, now) : 0;
   const plusEnding = plusLeft > 0 && plusLeft <= 3;
+  // What Tikka Plus brought in this month (lib/plus-value.ts): one line, owners of real businesses with Plus on.
+  const plusValue = real && plusLeft > 0 && user.role === "owner" ? await getPlusValue(user, business, { clients, loyalty, now }).catch(() => null) : null;
+  const plusValueShown = !!plusValue && plusValue.visits > 0;
   // The Christmas sale: owners without Plus who can still buy their one month at the sale price.
   const plusState = real && plusLeft === 0 && user.role === "owner" ? await dbPlusState().catch(() => null) : null;
   const plusSale = plusState?.sale && plusState.sale.priceKobo < plusState.priceKobo ? plusState.sale : null;
@@ -218,6 +223,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const transfers = real && user.role === "owner" ? await dbWaitingTransfers(business.id).catch(() => []) : [];
   // Copied the account number over 10 minutes ago without saying they sent it: they may have paid (15 Dec 2026).
   const maybePaid = real && user.role === "owner" ? probablyPaid(await dbUnsentTransfers(business.id).catch(() => [])) : [];
+  // Less than the deposit came in, or money to send back (15 Dec 2026).
+  const partPaid = real && user.role === "owner" ? await dbPartPaidTransfers(business.id).catch(() => []) : [];
   const followUp = user.role === "owner" ? (await getFollowUp(user, business, now, clients).catch(() => null))?.items ?? [] : [];
   const dep = setup?.deposit;
   // Take deposits: at the top until deposits work (owners only; they may have skipped it in setup).
@@ -237,14 +244,14 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     !!payState.payout &&
     !payState.transfer.hasNumber &&
     !(await earlyAccessState(business.id, "payments").catch(() => ({ dismissed: [] as string[] }))).dismissed.includes("direct_transfers");
-  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || !!depositCard || askFee || plusEnding || !!plusSale || unpaid.length > 0 || followUp.length > 0 || transfers.length > 0 || maybePaid.length > 0 || directNew;
+  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || !!depositCard || askFee || plusEnding || plusValueShown || !!plusSale || unpaid.length > 0 || followUp.length > 0 || transfers.length > 0 || maybePaid.length > 0 || partPaid.length > 0 || directNew;
   return (
     <>
       {prompts && (
         // Setup prompts above Today, inside the same side margins.
         <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-5 sm:px-6 lg:px-8">
         {depositCard && <TakeDepositsCard card={depositCard} />}
-        {(transfers.length > 0 || maybePaid.length > 0) && <CheckPaymentsCard rows={transfers} maybe={maybePaid} />}
+        {(transfers.length > 0 || maybePaid.length > 0 || partPaid.length > 0) && <CheckPaymentsCard rows={transfers} maybe={maybePaid} parts={partPaid} />}
         {directNew && <TransfersOnCard />}
         {unpaid.length > 0 && <UnpaidHolds rows={unpaid} business={business.name} />}
         {liveNotice && <DepositsLiveCard deposit={liveNotice.deposit} />}
@@ -290,6 +297,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         {plusSale && plusState && (
           <PlusSaleCard price={priceLabel(plusSale.priceKobo)} was={priceLabel(plusState.priceKobo)} lastDay={lastDayLabel(plusSale.endsAt)} endsAt={plusSale.endsAt} />
         )}
+        {plusValueShown && <PlusValueLine value={plusValue!} />}
         {plusEnding && (
           <Link href="/app/plus" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
             <span className="text-body min-w-0 flex-1">

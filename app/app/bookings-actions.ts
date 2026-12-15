@@ -202,7 +202,13 @@ export async function moveBookingAction(id: string, startsAt: string, force: boo
 
 export async function cancelBookingAction(id: string): Promise<Act> {
   const r = await cancelBooking(await user(), id);
-  if (r.kind === "cancelled") refresh();
+  if (r.kind === "cancelled") {
+    refresh();
+    // Its payment links stop working and an unpaid bill goes (cancel_booking(), 15 Dec 2026).
+    revalidatePath("/app/money");
+    revalidatePath("/app/money/links");
+    revalidatePath("/app/leads", "layout");
+  }
   return r;
 }
 

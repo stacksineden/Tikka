@@ -113,6 +113,8 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
                   sentAt={transfer.sentAt}
                   answer={transfer.answer}
                   idChecked={transfer.idChecked}
+                  saidKobo={transfer.saidKobo}
+                  summary={{ what: link.note, depositKobo: link.amountKobo, reference: token.toUpperCase() }}
                 />
                 <p className="text-caption text-ink-muted">
                   The money goes straight to {b.name}&apos;s bank account: Tikka never holds it. Payments aren&apos;t refundable through Tikka; for anything about this payment, message {b.name}.

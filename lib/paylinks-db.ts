@@ -104,7 +104,7 @@ export interface PayPage {
   /** Once paid: the receipt (pay_links_sales migration). */
   receiptToken?: string;
   /** Paid by transfer to the business (docs/DIRECT_TRANSFERS.md): the account while it's open, and where it's at. */
-  transfer?: { account: TransferAccount | null; sentAt: string | null; answer: "received" | "not_received" | null; idChecked: boolean };
+  transfer?: { account: TransferAccount | null; sentAt: string | null; answer: "received" | "not_received" | null; idChecked: boolean; saidKobo: number | null };
 }
 
 /** The public pay page. A transfer link shows the business's account while it's open, never after. */
@@ -134,6 +134,7 @@ export async function dbPayPage(token: string): Promise<PayPage | null> {
             sentAt: (r.transfer_sent_at as string | null) ?? null,
             answer: r.transfer_answer === "received" || r.transfer_answer === "not_received" ? r.transfer_answer : null,
             idChecked: r.id_checked === true,
+            saidKobo: r.transfer_said_kobo == null ? null : Number(r.transfer_said_kobo),
           }
         : undefined,
   };

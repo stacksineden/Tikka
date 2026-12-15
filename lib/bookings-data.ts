@@ -854,7 +854,8 @@ export async function cancelBooking(user: Pick<SessionUser, "id" | "role" | "bus
   if ("err" in r) return r.err!;
   const { w, d } = r;
   if (!d) return (await dbCancelBooking(w.key, id)) as Act;
-  const b = d.bookings.find((x) => x.id === id && x.status === "booked");
+  // Booked, came in or didn't come (cancel_booking(), 15 Dec 2026).
+  const b = d.bookings.find((x) => x.id === id && (x.status === "booked" || x.status === "arrived" || x.status === "no_show"));
   if (!b) return { kind: "not_booked" };
   b.status = "cancelled";
   return { kind: "cancelled" };

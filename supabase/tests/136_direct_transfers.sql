@@ -206,7 +206,9 @@ begin
   r := public.answer_transfer(chi, false);
   assert r ->> 'kind' = 'not_received', 'Not received: ' || r::text;
   r := public.answer_transfer((select v from t where k = 'femi'), true, 600000);
-  assert r ->> 'kind' = 'received' and (r ->> 'short')::boolean, 'an expired hold with the time free, and less than the deposit: ' || r::text;
+  -- Less than the deposit waits for the rest (test 146); Book them anyway books it with what came in.
+  assert r ->> 'kind' = 'part' and (r ->> 'left_kobo')::int > 0, 'an expired hold with the time free, and less than the deposit: ' || r::text;
+  assert public.book_part_paid((select v from t where k = 'femi')) ->> 'kind' = 'received', 'booked anyway';
   assert public.answer_transfer((select v from t where k = 'femi'), true, 50) ->> 'kind' = 'already', 'answered already';
 end $$;
 reset role;

@@ -7,7 +7,8 @@ import { LoadingGrid } from "@/components/ui/Loading";
 import { getBusiness, isDbId } from "@/lib/data";
 import { dateBlock } from "@/lib/bookings";
 import { getOwnerUser } from "@/lib/session";
-import { dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
+import { dbPartPaidTransfers, dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
+import { untilWords } from "@/lib/transfers";
 import { dbBookings } from "@/lib/bookings-db";
 import { phoneKey } from "@/lib/clients";
 import { nextVisitDay } from "@/lib/next-visit";
@@ -23,7 +24,7 @@ async function Check() {
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
   if (!b) redirect("/app");
-  const [rows, unsent] = isDbId(b.id) ? await Promise.all([dbWaitingTransfers(b.id), dbUnsentTransfers(b.id)]) : [[], []];
+  const [rows, unsent, parts] = isDbId(b.id) ? await Promise.all([dbWaitingTransfers(b.id), dbUnsentTransfers(b.id), dbPartPaidTransfers(b.id)]) : [[], [], []];
   // After Got it on a payment link: "Book {name}'s next visit", unless they already have one booked.
   const now = new Date();
   const ahead = [...rows, ...unsent].some((r) => r.kind === "link") && isDbId(b.id) ? await dbBookings(b.id, now, new Date(now.getTime() + 400 * 86_400_000)).catch(() => []) : [];
@@ -45,6 +46,10 @@ async function Check() {
           if (!r.startsAt) return { ...r, next: nextFor(r) };
           const d = dateBlock(r.startsAt);
           return { ...r, when: `${d.weekday} ${d.day} ${d.month}, ${d.time}` };
+        })}
+        parts={parts.map((r) => {
+          const d = dateBlock(r.startsAt);
+          return { ...r, when: `${d.weekday} ${d.day} ${d.month}, ${d.time}`, untilLabel: r.until ? untilWords(r.until, now) : null };
         })}
         unsent={unsent.map((r) => {
           if (!r.startsAt) return { ...r, next: nextFor(r) };

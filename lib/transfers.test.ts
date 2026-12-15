@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { guideProblems, withTransfers, type HelpGuide } from "./help-shared";
-import { accountDigits, amountFromBox, payWords, probablyPaid, sentAgo, transferAlertText, transferNudgeText } from "./transfers";
+import { accountDigits, amountFromBox, partAskMessage, passUrl, payWords, probablyPaid, refundMessage, sentAgo, transferAlertText, transferNudgeText, untilWords } from "./transfers";
 
 describe("transfers", () => {
   it("keeps account numbers as 10 plain digits", () => {
@@ -105,5 +105,32 @@ describe("withTransfers", () => {
       { id: "d", copiedAt: at(30), notReceived: true },
     ];
     expect(probablyPaid(rows, now).map((r) => r.id)).toEqual(["a"]);
+  });
+});
+
+describe("part-paid transfers", () => {
+  it("asks for the rest in the owner's words, with the pass last", () => {
+    const m = partAskMessage({ firstName: "Ada", businessName: "Ronke's Glam", paidKobo: 500_000, depositKobo: 1_250_000, passUrl: "https://usetikka.com/bk/abc" });
+    expect(m).toBe(
+      "Hi Ada, it's Ronke's Glam. I got ₦5,000 of the ₦12,500 deposit, thank you. Please send the other ₦7,500 to the same account so I can keep your time. Everything's here: https://usetikka.com/bk/abc",
+    );
+  });
+  it("says why the money is coming back", () => {
+    expect(refundMessage({ firstName: "Ngozi", businessName: "Glow", kobo: 300_000, overPrice: false })).toContain("I couldn't keep your time because the full deposit didn't come in, so I'm sending back your ₦3,000.");
+    expect(refundMessage({ firstName: "Chi", businessName: "Glow", kobo: 500_000, overPrice: true, what: "soft glam" })).toContain("You paid ₦5,000 more than the price of your soft glam");
+  });
+  it("never uses gambling words or N for naira", () => {
+    const all = [
+      partAskMessage({ firstName: "A", businessName: "B", paidKobo: 100_000, depositKobo: 200_000, passUrl: "x" }),
+      refundMessage({ firstName: "A", businessName: "B", kobo: 100_000, overPrice: false }),
+    ].join(" ");
+    expect(all).not.toMatch(/\b(win|luck|lucky|prize|odds|bet)\b/i);
+    expect(all).not.toMatch(/\bN[0-9]/);
+  });
+  it("links the pass and words the wait", () => {
+    expect(passUrl("abc")).toMatch(/\/bk\/abc$/);
+    const now = new Date("2026-12-15T10:00:00Z");
+    expect(untilWords("2026-12-15T14:00:00Z", now)).toBe("3:00pm");
+    expect(untilWords("2026-12-16T14:00:00Z", now)).toMatch(/16 Dec/);
   });
 });

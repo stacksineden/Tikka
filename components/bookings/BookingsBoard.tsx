@@ -548,7 +548,7 @@ export function BookingsBoard({
                         {b.status === "arrived" ? "Undo: they haven't come yet" : "Undo: they did come"}
                       </button>
                     )}
-                    {b.status === "booked" && (
+                    {(b.status === "booked" || b.status === "arrived" || b.status === "no_show") && (
                       <button type="button" className="btn btn-ghost min-h-12 justify-start text-danger" onClick={() => go({ kind: "cancel", b })}>
                         <Trash2 size={18} aria-hidden="true" />
                         Cancel the booking
@@ -598,7 +598,7 @@ export function BookingsBoard({
 
           <Sheet open={sheet?.kind === "cancel"} onClose={() => setSheet(null)} title={sheet?.kind === "cancel" ? `Cancel ${sheet.b.firstName}'s booking?` : "Cancel booking"} sub={
               sheet?.kind === "cancel"
-                ? `${sheet.b.service} · ${whenLabel(sheet.b.startsAt)}. The time becomes free for others straight away.${sheet.b.depositPaidKobo ? ` ${sheet.b.firstName} paid a ${naira(sheet.b.depositPaidKobo / 100)} deposit: refund it yourself if you've agreed to (Tikka doesn't refund).` : ""}`
+                ? `${sheet.b.service} · ${whenLabel(sheet.b.startsAt)}. The time becomes free for others straight away, any payment link you sent for it stops working, and an unpaid bill for it is removed.${sheet.b.depositPaidKobo ? ` ${sheet.b.firstName} paid a ${naira(sheet.b.depositPaidKobo / 100)} deposit: refund it yourself if you've agreed to (Tikka doesn't refund).` : ""}`
                 : undefined
             }
           >

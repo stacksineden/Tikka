@@ -1,6 +1,6 @@
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
-import { dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
+import { dbPartPaidTransfers, dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
 import { probablyPaid } from "@/lib/transfers";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
@@ -278,6 +278,10 @@ export default function Page(props: PageProps<"/app/bookings">) {
 
 // Times held for a transfer the customer says they sent: Calendar leaves held times out, so say why.
 async function WaitingTransfers({ businessId }: { businessId: string }) {
-  const [rows, unsent] = await Promise.all([dbWaitingTransfers(businessId).catch(() => []), dbUnsentTransfers(businessId).catch(() => [])]);
-  return <CheckPaymentsCard rows={rows} maybe={probablyPaid(unsent)} />;
+  const [rows, unsent, parts] = await Promise.all([
+    dbWaitingTransfers(businessId).catch(() => []),
+    dbUnsentTransfers(businessId).catch(() => []),
+    dbPartPaidTransfers(businessId).catch(() => []),
+  ]);
+  return <CheckPaymentsCard rows={rows} maybe={probablyPaid(unsent)} parts={parts} />;
 }

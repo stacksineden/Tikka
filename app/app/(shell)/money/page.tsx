@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
-import { dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
+import { dbPartPaidTransfers, dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
 import { CHECK_PAYMENTS_URL, payWords, probablyPaid } from "@/lib/transfers";
 import { ChevronRight, Landmark, ShieldCheck } from "lucide-react";
 import Link from "next/link";
@@ -44,15 +44,20 @@ async function Money() {
   // NEW DIRECTION, stage 2: in, spent and kept for businesses from the new setup (demo only for now).
   await connection();
   // Transfers customers say they sent, waiting for Got it (docs/DIRECT_TRANSFERS.md).
-  const [transfers, transfersOn, unsent] = isDbId(b.id)
-    ? await Promise.all([dbWaitingTransfers(b.id).catch(() => []), dbTransfersPublic().catch(() => false), dbUnsentTransfers(b.id).catch(() => [])])
-    : [[], false, []];
+  const [transfers, transfersOn, unsent, parts] = isDbId(b.id)
+    ? await Promise.all([
+        dbWaitingTransfers(b.id).catch(() => []),
+        dbTransfersPublic().catch(() => false),
+        dbUnsentTransfers(b.id).catch(() => []),
+        dbPartPaidTransfers(b.id).catch(() => []),
+      ])
+    : [[], false, [], []];
   const maybe = probablyPaid(unsent);
   const pay = payWords(transfersOn);
   // Waiting transfers get the big card; otherwise, with transfers on, a quiet way in to Check payments.
-  const check = transfers.length > 0 || maybe.length > 0 ? (
+  const check = transfers.length > 0 || maybe.length > 0 || parts.length > 0 ? (
     <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8">
-      <CheckPaymentsCard rows={transfers} maybe={maybe} />
+      <CheckPaymentsCard rows={transfers} maybe={maybe} parts={parts} />
     </div>
   ) : (
     transfersOn && (

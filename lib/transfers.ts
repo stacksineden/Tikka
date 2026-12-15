@@ -3,6 +3,7 @@
 // Pinned by lib/transfers.test.ts.
 
 import { FEE_HEADLINE, FEE_HOW, TIKKA_FEE_LINE } from "./fees";
+import { timeLabel, whenLabel } from "./bookings";
 import { naira } from "./format";
 
 /** What a customer is shown to pay into. */
@@ -135,4 +136,34 @@ export function payWords(transfers: boolean): PayWords {
     moneyFoot:
       "Payments go through Paystack straight to your bank. Tikka never holds your money and doesn't refund payments: if you agree a refund with a customer, send it from your bank.",
   };
+}
+
+/**
+ * Part-paid transfers (15 Dec 2026): the owner's WhatsApp asking for the rest of a deposit, in their
+ * own voice, with the customer's page last so they can see the account and tap "I've sent the rest".
+ */
+export function partAskMessage(p: { firstName: string; businessName: string; paidKobo: number; depositKobo: number; passUrl: string }): string {
+  const left = Math.max(p.depositKobo - p.paidKobo, 0);
+  return `Hi ${p.firstName}, it's ${p.businessName}. I got ${naira(p.paidKobo / 100)} of the ${naira(p.depositKobo / 100)} deposit, thank you. Please send the other ${naira(left / 100)} to the same account so I can keep your time. Everything's here: ${p.passUrl}`;
+}
+
+/** The owner's WhatsApp before sending money back: the time wasn't kept, or they paid over the price. */
+export function refundMessage(p: { firstName: string; businessName: string; kobo: number; overPrice: boolean; what?: string | null }): string {
+  const why = p.overPrice
+    ? `You paid ${naira(p.kobo / 100)} more than the price${p.what ? ` of your ${p.what}` : ""}, so I'm sending it back.`
+    : `I couldn't keep your time because the full deposit didn't come in, so I'm sending back your ${naira(p.kobo / 100)}.`;
+  return `Hi ${p.firstName}, it's ${p.businessName}. ${why} Is the account you sent it from the right one to send it to?`;
+}
+
+/** A customer's booking pass, from the owner's screens (their WhatsApp messages link to it). The
+ *  site address comes from NEXT_PUBLIC_SITE_URL, so the server and the browser agree. */
+export function passUrl(token: string): string {
+  const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://usetikka.com").replace(/\/$/, "");
+  return `${origin}/bk/${token}`;
+}
+
+/** "3:00pm" when it's today (WAT), else "Wed 16 Dec, 3:00pm". */
+export function untilWords(iso: string, now: Date = new Date()): string {
+  const day = (d: string | Date) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
+  return day(iso) === day(now) ? timeLabel(iso) : whenLabel(iso);
 }

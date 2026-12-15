@@ -193,7 +193,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
         <TransferPay
           kind="booking"
           token={token}
-          kobo={pass.depositKobo}
+          kobo={Math.max(pass.depositKobo - pass.transfer.receivedKobo, 0) || pass.depositKobo}
           reference={pass.code}
           businessName={b.name}
           account={pass.transfer.account}
@@ -202,6 +202,19 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
           answer={pass.transfer.answer}
           cardToo={pass.transfer.cardToo}
           idChecked={pass.transfer.idChecked}
+          saidKobo={pass.transfer.saidKobo}
+          receivedKobo={pass.transfer.receivedKobo}
+          missing={pass.transfer.missing}
+          lapsed={pass.transfer.lapsed}
+          summary={{
+            what: pass.service,
+            detail: pass.detail,
+            when: `${when.weekday.slice(0, 3)} ${when.day} ${when.month}, ${when.time}`,
+            totalKobo: pass.priceKind === "fixed" ? pass.priceKobo : null,
+            depositKobo: pass.depositKobo,
+            leftAfterKobo: leftToPay(pass, pass.depositKobo),
+            reference: pass.code,
+          }}
         />
       ) : pass.status === "held" && pass.depositKobo ? (
         <HeldPay token={token} depositKobo={pass.depositKobo} holdLive={!!pass.holdLive} name={b.name} />

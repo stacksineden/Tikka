@@ -123,9 +123,15 @@ export interface BookingPass {
     account: TransferAccount | null;
     holdUntil: string | null;
     sentAt: string | null;
-    answer: "received" | "not_received" | null;
+    answer: "received" | "not_received" | "part" | null;
     cardToo: boolean;
     idChecked: boolean;
+    /** What they said they sent, what the business confirmed so far (part-paid), whether the business
+     *  said the last top-up hadn't come in, and whether the part-paid wait ran out (money to come back). */
+    saidKobo: number | null;
+    receivedKobo: number;
+    missing: boolean;
+    lapsed: boolean;
   };
 }
 
@@ -169,9 +175,13 @@ export async function dbBookingPass(token: string): Promise<BookingPass | null> 
               : null,
             holdUntil: (r.hold_until as string | null) ?? null,
             sentAt: (r.transfer_sent_at as string | null) ?? null,
-            answer: r.transfer_answer === "received" || r.transfer_answer === "not_received" ? r.transfer_answer : null,
+            answer: r.transfer_answer === "received" || r.transfer_answer === "not_received" || r.transfer_answer === "part" ? r.transfer_answer : null,
             cardToo: r.card_too === true,
             idChecked: r.id_checked === true,
+            saidKobo: r.transfer_said_kobo == null ? null : Number(r.transfer_said_kobo),
+            receivedKobo: Number(r.transfer_received_kobo ?? 0),
+            missing: r.transfer_missing === true,
+            lapsed: r.transfer_lapsed === true,
           }
         : undefined,
   };

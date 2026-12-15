@@ -30,9 +30,13 @@ export function TheyPaidMe({ kind, id, firstName, kobo }: { kind: "booking" | "l
       setDone(
         r.kind === "already"
           ? `Already confirmed for ${firstName}.`
-          : kind === "booking"
-            ? `Saved. ${firstName} is booked: ${got} paid by transfer.${r.short ? " It's less than the deposit, so the rest is to pay on the day." : ""}`
-            : `Saved. ${firstName} paid ${got} by transfer.`,
+          : r.kind === "part"
+            ? `Saved. ${got} came in, ${naira((r.leftKobo ?? 0) / 100)} short of the deposit. Their time is kept for the rest: see Check payments to ask for it or book them anyway.`
+            : r.kind === "taken"
+              ? `Saved. Someone else took that time, so send ${firstName}'s money back (it's on Check payments).`
+              : kind === "booking"
+                ? `Saved. ${firstName} is booked: ${got} paid by transfer.${r.backKobo ? ` They paid ${naira(r.backKobo / 100)} more than the price: send that back to them.` : ""}`
+                : `Saved. ${firstName} paid ${got} by transfer.${r.short && r.leftKobo ? ` ${naira(r.leftKobo / 100)} is still owed: it's on People who owe you.` : ""}`,
       );
       router.refresh();
     });

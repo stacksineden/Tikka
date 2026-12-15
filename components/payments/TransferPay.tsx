@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { timeLabel, whenLabel } from "@/lib/bookings";
 import { naira } from "@/lib/format";
-import type { TransferAccount } from "@/lib/transfers";
+import { amountFromBox, type TransferAccount } from "@/lib/transfers";
 
 // Paying the business directly (docs/DIRECT_TRANSFERS.md), on the booking pass and the payment-link
 // page: the account the bank confirmed, the exact amount, the reference, then "I've sent it". The
@@ -16,6 +16,7 @@ const PROBLEM: Record<string, string> = {
   confirmed: "Already confirmed. You're booked.",
   slow_down: "You've tapped this a few times. The business has been told: give them a little time.",
   not_found: "We couldn't find this payment.",
+  bad_amount: "Type the amount you sent, like 5000.",
 };
 
 const dayKey = (d: string | Date) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
@@ -32,6 +33,11 @@ export function TransferPay({
   answer,
   cardToo = false,
   idChecked = false,
+  summary,
+  saidKobo = null,
+  receivedKobo = 0,
+  missing = false,
+  lapsed = false,
 }: {
   kind: "booking" | "link";
   token: string;
@@ -42,9 +48,19 @@ export function TransferPay({
   /** The time is kept until then (bookings). */
   holdUntil?: string | null;
   sentAt: string | null;
-  answer: "received" | "not_received" | null;
+  answer: "received" | "not_received" | "part" | null;
   cardToo?: boolean;
   idChecked?: boolean;
+  /** What they're paying for, so a screenshot of this page says it all (15 Dec 2026). */
+  summary?: PaySummary;
+  /** What they said they sent (null: the amount asked). */
+  saidKobo?: number | null;
+  /** Part-paid bookings: what the business confirmed so far; `kobo` is then what's still to send. */
+  receivedKobo?: number;
+  /** The business said the last top-up hadn't come in. */
+  missing?: boolean;
+  /** The part-paid wait ran out: the time wasn't kept, the business has their money. */
+  lapsed?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -52,7 +68,10 @@ export function TransferPay({
   const [copied, setCopied] = useState<"number" | "amount" | null>(null);
   const [card, setCard] = useState(false);
   const [email, setEmail] = useState("");
+  const [other, setOther] = useState(false);
+  const [box, setBox] = useState("");
   const amount = naira(kobo / 100);
+  const part = answer === "part" || receivedKobo > 0;
   const waiting = !!sentAt && answer === null;
   // Copied the number or amount: they're probably paying in their bank app (15 Dec 2026). The first
   // copy is recorded so the owner is asked to check if "I've sent it" never comes, and when they come
@@ -100,17 +119,18 @@ export function TransferPay({
     );
   }
 
-  async function sent() {
+  async function sent(said: number | null = null) {
     setBusy(true);
     setError("");
     try {
       const res = await fetch(kind === "booking" ? "/api/book-v2/sent" : "/api/pay/sent", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token, kobo: said }),
       });
       const data = (await res.json()) as { ok: boolean; reason?: string };
       if (!data.ok) setError(PROBLEM[data.reason ?? ""] ?? "That didn't go through. Try again.");
+      else setOther(false);
       router.refresh();
     } catch {
       setError("Couldn't reach Tikka. Check your connection and try again.");
@@ -135,15 +155,30 @@ export function TransferPay({
   // "4:30pm", or "Tue 15 Dec, 4:30pm" when it's not today (a time kept 7 days after "I've sent it").
   const until = holdUntil ? (dayKey(holdUntil) === dayKey(new Date()) ? timeLabel(holdUntil) : whenLabel(holdUntil)) : null;
 
+  const summaryBlock = summary ? <Summary s={summary} receivedKobo={receivedKobo} /> : null;
+
+  // The part-paid wait ran out: nothing to pay into, the business has their money (Tikka never refunds).
+  if (lapsed) {
+    return (
+      <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4" aria-live="polite">
+        {summaryBlock}
+        <p className="text-body rounded-md bg-gold-soft px-4 py-3">
+          <b>Your time wasn&apos;t kept.</b> {businessName} got {naira(receivedKobo / 100)} from you, less than the deposit, and the rest didn&apos;t come in time. Message {businessName} about your money or to book again.
+        </p>
+      </section>
+    );
+  }
+
   if (waiting) {
     return (
       <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4" aria-live="polite">
+        {summaryBlock}
         <p className="text-title flex items-center gap-2 text-[17px]">
           <Loader2 size={20} className="animate-spin text-ink-muted" aria-hidden="true" />
           Waiting for {businessName} to confirm
         </p>
         <p className="text-body text-ink-muted">
-          You said you sent {amount}. {businessName} checks their bank app and confirms here. {kind === "booking" ? "Your time stays kept until they do." : ""} You can close this page: the link shows it when it&apos;s done.
+          You said you sent {naira((saidKobo ?? kobo) / 100)}. {businessName} checks their bank app and confirms here. {kind === "booking" ? "Your time stays kept until they do." : ""} You can close this page: the link shows it when it&apos;s done.
         </p>
       </section>
     );
@@ -151,6 +186,7 @@ export function TransferPay({
 
   return (
     <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4">
+      {summaryBlock}
       {ask && account && (
         <div role="status" className="grid gap-2.5 rounded-md border-2 border-ink bg-gold-soft px-4 py-3">
           <p className="text-body">
@@ -159,12 +195,22 @@ export function TransferPay({
             </b>{" "}
             Tap I&apos;ve sent it so they know to check. If you haven&apos;t sent it yet, the details are below.
           </p>
-          <button type="button" disabled={busy} className="biz-btn min-h-[52px] w-full bg-ink text-surface-raised" onClick={sent}>
-            {busy ? "One moment…" : "I've sent it"}
+          <button type="button" disabled={busy} className="biz-btn min-h-[52px] w-full bg-ink text-surface-raised" onClick={() => sent()}>
+            {busy ? "One moment…" : part ? "I've sent the rest" : "I've sent it"}
           </button>
         </div>
       )}
-      {answer === "not_received" ? (
+      {part ? (
+        <div role="status" className="text-body grid gap-1 rounded-md bg-gold-soft px-4 py-3">
+          <p>
+            <b>
+              {naira(receivedKobo / 100)} received{summary ? ` of ${naira(summary.depositKobo / 100)}` : ""}.
+            </b>{" "}
+            Send {amount} more{until ? ` by ${until}` : ""} to keep your time.
+          </p>
+          {missing && <p>{businessName} hasn&apos;t seen your last transfer yet. Check in your bank app that it went through, then tap I&apos;ve sent the rest again.</p>}
+        </div>
+      ) : answer === "not_received" ? (
         <p role="status" className="text-body rounded-md bg-gold-soft px-4 py-3">
           <b>{businessName} hasn&apos;t seen your transfer yet.</b> Check in your bank app that it went through, then tap I&apos;ve sent it again.
           {until ? ` Your time is kept until ${until}.` : ""}
@@ -236,10 +282,42 @@ export function TransferPay({
         type="button"
         disabled={busy}
         className={`biz-btn min-h-[52px] w-full bg-ink text-surface-raised ${paying ? "sticky bottom-3 z-10 shadow-lg" : ""}`}
-        onClick={sent}
+        onClick={() => sent()}
       >
-        {busy ? "One moment…" : "I've sent it"}
+        {busy ? "One moment…" : part ? `I've sent the ${amount}` : `I've sent ${amount}`}
       </button>
+      {other ? (
+        <div className="grid gap-2 rounded-md border border-line px-3 py-3">
+          <label className="grid gap-1">
+            <span className="text-label">How much did you send?</span>
+            <input className="input text-code h-12 text-[17px]" inputMode="numeric" value={box} onChange={(e) => setBox(e.target.value)} placeholder="e.g. 5000" />
+          </label>
+          <p className="text-caption text-ink-muted">
+            {kind === "booking" ? `Your time is kept once ${businessName} gets the whole deposit. If it's less, you can send the rest after.` : `${businessName} checks what came in.`}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              className="btn min-h-12"
+              onClick={() => {
+                const k = amountFromBox(box, kobo);
+                if (k === null) return setError("Type the amount you sent, like 5000.");
+                sent(k);
+              }}
+            >
+              Tell {businessName}
+            </button>
+            <button type="button" className="btn btn-secondary min-h-12" onClick={() => (setOther(false), setError(""))}>
+              Back
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="text-label min-h-11 justify-self-start text-ink-muted underline underline-offset-4" onClick={() => setOther(true)}>
+          I sent a different amount
+        </button>
+      )}
       <p className="text-caption text-ink-muted">Tap this once the transfer has gone from your bank, so {businessName} knows to check. Don&apos;t send a screenshot: they check their bank.</p>
 
       {cardToo && !card && (
@@ -265,5 +343,48 @@ export function TransferPay({
         </p>
       )}
     </section>
+  );
+}
+
+/** What they're paying for: the service and what was picked, when, and the money. */
+export interface PaySummary {
+  what: string;
+  /** "5 pictures · Extra retouching" */
+  detail?: string;
+  /** "Tue 17 Dec, 2:00pm" */
+  when?: string;
+  /** The full price, when the business set one. */
+  totalKobo?: number | null;
+  /** The deposit (or the payment link's amount). */
+  depositKobo: number;
+  /** What's left to pay at the appointment after the deposit, when it's known. */
+  leftAfterKobo?: number | null;
+  /** The pass code or link reference. */
+  reference: string;
+}
+
+function Summary({ s, receivedKobo }: { s: PaySummary; receivedKobo: number }) {
+  const row = (label: string, value: string, strong = false) => (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-caption text-ink-muted">{label}</dt>
+      <dd className={`text-body text-right ${strong ? "font-semibold" : ""}`}>{value}</dd>
+    </div>
+  );
+  return (
+    <div className="grid gap-1.5 rounded-md border border-line px-4 py-3" aria-label="What you're paying for">
+      <p className="text-label text-ink-muted">What you&apos;re paying for</p>
+      <p className="text-body font-semibold">
+        {s.what}
+        {s.detail ? <span className="block font-normal text-ink-muted">{s.detail}</span> : null}
+      </p>
+      <dl className="grid gap-1">
+        {s.when && row("When", s.when)}
+        {s.totalKobo ? row("Total", naira(s.totalKobo / 100)) : null}
+        {row(s.leftAfterKobo === undefined ? "Amount" : "Deposit now", naira(s.depositKobo / 100), true)}
+        {receivedKobo > 0 && row("Received so far", naira(receivedKobo / 100))}
+        {s.leftAfterKobo ? row("Left to pay at your appointment", naira(s.leftAfterKobo / 100)) : null}
+        {row("Ref", s.reference)}
+      </dl>
+    </div>
   );
 }
