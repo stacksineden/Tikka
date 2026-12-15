@@ -7,8 +7,8 @@ import { CityChips } from "@/components/market/CityChips";
 import { DropTile } from "@/components/market/DropTile";
 import { CategoryGrid, Featured, JustClaimed, Rail, RankList, SellBand, StatStrip, Ticker, TopBusinesses, TopCities } from "@/components/market/HomeBits";
 import { RankTabs } from "@/components/market/RankTabs";
-import { getMarketPins, getMarketplaceDrops } from "@/lib/data";
-import { areasIn, cityLabel, inCity, marketStats, rankings, recentClaims, topBusinesses, topCities, type CityId } from "@/lib/market";
+import { getMarketPins, getMarketplaceDrops, getRecentMarketClaims } from "@/lib/data";
+import { areasIn, cityLabel, inCity, marketStats, rankings, topBusinesses, topCities, type CityId } from "@/lib/market";
 import { rememberedCity } from "@/lib/market-server";
 import { CATEGORIES } from "@/lib/nigeria";
 import type { MarketDrop } from "@/lib/types";
@@ -59,7 +59,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/drops">["searc
   const legendary = pick(legendaryOf(here), legendaryOf(all), 3);
   const soon = pick(soonOf(here), soonOf(all), 3);
   const sub = (text: string, wide: boolean) => (wide ? `${text}, across Nigeria` : text);
-  const claims = recentClaims(all, now, 24);
+  const claims = await getRecentMarketClaims(all, now);
   const categoryCounts = CATEGORIES.map((c) => ({ category: c, live: all.filter((d) => d.category === c && d.status === "live").length }));
   const cityQ = `city=${shownCity}`;
 
@@ -162,7 +162,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/drops">["searc
           </div>
 
           <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" aria-label="Around the marketplace">
-            {CLAIM_TICKER && (
+            {CLAIM_TICKER && claims.length > 0 && (
               <Panel title="Just claimed" icon={<Activity size={18} className="text-success" aria-hidden="true" />} action={<span className="counter__dot" aria-hidden="true" />}>
                 <JustClaimed claims={claims} now={now} />
               </Panel>

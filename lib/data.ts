@@ -8,7 +8,8 @@ import { dbGiveMoreTime, dbLeads, dbReviewAsks, dbLogFollowup, dbNewClaims, dbSe
 import { moreTimeUntil } from "./more-time";
 import { canSetSpent, MAX_SPENT_NAIRA, type SpentResult } from "./spent";
 import { dbAdminBusinesses, dbAdminDecide, dbAdminForgetPerson, dbAdminPersonLookup, dbAdminPrivacyLog, type PersonRecord, type PrivacyLogEntry, dbAdminDrops, dbAdminGrantDrop, dbAdminOverview, dbAdminPayments, dbAdminPinDrop, dbAdminReports, dbAdminSaveTier, dbAdminSavePack, dbAdminSetBusiness, dbAdminSetDropShown, dbPacks, dbPins, dbTiers, type AdminBusiness, type AdminDrop, type AdminOverview, type AdminPayment, type AdminReport } from "./admin-db";
-import { dbMarketplaceDrops, dbNotifyIntent, dbReportDrop } from "./market-db";
+import { dbMarketplaceDrops, dbNotifyIntent, dbRecentClaims, dbReportDrop } from "./market-db";
+import { recentClaims, type MarketClaim } from "./market";
 import { dbOwnerReviews, dbPublicReviews, dbReportReview, dbReviewPage, dbSubmitReview } from "./reviews-db";
 import { dbDropDashboard, dbDropFeed, dbDropReport } from "./stats-db";
 import { dbAcceptInvite, dbCancelInvite, dbCheckCode, dbCheckDigits, dbConfirm, dbInviteInfo, dbInviteStaff, dbRemoveStaff, dbTeam, type ConfirmDbResult } from "./team-db";
@@ -1540,6 +1541,16 @@ export async function getMarketplaceDrops({ includeDemo = SHOW_DEMO_ON_MARKETPLA
   }
   // Real businesses' drops, from the database (never demo ones).
   return [...out, ...(await dbMarketplaceDrops())];
+}
+
+/**
+ * The marketplace's "just claimed" ticker: real claims from the database (15 Dec 2026), plus, where
+ * the demo shows (development), the demo drops' simulated ones. Newest first.
+ */
+export async function getRecentMarketClaims(drops: MarketDrop[], now: Date, limit = 24): Promise<MarketClaim[]> {
+  const demo = SHOW_DEMO_ON_MARKETPLACE ? recentClaims(drops.filter((d) => !isDbId(d.id)), now, limit) : [];
+  const real = await dbRecentClaims(limit);
+  return [...real, ...demo].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }
 
 /** Admin pins (marketplace_pins): the featured carousel. */

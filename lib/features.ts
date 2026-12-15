@@ -8,10 +8,11 @@
 export const VIDEO_UPLOADS = process.env.NEXT_PUBLIC_TIKKA_VIDEOS !== "off";
 
 /**
- * The marketplace's "just claimed" ticker and row (components/market/HomeBits.tsx). They show demo
- * claims, so they're off until real claims are enough to show (docs/PLAN_DEC_2026.md, Step 14).
+ * The marketplace's "just claimed" ticker and row (components/market/HomeBits.tsx). Off 5–15 Dec
+ * 2026 while it made up claims (docs/PLAN_DEC_2026.md, Step 14); back with real claims from
+ * market_recent_claims() (the last 24 hours, never the person). Both hide when there are none.
  */
-export const CLAIM_TICKER = false;
+export const CLAIM_TICKER = true;
 
 /**
  * Spark's "coming soon" teasers on the drop builder and drop page (PRD B12). Off while Spark isn't

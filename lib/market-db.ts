@@ -3,6 +3,7 @@ import "server-only";
 import { fromStored } from "./media-path";
 import { initialsFrom } from "./setup";
 import { adminClient } from "./supabase/admin";
+import type { MarketClaim } from "./market";
 import type { MarketDrop } from "./types";
 
 // The marketplace and Notify me for businesses in Supabase. marketplace_drops() is public and
@@ -69,6 +70,21 @@ export async function dbMarketplaceDrops(): Promise<MarketDrop[]> {
     waiting: r.waiting,
     rating: r.rating_avg === null ? undefined : Number(r.rating_avg),
     logoUrl: fromStored(r.logo_path),
+  }));
+}
+
+/** The marketplace ticker's real claims (market_recent_claims(): the last 24 hours, newest first; never the person). */
+export async function dbRecentClaims(limit = 24): Promise<MarketClaim[]> {
+  const { data } = await adminClient().rpc("market_recent_claims", { p_limit: limit });
+  return ((data ?? []) as { id: string; tier: MarketClaim["tier"]; business_name: string; business_slug: string; drop_slug: string; area: string; city: string; claimed_at: string }[]).map((r) => ({
+    id: r.id,
+    tier: r.tier,
+    businessName: r.business_name,
+    businessSlug: r.business_slug,
+    dropSlug: r.drop_slug,
+    area: r.area,
+    city: r.city,
+    at: new Date(r.claimed_at).toISOString(),
   }));
 }
 
