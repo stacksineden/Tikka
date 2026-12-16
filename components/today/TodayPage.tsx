@@ -107,6 +107,33 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       .map((x) => ({ id: x.id, name: who(x.phone, x.name), item: x.item, totalKobo: x.totalKobo, paidKobo: paidOf(x), leftKobo: Math.max(0, owedOf(x)), saleId: x.id })),
   ];
 
+  // One booking as Today shows it: today's, or an earlier day's not finished yet.
+  const appt = (b: (typeof bookings)[number]): TodayData["appts"][number] => {
+    const sale = paidFor.get(b.id);
+    const price = b.priceKobo ?? 0;
+    const deposit = b.depositPaidKobo ?? 0;
+    const due = Math.max(0, b.depositCounts === false ? price : price - deposit);
+    return {
+      id: b.id,
+      viewToken: b.viewToken,
+      at: b.startsAt,
+      time: timeLabel(b.startsAt),
+      first: who(b.phone, b.firstName),
+      phone: b.phone,
+      service: b.service,
+      detail: b.detail,
+      homeArea: b.homeArea,
+      dueKobo: due,
+      depositKobo: deposit,
+      priceKobo: price > 0 ? price : null,
+      depositCounts: b.depositCounts !== false,
+      status: b.status,
+      // One money line, the same as Calendar's (lib/bill.ts).
+      billText: billLine(bookingBill(b, sale)),
+      paid: sale ? { kobo: paidOf(sale), method: sale.payments[0]?.method ?? "cash", owedKobo: owedOf(sale), linkKobo: linkWaiting.get(sale.id), saleId: sale.id, item: sale.item } : null,
+    };
+  };
+
   const data: TodayData = {
     rewards: rewardsByPhone,
     payLinks: limit.ready,
@@ -116,31 +143,12 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     slug: business.slug,
     dateLabel: dayLabel(now),
     hour: Math.floor(watParts(now).minute / 60),
-    appts: todays.map((b) => {
-      const sale = paidFor.get(b.id);
-      const price = b.priceKobo ?? 0;
-      const deposit = b.depositPaidKobo ?? 0;
-      const due = Math.max(0, b.depositCounts === false ? price : price - deposit);
-      return {
-        id: b.id,
-        viewToken: b.viewToken,
-        at: b.startsAt,
-        time: timeLabel(b.startsAt),
-        first: who(b.phone, b.firstName),
-        phone: b.phone,
-        service: b.service,
-        detail: b.detail,
-        homeArea: b.homeArea,
-        dueKobo: due,
-        depositKobo: deposit,
-        priceKobo: price > 0 ? price : null,
-        depositCounts: b.depositCounts !== false,
-        status: b.status,
-        // One money line, the same as Calendar's (lib/bill.ts).
-        billText: billLine(bookingBill(b, sale)),
-        paid: sale ? { kobo: paidOf(sale), method: sale.payments[0]?.method ?? "cash", owedKobo: owedOf(sale), linkKobo: linkWaiting.get(sale.id), saleId: sale.id, item: sale.item } : null,
-      };
-    }),
+    appts: todays.map((b) => appt(b)),
+    // Came in on an earlier day and never finished (no bill): they stay on Today until they are.
+    earlier: nearby
+      .filter((b) => b.status === "arrived" && watParts(b.startsAt).day < today && !paidFor.has(b.id))
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+      .map((b) => ({ ...appt(b), time: shortDate(b.startsAt).replace(/^\w+ /, "") })),
     walkIns: ledger.sales
       .filter((s) => !s.bookingId && isToday(s.at))
       .map((s) => ({ id: s.id, at: s.at, time: timeLabel(s.at), name: who(s.phone, s.name), item: s.item, paidKobo: paidOf(s), method: s.payments[0]?.method ?? "cash", owedKobo: s.totalKobo - paidOf(s), linkKobo: linkWaiting.get(s.id), phone: s.phone })),

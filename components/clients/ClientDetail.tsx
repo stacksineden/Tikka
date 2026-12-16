@@ -340,6 +340,8 @@ export function ClientDetail({
               )}
               {(canAdd(h) || (h.saleId && h.paidKobo > 0)) && (
                 <div className="mt-1 flex flex-wrap gap-2">
+                  {h.saleId && h.paidKobo > 0 && <ReceiptButton saleId={h.saleId} name={c.name} phone={c.phone} item={h.title} businessName={businessName} />}
+                  {paidUpNoBill(h) && <ReceiptButton bookingId={h.bookingId} name={c.name} phone={c.phone} item={h.title} businessName={businessName} />}
                   {unpaidEarlier(h, at) && (
                     <button type="button" className="btn min-h-11 rounded-pill px-4 text-label" onClick={() => (setAdded(""), setPaid(h))}>
                       <Banknote size={16} aria-hidden="true" /> They already paid
@@ -359,7 +361,6 @@ export function ClientDetail({
                       <Plus size={16} aria-hidden="true" /> Add to bill
                     </button>
                   )}
-                  {h.saleId && h.paidKobo > 0 && <ReceiptButton saleId={h.saleId} name={c.name} phone={c.phone} item={h.title} businessName={businessName} />}
                 </div>
               )}
             </li>
@@ -432,6 +433,11 @@ export function ClientDetail({
 /** An earlier day's booking they came to that was never marked paid: "They already paid". */
 function unpaidEarlier(h: Client["history"][number], now: Date): boolean {
   return h.kind === "booking" && !!h.bookingId && !h.saleId && h.status === "came" && h.settled === false && watParts(h.at).day < watParts(now).day;
+}
+
+/** A booking they came to, paid in full before the visit, never finished on Today: its receipt finishes it. */
+function paidUpNoBill(h: Client["history"][number]): boolean {
+  return h.kind === "booking" && !!h.bookingId && !h.saleId && h.status === "came" && h.settled === true && h.paidKobo > 0;
 }
 
 /** A visit "Add to bill" works on: a booking or sale that happened or is coming, not a no-show, cancel or Tikka. */

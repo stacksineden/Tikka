@@ -21,6 +21,7 @@ import { getOwnerUser } from "@/lib/session";
 import { dbSeenDepositLive } from "@/lib/payouts-db";
 import { afterVisit, applyRewards, type RewardPick } from "@/lib/loyalty-data";
 import { trackAction } from "@/lib/analytics-server";
+import { finishIfPaid } from "@/lib/finish-visit";
 import { EVENTS } from "@/lib/analytics";
 
 const METHODS: PayMethod[] = ["cash", "transfer", "card", "pay_link"];
@@ -34,7 +35,20 @@ export async function arrivedAction(bookingId: string) {
   if (!user) return { ok: false as const };
   await markBooking(user, bookingId, "arrived");
   trackAction(user, EVENTS.theyreHere);
-  return done();
+  // Already paid in full: they're done in the same tap, with a receipt (lib/finish-visit.ts).
+  const f = await finishIfPaid(user, bookingId).catch(() => null);
+  revalidatePath("/app", "layout");
+  return { ok: true as const, finished: !!f, loyalty: f?.loyalty };
+}
+
+/** A booking they came to that's already paid in full: its bill, so it's done and has a receipt. */
+export async function finishVisitAction(bookingId: string): Promise<{ ok: true; saleId: string } | { ok: false; error: string }> {
+  const user = await getOwnerUser();
+  if (!user) return { ok: false, error: "Sign in again." };
+  const f = await finishIfPaid(user, String(bookingId)).catch(() => null);
+  if (!f) return { ok: false, error: "No receipt for this visit yet. Take its payment on Today first." };
+  revalidatePath("/app", "layout");
+  return { ok: true, saleId: f.saleId };
 }
 
 /** Something a booked customer added on the day: a short name and an amount, or nothing. */

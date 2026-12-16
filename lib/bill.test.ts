@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billLine, bookingBill, takenOn } from "./bill";
+import { billLine, bookingBill, paidUpByDeposit, takenOn } from "./bill";
 
 describe("a booking's bill", () => {
   it("before the visit: price and deposit", () => {
@@ -44,5 +44,21 @@ describe("the price list for Add to bill", () => {
       { label: "Soft glam", naira: 25_000 },
       { label: "Bridal", naira: 80_000 },
     ]);
+  });
+});
+
+describe("paid up before the visit (Arrived finishes it)", () => {
+  it("a deposit that covers the price", () => {
+    // Aisha at Maril kay: ₦7,000 sent, total changed to ₦7,000.
+    expect(paidUpByDeposit({ priceKobo: 700000, depositPaidKobo: 700000 })).toBe(true);
+    expect(paidUpByDeposit({ priceKobo: 700000, depositPaidKobo: 900000 })).toBe(true);
+  });
+  it("marked paid in full", () => {
+    expect(paidUpByDeposit({ priceKobo: 2000000, depositPaidKobo: 500000, paidInFull: true })).toBe(true);
+  });
+  it("money still to take, no price, or a deposit that doesn't count", () => {
+    expect(paidUpByDeposit({ priceKobo: 1000000, depositPaidKobo: 500000 })).toBe(false);
+    expect(paidUpByDeposit({ priceKobo: null, depositPaidKobo: 500000 })).toBe(false);
+    expect(paidUpByDeposit({ priceKobo: 500000, depositPaidKobo: 500000, depositCounts: false })).toBe(false);
   });
 });

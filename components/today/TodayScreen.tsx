@@ -78,6 +78,8 @@ export interface TodayData {
   dateLabel: string;
   hour: number;
   appts: TodayAppt[];
+  /** Came in on an earlier day and never finished (no bill yet): time is their day ("15 Dec"). */
+  earlier?: TodayAppt[];
   walkIns: { id: string; at: string; time: string; name: string; item: string; paidKobo: number; method: PayMethod; owedKobo: number; linkKobo?: number; phone?: string }[];
   tomorrow: { count: number; first?: string };
   /** linkKobo: a pay link for this much is out and not paid yet. */
@@ -156,6 +158,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
     });
 
   const items = dayItems(d);
+  const earlierItems = apptItems(d.earlier ?? []);
   const leftToday = items.reduce((n, x) => n + (x.state === "left" || x.state === "coming" ? x.leftKobo : 0), 0);
   const owingToday = items.filter((x) => (x.state === "left" || x.state === "coming") && x.leftKobo > 0);
   const todaySales = new Set(items.map((x) => x.saleId).filter(Boolean));
@@ -268,6 +271,18 @@ export function TodayScreen({ d }: { d: TodayData }) {
               nextVisit={x.state === "done" ? nextVisitHref(x) : undefined}
             />
           ))}
+          {earlierItems.length > 0 && (
+            // Came in on an earlier day and never finished: they wait here instead of vanishing.
+            <div className="mt-3 grid gap-2.5" aria-labelledby="t-earlier">
+              <h2 id="t-earlier" className="text-title">
+                Not finished from earlier days
+              </h2>
+              <p className="text-caption -mt-1.5 text-ink-muted">They came in, but the visit isn&apos;t closed. Finish it or take what&apos;s left, so it gets a receipt and counts on their loyalty card.</p>
+              {earlierItems.map((x) => (
+                <DayRow key={x.key} x={x} businessName={d.businessName} onTake={() => setOpen({ kind: "take", x })} onAdd={() => setOpen({ kind: "add", x })} onRemind={() => undefined} onDone={said} />
+              ))}
+            </div>
+          )}
         </section>
 
         <div className="grid gap-5 lg:col-start-2">
@@ -384,8 +399,18 @@ const first = (name: string) => name.trim().split(/\s+/)[0] || name;
 
 /** Everyone today as one list (bookings and walk-ins), each in one plain state, in time order. */
 function dayItems(d: TodayData): DayItem[] {
+  const out = apptItems(d.appts);
+  for (const w of d.walkIns) {
+    const left = Math.max(0, w.owedKobo);
+    out.push({ key: w.id, kind: "walkin", at: w.at, time: w.time, name: w.name, phone: w.phone, what: w.item, saleId: w.id, linkKobo: w.linkKobo, state: left > 0 ? "left" : "done", totalKobo: w.paidKobo + left, paidKobo: w.paidKobo, leftKobo: left, depositKobo: 0, depositCounts: true });
+  }
+  return out.sort((x, y) => x.at.localeCompare(y.at));
+}
+
+/** Bookings as cards: today's, or earlier days' that came in and aren't finished. */
+function apptItems(appts: TodayAppt[]): DayItem[] {
   const out: DayItem[] = [];
-  for (const a of d.appts) {
+  for (const a of appts) {
     if (a.status === "cancelled" || a.status === "held") continue;
     const deposit = a.depositKobo;
     const counted = a.depositCounts ? deposit : 0;
@@ -405,11 +430,7 @@ function dayItems(d: TodayData): DayItem[] {
       out.push({ ...base, state: a.status === "booked" ? "coming" : left > 0 ? "left" : "paidfull", totalKobo: a.priceKobo, paidKobo: deposit, leftKobo: left });
     }
   }
-  for (const w of d.walkIns) {
-    const left = Math.max(0, w.owedKobo);
-    out.push({ key: w.id, kind: "walkin", at: w.at, time: w.time, name: w.name, phone: w.phone, what: w.item, saleId: w.id, linkKobo: w.linkKobo, state: left > 0 ? "left" : "done", totalKobo: w.paidKobo + left, paidKobo: w.paidKobo, leftKobo: left, depositKobo: 0, depositCounts: true });
-  }
-  return out.sort((x, y) => x.at.localeCompare(y.at));
+  return out;
 }
 
 /** Someone under People who owe you, as a card the Take payment sheet understands. */

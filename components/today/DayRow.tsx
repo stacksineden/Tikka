@@ -122,8 +122,10 @@ export function DayRow({
   const here = () =>
     start(async () => {
       if (!x.bookingId) return;
-      await arrivedAction(x.bookingId);
-      onDone(`${first(x.name)} is here.`);
+      const r = await arrivedAction(x.bookingId);
+      // Already paid in full: Arrived finished it too (one visit, one bill, with a receipt).
+      if (r.ok && r.finished) (onFinished ?? onDone)(`${first(x.name)} is here and done. Paid in full.${r.loyalty ? ` ${r.loyalty}` : ""}`);
+      else onDone(`${first(x.name)} is here.`);
     });
   // Paid in full already: one tap, no money questions.
   const finish = () =>
@@ -185,9 +187,11 @@ export function DayRow({
               {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} Finish
             </button>
           )}
-          <button type="button" className={SECOND} onClick={onAdd}>
-            <Plus size={16} aria-hidden="true" /> Add to bill
-          </button>
+          {x.state !== "done" && (
+            <button type="button" className={SECOND} onClick={onAdd}>
+              <Plus size={16} aria-hidden="true" /> Add to bill
+            </button>
+          )}
           {x.state === "coming" && x.phone && (
             <button type="button" className={SECOND} onClick={onRemind}>
               <Send size={16} aria-hidden="true" /> Remind
@@ -210,6 +214,12 @@ export function DayRow({
             </Link>
           )}
           {x.state === "done" && x.saleId && x.paidKobo > 0 && <ReceiptButton saleId={x.saleId} name={x.name} phone={x.phone} item={x.what} businessName={businessName} />}
+          {x.state === "done" && (
+            // Something extra after they've paid (two more edited photos): on the same bill, kept quiet.
+            <button type="button" className="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold text-brand" onClick={onAdd}>
+              <Plus size={16} aria-hidden="true" /> Add to bill
+            </button>
+          )}
         </div>
       )}
     </div>

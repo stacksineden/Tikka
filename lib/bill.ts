@@ -83,3 +83,13 @@ export function takenOn(
 export function billServices(services: { name: string; price?: number | null; options?: { price: number }[] }[]): { label: string; naira: number }[] {
   return services.map((s) => ({ label: s.name, naira: s.options?.[0]?.price ?? s.price ?? 0 })).filter((s) => s.naira > 0);
 }
+
+/**
+ * Nothing left to pay before the visit (16 Dec 2026): marked paid in full, or a deposit that counts and
+ * covers the price. Arrived then finishes the visit straight away (lib/finish-visit.ts).
+ */
+export function paidUpByDeposit(b: { priceKobo?: number | null; depositPaidKobo?: number | null; depositCounts?: boolean | null; paidInFull?: boolean | null }): boolean {
+  if (b.paidInFull) return true;
+  const price = b.priceKobo ?? 0;
+  return price > 0 && b.depositCounts !== false && (b.depositPaidKobo ?? 0) >= price;
+}

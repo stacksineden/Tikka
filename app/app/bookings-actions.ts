@@ -15,6 +15,8 @@ import { createDemoPayLink } from "@/lib/paylinks-demo";
 import { paystackMode } from "@/lib/paystack";
 import { siteUrl } from "@/lib/supabase/env";
 import { getOwnerUser } from "@/lib/session";
+import { finishIfPaid, unfinishIfEmpty } from "@/lib/finish-visit";
+import { removeSale } from "@/lib/ledger-data";
 
 // Bookings on the dashboard (docs/BOOKINGS.md). Who may do what is checked again in the database:
 // owners move, cancel, add and block; staff only mark Arrived and No-show.
@@ -214,8 +216,16 @@ export async function cancelBookingAction(id: string): Promise<Act> {
 
 export async function markBookingAction(id: string, status: "arrived" | "no_show" | "booked"): Promise<Act> {
   if (!["arrived", "no_show", "booked"].includes(status)) return { kind: "bad_time" };
-  const r = await markBooking(await user(), id, status);
-  if (r.kind === status) refresh();
+  const u = await user();
+  const r = await markBooking(u, id, status);
+  // One visit, one bill: Arrived on a booking already paid in full finishes it (lib/finish-visit.ts);
+  // Undo takes back a bill that was only made to finish it.
+  if (r.kind === "arrived") await finishIfPaid(u, id).catch(() => null);
+  if (r.kind === "booked") await unfinishIfEmpty(u, id, (saleId) => removeSale(u, saleId)).catch(() => null);
+  if (r.kind === status) {
+    refresh();
+    revalidatePath("/app/leads", "layout");
+  }
   return r;
 }
 

@@ -6,6 +6,7 @@
 import { Check, Copy, ExternalLink, Loader2, ReceiptText } from "lucide-react";
 import { useState, useTransition } from "react";
 import { receiptAction } from "@/app/app/receipt-actions";
+import { finishVisitAction } from "@/app/app/today-actions";
 import { Sheet } from "@/components/today/Sheet";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { waLink } from "@/lib/ledger";
@@ -13,13 +14,16 @@ import { receiptMessage } from "@/lib/receipts";
 
 export function ReceiptButton({
   saleId,
+  bookingId,
   name,
   phone,
   item,
   businessName,
   className = "inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-line-strong px-3.5 text-sm font-semibold",
 }: {
-  saleId: string;
+  /** The bill. A booking already paid in full that has none yet gives bookingId instead: it's finished first. */
+  saleId?: string;
+  bookingId?: string;
   name: string;
   phone?: string;
   item: string;
@@ -38,7 +42,14 @@ export function ReceiptButton({
     setCopied(false);
     if (url) return setOpen(true);
     start(async () => {
-      const r = await receiptAction(saleId);
+      let id = saleId;
+      if (!id && bookingId) {
+        const f = await finishVisitAction(bookingId);
+        if (!f.ok) return setError(f.error);
+        id = f.saleId;
+      }
+      if (!id) return setError("No receipt for this visit yet.");
+      const r = await receiptAction(id);
       if (!r.ok) return setError(r.error);
       setUrl(r.url);
       setOpen(true);
