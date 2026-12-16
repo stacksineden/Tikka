@@ -150,6 +150,8 @@ export function BookingFlow({
   // "Pay it all now" instead of the deposit (real businesses, when the price fits their maximum).
   const [payAll, setPayAll] = useState(false);
   const [busy, setBusy] = useState(false);
+  // "I accept the booking rules" (16 Dec 2026): ticked before they book or pay, so nobody is surprised later.
+  const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState("");
   const [waitlisted, setWaitlisted] = useState(false);
   // A general "Book" (not on one service): pick the service first, like a menu.
@@ -293,7 +295,7 @@ export function BookingFlow({
       (svc?.questions ?? []).every((_, i) => (answers[i] ?? "").trim().length > 0) &&
       (!needsEmail || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())),
     // A real booking waits for the server's price before Book or Pay.
-    review: !b.live || !!server || !!tikka,
+    review: (!b.live || !!server || !!tikka) && (accepted || !(b.rules.length > 0 || (price?.depositNaira ?? 0) > 0)),
     pay: true,
   };
 
@@ -767,9 +769,18 @@ export function BookingFlow({
                 {price.depositNaira > 0 && (
                   <p className="text-body flex gap-2.5 rounded-md bg-gold-soft px-4 py-3">
                     <Info size={20} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" /> The {allNow ? "payment" : "deposit"}
-                    {fee > 0 ? " and the booking fee are" : " is"} not refundable. By paying, you agree to these rules.
+                    {fee > 0 ? " and the booking fee are" : " is"} not refundable.
                   </p>
                 )}
+                {(b.rules.length > 0 || price.depositNaira > 0) && (
+                  <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-card border border-line-strong bg-surface-raised px-4 py-3">
+                    <input type="checkbox" className="mt-0.5 size-6 shrink-0 accent-(--bf-acc)" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+                    <span className="text-body">
+                      I&apos;ve read and I accept {b.name}&apos;s booking rules{price.depositNaira > 0 ? `, and that the ${allNow ? "payment" : "deposit"} isn't refunded` : ""}.
+                    </span>
+                  </label>
+                )}
+                {!accepted && (b.rules.length > 0 || price.depositNaira > 0) && <p className="text-caption -mt-2 text-ink-muted">Tick the box above to {price.depositNaira > 0 ? "pay" : "book"}.</p>}
                 {price.depositNaira > 0 && b.idChecked && (
                   <p className="text-caption flex items-center gap-2 text-ink-muted">
                     <ShieldCheck size={18} className="shrink-0" aria-hidden="true" /> ID checked by Tikka: we checked the ID of the person who runs {b.name}.

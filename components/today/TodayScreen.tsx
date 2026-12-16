@@ -28,6 +28,7 @@ import { WhoSentThem } from "@/components/loyalty/WhoSentThem";
 import { METHOD_LABEL, reminderText, waLink, type ExpenseKind, type PayMethod } from "@/lib/ledger";
 import { ExpenseSheet } from "./ExpenseSheet";
 import { AddSheet, DayRow, stateLine, TakeSheet, type DayItem } from "./DayRow";
+import { CloseVisitSheet } from "./CloseVisitSheet";
 import { ChoicePicker } from "@/components/bookings/ChoicePicker";
 import { choiceLabel, priceBooking, type BookingChoice } from "@/lib/booking-price";
 import { priceText } from "@/lib/page";
@@ -58,7 +59,11 @@ export interface TodayAppt {
   priceKobo: number | null;
   /** The deposit comes off the price. */
   depositCounts: boolean;
+  /** Money off from their Tikka, already taken off the price. */
+  tikkaOffKobo?: number;
   status: "booked" | "arrived" | "no_show" | "cancelled" | "held";
+  /** An earlier day's visit not closed yet: how what's paid so far came in ("by payment link on 22 Nov"). */
+  paidNote?: string;
   /** Marked paid (or a pay link sent: kobo 0 until they pay); what's still owed on it. */
   paid: { kobo: number; method: PayMethod; owedKobo: number; linkKobo?: number; saleId: string; item?: string } | null;
 }
@@ -107,6 +112,7 @@ const ACT_MAIN = `${ACT_BASE} border-brand bg-brand text-on-brand`;
 type Open =
   | { kind: "take"; x: DayItem }
   | { kind: "add"; x: DayItem }
+  | { kind: "close"; x: DayItem }
   | { kind: "end" }
   | { kind: "remind"; appt: TodayAppt }
   | { kind: "remindOwed"; i: number }
@@ -277,9 +283,9 @@ export function TodayScreen({ d }: { d: TodayData }) {
               <h2 id="t-earlier" className="text-title">
                 Not finished from earlier days
               </h2>
-              <p className="text-caption -mt-1.5 text-ink-muted">They came in, but the visit isn&apos;t closed. Finish it or take what&apos;s left, so it gets a receipt and counts on their loyalty card.</p>
+              <p className="text-caption -mt-1.5 text-ink-muted">They came in, but the visit isn&apos;t closed. Close each one: say what they paid and when. Money paid before today stays on the day it was paid.</p>
               {earlierItems.map((x) => (
-                <DayRow key={x.key} x={x} businessName={d.businessName} onTake={() => setOpen({ kind: "take", x })} onAdd={() => setOpen({ kind: "add", x })} onRemind={() => undefined} onDone={said} />
+                <DayRow key={x.key} x={{ ...x, earlier: true }} businessName={d.businessName} onTake={() => setOpen({ kind: "close", x })} onAdd={() => undefined} onRemind={() => undefined} onDone={said} />
               ))}
             </div>
           )}
@@ -370,6 +376,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
         </div>
       )}
 
+      {open?.kind === "close" && <CloseVisitSheet x={open.x} onClose={() => setOpen(null)} onDone={(m) => (setOpen(null), said(m))} />}
       {open?.kind === "take" && <TakeSheet x={open.x} businessName={d.businessName} payLinks={d.payLinks} rewards={open.x.phone && open.x.bookingId && !open.x.saleId ? d.rewards[open.x.phone] : undefined} onClose={() => setOpen(null)} onDone={doneWith(open.x)} />}
       {open?.kind === "add" && <AddSheet x={open.x} services={d.services.map((s) => ({ label: s.label, naira: s.naira }))} onClose={() => setOpen(null)} onDone={(m) => said(m)} />}
       {open?.kind === "end" && <EndOfDaySheet d={d} items={items} onTake={(x) => setOpen({ kind: "take", x })} onSpent={(k) => setOpen({ kind: "expense", expense: k })} onClose={() => setOpen(null)} />}
@@ -415,7 +422,7 @@ function apptItems(appts: TodayAppt[]): DayItem[] {
     const deposit = a.depositKobo;
     const counted = a.depositCounts ? deposit : 0;
     const what = a.detail ? `${a.service}, ${a.detail.toLowerCase()}` : a.service;
-    const base = { key: a.id, kind: "booking" as const, at: a.at, time: a.time, name: a.first, phone: a.phone, what, homeArea: a.homeArea, bookingId: a.id, depositKobo: deposit, depositCounts: a.depositCounts, viewToken: a.viewToken };
+    const base = { key: a.id, kind: "booking" as const, at: a.at, time: a.time, name: a.first, phone: a.phone, what, homeArea: a.homeArea, bookingId: a.id, depositKobo: deposit, depositCounts: a.depositCounts, viewToken: a.viewToken, tikkaOffKobo: a.tikkaOffKobo, paidNote: a.paidNote };
     if (a.status === "no_show") {
       out.push({ ...base, state: "noshow", totalKobo: a.priceKobo, paidKobo: counted, leftKobo: 0 });
     } else if (a.paid) {

@@ -4,6 +4,8 @@ import "server-only";
 // Public, so it reads with the visitor's own (often anonymous) session. Only what a business page
 // already shows comes back.
 
+import { cache } from "react";
+import { dbMarketplaceDrops } from "./market-db";
 import { fromStored } from "./media-path";
 import { dayRange, type SearchQuery } from "./search";
 import { adminClient } from "./supabase/admin";
@@ -41,9 +43,14 @@ export interface BizCard {
   approx: boolean;
   /** For a search with words: every word matched ("all"), or similar work ("related"). */
   match?: "all" | "related";
+  /** Running a drop (16 Dec 2026): rewards to claim now, or opening soon. Counts only, from marketplace_drops(). */
+  rewards?: { status: "live" | "scheduled"; left: number; startsAt: string };
 }
 
 type Row = Record<string, unknown>;
+
+/** Drops open or coming, read once per page however many rows it searches. */
+const marketDrops = cache(() => dbMarketplaceDrops().catch(() => []));
 
 /** Photos uploaded with a phone copy ("{id}.s.webp" beside "{id}.s-sm.webp"): cards use the small one. */
 function smallCopy(path: string | null): string | null {
@@ -68,7 +75,16 @@ export async function searchBusinesses(s: Partial<SearchQuery> & { sort?: "soone
     ...(local ? { p_include_demo: true } : {}),
   });
   if (error || !Array.isArray(data)) return [];
+  // Who's running a drop: a reward to claim before booking, so customers can see it in the results.
+  const drops = await marketDrops();
+  const rewardsBy = new Map<string, BizCard["rewards"]>();
+  for (const d of drops) {
+    if (d.status === "live" && d.left <= 0) continue;
+    const had = rewardsBy.get(d.businessSlug);
+    if (!had || (had.status === "scheduled" && d.status === "live")) rewardsBy.set(d.businessSlug, { status: d.status, left: d.left, startsAt: d.startsAt });
+  }
   return (data as Row[]).map((r) => ({
+    rewards: rewardsBy.get(String(r.slug)),
     slug: String(r.slug),
     name: String(r.name),
     category: String(r.category),

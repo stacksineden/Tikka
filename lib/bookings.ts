@@ -56,6 +56,8 @@ export interface Booking {
   depositPaidAt?: string;
   depositMethod?: DepositMethod;
   priceKobo?: number;
+  /** Money off from the Tikka it was booked with, already taken off priceKobo (tikka_off_booking migration). */
+  tikkaOffKobo?: number;
   priceKind?: "fixed" | "ask";
   depositCounts?: boolean;
   /** NEW DIRECTION (demo only for now): a home visit, and the area the owner goes to. */

@@ -7,7 +7,8 @@ import { ownerReferral } from "@/lib/loyalty-data";
 import { revalidatePath } from "next/cache";
 import { addBooking, addToBooking, markBooking, seedDemoDay, setBookingPrice } from "@/lib/bookings-data";
 import { normalizeNgPhone } from "@/lib/setup";
-import { PROBLEM_TEXT } from "@/lib/bookings";
+import { PROBLEM_TEXT, todayKey } from "@/lib/bookings";
+import { dbCloseVisit } from "@/lib/bookings-db";
 import type { BookingChoice } from "@/lib/booking-price";
 import { phoneKey } from "@/lib/clients";
 import { getBusiness, isDbId } from "@/lib/data";
@@ -306,4 +307,50 @@ export async function hereNowAction(input: {
   }
   revalidatePath("/app", "layout");
   return { ok: true };
+}
+
+const CLOSE_PROBLEMS: Record<string, string> = {
+  settled: "This visit is already closed.",
+  not_came: "Mark that they came first.",
+  bad_amount: "Type what they paid or still owe.",
+  bad_method: "Pick how they paid.",
+  bad_date: "Pick a day that isn't in the future.",
+  link_not_allowed: "That payment link can't be used for this visit.",
+  not_found: "That visit isn't there any more.",
+};
+
+/**
+ * "Close this visit" on an old visit they came to (close_visit()): what they already paid (a payment link
+ * for it, or the deposit), anything paid on top and on which day, anything still owed. Old money stays
+ * on its own day, never "came in today".
+ */
+export async function closeVisitAction(input: {
+  bookingId: string;
+  linkId?: string;
+  moreNaira: number;
+  method?: "cash" | "transfer" | "card";
+  /** YYYY-MM-DD (WAT) the extra was paid. */
+  paidOn?: string;
+  owedNaira: number;
+  phone?: string;
+}): Promise<{ ok: true; loyalty?: string } | { ok: false; error: string }> {
+  const user = await getOwnerUser();
+  const b = user ? await getBusiness(user) : null;
+  if (!user || !b) return { ok: false, error: "Sign in again." };
+  if (!isDbId(b.id)) return { ok: false, error: "Not in the demo." };
+  const naira = (n: number) => Math.max(0, Math.min(10_000_000, Math.round(Number(n) || 0)));
+  const moreKobo = naira(input.moreNaira) * 100;
+  const day = typeof input.paidOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.paidOn) ? input.paidOn : null;
+  const r = await dbCloseVisit(b.id, String(input.bookingId), {
+    linkId: input.linkId ? String(input.linkId) : undefined,
+    moreKobo,
+    method: moreKobo > 0 && ["cash", "transfer", "card"].includes(String(input.method)) ? input.method : undefined,
+    // Noon WAT that day; today means now.
+    paidAt: moreKobo > 0 && day ? (day === todayKey(new Date()) ? new Date().toISOString() : `${day}T12:00:00+01:00`) : undefined,
+    owedKobo: naira(input.owedNaira) * 100,
+  }).catch(() => "error");
+  if (r !== "closed") return { ok: false, error: CLOSE_PROBLEMS[r] ?? "That didn't work. Try again." };
+  const loyalty = await afterVisit(user, b, input.phone).catch(() => undefined);
+  revalidatePath("/app", "layout");
+  return { ok: true, loyalty };
 }

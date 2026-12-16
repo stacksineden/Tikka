@@ -238,6 +238,7 @@ export function BookingsBoard({
             {bill && !cancelled && (
               <p className={`text-body mt-1 font-semibold ${paidUp || (bill.totalKobo !== null && left <= 0 && bill.paidKobo > 0) ? "text-success" : ""}`}>
                 {billLine(bill)}
+                {b.tikkaOffKobo ? <span className="text-caption ml-1 font-normal text-gold-text">· {naira(b.tikkaOffKobo / 100)} off with their Tikka</span> : null}
                 {b.depositPaidKobo && !settled ? <span className="text-caption ml-1 font-normal text-ink-muted">({depositHow(b)})</span> : null}
               </p>
             )}
@@ -805,7 +806,7 @@ function AddForm({
       className="mt-4 grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (at && depositOk && otherOk && !oneName.waiting) onSubmit({ serviceId: isOther ? "" : serviceId, startsAt: at, name, phone, force, ...(isOther ? { other: { label: otherLabel.trim(), naira: price } } : {}), ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(listPrice != null || agreed != null ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}), ...(sentBy && !tikka ? { sentBy: sentBy.phone } : {}) });
+        if (at && depositOk && otherOk && !oneName.waiting) onSubmit({ serviceId: isOther ? "" : serviceId, startsAt: at, name, phone, force, ...(isOther ? { other: { label: otherLabel.trim(), naira: price } } : {}), ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(agreed != null || (listPrice != null && !tikka) ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}), ...(sentBy && !tikka ? { sentBy: sentBy.phone } : {}) });
       }}
     >
       {prefill?.tikka && (
@@ -814,7 +815,7 @@ function AddForm({
           <span className="grid gap-0.5">
             <span className="text-body font-semibold">For their Tikka: {prefill.tikka.reward}</span>
             <span className="text-caption text-ink-muted">
-              {prefill.tikka.useBy ? `${prefill.tikka.useBy}. ` : ""}Put the price after the Tikka in Agreed price. Check their code when they come.
+              {prefill.tikka.useBy ? `${prefill.tikka.useBy}. ` : ""}If it&apos;s money off, it comes off the price by itself when you save. Check their code when they come.
             </span>
           </span>
         </label>
@@ -843,7 +844,11 @@ function AddForm({
         </label>
         <NairaInput id="bk-price" value={price} onChange={(n) => setAgreed(n)} label="Agreed price" />
         <span className="text-caption text-ink-muted">
-          {listPrice != null && agreed != null && agreed !== listPrice ? `Your price list says ${naira(listPrice)}. ` : ""}What you agreed with them. Their booking pass shows it, with any deposit taken off.
+          {tikka
+            ? agreed == null
+              ? `Their Tikka (${tikka.reward}) comes off this when you save. Change it only if you agreed a different final price.`
+              : "The final price they'll pay: their Tikka won't come off it again."
+            : `${listPrice != null && agreed != null && agreed !== listPrice ? `Your price list says ${naira(listPrice)}. ` : ""}What you agreed with them. Their booking pass shows it, with any deposit taken off.`}
         </span>
       </div>
       <ForceToggle force={force} setForce={(v) => (setForce(v), setAt(null))} />

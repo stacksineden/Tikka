@@ -127,6 +127,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       depositKobo: deposit,
       priceKobo: price > 0 ? price : null,
       depositCounts: b.depositCounts !== false,
+      tikkaOffKobo: b.tikkaOffKobo,
       status: b.status,
       // One money line, the same as Calendar's (lib/bill.ts).
       billText: billLine(bookingBill(b, sale)),
@@ -148,7 +149,14 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     earlier: nearby
       .filter((b) => b.status === "arrived" && watParts(b.startsAt).day < today && !paidFor.has(b.id))
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
-      .map((b) => ({ ...appt(b), time: shortDate(b.startsAt).replace(/^\w+ /, "") })),
+      .map((b) => ({
+        ...appt(b),
+        time: shortDate(b.startsAt).replace(/^\w+ /, ""),
+        // How what's paid so far came in, for "Close this visit": "by payment link on 22 Nov".
+        paidNote: b.depositPaidKobo
+          ? `${b.depositMethod === "pay_link" ? "by payment link" : b.depositMethod === "cash" ? "in cash" : b.depositMethod === "card" ? "by card" : b.depositMethod === "transfer" ? "by transfer" : "online"} on ${shortDate(b.depositPaidAt ?? b.createdAt).replace(/^\w+ /, "")}`
+          : undefined,
+      })),
     walkIns: ledger.sales
       .filter((s) => !s.bookingId && isToday(s.at))
       .map((s) => ({ id: s.id, at: s.at, time: timeLabel(s.at), name: who(s.phone, s.name), item: s.item, paidKobo: paidOf(s), method: s.payments[0]?.method ?? "cash", owedKobo: s.totalKobo - paidOf(s), linkKobo: linkWaiting.get(s.id), phone: s.phone })),

@@ -34,6 +34,7 @@ export function bookingFrom(r: Row): Booking {
     depositPaidAt: (r.deposit_paid_at as string | null) ?? undefined,
     depositMethod: (r.deposit_method as Booking["depositMethod"] | null) ?? undefined,
     priceKobo: r.price_kobo == null ? undefined : Number(r.price_kobo),
+    tikkaOffKobo: r.tikka_off_kobo == null ? undefined : Number(r.tikka_off_kobo),
     priceKind: (r.price_kind as Booking["priceKind"]) ?? undefined,
     depositCounts: r.deposit_counts == null ? undefined : r.deposit_counts === true,
     // Booking with choices (booking_choices migration): the address reaches owners only.
@@ -695,5 +696,24 @@ export async function dbSetBookingPrice(businessId: string, bookingId: string, k
 export async function dbAddToBooking(businessId: string, bookingId: string, item: string, kobo: number): Promise<string> {
   const sb = await createClient();
   const { data, error } = await sb.rpc("add_to_booking", { p_business: businessId, p_booking: bookingId, p_item: item, p_kobo: kobo });
+  return error || !data ? "error" : String(data);
+}
+
+/**
+ * close_visit(): an old visit they came to, closed without counting old money as today's: a payment link
+ * already paid for it, what they paid on top (on the day it was paid), what they still owe. Owners only.
+ * 'closed', or 'not_found', 'not_came', 'settled', 'bad_amount', 'bad_method', 'bad_date', 'link_not_allowed'.
+ */
+export async function dbCloseVisit(businessId: string, bookingId: string, input: { linkId?: string; moreKobo: number; method?: "cash" | "transfer" | "card"; paidAt?: string; owedKobo: number }): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("close_visit", {
+    p_business: businessId,
+    p_booking: bookingId,
+    p_link: input.linkId ?? null,
+    p_more_kobo: input.moreKobo,
+    p_method: input.method ?? null,
+    p_paid_at: input.paidAt ?? null,
+    p_owed_kobo: input.owedKobo,
+  });
   return error || !data ? "error" : String(data);
 }

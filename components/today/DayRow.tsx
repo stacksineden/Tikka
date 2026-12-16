@@ -53,6 +53,12 @@ export interface DayItem {
   depositCounts: boolean;
   /** A booking's pass: once they're done, "Ask for a review" links them to it. */
   viewToken?: string;
+  /** Money off from their Tikka, already taken off the total. */
+  tikkaOffKobo?: number;
+  /** An earlier day's visit not closed yet: one button, Close this visit (no money taken as today's). */
+  earlier?: boolean;
+  /** How what's paid so far came in: "by payment link on 22 Nov". */
+  paidNote?: string;
 }
 
 const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
@@ -63,6 +69,7 @@ const first = (name: string) => name.trim().split(/\s+/)[0] || name;
 
 /** The status line, in owners' words. */
 export function stateLine(x: DayItem): string {
+  if (x.earlier) return x.paidKobo ? `${naira(x.paidKobo)} paid ${x.paidNote ?? ""} · not closed`.replace("  ", " ") : "Nothing recorded as paid · not closed";
   switch (x.state) {
     case "coming":
       return x.totalKobo === null
@@ -153,6 +160,11 @@ export function DayRow({
             {x.state === "done" && <CircleCheck size={16} className="mr-1 inline align-[-3px]" aria-hidden="true" />}
             {stateLine(x)}
           </span>
+          {x.tikkaOffKobo ? (
+            <span className="text-caption inline-flex items-center gap-1 font-semibold text-gold-text">
+              <Gift size={12} aria-hidden="true" /> {naira(x.tikkaOffKobo)} off with their Tikka, already taken off
+            </span>
+          ) : null}
           {rewards?.length && x.state !== "done" ? (
             <span className="text-caption mt-0.5 inline-flex w-fit items-center gap-1 rounded-pill bg-gold-soft px-2.5 py-0.5 font-semibold text-gold-text">
               <Gift size={12} aria-hidden="true" /> {rewards.length === 1 ? `${rewards[0].label} ready` : `${rewards.length} loyalty rewards ready`}
@@ -165,7 +177,14 @@ export function DayRow({
           ) : null}
         </div>
       </div>
-      {x.state !== "noshow" && (
+      {x.earlier && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={MAIN} onClick={onTake}>
+            <Check size={16} aria-hidden="true" /> Close this visit
+          </button>
+        </div>
+      )}
+      {x.state !== "noshow" && !x.earlier && (
         <div className="flex flex-wrap gap-2">
           {x.state === "coming" && (
             <button type="button" className={MAIN} disabled={pending} onClick={here}>

@@ -1,4 +1,4 @@
-import { Star } from "lucide-react";
+import { Gift, Star } from "lucide-react";
 import Link from "next/link";
 import { tradeLine } from "@/lib/presets";
 import { freeLabel } from "@/lib/search";
@@ -26,6 +26,13 @@ export function BizCard({ b, now, wide = false }: { b: Card; now: Date; wide?: b
         {(b.featured || b.isNew || b.comesToYou) && (
           <span className="absolute top-2.5 left-2.5 rounded-pill bg-surface-raised px-2.5 py-1 text-[12px] font-semibold text-ink shadow-raised">
             {b.featured ? "Featured" : b.isNew ? "New on Tikka" : "Comes to you"}
+          </span>
+        )}
+        {b.rewards && (
+          // Running a drop: a reward to claim before they book (16 Dec 2026). Gold is for rewards.
+          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-pill bg-gold px-2.5 py-1 text-[12px] font-semibold text-on-gold shadow-raised">
+            <Gift size={12} aria-hidden="true" />
+            {b.rewards.status === "live" ? "Rewards on now" : `Rewards from ${new Date(b.rewards.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" })}`}
           </span>
         )}
         {b.nextFree && <span className="absolute bottom-2.5 left-2.5 rounded-pill bg-success px-2.5 py-1 text-[12px] font-semibold text-on-success">{freeLabel(b.nextFree, now)}</span>}

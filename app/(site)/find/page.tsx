@@ -66,14 +66,18 @@ function Row({ title, sub, more, cards, now }: { title: string; sub?: string; mo
 async function Rows() {
   await connection();
   const now = new Date();
-  const [soon, top, photo, fresh] = await Promise.all([
+  const [soon, top, photo, fresh, wide] = await Promise.all([
     searchBusinesses({ sort: "soonest", limit: 12 }, now),
     searchBusinesses({ sort: "rating", limit: 12 }, now),
     searchBusinesses({ trade: "photo", limit: 12 }, now),
     searchBusinesses({ sort: "new", limit: 12 }, now),
+    searchBusinesses({ sort: "soonest", limit: 60 }, now),
   ]);
+  // Running a drop: book with a reward (16 Dec 2026), open ones first.
+  const rewards = wide.filter((b) => b.rewards).sort((a, b) => Number(b.rewards!.status === "live") - Number(a.rewards!.status === "live"));
   return (
     <>
+      <Row title="Rewards on now" sub="Claim a reward from these businesses, then book" cards={rewards} now={now} />
       <Row title="Free soon" sub="Book a time this week" more={searchHref({ when: "any" })} cards={soon.filter((b) => b.nextFree)} now={now} />
       <Row title="Top rated" cards={top.filter((b) => b.rating)} now={now} />
       <Row title="Photographers" sub="Portraits, birthdays, weddings and graduations" more={searchHref({ trade: "photo" })} cards={photo} now={now} />
