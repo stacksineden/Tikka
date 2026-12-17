@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spark prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Fraunces:opsz,wght@9..144,400..600&family=Space+Mono:wght@400;700&display=swap&subset=latin-ext" rel="stylesheet">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* Spark prototype (15 Dec 2026). Two sides:
+   - Customers chat with the business's assistant on the business's own brand (--biz, Fraunces for its name),
+     like the business page: Tikka shows only as "Made with Tikka".
+   - Owners talk to Spark inside the Tikka dashboard: Tikka's light theme, indigo, the gold spark as Spark's mark.
+   Tap the replies to move through each story. Nothing here is saved. */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-sunken); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 22px; }
+button { font-family: inherit; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: var(--space-8) var(--space-4) var(--space-16); }
+h1 { font-size: 36px; line-height: 40px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 var(--space-2); display: flex; align-items: center; gap: 10px; }
+.lead { color: var(--ink-muted); font-size: 17px; line-height: 26px; max-width: 700px; margin: 0; }
+.tag { font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-muted); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-8); align-items: flex-start; margin-top: var(--space-8); }
+.side { width: 390px; max-width: 100%; }
+.side h2 { font-size: 22px; line-height: 28px; font-weight: 800; margin: 4px 0 2px; }
+.side > p { margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: 14px; line-height: 20px; }
+.scenes { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 6px; scrollbar-width: none; }
+.scenes button { flex-shrink: 0; min-height: 40px; padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--ink); font-weight: 700; font-size: 14px; cursor: pointer; }
+.scenes button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.scene-note { font-size: 13px; line-height: 18px; color: var(--ink-muted); margin: 0 0 10px; min-height: 36px; }
+
+/* ---------- the phone ---------- */
+.phone { position: relative; height: 720px; max-height: calc(100dvh - 40px); min-height: 560px; display: flex; flex-direction: column; border-radius: 28px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow-raised); background: var(--surface); }
+.top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--surface-raised); }
+.top .who { flex: 1; min-width: 0; }
+.top .name { font-weight: 800; font-size: 16px; line-height: 20px; }
+.top .sub { font-size: 12px; line-height: 16px; color: var(--ink-muted); display: flex; align-items: center; gap: 5px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); display: inline-block; }
+.msgs { flex: 1; overflow-y: auto; padding: 14px 12px 8px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
+.replies { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; justify-content: flex-end; }
+.replies:empty { display: none; }
+.qr { min-height: 44px; padding: 8px 14px; border-radius: var(--radius-pill); border: 1.5px solid var(--qr, var(--brand)); color: var(--qr, var(--brand)); background: var(--surface-raised); font-weight: 700; font-size: 14px; line-height: 18px; cursor: pointer; text-align: left; animation: rise .25s var(--ease-out) both; }
+.composer { display: flex; gap: 8px; padding: 8px 10px 10px; border-top: 1px solid var(--line); background: var(--surface-raised); align-items: center; }
+.composer input { flex: 1; min-width: 0; min-height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); padding: 0 16px; font: inherit; background: var(--surface); color: var(--ink); }
+.ic { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; background: transparent; color: var(--ink-muted); }
+.ic.send { background: var(--send, var(--brand)); color: var(--on-brand); }
+.made { text-align: center; font-size: 11px; line-height: 14px; color: var(--ink-muted); padding: 0 0 8px; background: var(--surface-raised); }
+
+.msg { max-width: 86%; padding: 10px 13px; border-radius: 18px; font-size: 15px; line-height: 21px; animation: rise .28s var(--ease-out) both; overflow-wrap: anywhere; }
+.msg p { margin: 0; }
+.msg p + p { margin-top: 6px; }
+.msg.bot { align-self: flex-start; background: var(--surface-raised); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+.msg.me { align-self: flex-end; background: var(--me, var(--brand)); color: var(--on-brand); border-bottom-right-radius: 6px; }
+.msg.wide { max-width: 100%; width: 100%; padding: 0; background: none; border: 0; }
+.msg img.photo { display: block; width: 180px; height: 220px; border-radius: 12px; object-fit: cover; }
+.typing { display: flex; gap: 4px; padding: 14px; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); animation: blink 1s infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes blink { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.day { align-self: center; font-size: 12px; line-height: 16px; color: var(--ink-muted); background: var(--surface-sunken); padding: 3px 10px; border-radius: var(--radius-pill); margin: 6px 0; }
+
+/* cards inside the chat */
+.card { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px; display: grid; gap: 10px; animation: rise .28s var(--ease-out) both; }
+.card h3 { margin: 0; font-size: 16px; line-height: 21px; font-weight: 800; }
+.lines { display: grid; gap: 4px; font-size: 14px; line-height: 20px; }
+.lines div { display: flex; justify-content: space-between; gap: 10px; }
+.lines div span:first-child { color: var(--ink-muted); }
+.lines div span:last-child { text-align: right; font-weight: 600; }
+.mono { font-family: var(--font-mono); letter-spacing: .02em; }
+.muted { color: var(--ink-muted); }
+.small { font-size: 13px; line-height: 18px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 14px; border-radius: var(--radius-md); font-weight: 700; font-size: 15px; border: 0; width: 100%; cursor: pointer; text-align: center; line-height: 19px; }
+.btn.big { min-height: 56px; font-size: 16px; }
+.btn.primary { background: var(--btn, var(--brand)); color: var(--on-brand); }
+.btn.ghost { background: var(--surface-raised); color: var(--ink); border: 1.5px solid var(--line-strong); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.chosen { opacity: 1; outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 44px; padding: 0 14px; border-radius: var(--radius-pill); border: 1.5px solid var(--line-strong); background: var(--surface-raised); font-weight: 700; font-size: 14px; cursor: pointer; color: var(--ink); }
+.chip.on { background: var(--btn, var(--brand)); border-color: var(--btn, var(--brand)); color: var(--on-brand); }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 13px; font-weight: 700; }
+.field input { min-height: 46px; border-radius: var(--radius-md); border: 1px solid var(--line-strong); padding: 0 12px; font: inherit; background: var(--surface); color: var(--ink); }
+.acct { background: var(--surface-sunken); border-radius: var(--radius-md); padding: 12px; display: grid; gap: 8px; }
+.acct .k { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.acct .v { font-weight: 800; font-size: 17px; line-height: 22px; }
+.acct .v.mono { font-size: 20px; }
+.ok { background: var(--success-soft); color: var(--success); border-radius: var(--radius-md); padding: 10px 12px; font-weight: 700; font-size: 14px; line-height: 20px; }
+.warn { background: var(--gold-soft); color: var(--ink); border-radius: var(--radius-md); padding: 10px 12px; font-size: 14px; line-height: 20px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.pill.ok { background: var(--success-soft); color: var(--success); padding: 2px 9px; }
+.pill.brand { background: var(--brand-soft); color: var(--brand); }
+.pill.gold { background: var(--gold-soft); color: var(--gold-text); }
+
+/* system bits: notification banner, permission prompt */
+.notif { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 5; background: var(--surface-raised); border-radius: 18px; box-shadow: var(--shadow-card); padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; transform: translateY(-140%); transition: transform .45s var(--ease-settle); }
+.notif.in { transform: none; }
+.notif .t { font-size: 12px; line-height: 16px; color: var(--ink-muted); display: flex; justify-content: space-between; }
+.notif .b { font-size: 14px; line-height: 19px; }
+.ask { position: absolute; inset: 0; z-index: 6; background: rgba(23,17,47,.35); display: grid; align-items: start; padding: 10px; animation: fade .2s both; }
+.ask .box { background: var(--surface-raised); border-radius: 16px; padding: 14px; box-shadow: var(--shadow-card); display: grid; gap: 10px; }
+.ask .row2 { display: flex; gap: 8px; justify-content: flex-end; }
+.ask .row2 button { min-height: 44px; padding: 0 18px; border-radius: var(--radius-pill); border: 0; font-weight: 700; cursor: pointer; }
+@keyframes fade { from { opacity: 0; } }
+
+/* ---------- customer side: the business's own brand ---------- */
+.biz { --biz: #8a2f5b; --biz-deep: #4e1532; --biz-bg: #f7efef; --me: var(--biz); --btn: var(--biz); --qr: var(--biz); --send: var(--biz); }
+.biz .msgs { background: var(--biz-bg); }
+.biz .top .name { font-family: "Fraunces", serif; font-weight: 600; font-size: 18px; }
+.av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; font-weight: 800; }
+.biz .av { background: linear-gradient(150deg, var(--biz), var(--biz-deep)); color: var(--on-brand); font-family: "Fraunces", serif; font-size: 19px; }
+.biz .notif .nav { width: 34px; height: 34px; border-radius: 9px; background: var(--biz); color: var(--on-brand); display: grid; place-items: center; font-family: "Fraunces", serif; font-weight: 600; flex-shrink: 0; }
+.svc { display: flex; gap: 10px; align-items: center; }
+.svc .ph { width: 54px; height: 54px; border-radius: 12px; background: linear-gradient(150deg, var(--biz), var(--biz-deep)); flex-shrink: 0; }
+
+/* ---------- owner side: Tikka's dashboard ---------- */
+.owner .av { background: var(--night); }
+.owner .av svg { width: 22px; height: 22px; }
+.spark { color: var(--gold); }
+.bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 110px; padding-top: 6px; }
+.bars div { display: grid; gap: 4px; align-items: end; height: 100%; }
+.bars i { display: block; border-radius: 6px 6px 3px 3px; background: var(--brand-soft); transform-origin: bottom; animation: grow .6s var(--ease-out) both; }
+.bars .hi i { background: var(--brand); }
+.bars span { font-size: 11px; line-height: 14px; text-align: center; color: var(--ink-muted); }
+@keyframes grow { from { transform: scaleY(0); } }
+.person { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.person:first-of-type { border-top: 0; }
+.person .pav { width: 36px; height: 36px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-weight: 800; flex-shrink: 0; }
+.person .grow { flex: 1; min-width: 0; }
+.person button { min-height: 44px; padding: 0 14px; border-radius: var(--radius-pill); border: 0; background: var(--brand); color: var(--on-brand); font-weight: 700; cursor: pointer; flex-shrink: 0; }
+.person button.sent { background: var(--success-soft); color: var(--success); }
+.draft { background: var(--surface-sunken); border-radius: var(--radius-md); padding: 10px 12px; font-size: 14px; line-height: 20px; }
+.quota { font-size: 12px; line-height: 16px; color: var(--ink-muted); text-align: center; padding: 0 0 8px; background: var(--surface-raised); }
+
+.setup { margin-top: var(--space-6); max-width: 812px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 16px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; }
+.setup h3 { grid-column: 1 / -1; margin: 0; font-size: 17px; line-height: 22px; font-weight: 800; }
+.setup .hint { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.setup .pics { display: flex; gap: 6px; flex-wrap: wrap; }
+.setup .pics button, .setup .pics label { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px 0 6px; border-radius: var(--radius-pill); border: 1.5px solid var(--line-strong); background: var(--surface-raised); font-weight: 700; font-size: 14px; cursor: pointer; color: var(--ink); }
+.setup .pics [aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); }
+.setup .pics .mini { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; flex-shrink: 0; font-weight: 800; }
+.setup .pics input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.av img, .mini img, .nav img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.av.pic, .nav.pic { background: var(--surface-raised) !important; border: 1px solid var(--line); overflow: hidden; padding: 0; }
+.av.letter { background: linear-gradient(150deg, var(--brand), var(--night)); color: var(--on-brand); font-size: 18px; }
+.biz .av.letter { background: linear-gradient(150deg, var(--biz), var(--biz-deep)); }
+.notes { margin-top: var(--space-12); display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.notes .card { animation: none; }
+.notes ul { margin: 0; padding-left: 18px; color: var(--ink-muted); font-size: 14px; line-height: 21px; }
+.notes li + li { margin-top: 4px; }
+
+@media (max-width: 480px) {
+  .wrap { padding: var(--space-6) 12px var(--space-12); }
+  h1 { font-size: 30px; line-height: 34px; }
+  .side { width: 100%; }
+  .phone { height: calc(100dvh - 24px); border-radius: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .msgs { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">Prototype · Tikka Plus with Spark</span>
+  <h1><svg width="30" height="30" viewBox="0 0 24 24" class="spark" aria-hidden="true"><path fill="currentColor" d="M12 0c1 7.6 4.4 11 12 12-7.6 1-11 4.4-12 12-1-7.6-4.4-11-12-12 7.6-1 11-4.4 12-12z"/></svg>Spark</h1>
+  <p class="lead">An assistant for the business and its customers. Customers chat with it at any hour to ask, book and pay; the owner tells it what to do, asks it about the business, and only taps Yes. Tap the replies to move through each story.</p>
+
+  <form class="setup" id="setup" onsubmit="return false">
+    <h3>Your assistant: name it and give it your picture</h3>
+    <div class="field">
+      <label for="aname">Its name</label>
+      <input id="aname" value="Amaka" maxlength="20" autocomplete="off">
+      <p class="hint">Customers see it as "Amaka · Toyin's Touch assistant", so they always know it's an assistant.</p>
+    </div>
+    <div class="field">
+      <label id="pic-l">Its picture</label>
+      <div class="pics" role="group" aria-labelledby="pic-l">
+        <button type="button" data-pic="logo" aria-pressed="true"><span class="mini" id="mini-logo"></span>Your logo</button>
+        <button type="button" data-pic="letter" aria-pressed="false"><span class="mini av letter" id="mini-letter">A</span>A letter</button>
+        <button type="button" data-pic="spark" aria-pressed="false"><span class="mini" style="background:var(--night)" id="mini-spark"></span>Spark</button>
+        <label><input type="file" accept="image/*" id="upload"><span class="mini" style="background:var(--surface-sunken)">+</span>Upload</label>
+      </div>
+      <p class="hint">Your logo is used until you pick something else. Both phones change as you type.</p>
+    </div>
+  </form>
+
+  <div class="row">
+    <!-- ================= CUSTOMER ================= -->
+    <section class="side" aria-labelledby="c-h">
+      <span class="tag">For customers</span>
+      <h2 id="c-h">Toyin's Touch, for customers</h2>
+      <p>The business's own colours and name, like its page. The customer opens it from the link Toyin drops in her DMs or bio.</p>
+      <div class="scenes" role="group" aria-label="Customer stories" data-for="c">
+        <button type="button" data-s="book" aria-pressed="true">1am: book and pay</button>
+        <button type="button" data-s="morning">Next morning</button>
+        <button type="button" data-s="newphone">On a new phone</button>
+        <button type="button" data-s="work">Is my wig ready?</button>
+      </div>
+      <p class="scene-note" id="c-note"></p>
+      <div class="phone biz" id="c">
+        <div class="top">
+          <div class="av" aria-hidden="true">T</div>
+          <div class="who">
+            <div class="name">Amaka</div>
+            <div class="sub"><span class="dot"></span>Toyin's Touch assistant · replies straight away</div>
+          </div>
+        </div>
+        <div class="msgs" aria-live="polite"></div>
+        <div class="replies"></div>
+        <form class="composer">
+          <button type="button" class="ic" aria-label="Send a photo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></button>
+          <input placeholder="Message Toyin's Touch…" aria-label="Message">
+          <button class="ic send" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </form>
+        <div class="made">Made with Tikka</div>
+      </div>
+    </section>
+
+    <!-- ================= OWNER ================= -->
+    <section class="side" aria-labelledby="o-h">
+      <span class="tag">For the business</span>
+      <h2 id="o-h">Toyin's assistant in her dashboard</h2>
+      <p>Tikka's own look. Spark does the things Today, Calendar, Customers and Money already do, but asks Yes or No before anything changes.</p>
+      <div class="scenes" role="group" aria-label="Owner stories" data-for="o">
+        <button type="button" data-s="pay" aria-pressed="true">A payment to check</button>
+        <button type="button" data-s="bookfor">Book someone</button>
+        <button type="button" data-s="move">Move a booking</button>
+        <button type="button" data-s="ask">My business</button>
+        <button type="button" data-s="follow">Who to message</button>
+        <button type="button" data-s="update">Work update</button>
+      </div>
+      <p class="scene-note" id="o-note"></p>
+      <div class="phone owner" id="o">
+        <div class="top">
+          <div class="av" aria-hidden="true"><svg viewBox="0 0 24 24" class="spark"><path fill="currentColor" d="M12 0c1 7.6 4.4 11 12 12-7.6 1-11 4.4-12 12-1-7.6-4.4-11-12-12 7.6-1 11-4.4 12-12z"/></svg></div>
+          <div class="who">
+            <div class="name">Amaka</div>
+            <div class="sub">Your assistant · Spark</div>
+          </div>
+          <span class="pill brand">Plus</span>
+        </div>
+        <div class="msgs" aria-live="polite"></div>
+        <div class="replies"></div>
+        <form class="composer">
+          <input placeholder="Tell Amaka what to do…" aria-label="Message your assistant">
+          <button class="ic send" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </form>
+        <div class="quota">This month: 142 of 300 customer chats</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="notes">
+    <div class="card">
+      <h3>Spark never says "paid" by itself</h3>
+      <ul>
+        <li>A customer's "I've sent it" goes to the owner, who checks the bank app balance.</li>
+        <li>Until the owner confirms in Tikka, Spark only says "Toyin will check".</li>
+        <li>Less than the deposit: the time is held for the rest, like part-paid transfers today.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Private things need proof</h3>
+      <ul>
+        <li>Prices, free times, booking: anyone.</li>
+        <li>Their earlier chat: the same phone, or their saved chat link.</li>
+        <li>Bookings, payments, work progress: one of their links from WhatsApp (a booking pass, receipt, loyalty card). A typed name or number opens nothing.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>The owner says yes</h3>
+      <ul>
+        <li>Every change (book, move, cancel, payment link) shows what will happen, with Yes and Change.</li>
+        <li>Messages to customers go from the owner's own WhatsApp, one tap each.</li>
+        <li>Spark sells only with what's true: the owner's prices, free times and offers.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = (ms) => new Promise((r) => setTimeout(r, RM ? 0 : ms));
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const STOP = Symbol("stop");
+
+class Phone {
+  constructor(id) {
+    this.root = document.getElementById(id);
+    this.msgs = this.root.querySelector(".msgs");
+    this.replies = this.root.querySelector(".replies");
+    this.token = 0;
+    this.root.querySelector(".composer").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = e.currentTarget.querySelector("input");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      this.me(esc(text));
+      const t = this.token;
+      this.bot(t, "<p>This is a prototype, so I only know the stories above. Tap one of the replies.</p>", 500).catch(() => {});
+    });
+  }
+  reset() {
+    this.token++;
+    this.msgs.innerHTML = "";
+    this.replies.innerHTML = "";
+    this.root.querySelectorAll(".notif, .ask").forEach((x) => x.remove());
+    return this.token;
+  }
+  check(t) { if (t !== this.token) throw STOP; }
+  add(html) {
+    const d = document.createElement("div");
+    d.innerHTML = html.trim();
+    const el = d.firstElementChild;
+    this.msgs.appendChild(el);
+    requestAnimationFrame(() => (this.msgs.scrollTop = this.msgs.scrollHeight));
+    return el;
+  }
+  day(text) { return this.add(`<div class="day">${text}</div>`); }
+  me(html) { return this.add(`<div class="msg me">${html}</div>`); }
+  async bot(t, html, ms = 750) {
+    this.check(t);
+    const typing = this.add('<div class="msg bot typing" aria-label="Typing"><i></i><i></i><i></i></div>');
+    await sleep(ms);
+    typing.remove();
+    this.check(t);
+    return this.add(`<div class="msg bot">${html}</div>`);
+  }
+  async card(t, html, ms = 750) {
+    this.check(t);
+    const typing = this.add('<div class="msg bot typing" aria-label="Typing"><i></i><i></i><i></i></div>');
+    await sleep(ms);
+    typing.remove();
+    this.check(t);
+    return this.add(`<div class="msg wide"><div class="card">${html}</div></div>`);
+  }
+  choose(t, options) {
+    this.check(t);
+    return new Promise((resolve) => {
+      this.replies.innerHTML = "";
+      options.forEach((label, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "qr";
+        b.textContent = label;
+        b.onclick = () => {
+          if (t !== this.token) return;
+          this.replies.innerHTML = "";
+          this.me(esc(label));
+          resolve(i);
+        };
+        this.replies.appendChild(b);
+      });
+    });
+  }
+  // Wait for a tap on a [data-v] button inside el; the others go grey.
+  tap(t, el) {
+    return new Promise((resolve) => {
+      el.querySelectorAll("[data-v]").forEach((b) => {
+        b.onclick = () => {
+          if (t !== this.token) return;
+          el.querySelectorAll("[data-v]").forEach((x) => (x.disabled = true));
+          b.classList.add("chosen");
+          b.disabled = false;
+          b.onclick = null;
+          resolve(b.dataset.v);
+        };
+      });
+    });
+  }
+  async notify(t, icon, title, body, when = "now") {
+    this.check(t);
+    const n = document.createElement("div");
+    n.className = "notif";
+    n.setAttribute("role", "status");
+    n.innerHTML = `${icon}<div style="flex:1;min-width:0"><div class="t"><b>${title}</b><span>${when}</span></div><div class="b">${body}</div></div>`;
+    this.root.appendChild(n);
+    await sleep(30);
+    n.classList.add("in");
+    await sleep(2600);
+    n.classList.remove("in");
+    await sleep(500);
+    n.remove();
+  }
+}
+
+const sparkSvg = '<svg viewBox="0 0 24 24" width="18" height="18" class="spark" aria-hidden="true"><path fill="currentColor" d="M12 0c1 7.6 4.4 11 12 12-7.6 1-11 4.4-12 12-1-7.6-4.4-11-12-12 7.6-1 11-4.4 12-12z"/></svg>';
+const photo = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 220"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9a27a"/><stop offset="1" stop-color="#5b3a26"/></linearGradient></defs><rect width="180" height="220" fill="url(#g)"/><circle cx="90" cy="70" r="34" fill="#3a2418"/><g stroke="#24150d" stroke-width="5" stroke-linecap="round">' + Array.from({ length: 11 }, (_, i) => `<path d="M${52 + i * 7.6} 80 Q ${48 + i * 8} 150 ${44 + i * 8.6} 214" fill="none"/>`).join("") + '</g><text x="90" y="30" font-family="sans-serif" font-size="11" fill="#fff" text-anchor="middle" opacity=".8">photo from customer</text></svg>');
+
+/* ================= the assistant's name and picture ================= */
+// A made-up logo for Toyin's Touch (the business's own brand, like its page).
+const sampleLogo = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#8a2f5b"/><circle cx="40" cy="40" r="29" fill="none" stroke="#f3d9c4" stroke-width="1.5"/><text x="40" y="50" font-family="Georgia, serif" font-size="28" fill="#f7efef" text-anchor="middle" font-style="italic">Tt</text><path d="M52 22c4 2 6 6 5 10-4-1-6-5-5-10z" fill="#f3d9c4"/></svg>');
+const A = { name: "Amaka", pic: "logo", logo: sampleLogo };
+function avatar(side, size) {
+  const st = size ? ` style="width:${size}px;height:${size}px"` : "";
+  if (A.pic === "logo") return `<div class="av pic"${st}><img src="${A.logo}" alt=""></div>`;
+  if (A.pic === "letter") return `<div class="av letter"${st}>${esc(A.name.charAt(0).toUpperCase() || "A")}</div>`;
+  return `<div class="av" style="background:var(--night)${size ? `;width:${size}px;height:${size}px` : ""}">${sparkSvg}</div>`;
+}
+function applyIdentity() {
+  const name = A.name;
+  for (const side of ["c", "o"]) {
+    const root = document.getElementById(side);
+    const old = root.querySelector(".top .av");
+    const d = document.createElement("div");
+    d.innerHTML = avatar(side);
+    const av = d.firstElementChild;
+    av.setAttribute("aria-hidden", "true");
+    old.replaceWith(av);
+    root.querySelector(".top .name").textContent = name;
+  }
+  document.querySelector("#o .composer input").placeholder = `Tell ${name} what to do…`;
+  document.querySelector(".setup .hint").textContent = `Customers see it as "${name} · Toyin's Touch assistant", so they always know it's an assistant.`;
+  document.getElementById("mini-logo").innerHTML = `<img src="${A.logo}" alt="">`;
+  document.getElementById("mini-letter").textContent = name.charAt(0).toUpperCase() || "A";
+  document.getElementById("mini-spark").innerHTML = sparkSvg;
+  document.querySelectorAll(".pics [data-pic]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pic === A.pic)));
+}
+
+/* ================= customer stories ================= */
+const C = new Phone("c");
+const bookingLines = `
+  <div class="lines">
+    <div><span>Service</span><span>Knotless braids · medium, waist length</span></div>
+    <div><span>When</span><span>Fri 18 Dec, 11:00am</span></div>
+    <div><span>Total</span><span>₦35,000</span></div>
+    <div><span>Deposit now</span><span>₦10,500</span></div>
+    <div><span>Left to pay at your appointment</span><span>₦24,500</span></div>
+    <div><span>Ref</span><span class="mono">BK-7QX2LM</span></div>
+  </div>`;
+
+const customer = {
+  book: {
+    note: "Ada finds Toyin on Instagram at 1am. Toyin is asleep; her auto-reply links to her assistant.",
+    async run(t) {
+      C.day("Wed 16 Dec · 1:04am");
+      await C.bot(t, `<p>Hi! I'm ${A.name}, Toyin's assistant. Toyin's away right now, but I can answer questions, find you a time and book you in.</p><p>What can I help with?</p>`, 600);
+      await C.choose(t, ["Can you do this style?", "How much are knotless braids?"]);
+      C.add(`<div class="msg me" style="padding:4px"><img class="photo" src="${photo}" alt="A photo of long knotless braids"></div>`);
+      await C.bot(t, "<p>Yes, Toyin does this one. That's <b>medium knotless braids, waist length</b>.</p>", 1100);
+      await C.card(t, `<div class="svc"><div class="ph" aria-hidden="true"></div><div><h3>Knotless braids · medium, waist length</h3><div class="small muted">About 5 hours · hair included</div><div style="font-weight:800;margin-top:2px">₦35,000</div></div></div><div class="small muted">A ₦10,500 deposit holds your time. The rest you pay at the appointment.</div>`, 500);
+      await C.bot(t, "<p>Most people book it for a weekday morning so they're done by 4pm. When works for you?</p>", 700);
+      await C.choose(t, ["This Friday?", "Saturday?"]);
+      await C.bot(t, "<p>Saturday's full, but Friday has room. Pick 9:00am or 11:00am and you're done by 4pm.</p>", 800);
+      const times = await C.card(t, `<h3>Fri 18 Dec</h3><div class="chips"><button type="button" class="chip" data-v="9">9:00am</button><button type="button" class="chip" data-v="11">11:00am</button><button type="button" class="chip" data-v="14">2:00pm</button></div><div class="small muted">Only free times are shown.</div>`, 400);
+      const tm = await C.tap(t, times);
+      times.querySelector(`[data-v="${tm}"]`).classList.add("on");
+      const when = { 9: "9:00am", 11: "11:00am", 14: "2:00pm" }[tm];
+      const form = await C.card(t, `<h3>Your details</h3><div class="field"><label for="cn">Your name</label><input id="cn" value="Ada"></div><div class="field"><label for="cp">WhatsApp number</label><input id="cp" value="0803 555 0142" inputmode="tel"></div><div class="small muted">So Toyin can reach you about your booking.</div><button type="button" class="btn primary big" data-v="go">Book Friday ${when}</button>`, 500);
+      await C.tap(t, form);
+      await C.bot(t, `<p>Lovely, Ada. Friday ${when} is held for you for 30 minutes while you send the deposit.</p>`, 700);
+      const pay = await C.card(t, `<h3>What you're paying for</h3>${bookingLines.replace("11:00am", when)}<div class="acct"><div><div class="k">Bank</div><div class="v">Moniepoint MFB</div></div><div><div class="k">Account number</div><div class="v mono">8123456789</div></div><div><div class="k">Account name</div><div class="v">TOYIN'S TOUCH</div></div><div><div class="k">Send exactly</div><div class="v mono">₦10,500</div></div><div><div class="k">In the description, write</div><div class="v mono">BK-7QX2LM</div></div></div><button type="button" class="btn primary big" data-v="sent">I've sent ₦10,500</button><div class="small muted">The money goes straight to Toyin's account. Tikka checked Toyin's ID.</div>`, 600);
+      await C.tap(t, pay);
+      await C.bot(t, "<p>Thank you, Ada! I've told Toyin. She checks her bank first thing in the morning, and your time stays held until she does.</p>", 900);
+      await C.bot(t, "<p>Want me to tell you the moment she confirms?</p>", 500);
+      await C.choose(t, ["Yes, tell me", "No thanks"]);
+      const ask = document.createElement("div");
+      ask.className = "ask";
+      ask.innerHTML = `<div class="box" role="dialog" aria-label="Notifications"><div class="small"><b>toyinstouch.usetikka.com</b> wants to</div><div>🔔 Show notifications</div><div class="row2"><button type="button" data-v="no" style="background:var(--surface-sunken);color:var(--ink)">Block</button><button type="button" data-v="yes" style="background:var(--brand);color:var(--on-brand)">Allow</button></div></div>`;
+      C.root.appendChild(ask);
+      const v = await C.tap(t, ask);
+      ask.remove();
+      await C.bot(t, v === "yes" ? "<p>Done. I'll tell you as soon as Toyin confirms. Sleep well! 🌙</p>" : "<p>No problem. Come back to this chat any time and I'll tell you where it is.</p>", 600);
+      await sleep(900);
+      C.check(t);
+      C.add(`<div class="msg wide"><div class="warn small"><b>Next:</b> tap <b>Next morning</b> above to see what happens when Toyin wakes up, or <b>A payment to check</b> on Toyin's side.</div></div>`);
+    },
+  },
+
+  morning: {
+    note: "8:12am. Toyin checked her bank and tapped ₦10,500 came in. Ada is remembered: same phone, same chat.",
+    async run(t) {
+      C.day("Wed 16 Dec · 1:04am");
+      C.me("I've sent ₦10,500");
+      C.add(`<div class="msg bot"><p>Thank you, Ada! I've told Toyin. She checks her bank first thing in the morning.</p></div>`);
+      C.day("Today · 8:12am");
+      await sleep(700);
+      await C.notify(t, avatar("c", 34), "Toyin's Touch", "Toyin confirmed your ₦10,500. You're booked for Fri 18 Dec, 11:00am ✓", "now");
+      await C.card(t, `<div class="ok">Booked ✓ Toyin confirmed your deposit</div>${bookingLines.replace("₦10,500</span></div>", "₦10,500 paid</span></div>")}<button type="button" class="btn ghost">See your booking pass</button>`, 300);
+      await C.choose(t, ["Is my booking confirmed?", "Can I move it to Saturday?"]).then(async (i) => {
+        if (i === 0) {
+          await C.bot(t, "<p>Yes! Toyin confirmed your ₦10,500 at 8:12am this morning. You're booked for <b>Friday 18 Dec at 11:00am</b>, and ₦24,500 is left to pay on the day.</p>", 800);
+          await C.choose(t, ["Can I move it to Saturday?"]);
+        }
+      });
+      await C.bot(t, "<p>Saturday is full this week, I'm sorry. Moving is free up to 24 hours before, and your deposit moves with you.</p><p>These are the nearest free times:</p>", 900);
+      const mv = await C.card(t, `<div class="chips"><button type="button" class="chip" data-v="a">Fri 18 Dec, 2:00pm</button><button type="button" class="chip" data-v="b">Mon 21 Dec, 10:00am</button></div><button type="button" class="btn ghost" data-v="keep">Keep Friday 11:00am</button>`, 400);
+      const pick = await C.tap(t, mv);
+      if (pick === "keep") return C.bot(t, "<p>Great, Friday 11:00am it is. See you then! Toyin says come with your hair washed and stretched.</p>", 700);
+      const label = pick === "a" ? "Fri 18 Dec, 2:00pm" : "Mon 21 Dec, 10:00am";
+      const yes = await C.card(t, `<h3>Move to ${label}?</h3><div class="small muted">Your ₦10,500 deposit moves with it. Toyin gets a message.</div><button type="button" class="btn primary" data-v="y">Yes, move it</button><button type="button" class="btn ghost" data-v="n">Keep Friday 11:00am</button>`, 400);
+      const ok = await C.tap(t, yes);
+      await C.bot(t, ok === "y" ? `<p>Done. You're now booked for <b>${label}</b>. I've told Toyin.</p>` : "<p>No change. Friday 11:00am it is.</p>", 700);
+    },
+  },
+
+  newphone: {
+    note: "Ada's phone broke and she's on her sister's phone. Typing her number opens nothing; her booking pass from WhatsApp does.",
+    async run(t) {
+      C.day("Thu 17 Dec · 7:40pm");
+      await C.bot(t, `<p>Hi! I'm ${A.name}, Toyin's assistant. What can I help with?</p>`, 500);
+      await C.choose(t, ["I'm Ada, 0803 555 0142. Is my booking confirmed?"]);
+      await C.bot(t, "<p>Hi Ada! I can't open bookings from a name or a number typed here. That keeps everyone's bookings private.</p><p>Open the <b>booking pass Toyin sent you on WhatsApp</b> and tap <b>Chat with Toyin's Touch</b>. I'll have everything there.</p>", 1000);
+      await C.bot(t, "<p>Prices, free times and new bookings I can help with right here.</p>", 500);
+      await C.choose(t, ["OK, opening my pass (demo)"]);
+      const pass = await C.card(t, `<div class="small muted">usetikka.com/bk/7qx2lm…</div><h3>Your booking at Toyin's Touch</h3><div class="lines"><div><span>When</span><span>Fri 18 Dec, 11:00am</span></div><div><span>Deposit</span><span>₦10,500 paid</span></div></div><button type="button" class="btn primary" data-v="chat">Chat with Toyin's Touch</button>`, 500);
+      await C.tap(t, pass);
+      C.day("Opened from your booking pass");
+      await C.bot(t, "<p>Welcome back, Ada! 👋 Yes, you're confirmed: <b>knotless braids, Friday 18 Dec at 11:00am</b>. Your ₦10,500 deposit is in, and ₦24,500 is left for the day.</p>", 900);
+      await C.bot(t, "<p>Our chat from Wednesday is here too, on this phone now.</p>", 500);
+      await sleep(700);
+      C.check(t);
+      C.add(`<div class="msg wide"><div class="warn small"><b>If someone else typed Ada's number</b>, they'd get the same "open your booking pass" answer, and they don't have Ada's pass. Nothing of Ada's shows.</div></div>`);
+    },
+  },
+
+  work: {
+    note: "Kemi left her wig to be made. Toyin told Spark it's 95% done; Kemi asks at 10pm.",
+    async run(t) {
+      C.day("Tue 15 Dec · 10:02pm");
+      await C.choose(t, ["Hi, is my wig ready?"]);
+      await C.bot(t, "<p>Hi Kemi! Toyin says your <b>bone-straight wig is 95% done</b>. She's finishing the lace and it'll be ready <b>Thursday from 12pm</b>.</p>", 900);
+      await C.bot(t, "<p>Want me to tell you the moment it's ready? Then you can come straight in.</p>", 500);
+      await C.choose(t, ["Yes please", "Can someone else pick it up?"]).then(async (i) => {
+        if (i === 1) {
+          await C.bot(t, "<p>I'll ask Toyin and come back to you here. Who will pick it up?</p>", 700);
+          await C.choose(t, ["My sister, Bisi"]);
+          await C.bot(t, "<p>Thanks. I've asked Toyin if Bisi can collect it, and I'll tell you what she says.</p>", 700);
+          return;
+        }
+        await C.bot(t, "<p>Done. You'll get a notification on Thursday as soon as Toyin marks it ready. ₦15,000 is left to pay when you collect.</p>", 700);
+      });
+    },
+  },
+};
+
+/* ================= owner stories ================= */
+const O = new Phone("o");
+const owner = {
+  pay: {
+    note: "8:01am. Ada booked at 1:06am and said she sent ₦10,500. Spark waits for Toyin, not a screenshot.",
+    async run(t) {
+      O.day("Today · 8:01am");
+      await O.notify(t, avatar("o", 34), A.name, "Ada's waiting: she says she sent ₦10,500 at 1:09am. Check your bank?", "8:01am");
+      await O.bot(t, "<p>Good morning, Toyin! While you were asleep, I booked <b>Ada</b> for knotless braids (medium, waist length), <b>Fri 18 Dec at 11:00am</b>, ₦35,000.</p><p>She says she sent the <b>₦10,500 deposit</b> by transfer at 1:09am. Check your <b>bank app balance</b>, not an SMS or a screenshot.</p>", 700);
+      const c = await O.card(t, `<div class="between" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>₦10,500 from Ada?</h3><span class="pill gold">Waiting 7 hours</span></div><div class="small muted">Ref BK-7QX2LM · Knotless braids, Fri 18 Dec, 11:00am</div><button type="button" class="btn primary big" data-v="in">₦10,500 came in</button><button type="button" class="btn ghost big" data-v="diff">A different amount came in</button><button type="button" class="btn ghost big" data-v="none">Nothing came in</button>`, 400);
+      const v = await O.tap(t, c);
+      if (v === "in") {
+        await O.card(t, `<div class="ok">Saved. Ada is booked: ₦10,500 paid by transfer.</div><div class="small">I've told Ada, and she has her booking pass. ₦24,500 is left to pay on Friday.</div>`, 600);
+      } else if (v === "diff") {
+        const a = await O.card(t, `<h3>How much came in?</h3><div class="chips"><button type="button" class="chip" data-v="5000">₦5,000</button><button type="button" class="chip" data-v="7000">₦7,000</button><button type="button" class="chip" data-v="12000">₦12,000</button></div>`, 400);
+        const amt = Number(await O.tap(t, a));
+        if (amt < 10500) {
+          const left = (10500 - amt).toLocaleString("en-NG");
+          await O.card(t, `<div class="warn"><b>₦${amt.toLocaleString("en-NG")} came in, ₦${left} short.</b> I'll keep Ada's time until 8:01am tomorrow and ask her for the other ₦${left}.</div><button type="button" class="btn ghost">Book her anyway</button>`, 600);
+          await O.bot(t, `<p>I've told Ada: "₦${amt.toLocaleString("en-NG")} came in, thank you. Please send the other ₦${left} to keep your time." I'll tell you when she says she's sent it.</p>`, 700);
+        } else {
+          await O.card(t, `<div class="ok">Saved. Ada is booked.</div><div class="small">She sent ₦1,500 more than the deposit, so I've counted it towards her bill: ₦23,000 left on Friday.</div>`, 600);
+        }
+      } else {
+        await O.bot(t, "<p>OK. I'll tell Ada you haven't seen it yet and keep her time for 2 more hours. If it comes in, just tell me \"Ada's money came in\".</p>", 700);
+      }
+      await O.choose(t, ["Who's coming today?"]);
+      await O.card(t, `<h3>Today · 4 customers</h3><div class="lines"><div><span>10:00am</span><span>Funke · Silk press</span></div><div><span>12:30pm</span><span>Chi · Cornrows</span></div><div><span>2:00pm</span><span>Kemi · Wig fitting</span></div><div><span>4:30pm</span><span>Rachael · Soft glam</span></div></div><div class="small muted">₦96,000 to collect today. Chi still owes ₦5,000 from last time.</div>`, 700);
+    },
+  },
+
+  bookfor: {
+    note: "Between customers, Toyin types one line. Spark asks only what it needs, then shows everything before booking.",
+    async run(t) {
+      await O.choose(t, ["Book Chioma for bridal trial Saturday 10am"]);
+      await O.bot(t, "<p>Chioma Obi, 0803 412 2210? She's been twice this year, last in October.</p>", 800);
+      await O.choose(t, ["Yes, that Chioma"]);
+      await O.bot(t, "<p>Bridal makeup trial is ₦50,000. Has she paid anything yet?</p>", 600);
+      const i = await O.choose(t, ["Yes, ₦20,000 by transfer", "Not yet, send me a payment link", "Book it, she'll pay on the day"]);
+      const paid = ["₦20,000 paid by transfer", "Nothing yet: I'll make a ₦15,000 deposit link", "Nothing: she pays on the day"][i];
+      const c = await O.card(t, `<h3>Book this?</h3><div class="lines"><div><span>Customer</span><span>Chioma Obi</span></div><div><span>Service</span><span>Bridal makeup trial</span></div><div><span>When</span><span>Sat 19 Dec, 10:00am</span></div><div><span>Price</span><span>₦50,000</span></div><div><span>Paid</span><span>${paid}</span></div></div><button type="button" class="btn primary big" data-v="y">Yes, book it</button><button type="button" class="btn ghost" data-v="n">Change something</button>`, 600);
+      const v = await O.tap(t, c);
+      if (v === "n") {
+        await O.bot(t, "<p>What should I change? The time, the service, the price or what she paid?</p>", 500);
+        return;
+      }
+      if (i === 1) {
+        await O.card(t, `<div class="ok">Booked. Saturday 10:00am is Chioma's.</div><div class="draft">Hi Chioma, it's Toyin. Your bridal trial is booked for Saturday 19 Dec at 10am. Here's the ₦15,000 deposit to hold it: usetikka.com/pay/x7k2…</div><button type="button" class="btn primary">Send to Chioma on WhatsApp</button><div class="small muted">Opens your WhatsApp with the message ready. When she pays, I'll tell you.</div>`, 700);
+      } else {
+        await O.card(t, `<div class="ok">Booked. Saturday 10:00am is Chioma's${i === 0 ? ", ₦20,000 paid, ₦30,000 on the day" : ""}.</div><button type="button" class="btn primary">Send Chioma her booking pass</button><div class="small muted">Opens your WhatsApp with her pass ready to send.</div>`, 700);
+      }
+    },
+  },
+
+  move: {
+    note: "Toyin is running late. One line moves a booking; Spark checks the new time is free first.",
+    async run(t) {
+      await O.choose(t, ["Move Funke from tomorrow to Friday"]);
+      await O.bot(t, "<p>Funke has a <b>silk press tomorrow (Thu 17 Dec) at 10:00am</b>. Friday has these times free for 2 hours:</p>", 800);
+      const c = await O.card(t, `<div class="chips"><button type="button" class="chip" data-v="9:00am">9:00am</button><button type="button" class="chip" data-v="3:00pm">3:00pm</button><button type="button" class="chip" data-v="5:00pm">5:00pm</button></div>`, 400);
+      const tm = await O.tap(t, c);
+      c.querySelector(`[data-v="${tm}"]`).classList.add("on");
+      const y = await O.card(t, `<h3>Move Funke to Fri 18 Dec, ${tm}?</h3><div class="small muted">Her ₦6,000 deposit moves with it.</div><button type="button" class="btn primary big" data-v="y">Yes, move it</button><button type="button" class="btn ghost" data-v="n">Keep tomorrow</button>`, 500);
+      const v = await O.tap(t, y);
+      if (v === "n") return O.bot(t, "<p>OK, no change.</p>", 400);
+      await O.card(t, `<div class="ok">Moved. Funke is now Fri 18 Dec at ${tm}.</div><div class="draft">Hi Funke, it's Toyin. I'm so sorry, I've had to move your silk press to Friday at ${tm}. Your deposit is on it. Does that work for you?</div><button type="button" class="btn primary">Tell Funke on WhatsApp</button>`, 700);
+    },
+  },
+
+  ask: {
+    note: "Spark reads the same numbers as Money and Calendar, and suggests what to do next.",
+    async run(t) {
+      await O.choose(t, ["What's my busiest day?"]);
+      await O.bot(t, "<p><b>Saturday, by far.</b> 31 of your 84 bookings this month, and ₦412,000 of the ₦1,120,000 that came in. Tuesday is your quietest: 4 bookings.</p>", 900);
+      const days = [["Mon", 9], ["Tue", 4], ["Wed", 8], ["Thu", 12], ["Fri", 20], ["Sat", 31], ["Sun", 0]];
+      await O.card(t, `<h3>Bookings by day · December</h3><div class="bars">${days.map(([d, n]) => `<div class="${d === "Sat" ? "hi" : ""}"><i style="height:${Math.max(3, (n / 31) * 88)}px"></i><span>${d}</span></div>`).join("")}</div>`, 400);
+      await O.choose(t, ["How do I fill Tuesdays?"]);
+      await O.bot(t, "<p>Two ideas from what's worked for you:</p><p>1. <b>A Tuesday drop</b>: \"Free hair wash with any braids, Tuesdays only\", 40 Tikkas for 2 weeks.</p><p>2. <b>Message the 11 customers who haven't been back in 2 months</b> with a Tuesday time. Last time, 4 of 11 came back.</p>", 1100);
+      const i = await O.choose(t, ["Set up the drop", "Show me the 11"]);
+      if (i === 0) {
+        await O.card(t, `<div class="ok">Your Tuesday drop is ready to check.</div><div class="lines"><div><span>Reward</span><span>Free hair wash with any braids</span></div><div><span>Only if</span><span>Booked for a Tuesday</span></div><div><span>How many</span><span>40</span></div><div><span>Runs</span><span>2 weeks from Mon 21 Dec</span></div></div><button type="button" class="btn primary">Check and publish in Drops</button>`, 700);
+      } else {
+        O.choose(t, ["Who should I message today?"]).then(() => owner.follow.list(t)).catch(() => {});
+      }
+    },
+  },
+
+  follow: {
+    note: "Spark goes through Follow up for Toyin: who, why, and the message ready in her words.",
+    async list(t) {
+      const c = await O.card(t, `<h3>3 messages worth sending today</h3>
+        <div class="person"><div class="pav">F</div><div class="grow"><b>Funmi</b><div class="small muted">Due back: 6 weeks since her braids</div></div><button type="button" data-p="Hi Funmi, it's Toyin! It's been 6 weeks since your braids. Shall I book you in this week? Or pick a time here: usetikka.com/toyinstouch">Send</button></div>
+        <div class="person"><div class="pav">B</div><div class="grow"><b>Bisi</b><div class="small muted">Loyalty card: 1 visit from a free wash</div></div><button type="button" data-p="Hi Bisi, it's Toyin! Just 1 more visit and your next wash is free. Shall I book you in?">Send</button></div>
+        <div class="person"><div class="pav">N</div><div class="grow"><b>Ngozi</b><div class="small muted">Hasn't been back in 3 months</div></div><button type="button" data-p="Hi Ngozi, it's Toyin! I miss doing your cornrows. Come in this month and your hair wash is on me. Shall I book you in?">Send</button></div>`, 600);
+      c.querySelectorAll("[data-p]").forEach((b) => {
+        b.onclick = () => {
+          if (t !== O.token || b.classList.contains("sent")) return;
+          b.classList.add("sent");
+          b.textContent = "Sent ✓";
+          O.add(`<div class="msg wide"><div class="card"><div class="small muted">Opened in your WhatsApp:</div><div class="draft">${esc(b.dataset.p)}</div></div></div>`);
+        };
+      });
+    },
+    async run(t) {
+      await O.choose(t, ["Who should I message today?"]);
+      await owner.follow.list(t);
+    },
+  },
+
+  update: {
+    note: "Toyin tells Spark how a job is going. When Kemi asks at night, Spark answers for her.",
+    async run(t) {
+      await O.choose(t, ["Kemi's wig is 95% done, ready Thursday"]);
+      await O.bot(t, "<p>Got it: <b>Kemi's bone-straight wig</b>, 95% done, ready <b>Thursday</b>. What time can she collect?</p>", 800);
+      await O.choose(t, ["From 12pm"]);
+      await O.bot(t, "<p>Saved. If Kemi asks, I'll tell her it's 95% done and ready Thursday from 12pm, with ₦15,000 to pay when she collects.</p><p>Should I tell her now?</p>", 800);
+      const i = await O.choose(t, ["Tell her now", "Only if she asks"]);
+      await O.bot(t, i === 0 ? "<p>Done. Kemi gets a notification: \"Your wig is almost ready! Collect it Thursday from 12pm.\"</p>" : "<p>OK, I'll only tell her if she asks.</p>", 700);
+      await sleep(600);
+      O.check(t);
+      O.add(`<div class="msg wide"><div class="warn small">See Kemi's side: <b>Is my wig ready?</b> on the customer phone.</div></div>`);
+    },
+  },
+};
+
+/* ================= wiring ================= */
+function wire(group, phone, stories, noteId) {
+  const btns = document.querySelectorAll(`.scenes[data-for="${group}"] button`);
+  const start = (key) => {
+    btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === key)));
+    document.getElementById(noteId).textContent = stories[key].note;
+    const t = phone.reset();
+    stories[key].run(t).catch((e) => { if (e !== STOP) console.error(e); });
+  };
+  btns.forEach((b) => (b.onclick = () => start(b.dataset.s)));
+  start(btns[0].dataset.s);
+  return () => start([...btns].find((b) => b.getAttribute("aria-pressed") === "true").dataset.s);
+}
+const restartC = wire("c", C, customer, "c-note");
+const restartO = wire("o", O, owner, "o-note");
+let typingTimer;
+const restartBoth = () => { restartC(); restartO(); };
+document.getElementById("aname").addEventListener("input", (e) => {
+  A.name = e.target.value.trim().slice(0, 20) || "Assistant";
+  applyIdentity();
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(restartBoth, 700);
+});
+document.querySelectorAll(".pics [data-pic]").forEach((b) => (b.onclick = () => { A.pic = b.dataset.pic; applyIdentity(); restartBoth(); }));
+document.getElementById("upload").addEventListener("change", (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { A.logo = r.result; A.pic = "logo"; applyIdentity(); restartBoth(); };
+  r.readAsDataURL(f);
+});
+applyIdentity();
+</script>
+</body>
+</html>
