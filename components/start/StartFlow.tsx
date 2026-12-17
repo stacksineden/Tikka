@@ -37,6 +37,7 @@ import {
   Video,
   X,
   type LucideIcon,
+  Shirt,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
@@ -75,7 +76,7 @@ import { TIKKA_FEE_LINE } from "@/lib/fees";
 import { PayBank, type PickedBank } from "./PayBank";
 import { EVENTS, track } from "@/lib/analytics";
 
-const TRADE_ICONS: Record<TradeId, LucideIcon> = { hair: Scissors, makeup: Sparkles, nails: Hand, lashes: Eye, barber: UserRound, spa: Flower2, gele: Crown, photo: Camera, video: Video, content: Clapperboard };
+const TRADE_ICONS: Record<TradeId, LucideIcon> = { hair: Scissors, makeup: Sparkles, nails: Hand, lashes: Eye, barber: UserRound, spa: Flower2, gele: Crown, photo: Camera, video: Video, content: Clapperboard, fashion: Shirt };
 const BANKS = ["Access Bank", "First Bank", "GTBank", "Kuda", "Moniepoint", "Opay", "Palmpay", "UBA", "Zenith Bank"];
 const ID_TYPES = ["NIN slip", "Driver's licence", "Voter's card", "International passport"];
 const MIN_PHOTOS = 3;

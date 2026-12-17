@@ -44,6 +44,8 @@ describe("presets", () => {
   it("picks the category and travel fee", () => {
     expect(tradeCategory(["photo", "video"])).toBe("Photography");
     expect(tradeCategory(["photo", "makeup"])).toBe("Beauty");
+    expect(tradeCategory(["fashion"])).toBe("Fashion");
+    expect(tradeCategory(["fashion", "makeup"])).toBe("Beauty");
     expect(travelFeeFor("Lagos")).toBe(5000);
     expect(travelFeeFor("Oyo")).toBe(3000);
   });

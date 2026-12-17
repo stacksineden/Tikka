@@ -5,7 +5,7 @@
 
 import type { OpeningHours, ServiceExtra, ServiceItem, ServiceOption, TravelReach, WorkPlace } from "./types";
 
-export type TradeId = "hair" | "makeup" | "nails" | "lashes" | "barber" | "spa" | "gele" | "photo" | "video" | "content";
+export type TradeId = "hair" | "makeup" | "nails" | "lashes" | "barber" | "spa" | "gele" | "photo" | "video" | "content" | "fashion";
 
 export interface Trade {
   id: TradeId;
@@ -29,6 +29,7 @@ export const TRADES: Trade[] = [
   { id: "photo", name: "Photography", icon: "camera", noun: "photography", examples: "Portraits, weddings, birthdays" },
   { id: "video", name: "Videography", icon: "video", noun: "videography", examples: "Weddings, events, music videos" },
   { id: "content", name: "Content studio", icon: "clapperboard", noun: "content studio", examples: "Reels, product shoots, studio hire" },
+  { id: "fashion", name: "Fashion", icon: "shirt", noun: "fashion", examples: "Sewing, alterations, fittings" },
 ];
 
 export const isTrade = (id: string): id is TradeId => TRADES.some((t) => t.id === id);
@@ -164,6 +165,18 @@ const SERVICES: Record<TradeId, Preset[]> = {
     { name: "Creator shoot", price: 60000, minutes: 120 },
     { name: "Fashion lookbook", price: 180000, minutes: 300 },
   ],
+  // The visit is the booking (measurements, a fitting, a consultation); the sewing happens after,
+  // and its due date is agreed on WhatsApp until Orders lands.
+  fashion: [
+    { name: "Measurements and fitting", price: 5000, minutes: 30 },
+    { name: "Native wear (sewing)", options: [["Top and trousers", 35000, 30], ["Agbada set", 80000, 45], ["Senator wear", 40000, 30]] },
+    { name: "Alterations", options: [["Small fix", 3000, 20], ["Resize", 8000, 30]] },
+    { name: "Ladies' outfit (sewing)", options: [["Gown", 40000, 30], ["Skirt and blouse", 35000, 30], ["Iro and buba", 45000, 30]] },
+    { name: "Bridal or owambe outfit consultation", price: 20000, minutes: 60 },
+    { name: "Aso ebi sewing", perPerson: true, options: [["First person", 30000, 30], ["Each extra person", 25000, 20]] },
+    { name: "Suit (sewing)", price: 120000, minutes: 45 },
+    { name: "Styling session", price: 30000, minutes: 90 },
+  ],
 };
 
 const EXTRAS: Record<TradeId, [string, number][]> = {
@@ -177,6 +190,7 @@ const EXTRAS: Record<TradeId, [string, number][]> = {
   photo: [["10 more edited photos", 10000], ["Photo book", 60000], ["Extra hour", 30000], ["Framed print", 25000]],
   video: [["Drone shots", 80000], ["Same-day edit", 100000], ["Second camera operator", 80000], ["Raw footage", 30000]],
   content: [["10 more edited photos", 15000], ["Model", 30000], ["Stylist", 25000], ["Makeup artist", 25000], ["Delivery in 48 hours", 30000]],
+  fashion: [["Rush delivery (within a week)", 15000], ["Lining", 5000], ["Embroidery", 10000], ["Stoning", 15000]],
 };
 
 /** How prices compare with Lagos. Places not listed use the smaller-city guide. */
@@ -260,8 +274,10 @@ export function presetRules(workPlace: WorkPlace, hasEventDays: boolean): string
   return rules;
 }
 
-/** The category the rest of Tikka reads: Photography for photographers, videographers and content studios, else Beauty. */
-export function tradeCategory(trades: TradeId[]): "Beauty" | "Photography" {
+/** The category the rest of Tikka reads: Photography for photographers, videographers and content
+ * studios, Fashion for fashion designers and tailors, else Beauty. */
+export function tradeCategory(trades: TradeId[]): "Beauty" | "Photography" | "Fashion" {
+  if (trades.length > 0 && trades.every((t) => t === "fashion")) return "Fashion";
   return trades.length > 0 && trades.every((t) => t === "photo" || t === "video" || t === "content") ? "Photography" : "Beauty";
 }
 

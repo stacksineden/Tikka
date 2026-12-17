@@ -26,6 +26,7 @@ import {
   UserRound,
   Video,
   type LucideIcon,
+  Shirt,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -33,7 +34,7 @@ import { finishSetupAction } from "@/app/app/finish/actions";
 import { farTripHint, presetRules, reachLabel, TRADES, TRAVEL_REACHES, type TradeId } from "@/lib/presets";
 import type { TravelReach, WorkPlace } from "@/lib/types";
 
-const TRADE_ICONS: Record<TradeId, LucideIcon> = { hair: Scissors, makeup: Sparkles, nails: Hand, lashes: Eye, barber: UserRound, spa: Flower2, gele: Crown, photo: Camera, video: Video, content: Clapperboard };
+const TRADE_ICONS: Record<TradeId, LucideIcon> = { hair: Scissors, makeup: Sparkles, nails: Hand, lashes: Eye, barber: UserRound, spa: Flower2, gele: Crown, photo: Camera, video: Video, content: Clapperboard, fashion: Shirt };
 type Step = "trade" | "work" | "rules";
 const STEPS: Step[] = ["trade", "work", "rules"];
 
