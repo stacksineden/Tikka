@@ -8,6 +8,8 @@ Read these before building anything:
 - `docs/BUILD_PROMPTS.md` — the milestones, in order. Build one at a time.
 - `design/BRAND.md` — the brand book: colour roles, type, the ticket shape, motion, voice.
 - `design/card-reference/` — the approved card prototype (wrapper, unwrap, hold, flip). Port its look and timings; don't redesign it.
+- `docs/TARGET_BUSINESSES.md` — who Tikka is for, highest priority first (18 Dec 2026): bridal makeup and lash techs first; fashion and product sellers go to Tikka Studio, not Tikka.
+- `docs/PLAN_2027.md` — the founder's decisions on the 2027 plan (18 Dec 2026): Free and Tikka Plus only (no tiers), Tikka Plus ₦25,000 a month, the done-for-you setup leads, the bridal pack built in; what's still open.
 
 ## Stack
 
