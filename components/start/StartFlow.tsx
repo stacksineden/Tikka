@@ -60,6 +60,7 @@ import {
   TRAVEL_REACHES,
   START_HOURS,
   SUGGESTED_DEPOSIT_PERCENT,
+  setupTrades,
   TRADES,
   tradeCategory,
   travelFeeFor,
@@ -248,6 +249,8 @@ function StartFlowScreens({
 
   // The business
   const [trades, setTrades] = useState<TradeId[]>(p?.trades ?? (r?.trades as TradeId[]) ?? []);
+  // Tiles to pick from: kept from the start, so unticking a trade setup no longer offers (Fashion) doesn't make it vanish.
+  const [tradeTiles] = useState(() => setupTrades(p?.trades ?? (r?.trades as TradeId[]) ?? []));
   const [name, setName] = useState(p?.name ?? r?.name ?? "");
   const [whatsapp, setWhatsapp] = useState(p?.whatsapp ?? "");
   const [socials, setSocials] = useState<Partial<Record<SocialKey, string>>>(p?.socials ?? { instagram: "" });
@@ -739,7 +742,7 @@ function StartFlowScreens({
           <>
             <Title title="What do you do?" lead="Pick all that apply. We'll fill in your page for you." />
             <div className="grid grid-cols-2 gap-2.5">
-              {TRADES.map((t) => {
+              {tradeTiles.map((t) => {
                 const Icon = TRADE_ICONS[t.id];
                 const on = trades.includes(t.id);
                 return (

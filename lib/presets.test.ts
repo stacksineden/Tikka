@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { depositOn, presetRules, presetServices, priceScale, reachLabel, roundNaira, tradeLine, TRADES, tradeCategory, travelFeeFor } from "./presets";
+import { depositOn, presetRules, presetServices, priceScale, reachLabel, roundNaira, setupTrades, tradeLine, TRADES, tradeCategory, travelFeeFor } from "./presets";
 
 describe("presets", () => {
   it("scales prices by place and rounds to ₦500", () => {
@@ -48,6 +48,13 @@ describe("presets", () => {
     expect(tradeCategory(["fashion", "makeup"])).toBe("Beauty");
     expect(travelFeeFor("Lagos")).toBe(5000);
     expect(travelFeeFor("Oyo")).toBe(3000);
+  });
+
+  it("leaves Fashion out of setup unless the business already has it", () => {
+    expect(setupTrades().map((t) => t.id)).not.toContain("fashion");
+    expect(setupTrades(["makeup"]).map((t) => t.id)).not.toContain("fashion");
+    expect(setupTrades(["fashion"]).map((t) => t.id)).toContain("fashion");
+    expect(setupTrades()).toHaveLength(TRADES.length - 1);
   });
 
   it("gives every trade examples, at least three services and unique service names", () => {

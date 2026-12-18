@@ -16,6 +16,8 @@ export interface Trade {
   noun: string;
   /** Under the tile, so owners see their trade at a glance: "Braids, wigs, silk press". */
   examples: string;
+  /** false: not offered to new businesses in setup (still shown to a business that already has it). */
+  inSetup?: false;
 }
 
 export const TRADES: Trade[] = [
@@ -29,10 +31,17 @@ export const TRADES: Trade[] = [
   { id: "photo", name: "Photography", icon: "camera", noun: "photography", examples: "Portraits, weddings, birthdays" },
   { id: "video", name: "Videography", icon: "video", noun: "videography", examples: "Weddings, events, music videos" },
   { id: "content", name: "Content studio", icon: "clapperboard", noun: "content studio", examples: "Reels, product shoots, studio hire" },
-  { id: "fashion", name: "Fashion", icon: "shirt", noun: "fashion", examples: "Sewing, alterations, fittings" },
+  // Decided 18 Dec 2026: Tikka's bookings don't fit order-based fashion work (ready-by dates,
+  // fittings, group orders), so new businesses can't pick it; online stores are a Tikka Studio offer.
+  // Fashion businesses that already picked it keep it, with its services and category.
+  { id: "fashion", name: "Fashion", icon: "shirt", noun: "fashion", examples: "Sewing, alterations, fittings", inSetup: false },
 ];
 
 export const isTrade = (id: string): id is TradeId => TRADES.some((t) => t.id === id);
+
+/** The trade tiles setup shows: every trade offered to new businesses, plus any the business already has. */
+export const setupTrades = (picked: readonly string[] | null | undefined = []): Trade[] =>
+  TRADES.filter((t) => t.inSetup !== false || (picked ?? []).includes(t.id));
 
 /** The business's trades in the order the owner put them (their main one first). */
 export const tradesInOrder = (ids: readonly string[] | null | undefined): Trade[] =>

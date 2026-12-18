@@ -31,7 +31,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { finishSetupAction } from "@/app/app/finish/actions";
-import { farTripHint, presetRules, reachLabel, TRADES, TRAVEL_REACHES, type TradeId } from "@/lib/presets";
+import { farTripHint, presetRules, reachLabel, setupTrades, TRAVEL_REACHES, type TradeId } from "@/lib/presets";
 import type { TravelReach, WorkPlace } from "@/lib/types";
 
 const TRADE_ICONS: Record<TradeId, LucideIcon> = { hair: Scissors, makeup: Sparkles, nails: Hand, lashes: Eye, barber: UserRound, spa: Flower2, gele: Crown, photo: Camera, video: Video, content: Clapperboard, fashion: Shirt };
@@ -48,6 +48,7 @@ export function FinishSetup({
   const router = useRouter();
   const [step, setStep] = useState<Step>("trade");
   const [trades, setTrades] = useState<TradeId[]>(initial.trades);
+  const [tradeTiles] = useState(() => setupTrades(initial.trades));
   const [workPlace, setWorkPlace] = useState<WorkPlace | null>(initial.workPlace);
   const [travelFee, setTravelFee] = useState(initial.travelFee);
   const [reach, setReach] = useState<TravelReach>(initial.travelReach);
@@ -97,7 +98,7 @@ export function FinishSetup({
           <>
             <Title title="What do you do?" lead={`Pick all that apply. It sets up Today, your calendar and your money for ${business.name}.`} />
             <div className="grid grid-cols-2 gap-2.5">
-              {TRADES.map((t) => {
+              {tradeTiles.map((t) => {
                 const Icon = TRADE_ICONS[t.id];
                 const on = trades.includes(t.id);
                 return (
