@@ -1,12 +1,15 @@
 "use client";
 
-// Something spent, taken back: each expense added this week, and each regular cost, with Remove
-// (asked once more, so a slip doesn't lose anything). remove_expense() / stop_regular_cost().
+// Something spent, changed or taken back: each expense added this week, and each regular cost, with
+// Change (the amount and what it was for, edit_expense() / edit_regular_cost()) and Remove (asked once
+// more, so a slip doesn't lose anything; remove_expense() / stop_regular_cost()).
 
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { removeExpenseAction } from "@/app/app/today-actions";
+import type { ExpenseKind } from "@/lib/ledger";
+import { ExpenseSheet } from "./ExpenseSheet";
 
 export interface SpentItem {
   id: string;
@@ -14,11 +17,15 @@ export interface SpentItem {
   label: string;
   sub: string;
   amount: string;
+  /** What it was for and how much, for Change. */
+  what: ExpenseKind;
+  naira: number;
 }
 
 export function SpentList({ items, empty }: { items: SpentItem[]; empty: string }) {
   const router = useRouter();
   const [asking, setAsking] = useState<string | null>(null);
+  const [editing, setEditing] = useState<SpentItem | null>(null);
   const [problem, setProblem] = useState<string>();
   const [pending, start] = useTransition();
 
@@ -57,6 +64,14 @@ export function SpentList({ items, empty }: { items: SpentItem[]; empty: string 
               <b className="text-code">{it.amount}</b>
               <button
                 type="button"
+                onClick={() => setEditing(it)}
+                aria-label={`Change ${it.label}, ${it.amount}`}
+                className="grid size-11 place-items-center rounded-pill text-ink-muted hover:text-brand"
+              >
+                <Pencil size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
                 onClick={() => setAsking(it.id)}
                 aria-label={`Remove ${it.label}, ${it.amount}`}
                 className="grid size-11 place-items-center rounded-pill text-ink-muted hover:text-danger"
@@ -71,6 +86,9 @@ export function SpentList({ items, empty }: { items: SpentItem[]; empty: string 
         <p role="alert" className="text-caption px-4 py-2 text-danger">
           {problem}
         </p>
+      )}
+      {editing && (
+        <ExpenseSheet edit={{ id: editing.id, kind: editing.kind, what: editing.what, naira: editing.naira }} onClose={() => setEditing(null)} />
       )}
     </div>
   );

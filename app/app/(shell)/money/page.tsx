@@ -10,7 +10,8 @@ import { Suspense } from "react";
 import { PayLinkActions } from "@/components/payments/PayLinkActions";
 import { SendPayLink } from "@/components/payments/SendPayLink";
 import { StayFresh } from "@/components/payments/StayFresh";
-import { MoneyWeek } from "@/components/today/MoneyWeek";
+import { MoneyScreen } from "@/components/money/MoneyScreen";
+import { isPeriod } from "@/lib/money-report";
 import { getBusiness, isDbId } from "@/lib/data";
 import { naira, shortDate, WAT } from "@/lib/format";
 import { dbPayLinks } from "@/lib/paylinks-db";
@@ -36,7 +37,7 @@ const STATUS: Record<string, [string, string]> = {
 
 const month = (d: Date | string) => new Date(d).toLocaleDateString("en-GB", { timeZone: WAT, month: "2-digit", year: "numeric" });
 
-async function Money() {
+async function Money({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
@@ -56,12 +57,12 @@ async function Money() {
   const pay = payWords(transfersOn);
   // Waiting transfers get the big card; otherwise, with transfers on, a quiet way in to Check payments.
   const check = transfers.length > 0 || maybe.length > 0 || parts.length > 0 ? (
-    <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8">
+    <div>
       <CheckPaymentsCard rows={transfers} maybe={maybe} parts={parts} />
     </div>
   ) : (
     transfersOn && (
-      <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8">
+      <div>
         <Link href={CHECK_PAYMENTS_URL} className="flex min-h-11 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
           <Landmark size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
           <span className="min-w-0 flex-1">
@@ -73,13 +74,10 @@ async function Money() {
       </div>
     )
   );
-  if (newExperience(b))
-    return (
-      <>
-        {check}
-        <MoneyWeek user={user} />
-      </>
-    );
+  if (newExperience(b)) {
+    const { p } = await searchParams;
+    return <MoneyScreen user={user} period={isPeriod(p) ? p : "week"} top={check} />;
+  }
   const state = isDbId(b.id) ? await dbPayoutState(b.id) : null;
   const ready = payReady(state, paystackMode());
   const [links, deposits] = isDbId(b.id) ? await Promise.all([dbPayLinks(b.id), dbDeposits(b.id)]) : [[], []];
@@ -94,7 +92,7 @@ async function Money() {
   const fees = paid.reduce((a, l) => a + l.fees, 0);
 
   return (
-    <>
+    <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-4">
       {check}
       {/* Payments show the moment Paystack confirms them: no reload needed. */}
       <StayFresh waiting={links.some((l) => l.status === "open")} />
@@ -206,15 +204,15 @@ async function Money() {
         <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         {pay.moneyFoot}
       </p>
-    </>
+    </div>
   );
 }
 
-export default function Page() {
+export default function Page({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   return (
-    <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+    <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <Suspense fallback={<LoadingGrid />}>
-        <Money />
+        <Money searchParams={searchParams} />
       </Suspense>
     </div>
   );

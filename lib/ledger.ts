@@ -186,6 +186,63 @@ export function moneyBetween(ledger: Ledger, deposits: DepositIn[], from: Date, 
   };
 }
 
+/** One thing on a day: money that came in, or something spent. */
+export interface DayEntry {
+  kind: "in" | "out";
+  /** Who paid, or what was spent. */
+  label: string;
+  /** What for and how ("Soft glam · Transfer", "Deposit · Paid online", "Every week"). */
+  sub: string;
+  kobo: number;
+  at: string;
+  /** Something spent: which one, so it can be changed or removed from the day. */
+  expense?: { id: string; kind: "once" | "regular"; what: ExpenseKind };
+}
+
+export interface MoneyDay {
+  /** The day in WAT, YYYY-MM-DD. */
+  day: string;
+  inKobo: number;
+  spentKobo: number;
+  keptKobo: number;
+  /** Oldest first. */
+  entries: DayEntry[];
+}
+
+/**
+ * The money day by day (WAT), from `from` (a midnight) up to `to`. Each day's totals come from
+ * moneyBetween(), so the days always add up to the week.
+ */
+export function moneyByDay(ledger: Ledger, deposits: DepositIn[], from: Date, to: Date): MoneyDay[] {
+  const days: MoneyDay[] = [];
+  for (let start = from.getTime(); start < to.getTime(); start += 86_400_000) {
+    const a = new Date(start);
+    const b = new Date(Math.min(start + 86_400_000, to.getTime()));
+    const inside = (iso: string) => {
+      const t = new Date(iso).getTime();
+      return t >= a.getTime() && t < b.getTime();
+    };
+    const m = moneyBetween(ledger, deposits, a, b);
+    const entries: DayEntry[] = [];
+    for (const s of ledger.sales)
+      for (const p of s.payments)
+        if (inside(p.at)) entries.push({ kind: "in", label: s.name, sub: `${s.item} · ${METHOD_LABEL[p.method]}`, kobo: p.kobo, at: p.at });
+    for (const d of deposits)
+      if (inside(d.at)) {
+        const how = d.method ? METHOD_LABEL[d.method] : "Paid online";
+        entries.push({ kind: "in", label: d.name, sub: `Deposit · ${d.item} · ${how}`, kobo: d.kobo, at: d.at });
+      }
+    for (const e of ledger.expenses)
+      if (inside(e.at)) entries.push({ kind: "out", label: e.kind, sub: "Added by you", kobo: e.kobo, at: e.at, expense: { id: e.id, kind: "once", what: e.kind } });
+    for (const r of ledger.regular)
+      for (const at of regularDates(r, a, b))
+        entries.push({ kind: "out", label: r.kind, sub: r.every === "week" ? "Every week" : "Every month", kobo: r.kobo, at: at.toISOString(), expense: { id: r.id, kind: "regular", what: r.kind } });
+    entries.sort((x, y) => x.at.localeCompare(y.at));
+    days.push({ day: watParts(a).day, inKobo: m.inKobo, spentKobo: m.spentKobo, keptKobo: m.keptKobo, entries });
+  }
+  return days;
+}
+
 /** Everyone who still owes, biggest first. */
 export function owedList(ledger: Ledger): { sale: Sale; owedKobo: number }[] {
   return ledger.sales

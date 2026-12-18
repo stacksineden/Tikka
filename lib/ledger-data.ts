@@ -5,7 +5,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { isDbId, memberBusinessId } from "./data";
-import { dbAddExpense, dbAddToSale, dbRemoveSale, dbSetSaleTotal, dbGetLedger, dbNoteSaleAdded, dbPayBalance, dbRecordSale, dbRemoveExpense, dbSetCustomerPhone, dbStopRegularCost, PAY_LINK_SALE } from "./ledger-db";
+import { dbAddExpense, dbAddToSale, dbRemoveSale, dbSetSaleTotal, dbGetLedger, dbNoteSaleAdded, dbPayBalance, dbRecordSale, dbEditExpense, dbRemoveExpense, dbSetCustomerPhone, dbStopRegularCost, PAY_LINK_SALE } from "./ledger-db";
 import { owedOf, type ExpenseKind, type Ledger, type PayMethod, type Sale } from "./ledger";
 import type { SessionUser } from "./types";
 
@@ -129,6 +129,21 @@ export async function removeExpense(user: Pick<SessionUser, "id" | "role">, kind
   const i = list.findIndex((x) => x.id === expenseId);
   if (i < 0) return false;
   list.splice(i, 1);
+  return true;
+}
+
+/** Change what was spent: the amount and what it was for. The day it was spent stays. */
+export async function editExpense(user: Pick<SessionUser, "id" | "role">, kind: "once" | "regular", expenseId: string, input: { kind: ExpenseKind; naira: number }): Promise<boolean> {
+  if (!(input.naira > 0)) return false;
+  const biz = await realBusiness(user);
+  if (biz) return isDbId(expenseId) ? dbEditExpense(biz, kind, expenseId, input.kind, kobo(input.naira)) : false;
+  const key = ownerKey(user);
+  if (!key) return false;
+  const l = ledgerOf(key);
+  const it = (kind === "once" ? l.expenses : l.regular).find((x) => x.id === expenseId);
+  if (!it) return false;
+  it.kind = input.kind;
+  it.kobo = kobo(input.naira);
   return true;
 }
 

@@ -109,6 +109,18 @@ export async function dbRemoveExpense(businessId: string, expenseId: string): Pr
   return !error && data === true;
 }
 
+/** edit_expense() / edit_regular_cost(): the amount and what it was for, changed in place (owners only). */
+export async function dbEditExpense(businessId: string, kind: "once" | "regular", id: string, what: ExpenseKind, kobo: number): Promise<boolean> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc(kind === "once" ? "edit_expense" : "edit_regular_cost", {
+    p_business: businessId,
+    ...(kind === "once" ? { p_expense: id } : { p_cost: id }),
+    p_kind: what,
+    p_kobo: kobo,
+  });
+  return !error && data === true;
+}
+
 /** stop_regular_cost(): a regular cost no longer counted (owners only). */
 export async function dbStopRegularCost(businessId: string, costId: string): Promise<boolean> {
   const sb = await createClient();
