@@ -192,12 +192,13 @@ const SERVICES: Record<TradeId, Preset[]> = {
 
 const EXTRAS: Record<TradeId, [string, number][]> = {
   hair: [["Add wash", 2000], ["Take down old braids", 3000], ["Add beads", 1500], ["Braiding hair included", 8000]],
-  makeup: [["Gele", 10000], ["Lashes", 3000], ["Touch-up artist stays all day", 50000]],
+  // Brides often need the artist at 4 or 5am: an early call is an extra they pay for (19 Dec 2026).
+  makeup: [["Gele", 10000], ["Lashes", 3000], ["Early call (before 6am)", 15000], ["Touch-up artist stays all day", 50000]],
   nails: [["Nail art", 3000], ["Toe nails painting", 3000], ["French tips", 3000], ["Chrome finish", 3000]],
   lashes: [["Lash removal", 3000]],
   barber: [["Hot towel", 1000], ["Hair dye", 4000], ["Beard dye", 3000]],
   spa: [["Aromatherapy oils", 5000], ["Extra 30 minutes", 10000], ["Steam", 5000]],
-  gele: [["Pins and accessories", 2000]],
+  gele: [["Pins and accessories", 2000], ["Early call (before 6am)", 10000]],
   photo: [["10 more edited photos", 10000], ["Photo book", 60000], ["Extra hour", 30000], ["Framed print", 25000]],
   video: [["Drone shots", 80000], ["Same-day edit", 100000], ["Second camera operator", 80000], ["Raw footage", 30000]],
   content: [["10 more edited photos", 15000], ["Model", 30000], ["Stylist", 25000], ["Makeup artist", 25000], ["Delivery in 48 hours", 30000]],
@@ -302,7 +303,6 @@ export function reachLabel(reach: TravelReach, place: { area: string; city: stri
 }
 
 /** Under the travel fee once they go beyond their state. */
-export const farTripHint = (state: string) => `For trips outside ${state}, agree any extra with the customer on WhatsApp before they book.`;
 
 /** Opening hours from the three rows on the setup screen; Mon–Sat 9am–6pm to start. */
 export const START_HOURS: OpeningHours = {

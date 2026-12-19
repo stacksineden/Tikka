@@ -202,6 +202,8 @@ export interface ChoiceInput {
   people?: number[];
   extras?: number[];
   home?: boolean;
+  /** A home visit's zone (lib/travel.ts): the server charges that zone's fee or marks travel to agree. */
+  zone?: import("./travel").TravelZone;
   /** Per hour or per item: how many (the server keeps it within the owner's range). */
   qty?: number;
 }
@@ -689,6 +691,13 @@ export async function dbDeposits(businessId: string): Promise<DepositPaid[]> {
 export async function dbSetBookingPrice(businessId: string, bookingId: string, kobo: number): Promise<string> {
   const sb = await createClient();
   const { data, error } = await sb.rpc("set_booking_price", { p_business: businessId, p_booking: bookingId, p_kobo: kobo });
+  return error || !data ? "error" : String(data);
+}
+
+/** add_booking_travel(): the travel agreed on WhatsApp for a far trip, added to its bill. */
+export async function dbAddBookingTravel(businessId: string, bookingId: string, kobo: number): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("add_booking_travel", { p_business: businessId, p_booking: bookingId, p_kobo: kobo });
   return error || !data ? "error" : String(data);
 }
 

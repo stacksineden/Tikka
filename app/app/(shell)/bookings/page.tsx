@@ -1,3 +1,4 @@
+import { zonesOf } from "@/lib/travel";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
 import { dbPartPaidTransfers, dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
@@ -101,6 +102,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
             workPlace: b.workPlace ?? "shop",
             travelFee: b.travelFee ?? 0,
             travelReach: b.travelReach ?? "city",
+            travelZones: zonesOf(b),
             place: { area: b.area, city: b.city, state: b.state },
             deposit: dep ? { mode: dep.mode, percent: dep.percent, fixedKobo: dep.fixedKobo, counts: dep.counts } : { mode: "off", counts: true },
             rules: b.bookingRules ?? [],

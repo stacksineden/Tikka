@@ -3,6 +3,8 @@
 // NEW DIRECTION, stage 1 (docs/OWNER_JOURNEYS.md journey 1, prototype design/prototypes/owner-v2.html):
 // one question per screen, filled in for the owner's trade and city. Demo store only for now.
 
+import { TravelZonesFields } from "@/components/settings/TravelZonesFields";
+import { reachFromZones, startZones, type TravelZones } from "@/lib/travel";
 import { StudioNudge } from "@/components/studio/StudioNudge";
 import {
   ArmchairIcon,
@@ -55,9 +57,6 @@ import {
   EVENT_DEPOSIT_PERCENT,
   presetRules,
   presetServices,
-  reachLabel,
-  farTripHint,
-  TRAVEL_REACHES,
   START_HOURS,
   SUGGESTED_DEPOSIT_PERCENT,
   setupTrades,
@@ -153,6 +152,7 @@ interface SetupDraft {
   workPlace: WorkPlace | null;
   travelFee: number;
   reach: TravelReach;
+  travelZones?: TravelZones;
   services: PresetService[];
   extras: PresetExtra[];
   seededFor: string;
@@ -270,7 +270,9 @@ function StartFlowScreens({
   const [area, setArea] = useState(p?.area ?? r?.area ?? "");
   const [workPlace, setWorkPlace] = useState<WorkPlace | null>(p ? p.workPlace : (r?.workPlace ?? null));
   const [travelFee, setTravelFee] = useState(p?.travelFee ?? travelFeeFor("Oyo"));
-  const [reach, setReach] = useState<TravelReach>(p?.reach ?? "city");
+  const [reach] = useState<TravelReach>(p?.reach ?? "city");
+  // Travel in zones (19 Dec 2026): a fee in their city, elsewhere in the state, other states and abroad agreed.
+  const [zones, setZones] = useState<TravelZones>(p?.travelZones ?? startZones(p?.travelFee ?? travelFeeFor("Oyo")));
   const [services, setServices] = useState<PresetService[]>(() => p?.services ?? (r?.services ?? []).map((item) => ({ trade: ((r?.trades[0] as TradeId) ?? "hair"), on: true, item })));
   // The usual services for their trades, priced for their state: ideas in the Add a service sheet.
   const ideas = useMemo(() => (trades.length ? presetServices(trades, state).services : []), [trades, state]);
@@ -342,6 +344,7 @@ function StartFlowScreens({
       workPlace,
       travelFee,
       reach,
+      travelZones: zones,
       services,
       extras,
       seededFor,
@@ -360,7 +363,7 @@ function StartFlowScreens({
     } catch {
       // Private browsing or a full store: setup still works, it just won't remember.
     }
-  }, [draftKey, finished, step, trades, name, whatsapp, socials, refCode, refName, brandColor, logoUrl, hasLogo, colorText, tagline, state, city, area, workPlace, travelFee, reach, services, extras, seededFor, hours, capacity, manyAtOnce, depositMode, depositPercent, depositFixed, counts, rules, payHow]);
+  }, [draftKey, finished, step, trades, name, whatsapp, socials, refCode, refName, brandColor, logoUrl, hasLogo, colorText, tagline, state, city, area, workPlace, travelFee, reach, zones, services, extras, seededFor, hours, capacity, manyAtOnce, depositMode, depositPercent, depositFixed, counts, rules, payHow]);
   const forgetDraft = () => {
     try {
       if (draftKey) localStorage.removeItem(draftKey);
@@ -393,7 +396,8 @@ function StartFlowScreens({
     area,
     workPlace: workPlace ?? "shop",
     travelFee,
-    travelReach: reach,
+    travelReach: reachFromZones(zones),
+    travelZones: zones,
     services: services.filter((s) => s.on).map((s) => s.item),
     extras: extras.filter((x) => x.on).map(({ name: n, price }) => ({ name: n, price })),
     hours,
@@ -598,21 +602,7 @@ function StartFlowScreens({
               <Choice on={workPlace === "both"} onClick={() => setWorkPlace("both")} icon={Repeat} title="Both" body="Customers choose when they book" />
             </div>
             {workPlace && workPlace !== "shop" && (
-              <div className="grid gap-4 rounded-card border border-line bg-surface-raised p-4">
-                <div>
-                  <span className="text-label mb-1.5 block">How far will you go?</span>
-                  <div className="flex flex-wrap gap-2">
-                    {TRAVEL_REACHES.map((r) => (
-                      <Chip key={r} on={reach === r} onClick={() => setReach(r)}>
-                        {reachLabel(r, { area, city, state })}
-                      </Chip>
-                    ))}
-                  </div>
-                </div>
-                <Field id="s-fee" label="Travel fee" hint={reach === "nigeria" ? `Typical in ${city}. ${farTripHint(state)}` : `Typical in ${city}. Customers see it before they pay.`}>
-                  <Naira id="s-fee" value={travelFee} onChange={setTravelFee} />
-                </Field>
-              </div>
+              <TravelZonesFields id="s-travel" city={city} state={state} cityFee={travelFee} onCityFee={setTravelFee} zones={zones} onZones={setZones} />
             )}
     </>
   );
@@ -985,6 +975,7 @@ function StartFlowScreens({
                   setState(e.target.value);
                   setCity(citiesFor(e.target.value)[0] ?? "");
                   setTravelFee(travelFeeFor(e.target.value));
+                  setZones((z) => ({ ...z, state: z.state === null ? null : startZones(travelFeeFor(e.target.value)).state }));
                 }}
               >
                 <option value="" disabled>

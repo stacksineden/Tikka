@@ -1,3 +1,4 @@
+import { zoneFee } from "./travel";
 import "server-only";
 
 import { randomBytes } from "node:crypto";
@@ -25,7 +26,7 @@ import {
   dbAddBooking,
   dbDepositLinkOptions,
   dbSetPaidInFull,
-  dbSetBookingPrice,
+  dbAddBookingTravel, dbSetBookingPrice,
   dbAddToBooking,
   dbPayLinkDeposit,
   type DepositLinkOption,
@@ -406,7 +407,10 @@ export async function bookTimeV2(
   }
   const who = tikka ? { firstName: tikka.firstName, phone: tikka.phone ?? "" } : { firstName: input.firstName, phone: input.phone };
   const home = business.workPlace === "home" || (business.workPlace === "both" && !!input.choice.home);
-  const price = priceBooking(svc, { ...input.choice, home }, business.travelFee ?? 0, tikka ? undefined : d.setup.deposit);
+  const zone = home ? (input.choice.zone ?? "city") : undefined;
+  const travel = home ? zoneFee(business, zone!) : 0;
+  if (travel === null) return { kind: "not_found" };
+  const price = priceBooking(svc, { ...input.choice, home, zone }, travel, tikka ? undefined : d.setup.deposit);
   // Missed bookings here before (no-show protection): the whole price now, counted towards the bill.
   const full = !tikka && price.totalNaira >= 1000 && demoPaysInFullFor(d, who.phone);
   if (full) Object.assign(price, { depositNaira: price.totalNaira, restNaira: 0 });
@@ -773,6 +777,23 @@ export async function addToBooking(user: Pick<SessionUser, "id" | "role" | "busi
   if (!b) return "not_found";
   if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
   Object.assign(b, { priceKobo: (b.priceKobo ?? 0) + kobo, priceKind: "fixed", detail: [b.detail, label].filter(Boolean).join(" + ").slice(0, 200), paidInFull: false, priceBeforeFull: undefined });
+  return "saved";
+}
+
+/** A far trip's travel, agreed on WhatsApp, added to its bill (add_booking_travel()). Owners only. */
+export async function addBookingTravel(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, id: string, kobo: number): Promise<string> {
+  if (!Number.isInteger(kobo) || kobo < 100 || kobo > 1_000_000_000) return "bad_amount";
+  const r = await demoFor(user, true);
+  if ("err" in r) return String(r.err!.kind);
+  const { w, d } = r;
+  if (!d) return dbAddBookingTravel(w.key, id, kobo);
+  const b = d.bookings.find((x) => x.id === id);
+  if (!b || !b.detail?.includes("travel to agree") || (b.status !== "booked" && b.status !== "arrived")) return "not_found";
+  if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
+  const words = `travel ₦${(kobo / 100).toLocaleString("en-NG")}`;
+  b.priceKobo = (b.priceKobo ?? 0) + kobo;
+  b.priceKind = "fixed";
+  b.detail = b.detail.replace("travel to agree (outside Nigeria)", words).replace("travel to agree", words);
   return "saved";
 }
 

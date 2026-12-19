@@ -1,3 +1,4 @@
+import { startZones, zonesOf } from "@/lib/travel";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -28,6 +29,7 @@ async function Finish() {
         workPlace,
         travelFee: b.travelFee ?? travelFeeFor(b.state),
         travelReach: b.travelReach ?? "city",
+        travelZones: zonesOf(b).state === null && !b.travelReach ? startZones(b.travelFee ?? travelFeeFor(b.state)) : zonesOf(b),
         rules: b.bookingRules?.length ? b.bookingRules : presetRules(workPlace ?? "shop", b.services.some((s) => s.eventDay)),
       }}
     />

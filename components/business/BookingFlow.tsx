@@ -17,7 +17,8 @@ import { slotLabel } from "@/lib/booking";
 import { freeDays, gapAfter, openRange, PROBLEM_TEXT, watInstant, watParts, type BookingRules } from "@/lib/bookings";
 import { MAX_PEOPLE, priceBooking, type DepositRule } from "@/lib/booking-price";
 import type { SheetTheme } from "@/lib/sheet-theme";
-import type { ServiceItem, WorkPlace } from "@/lib/types";
+import type { ServiceItem, TravelReach, WorkPlace } from "@/lib/types";
+import { feeWords, zoneFee, zoneOptions, type TravelZone, type TravelZones } from "@/lib/travel";
 import { clampQty, countText, perText, unitRange, unitWord } from "@/lib/units";
 import { groupAnchor, needsPrice, priceText, servicesByGroup } from "@/lib/page";
 import { noShowNotice } from "@/lib/no-show";
@@ -28,8 +29,12 @@ export interface FlowBusiness {
   workPlace: WorkPlace;
   travelFee: number;
   reach: string;
-  /** The business's city: the example under the customer's area ("e.g. Lekki"). */
+  /** The business's city: the example under the customer's area ("e.g. Lekki"), and its travel zones' words. */
   city?: string;
+  state?: string;
+  /** Travel in zones (lib/travel.ts); absent: from travelReach. */
+  travelZones?: TravelZones;
+  travelReach?: TravelReach;
   address: string;
   rules: string[];
   deposit?: DepositRule;
@@ -134,6 +139,7 @@ export function BookingFlow({
   const [option, setOption] = useState<number | null>(null);
   const [qty, setQty] = useState(1);
   const [home, setHome] = useState<boolean | null>(null);
+  const [zone, setZone] = useState<TravelZone>("city");
   const [area, setArea] = useState("");
   const [address, setAddress] = useState("");
   const [people, setPeople] = useState<number[]>([]);
@@ -223,7 +229,12 @@ export function BookingFlow({
 
   const steps = svc ? stepsFor(svc, b, !!tikka) : [];
   const index = steps.indexOf(step);
-  const local = svc ? priceBooking(svc, { option: option ?? 0, people, extras, home: !!home, qty }, b.travelFee, tikka ? undefined : b.deposit) : null;
+  // Travel in zones: the customer says where it is; far trips are agreed with the business on WhatsApp.
+  const zones = zoneOptions({ travelFee: b.travelFee, travelReach: b.travelReach, travelZones: b.travelZones, city: b.city ?? "", state: b.state ?? "" });
+  const pickedZone = home && zones.some((z) => z.zone === zone) ? zone : "city";
+  const travel = home ? (zoneFee({ travelFee: b.travelFee, travelReach: b.travelReach, travelZones: b.travelZones }, pickedZone) ?? 0) : 0;
+  const agree = travel === "agree";
+  const local = svc ? priceBooking(svc, { option: option ?? 0, people, extras, home: !!home, zone: home ? pickedZone : undefined, qty }, travel, tikka ? undefined : b.deposit) : null;
   // A real business: the total and deposit are the server's (the same sums book_time_v2() charges).
   const typed = !tikka && phone.replace(/\D/g, "").length >= 10 ? phone : "";
   // Paying in full is offered only above the normal deposit, never with a Tikka or no-show protection.
@@ -251,7 +262,7 @@ export function BookingFlow({
 
   // Ask the server for the price once the picks are made (details and review), with the number once
   // it's typed, so someone who missed bookings here sees the full price before Pay.
-  const pickKey = JSON.stringify([svc?.id, option, people, extras, home, qty, typed]);
+  const pickKey = JSON.stringify([svc?.id, option, people, extras, home, pickedZone, qty, typed]);
   useEffect(() => {
     if (!svc?.id || (step !== "details" && step !== "review")) return;
     // The demo prices in the browser: it only asks about the number.
@@ -260,7 +271,7 @@ export function BookingFlow({
     void fetch("/api/book-v2/price", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ slug: b.slug, serviceId: svc.id, option: option ?? 0, people, extras, home: !!home, qty, phone: typed || undefined }),
+      body: JSON.stringify({ slug: b.slug, serviceId: svc.id, option: option ?? 0, people, extras, home: !!home, zone: home ? pickedZone : undefined, qty, phone: typed || undefined }),
     })
       .then((r) => r.json())
       .then((d: { price: ServerPrice | null; full?: boolean }) => {
@@ -333,6 +344,7 @@ export function BookingFlow({
           extras,
           qty,
           home: !!home,
+          zone: home ? pickedZone : undefined,
           area,
           address,
           answers: [...(svc.questions ?? []).map((q, i) => (answers[i]?.trim() ? `${q} ${answers[i].trim()}` : "")), note.trim()].filter(Boolean).join(" · "),
@@ -433,13 +445,33 @@ export function BookingFlow({
                 {b.workPlace === "both" && (
                   <div className="grid gap-2.5">
                     <Opt on={home === false} onClick={() => setHome(false)} title={svc.eventDay ? "At the studio" : "At the salon"} sub={b.address} />
-                    <Opt on={home === true} onClick={() => setHome(true)} title="At my place" sub={`${b.name} comes to you, ${b.reach.toLowerCase()}`} price={b.travelFee ? `+${naira(b.travelFee)}` : undefined} />
+                    <Opt on={home === true} onClick={() => setHome(true)} title="At my place" sub={`${b.name} comes to you, ${b.reach.toLowerCase()}`} price={zones.length === 1 && b.travelFee ? `+${naira(b.travelFee)}` : undefined} />
                   </div>
                 )}
                 {home && (
                   <div className="grid gap-3.5 rounded-card border border-line bg-surface-raised p-4">
-                    {b.workPlace === "home" && <p className="text-body text-ink-muted">{b.name} comes to you. Travel fee {naira(b.travelFee)}.</p>}
-                    <Input id="bf-area" label="Area" value={area} onChange={setArea} placeholder={areaExample(b.city ?? "") ? `e.g. ${areaExample(b.city ?? "")}` : "The area people know"} />
+                    {zones.length > 1 ? (
+                      <div className="grid gap-2">
+                        <span className="text-label">Where is it?</span>
+                        {zones.map((z) => (
+                          <Opt key={z.zone} on={pickedZone === z.zone} onClick={() => setZone(z.zone)} title={z.label} price={z.fee === "agree" ? undefined : feeWords(z.fee)} sub={z.fee === "agree" ? `Travel agreed with ${b.name}` : undefined} />
+                        ))}
+                      </div>
+                    ) : (
+                      b.workPlace === "home" && <p className="text-body text-ink-muted">{b.name} comes to you. {b.travelFee ? `Travel fee ${naira(b.travelFee)}.` : "No travel fee."}</p>
+                    )}
+                    {agree && (
+                      <p className="text-body rounded-md bg-surface-sunken px-4 py-3">
+                        Book your date now. {b.name} agrees travel{pickedZone === "abroad" ? " and stay" : ""} with you on WhatsApp after you book, and adds it to your bill. It isn&apos;t in the total.
+                      </p>
+                    )}
+                    <Input
+                      id="bf-area"
+                      label={pickedZone === "far" ? "Town and state" : pickedZone === "abroad" ? "City and country" : "Area"}
+                      value={area}
+                      onChange={setArea}
+                      placeholder={pickedZone === "far" ? "e.g. Wuse, Abuja" : pickedZone === "abroad" ? "e.g. Accra, Ghana" : areaExample(b.city ?? "") ? `e.g. ${areaExample(b.city ?? "")}` : "The area people know"}
+                    />
                     <Input id="bf-addr" label={svc.eventDay ? "Venue or home address" : "Your address"} value={address} onChange={setAddress} placeholder={svc.eventDay ? "e.g. Oriental Hotel, or 5 Admiralty Way" : "House number and street"} />
                   </div>
                 )}
@@ -682,8 +714,9 @@ export function BookingFlow({
                   {price.lines.map((l) => (
                     <Line key={l.label} label={l.label} value={naira(l.naira)} mono />
                   ))}
+                  {home && agree && <Line label="Travel" value="Agreed with you on WhatsApp" />}
                   <div className="mt-1 border-t border-line">
-                    <Line label="Total" value={naira(price.totalNaira)} mono strong />
+                    <Line label={home && agree ? "Total, before travel" : "Total"} value={naira(price.totalNaira)} mono strong />
                   </div>
                 </div>
                 {friendWelcome && (
@@ -719,7 +752,7 @@ export function BookingFlow({
                     <span className="text-caption opacity-80">{allNow ? "To pay now" : `Deposit to pay now${price.depositLabel ? ` (${price.depositLabel})` : ""}`}</span>
                     <span className="text-code-lg tracking-normal">{naira(price.depositNaira)}</span>
                     <span className="text-caption opacity-80">
-                      {allNow ? "Nothing more to pay at the appointment." : `${naira(price.restNaira)} to pay ${svc.eventDay ? "on the day" : "at the appointment"}.`} The {allNow ? "payment" : "deposit"} goes straight to {b.name}.
+                      {allNow && !(home && agree) ? "Nothing more to pay at the appointment." : allNow ? "Only the travel you agree is left to pay." : `${naira(price.restNaira)}${home && agree ? " plus travel" : ""} to pay ${svc.eventDay ? "on the day" : "at the appointment"}.`} The {allNow ? "payment" : "deposit"} goes straight to {b.name}.
                     </span>
                     {fee > 0 && (
                       <div className="mt-1.5 grid gap-1 border-t border-surface/25 pt-2.5">
@@ -735,7 +768,7 @@ export function BookingFlow({
                     )}
                   </div>
                 ) : (
-                  <p className="text-body rounded-md bg-surface-sunken px-4 py-3">No deposit: pay {naira(price.totalNaira)} on the day.</p>
+                  <p className="text-body rounded-md bg-surface-sunken px-4 py-3">No deposit: pay {naira(price.totalNaira)}{home && agree ? " plus the travel you agree" : ""} on the day.</p>
                 )}
                 {b.live && price.depositNaira > 0 && (
                   <p className="text-body flex gap-2.5 rounded-md bg-gold-soft px-4 py-3">

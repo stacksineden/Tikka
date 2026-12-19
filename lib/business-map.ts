@@ -3,6 +3,7 @@
 // business_team, business_faqs). Files are stored as paths (lib/media-path.ts). Pure, so the
 // mapping is pinned by tests.
 
+import { reachFromZones, zonesFromRow, zonesToRow } from "./travel";
 import { unitRange } from "./units";
 import { fromStored, toStored } from "./media-path";
 import { initialsFrom } from "./setup";
@@ -40,6 +41,8 @@ export interface BusinessRow {
   work_place?: WorkPlace | null;
   travel_fee_kobo?: number | null;
   travel_reach?: TravelReach | null;
+  /** travel_zones migration (20261231580000); absent before it. */
+  travel_zones?: unknown;
   booking_rules?: string[] | null;
   gap_minutes?: number | null;
   home_gap_minutes?: number | null;
@@ -358,6 +361,7 @@ export function businessFrom(
     workPlace: b.work_place ?? undefined,
     travelFee: b.travel_fee_kobo == null ? undefined : b.travel_fee_kobo / 100,
     travelReach: b.travel_reach ?? undefined,
+    travelZones: zonesFromRow(b.travel_zones),
     bookingRules: b.booking_rules?.length ? b.booking_rules : undefined,
     gapMinutes: b.gap_minutes ?? undefined,
     homeGapMinutes: b.home_gap_minutes ?? undefined,
@@ -408,7 +412,9 @@ export function newDirectionTo(b: Business) {
     trades: b.trades?.length ? b.trades : null,
     work_place: b.workPlace ?? null,
     travel_fee_kobo: travels && typeof b.travelFee === "number" ? Math.round(b.travelFee * 100) : null,
-    travel_reach: travels ? (b.travelReach ?? null) : null,
+    travel_reach: travels ? (b.travelZones ? reachFromZones(b.travelZones) : (b.travelReach ?? null)) : null,
+    // Only when set, so saves work on a database without the column yet.
+    ...(b.travelZones !== undefined ? { travel_zones: travels && b.travelZones ? zonesToRow(b.travelZones) : null } : {}),
     booking_rules: rules.length ? rules : null,
     gap_minutes: b.gapMinutes ?? null,
     home_gap_minutes: b.homeGapMinutes ?? null,

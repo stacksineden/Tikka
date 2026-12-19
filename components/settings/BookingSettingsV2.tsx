@@ -3,6 +3,8 @@
 // NEW DIRECTION: Booking settings in one place. Each row says what's set now; tapping it opens one
 // question in a sheet (one decision at a time), and saving updates the page straight away.
 
+import { TravelZonesFields } from "@/components/settings/TravelZonesFields";
+import { reachFromZones, type TravelZones } from "@/lib/travel";
 import Link from "next/link";
 import { CalendarClock, Car, ChevronRight, CircleCheck, Clock, Loader2, MessageCircleQuestion, Plus, Power, ScrollText, ShieldCheck, Timer, Trash2, UserX, Users, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -10,7 +12,6 @@ import { useState, useTransition } from "react";
 import { saveBookingPatch, type BookingPatch } from "@/app/app/booking-settings-actions";
 import { Chip, MIN_DEPOSIT_PERCENT, NairaInput, PercentInput, Sheet } from "@/components/today/Sheet";
 import { GAP_CHOICES, gapLabel } from "@/lib/bookings";
-import { farTripHint, reachLabel, TRAVEL_REACHES } from "@/lib/presets";
 import { DEFAULT_NO_SHOW_RULE, NO_SHOW_LIMITS, noShowRuleText, type NoShowRule } from "@/lib/no-show";
 import type { OpeningHours, TravelReach, WorkPlace } from "@/lib/types";
 import { EVENTS, track } from "@/lib/analytics";
@@ -24,6 +25,7 @@ export interface BookingSettingsData {
   workPlace: WorkPlace;
   travelFee: number;
   travelReach: TravelReach;
+  travelZones: TravelZones;
   place: { area: string; city: string; state: string };
   deposit: { mode: "off" | "percent" | "fixed"; percent?: number; fixedKobo?: number; counts: boolean };
   rules: string[];
@@ -97,7 +99,7 @@ export function BookingSettingsV2({ d }: { d: BookingSettingsData }) {
         <SettingRow icon={Users} title="Customers at the same time" value={d.capacity === 1 ? "1: just you" : `${d.capacity} at once`} onClick={() => setOpen("capacity")} />
         <SettingRow icon={CalendarClock} title="How soon and how far ahead" value={`${NOTICE.find(([m]) => m === d.noticeMinutes)?.[1] ?? `${d.noticeMinutes} min before`} · up to ${AHEAD.find(([n]) => n === d.aheadDays)?.[1] ?? `${d.aheadDays} days`} ahead`} onClick={() => setOpen("timing")} />
         <SettingRow icon={Timer} title="Time between bookings" value={gapText(d)} onClick={() => setOpen("gap")} />
-        <SettingRow icon={Car} title="Where you work" value={d.workPlace === "shop" ? "Customers come to you" : `${d.workPlace === "home" ? "You go to customers" : "Both"} · travel fee ${naira(d.travelFee)}`} onClick={() => setOpen("place")} />
+        <SettingRow icon={Car} title="Where you work" value={d.workPlace === "shop" ? "Customers come to you" : `${d.workPlace === "home" ? "You go to customers" : "Both"} · ${naira(d.travelFee)} in ${d.place.city}${d.travelZones.state !== null ? `, ${naira(d.travelZones.state)} further out` : ""}${d.travelZones.far || d.travelZones.abroad ? ", far trips agreed" : ""}`} onClick={() => setOpen("place")} />
         <SettingRow icon={MessageCircleQuestion} title="Questions when booking" value={asked ? `Asked on ${asked} ${asked === 1 ? "service" : "services"}` : "None yet, e.g. “Any allergies?”"} onClick={() => setOpen("questions")} />
       </ul>
 
@@ -252,10 +254,10 @@ function TimingSheet({ d, pending, onSave, onClose }: { d: BookingSettingsData; 
   );
 }
 
-function PlaceSheet({ d, pending, onSave, onClose }: { d: BookingSettingsData; pending: boolean; onSave: (p: { workPlace: WorkPlace; travelFee: number; travelReach: TravelReach }) => void; onClose: () => void }) {
+function PlaceSheet({ d, pending, onSave, onClose }: { d: BookingSettingsData; pending: boolean; onSave: (p: { workPlace: WorkPlace; travelFee: number; travelReach: TravelReach; travelZones: TravelZones }) => void; onClose: () => void }) {
   const [wp, setWp] = useState(d.workPlace);
   const [fee, setFee] = useState(d.travelFee);
-  const [reach, setReach] = useState(d.travelReach);
+  const [zones, setZones] = useState(d.travelZones);
   return (
     <Sheet title="Where you work" onClose={onClose}>
       <div className="flex flex-wrap gap-2">
@@ -269,28 +271,8 @@ function PlaceSheet({ d, pending, onSave, onClose }: { d: BookingSettingsData; p
           Both
         </Chip>
       </div>
-      {wp !== "shop" && (
-        <>
-          <div>
-            <span className="text-label mb-1.5 block">How far will you go?</span>
-            <div className="flex flex-wrap gap-2">
-              {TRAVEL_REACHES.map((r) => (
-                <Chip key={r} on={reach === r} onClick={() => setReach(r)}>
-                  {reachLabel(r, d.place)}
-                </Chip>
-              ))}
-            </div>
-          </div>
-          <div>
-            <label htmlFor="bs-fee" className="text-label mb-1.5 block">
-              Travel fee
-            </label>
-            <NairaInput id="bs-fee" value={fee} onChange={setFee} label="Travel fee" />
-            {reach === "nigeria" && <p className="text-caption mt-1.5 text-ink-muted">{farTripHint(d.place.state)}</p>}
-          </div>
-        </>
-      )}
-      <SaveButton pending={pending} onClick={() => onSave({ workPlace: wp, travelFee: fee, travelReach: reach })} />
+      {wp !== "shop" && <TravelZonesFields id="bs-travel" city={d.place.city} state={d.place.state} cityFee={fee} onCityFee={setFee} zones={zones} onZones={setZones} />}
+      <SaveButton pending={pending} onClick={() => onSave({ workPlace: wp, travelFee: fee, travelReach: reachFromZones(zones), travelZones: zones })} />
     </Sheet>
   );
 }

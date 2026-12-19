@@ -6,6 +6,7 @@
 // services or page. ID, bank and deposit are the real Get paid screens for real accounts; the
 // demo pretends them here.
 
+import { cleanZones, type TravelZones } from "@/lib/travel";
 import { unitRange } from "@/lib/units";
 import { PAGE_LIMITS } from "@/lib/page";
 import { revalidatePath } from "next/cache";
@@ -45,6 +46,7 @@ export interface StartPage {
   workPlace: WorkPlace;
   travelFee: number;
   travelReach: TravelReach;
+  travelZones?: TravelZones;
   services: ServiceItem[];
   extras: ServiceExtra[];
   hours: OpeningHours;
@@ -191,6 +193,7 @@ export async function saveStartPage(input: StartPage): Promise<Result> {
     workPlace: input.workPlace,
     travelFee: input.workPlace === "shop" ? undefined : naira(input.travelFee),
     travelReach: input.workPlace === "shop" ? undefined : input.travelReach,
+    ...(input.travelZones ? { travelZones: input.workPlace === "shop" ? undefined : (cleanZones(input.travelZones) ?? undefined) } : {}),
     // Real businesses are never demo ones (the database keeps is_demo for Tikka anyway).
     isDemo: real ? current?.isDemo : true,
     // Demo: still in setup until the pay step (real ones: businesses.setup_done_at, lib/setup-state.ts).

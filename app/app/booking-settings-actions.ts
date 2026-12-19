@@ -6,6 +6,7 @@
 // (save_booking_settings(), save_deposit_settings(), the business and its services); the demo
 // business keeps its demo store. Owners only; the database checks again.
 
+import { cleanZones, type TravelZones } from "@/lib/travel";
 import { revalidatePath } from "next/cache";
 import { getBookingSetup, removeWaitlist, saveBookingSettings, saveDemoDeposit, saveNoShowRule } from "@/lib/bookings-data";
 import { dbSaveDepositSettings } from "@/lib/bookings-db";
@@ -20,7 +21,7 @@ export type BookingPatch =
   | { kind: "capacity"; capacity: number }
   | { kind: "timing"; noticeMinutes: number; aheadDays: number }
   | { kind: "open"; enabled: boolean }
-  | { kind: "place"; workPlace: WorkPlace; travelFee: number; travelReach: TravelReach }
+  | { kind: "place"; workPlace: WorkPlace; travelFee: number; travelReach: TravelReach; travelZones?: TravelZones }
   | { kind: "deposit"; mode: "percent" | "fixed" | "off"; percent?: number; amount?: number; counts: boolean }
   | { kind: "rules"; rules: string[] }
   | { kind: "noshow"; on: boolean; limit: number }
@@ -61,6 +62,7 @@ export async function saveBookingPatch(p: BookingPatch): Promise<{ ok: true } | 
         serveMode: p.workPlace === "home" ? "come_to_you" : "in_store",
         travelFee: p.workPlace === "shop" ? undefined : Math.max(0, Math.min(1_000_000, Math.round(p.travelFee))),
         travelReach: p.workPlace === "shop" ? undefined : p.travelReach,
+        ...(p.travelZones ? { travelZones: p.workPlace === "shop" ? undefined : (cleanZones(p.travelZones) ?? undefined) } : {}),
       });
       break;
     case "deposit": {

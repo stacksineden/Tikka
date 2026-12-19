@@ -17,6 +17,8 @@ export interface BookingChoice {
   home?: boolean;
   /** Per hour or per item: how many. */
   qty?: number;
+  /** A home visit's zone (lib/travel.ts); the city when absent. */
+  zone?: import("./travel").TravelZone;
 }
 
 export interface DepositRule {
@@ -41,7 +43,8 @@ export interface BookingPrice {
 
 export const MAX_PEOPLE = 15;
 
-export function priceBooking(service: ServiceItem, choice: BookingChoice, travelFee: number, deposit: DepositRule | undefined): BookingPrice {
+/** travelFee: the home visit's fee for its zone, or "agree" for a far trip agreed on WhatsApp (nothing added, the detail says so). */
+export function priceBooking(service: ServiceItem, choice: BookingChoice, travelFee: number | "agree", deposit: DepositRule | undefined): BookingPrice {
   const lines: { label: string; naira: number }[] = [];
   const options = service.options ?? [];
   let minutes = service.minutes ?? 60;
@@ -81,7 +84,8 @@ export function priceBooking(service: ServiceItem, choice: BookingChoice, travel
     lines.push({ label: x.name, naira: x.price });
     detail.push(x.name.toLowerCase());
   }
-  if (choice.home && travelFee > 0) lines.push({ label: "Travel fee", naira: travelFee });
+  if (choice.home && travelFee === "agree") detail.push(choice.zone === "abroad" ? "travel to agree (outside Nigeria)" : "travel to agree");
+  else if (choice.home && typeof travelFee === "number" && travelFee > 0) lines.push({ label: "Travel fee", naira: travelFee });
 
   const totalNaira = lines.reduce((n, l) => n + l.naira, 0);
   let depositNaira = 0;

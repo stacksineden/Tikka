@@ -57,7 +57,9 @@ export async function ownedBusinessId(sb: SupabaseClient, ownerId: string): Prom
 }
 
 async function loadById(sb: SupabaseClient, id: string): Promise<Business | null> {
-  const { data: card } = await sb.from("businesses").select(CARD_COLUMNS).eq("id", id).maybeSingle<BusinessRow>();
+  const first = await sb.from("businesses").select(`${CARD_COLUMNS}, travel_zones`).eq("id", id).maybeSingle<BusinessRow>();
+  // Before the travel_zones migration (20261231580000) is on this database: read without it.
+  const card = first.error?.code === "42703" ? (await sb.from("businesses").select(CARD_COLUMNS).eq("id", id).maybeSingle<BusinessRow>()).data : first.data;
   if (!card) return null;
   const [priv, page, services, portfolio, team, faqs, collections] = await Promise.all([
     sb.from("business_private").select("owner_whatsapp, daily_summary, founding_member, guarantee_used").eq("business_id", id).maybeSingle<PrivateRow>(),

@@ -7,6 +7,7 @@ import {
   addBookingAction,
   depositLinkOptionsAction,
   setBookingPriceAction,
+  addBookingTravelAction,
   payLinkDepositAction,
   blockTimeAction,
   depositLinkAction,
@@ -156,7 +157,7 @@ export function BookingsBoard({
   };
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "when" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(prefill || openAdd ? { kind: "add" } : null);
+  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "when" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "travel"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(prefill || openAdd ? { kind: "add" } : null);
   // Pages stay alive between visits, so "Another time" from Today opens the form on every visit, not only the first.
   const [addAsked, setAddAsked] = useState(openAdd);
   if (openAdd !== addAsked) {
@@ -241,6 +242,18 @@ export function BookingsBoard({
                 {b.tikkaOffKobo ? <span className="text-caption ml-1 font-normal text-gold-text">· {naira(b.tikkaOffKobo / 100)} off with their Tikka</span> : null}
                 {b.depositPaidKobo && !settled ? <span className="text-caption ml-1 font-normal text-ink-muted">({depositHow(b)})</span> : null}
               </p>
+            )}
+            {/* Travel in zones: a far trip is agreed on WhatsApp, then added to the bill here. */}
+            {bill && !cancelled && !settled && b.detail?.includes("travel to agree") && (b.status === "booked" || b.status === "arrived") && (
+              <div className="mt-2 grid gap-2 rounded-md bg-gold-soft p-3">
+                <span className="text-body text-gold-text">
+                  Travel to agree with {b.firstName}
+                  {b.homeArea ? ` · ${b.homeArea}` : ""}
+                </span>
+                <button type="button" className="btn btn-secondary min-h-11 justify-self-start" onClick={() => setSheet({ kind: "travel", b })}>
+                  Add travel to the bill
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -573,6 +586,12 @@ export function BookingsBoard({
                 error={error}
                 onSubmit={(n) => act(() => setBookingPriceAction(sheet.b.id, n), "saved", () => setSheet(null))}
               />
+            )}
+          </Sheet>
+
+          <Sheet open={sheet?.kind === "travel"} onClose={() => setSheet(null)} title="Add travel to the bill" sub={sheet?.kind === "travel" ? `${sheet.b.firstName} · ${sheet.b.service}${sheet.b.homeArea ? ` · ${sheet.b.homeArea}` : ""}` : undefined}>
+            {sheet?.kind === "travel" && (
+              <TravelForm key={sheet.b.id} b={sheet.b} bill={bills[sheet.b.id]} pending={pending} error={error} onSubmit={(n) => act(() => addBookingTravelAction(sheet.b.id, n), "saved", () => setSheet(null))} />
             )}
           </Sheet>
 
@@ -1098,6 +1117,26 @@ function TotalForm({ b, bill, pending, error, onSubmit }: { b: Booking; bill?: B
       </p>
       <button type="button" className="btn min-h-12" disabled={pending} onClick={() => onSubmit(total)}>
         {pending ? "Saving…" : `Save ${naira(total)} total`}
+      </button>
+      <p role="alert" className="text-caption min-h-5 text-danger">
+        {error}
+      </p>
+    </div>
+  );
+}
+
+/** A far trip's travel, agreed on WhatsApp: added to what the booking already costs. */
+function TravelForm({ b, bill, pending, error, onSubmit }: { b: Booking; bill?: Bill; pending: boolean; error: string; onSubmit: (naira: number) => void }) {
+  const [travel, setTravel] = useState(0);
+  const now = Math.round((bill?.totalKobo ?? b.priceKobo ?? 0) / 100);
+  return (
+    <div className="mt-4 grid gap-3">
+      <NairaInput id="bk-travel" value={travel} onChange={setTravel} label="Travel you agreed" />
+      <p className="text-caption text-ink-muted">
+        What you agreed with {b.firstName} on WhatsApp for travel{b.detail?.includes("outside Nigeria") ? " and stay" : ""}. {travel > 0 ? `New total ${naira(now + travel)}.` : `Now ${naira(now)}.`} Their booking pass shows it.
+      </p>
+      <button type="button" className="btn min-h-12" disabled={pending || travel < 1} onClick={() => onSubmit(travel)}>
+        {pending ? "Saving…" : travel > 0 ? `Add ${naira(travel)} for travel` : "Type the amount"}
       </button>
       <p role="alert" className="text-caption min-h-5 text-danger">
         {error}

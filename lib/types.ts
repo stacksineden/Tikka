@@ -71,6 +71,8 @@ export interface Business {
   workPlace?: WorkPlace;
   travelFee?: number;
   travelReach?: TravelReach;
+  /** Travel in zones (lib/travel.ts): elsewhere in the state, other states, outside Nigeria. Absent: from travelReach. */
+  travelZones?: import("./travel").TravelZones;
   /** NEW DIRECTION (demo only for now): the booking rules customers see before they pay. */
   bookingRules?: string[];
   /** Demo only: false while a new-setup demo business is still in setup (real ones: businesses.setup_done_at, lib/setup-state.ts). */
