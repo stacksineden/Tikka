@@ -1123,7 +1123,7 @@ function StartFlowScreens({
         {step === "services" && (
           <>
             <Title title="Your services" lead="What do you offer, and what does it cost? Add them one at a time. Customers book these on your page." />
-            <ServicesEditor services={services} onChange={setServices} ideas={ideas} groupIdeas={trades.map((t) => TRADES.find((x) => x.id === t)?.name ?? "").filter(Boolean)} />
+            <ServicesEditor services={services} onChange={setServices} work={photos} ideas={ideas} groupIdeas={trades.map((t) => TRADES.find((x) => x.id === t)?.name ?? "").filter(Boolean)} />
             {services.length > 0 && extras.length > 0 && (
               <details className="rounded-card border border-line bg-surface-raised">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-4">

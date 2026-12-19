@@ -8,10 +8,11 @@ import { Check, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { GroupField } from "@/components/page/GroupField";
 import { QuoteSwitch } from "@/components/page/QuoteSwitch";
+import { ServicePhotoField } from "@/components/page/ServicePhoto";
 import { UnitFields } from "@/components/page/UnitFields";
 import { groupNames, OTHER_GROUP, PAGE_LIMITS } from "@/lib/page";
 import { durationLabel, TRADES, type PresetService } from "@/lib/presets";
-import type { ServiceItem } from "@/lib/types";
+import type { PortfolioPhoto, ServiceItem } from "@/lib/types";
 import { perText } from "@/lib/units";
 
 export const LENGTHS = [15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300, 360, 420, 480, 600, 720];
@@ -57,6 +58,7 @@ export function ServicesEditor({
   onChange,
   ideas,
   groupIdeas,
+  work = [],
 }: {
   services: PresetService[];
   onChange: (next: PresetService[]) => void;
@@ -64,6 +66,8 @@ export function ServicesEditor({
   ideas: PresetService[];
   /** Group names to offer before they have any (their trades: "Hair", "Makeup"). */
   groupIdeas: string[];
+  /** Their work photos so far (none on a first pass: work comes after services), to tap as a service's photo. */
+  work?: PortfolioPhoto[];
 }) {
   const [editing, setEditing] = useState<{ at: number; item: ServiceItem } | null>(null);
   const [said, setSaid] = useState("");
@@ -115,6 +119,10 @@ export function ServicesEditor({
                 return (
                   <li key={at} id={`setup-svc-${at}`} className={`rounded-md border bg-surface-raised transition-colors duration-700 ${flash === at ? "border-brand bg-brand-soft" : problem ? "border-danger" : "border-line"}`}>
                     <button type="button" onClick={() => (setSaid(""), setEditing({ at, item: { ...item } }))} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left">
+                      {item.imageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={item.imageUrl} alt="" className="size-10 shrink-0 rounded-sm object-cover" />
+                      )}
                       <span className="min-w-0 flex-1 [contain:inline-size]">
                         <span className="text-body block truncate font-semibold">{item.name}</span>
                         <span className={`text-caption block ${problem ? "font-semibold text-danger" : "text-ink-muted"}`}>
@@ -154,6 +162,7 @@ export function ServicesEditor({
           initial={editing.item}
           isNew={editing.at < 0}
           groups={[...new Set([...groups, ...groupIdeas])]}
+          work={work}
           ideas={editing.at < 0 ? ideas.filter((i) => !list.some((s) => s.name.trim().toLowerCase() === i.item.name.toLowerCase())) : []}
           onClose={() => setEditing(null)}
           onSave={(item) => {
@@ -195,6 +204,7 @@ function SetupServiceSheet({
   isNew,
   groups,
   ideas,
+  work,
   onClose,
   onSave,
   onRemove,
@@ -203,6 +213,7 @@ function SetupServiceSheet({
   isNew: boolean;
   groups: string[];
   ideas: PresetService[];
+  work: PortfolioPhoto[];
   onClose: () => void;
   onSave: (item: ServiceItem) => void;
   onRemove: () => void;
@@ -288,6 +299,8 @@ function SetupServiceSheet({
               onChange={(e) => patch({ name: e.target.value })}
             />
           </Labelled>
+
+          <ServicePhotoField url={x.imageUrl} focal={x.focal} work={work} onChange={patch} />
 
           <div className="grid grid-cols-2 gap-2">
             {!x.quote && <Naira label="Price" value={x.price ?? 0} onChange={(v) => patch({ price: v })} />}

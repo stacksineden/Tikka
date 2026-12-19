@@ -37,7 +37,7 @@ import { getBusinessBySlug, getBusinessReviews, getPageDrops, isDbId } from "@/l
 import { count, place } from "@/lib/format";
 import { bookableOnline, bookingLink, bookingNumber, focalPosition, priceText, quoteWhatsApp, heroHeadline, isPageStyle, pageStyle, serviceGroups, showsLocation, visibleSections, whereLine, withGroups } from "@/lib/page";
 import { photoSrcSet } from "@/lib/media-path";
-import { collectionLine, portfolioView } from "@/lib/portfolio";
+import { collectionLine, portfolioView, withServicePhotos } from "@/lib/portfolio";
 import { SITE } from "@/lib/qr";
 import { formatTime } from "@/lib/setup";
 import type { Business, OpeningHours } from "@/lib/types";
@@ -453,7 +453,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
             <Heading id="services-h" n={n("services")} label="What we offer" title="Our services" center />
             <div className="mt-12">
               <ServicesSection
-                services={b.services}
+                services={withServicePhotos(b.services, work.collections)}
                 groups={serviceGroups(b.services)}
                 links={serviceLinks}
                 sheet={sheet}

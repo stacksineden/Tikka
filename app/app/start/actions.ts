@@ -85,6 +85,7 @@ function ownLogo(url: string | undefined, userId: string): string | undefined {
   return path && path !== url && path.startsWith(`images/${userId}/logo/`) ? url : undefined;
 }
 
+const clamp01 = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.5);
 const naira = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(10_000_000, Math.round(n))) : 0);
 
 /** Creates (or updates) the business page from the setup screens. Called when the page goes live. */
@@ -131,6 +132,9 @@ export async function saveStartPage(input: StartPage): Promise<Result> {
         eventDay: s.eventDay || undefined,
         // "I send a quote for this": no price needed (lib/quote-requests.ts).
         quote: s.quote || undefined,
+        // Its photo (19 Dec 2026): uploaded in the sheet or one of their work photos.
+        imageUrl: typeof s.imageUrl === "string" && s.imageUrl ? s.imageUrl : undefined,
+        focal: s.imageUrl && s.focal ? { x: clamp01(s.focal.x), y: clamp01(s.focal.y) } : undefined,
         perPerson: (s.perPerson && options && options.length > 1) || undefined,
         // Per hour or per item (lib/units.ts): serviceTo() keeps it only when it's complete.
         ...(s.unit === "hour" || s.unit === "item"

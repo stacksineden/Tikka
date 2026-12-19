@@ -190,3 +190,19 @@ export function planMessage(plan: PortfolioPlan, used: { items: number; collecti
     body: `Sort them into collections like Bridal or Gele, each with its own link and Book button. Each month of Tikka Plus adds room for ${PLUS_ROOM.perMonth} more.`,
   };
 }
+
+/** A collection's cover as a still: a video cover shows its frame. */
+export const coverStill = (c: ShownCollection) => (c.cover.kind === "video" ? c.cover.thumbUrl : c.cover.url);
+
+/**
+ * Services with a photo where one can be found (19 Dec 2026): the service's own, else the cover of
+ * the collection tied to it (setup's Group your work ties "Bridal" to Bridal makeup). Never a
+ * random work photo: a nails photo on a hair service would mislead. The owner's own photo always wins.
+ */
+export function withServicePhotos(services: ServiceItem[], collections: ShownCollection[]): ServiceItem[] {
+  return services.map((s) => {
+    if (s.imageUrl) return s;
+    const tied = collections.find((c) => c.service?.name === s.name || c.serviceName === s.name);
+    return tied ? { ...s, imageUrl: coverStill(tied), focal: { x: 0.5, y: 0.4 } } : s;
+  });
+}

@@ -1,18 +1,19 @@
 "use client";
 
-import { Check, ChevronDown, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { savePageAction, saveServicesAction } from "@/app/app/actions";
 import { StylePreview } from "@/components/page/StylePreview";
 import { UnitFields } from "@/components/page/UnitFields";
 import { PortfolioEditor } from "@/components/setup/PortfolioEditor";
-import { prepareAbout, prepareCropped, prepareHero, prepareService, uploadPhoto, type MediaKind, type Prepared } from "@/lib/media-client";
+import { prepareAbout, prepareCropped, prepareHero } from "@/lib/media-client";
 import { focalPosition, heroHeadline, heroLine, needsPrice, OTHER_GROUP, QUOTE_PRICE, PAGE_LIMITS, PAGE_STYLES, priceText, validateServices } from "@/lib/page";
 import { GroupField } from "./GroupField";
+import { PhotoPick, ServicePhotoField } from "./ServicePhoto";
 import { QuoteSwitch } from "./QuoteSwitch";
 import type { PortfolioPlan } from "@/lib/portfolio";
-import type { Business, BusinessPage, FaqItem, PageStyle, ServeMode, ServiceItem, TeamMember } from "@/lib/types";
+import type { Business, BusinessPage, FaqItem, PageStyle, PortfolioPhoto, ServeMode, ServiceItem, TeamMember } from "@/lib/types";
 
 type Errors = Record<string, string | undefined>;
 
@@ -108,96 +109,7 @@ function SaveRow({ s, label = "Save" }: { s: ReturnType<typeof useSave>; label?:
   );
 }
 
-/** Pick a photo, compress it in the browser, hand back a data URL. */
-function PhotoPick({
-  label,
-  kind,
-  onPick,
-  prepare,
-  busyLabel = "Uploading…",
-}: {
-  label: string;
-  kind: MediaKind;
-  onPick: (url: string) => void;
-  prepare: (f: File) => Promise<Prepared>;
-  busyLabel?: string;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string>();
-  return (
-    <span className="grid gap-1">
-      <button type="button" className="btn btn-secondary min-h-11 justify-self-start px-4 text-label" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-        {busy ? busyLabel : label}
-      </button>
-      {problem && (
-        <span role="alert" className="text-caption font-semibold text-danger">
-          {problem}
-        </span>
-      )}
-      <input
-        ref={input}
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        hidden
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          setBusy(true);
-          setProblem(undefined);
-          try {
-            // Compressed here, uploaded to storage, and only the link is saved.
-            onPick(await uploadPhoto(await prepare(f), kind));
-          } catch (err) {
-            setProblem((err as Error).message);
-          } finally {
-            setBusy(false);
-            e.target.value = "";
-          }
-        }}
-      />
-    </span>
-  );
-}
-
 /* ---------------------------------------------------------------- hero */
-
-/** Where a service card crops a photo when the owner hasn't chosen: the upper third. */
-const SERVICE_FOCAL = { x: 0.5, y: 0.3 };
-
-/** Tap the part of a service photo that matters; the card (4:5) crops around it. */
-function ServiceFocus({ url, focal, onChange }: { url: string; focal: { x: number; y: number }; onChange: (f: { x: number; y: number }) => void }) {
-  return (
-    <div className="grid gap-2">
-      <span className="text-label">Tap the part of the photo that matters most</span>
-      <div className="flex items-end gap-3">
-        <button
-          type="button"
-          className="relative min-w-0 max-w-[220px] flex-1 overflow-hidden rounded-md"
-          aria-label="Set the focus point"
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            onChange({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt="Your service photo" className="block w-full" />
-          <span
-            className="pointer-events-none absolute size-7 -translate-x-1/2 -translate-y-1/2 rounded-pill border-[3px] border-surface-raised shadow-raised"
-            style={{ left: `${focal.x * 100}%`, top: `${focal.y * 100}%` }}
-            aria-hidden="true"
-          />
-        </button>
-        <div className="grid shrink-0 gap-1">
-          <span className="text-caption text-ink-muted">On your page</span>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt="" className="aspect-[4/5] w-20 rounded-sm object-cover" style={{ objectPosition: focalPosition(focal) }} />
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function HeroCard({ b }: { b: Business }) {
   const s = useSave();
@@ -493,7 +405,7 @@ function ServicesCard({ b, bookingsOn }: { b: Business; bookingsOn: boolean }) {
   };
 
   return (
-    <Card title="Services and prices" status={list.length ? `${list.length} service${list.length === 1 ? "" : "s"}${groups.length > 1 ? ` in ${groups.length} groups` : ""}` : "Add what you offer and what it costs"}>
+    <Card id="page-services" title="Services and prices" status={list.length ? `${list.length} service${list.length === 1 ? "" : "s"}${groups.length > 1 ? ` in ${groups.length} groups` : ""}` : "Add what you offer and what it costs"}>
       <div className="grid gap-3">
         <p className="text-caption text-ink-muted">Tap a service to change it. Each one gets a Book button on your page, and each group is a tab.</p>
         {said && (
@@ -553,6 +465,7 @@ function ServicesCard({ b, bookingsOn }: { b: Business; bookingsOn: boolean }) {
           isNew={editing.isNew}
           groups={groups}
           bookingsOn={bookingsOn}
+          work={b.portfolio}
           onClose={() => setEditing(null)}
           onSave={async (item) => {
             const at = list.findIndex((y) => y.id === item.id);
@@ -586,11 +499,13 @@ function ServiceSheet({
   isNew,
   groups,
   bookingsOn,
+  work,
   onClose,
   onSave,
   onRemove,
 }: {
   initial: ServiceItem;
+  work: PortfolioPhoto[];
   isNew: boolean;
   groups: string[];
   bookingsOn: boolean;
@@ -655,6 +570,7 @@ function ServiceSheet({
         <Field label="Name">
           <input className="input" value={x.name} maxLength={PAGE_LIMITS.serviceName} placeholder="e.g. Knotless braids" onChange={(e) => patch({ name: e.target.value })} ref={nameRef} enterKeyHint="next" />
         </Field>
+        <ServicePhotoField url={x.imageUrl} focal={x.focal} work={work} onChange={patch} />
         <QuoteSwitch on={!!x.quote} onChange={(v) => patch({ quote: v || undefined })} />
         {!x.quote && (
         <div className="grid gap-1.5">
@@ -718,17 +634,6 @@ function ServiceSheet({
             onChange={(e) => patch({ description: e.target.value })}
           />
         </Field>
-        <div className="grid gap-2">
-          <span className="text-label">Photo (optional)</span>
-          {x.imageUrl ? (
-            <ServiceFocus url={x.imageUrl} focal={x.focal ?? SERVICE_FOCAL} onChange={(f) => patch({ focal: f })} />
-          ) : (
-            <span className="text-caption text-ink-muted">A photo of this service makes people more likely to book it.</span>
-          )}
-          <div>
-            <PhotoPick label={x.imageUrl ? "Change photo" : "Add a photo"} kind="service" prepare={prepareService} onPick={(u) => patch({ imageUrl: u, focal: SERVICE_FOCAL })} />
-          </div>
-        </div>
         </div>
 
         {/* Save always in reach. */}

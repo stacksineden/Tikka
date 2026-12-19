@@ -112,10 +112,11 @@ export function ServicesSection({
                     : {})}
                 className="group flex h-full flex-col"
               >
-                {/* The photo stays clean: no text or fade on it. */}
-                <div className="biz-card-img relative aspect-[4/5] overflow-hidden" style={{ background: brand.color }}>
-                  {s.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
+                {/* The photo stays clean: no text or fade on it. Without one the card is words only, under
+                    a line in the business's colour (19 Dec 2026: a big block of initials looked broken). */}
+                {s.imageUrl ? (
+                  <div className="biz-card-img relative aspect-[4/5] overflow-hidden" style={{ background: brand.color }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={s.imageUrl}
                       srcSet={photoSrcSet(s.imageUrl)}
@@ -126,12 +127,10 @@ export function ServicesSection({
                       className="size-full object-cover"
                       {...blurProps(s.imageUrl, { style: { objectPosition: focalPosition(s.focal ?? { x: 0.5, y: 0.3 }) } })}
                     />
-                  ) : (
-                    <span className="biz-serif absolute inset-0 grid place-items-center text-[72px] opacity-30" style={{ color: brand.on }} aria-hidden="true">
-                      {brand.initials}
-                    </span>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <span className="block h-1 w-12" style={{ background: brand.color }} aria-hidden="true" />
+                )}
                 {/* Three levels: the name (serif), the price (a small label), the description (muted). */}
                 <h4 className="biz-serif mt-5 text-[24px] leading-[1.15] tracking-[-0.01em] sm:text-[26px]">{cleanName(s.name)}</h4>
                 <p className={`biz-price mt-2 ${s.description ? "" : "mb-5"}`}>

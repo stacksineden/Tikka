@@ -35,7 +35,15 @@ export function PageFuller({ steps }: { steps: FullerStep[] }) {
               <span className="text-label block">{s.title}</span>
               <span className="text-caption block text-ink-muted">{s.why}</span>
             </span>
-            <Link href={s.href} onClick={() => s.href.startsWith("#") && openCard(s.href.slice(1))} className="btn btn-secondary shrink-0">
+            <Link
+              href={s.href.startsWith("#") ? s.href.split("/")[0] : s.href}
+              onClick={(e) => {
+                if (!s.href.startsWith("#")) return;
+                e.preventDefault();
+                openCard(s.href.slice(1));
+              }}
+              className="btn btn-secondary shrink-0"
+            >
               {s.action}
               <ArrowRight aria-hidden="true" />
             </Link>
@@ -61,8 +69,14 @@ export function PageFuller({ steps }: { steps: FullerStep[] }) {
 }
 
 /** Opens the editor's card for that section (a <details> with that id) and scrolls to it. */
-function openCard(id: string) {
+function openCard(target: string) {
+  // "#page-services/svc-<id>": open the card, then that service's sheet.
+  const [id, item] = target.split("/");
   const el = document.getElementById(id);
   if (el instanceof HTMLDetailsElement) el.open = true;
-  setTimeout(() => el?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  setTimeout(() => {
+    const row = item ? document.getElementById(item)?.querySelector("button") : null;
+    if (row) row.click();
+    else el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 0);
 }

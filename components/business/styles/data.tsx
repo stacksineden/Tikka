@@ -6,7 +6,7 @@ import { claimMode } from "@/lib/claim-mode";
 import { ACTION_LABEL, ActionIcon, actionHref } from "@/components/tikka/ActionIcon";
 import { clockTime, count, naira, place, shortDate } from "@/lib/format";
 import { focalPosition, heroHeadline, priceText, QUOTE_PRICE, servicesByGroup, showsLocation, whereLine, type PageDrop } from "@/lib/page";
-import { collectionLine, portfolioView, type ShownCollection } from "@/lib/portfolio";
+import { collectionLine, coverStill, portfolioView } from "@/lib/portfolio";
 import { photoSrcSet, smallOf } from "@/lib/media-path";
 import { blurProps } from "@/lib/blur";
 import { isSocial } from "@/lib/social";
@@ -105,7 +105,7 @@ export function pageData({ b, reviews, serviceLinks, deposits, sheet, sections, 
 export type PageData = ReturnType<typeof pageData>;
 export type StyleCollection = PageData["collections"][number];
 
-export const coverUrl = (c: ShownCollection) => (c.cover.kind === "video" ? c.cover.thumbUrl : c.cover.url);
+export const coverUrl = coverStill;
 
 function hoursRows(h: OpeningHours): [string, string][] {
   const fmt = (d: OpeningHours["weekdays"]) => (d.open ? `${formatTime(d.from)} – ${formatTime(d.to)}` : "Closed");
