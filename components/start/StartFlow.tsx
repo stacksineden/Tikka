@@ -77,7 +77,7 @@ import { TIKKA_FEE_LINE } from "@/lib/fees";
 import { PayBank, type PickedBank } from "./PayBank";
 import { EVENTS, track } from "@/lib/analytics";
 
-const TRADE_ICONS: Record<TradeId, LucideIcon> = { hair: Scissors, makeup: Sparkles, nails: Hand, lashes: Eye, barber: UserRound, spa: Flower2, gele: Crown, photo: Camera, video: Video, content: Clapperboard, fashion: Shirt };
+const TRADE_ICONS: Record<TradeId, LucideIcon> = { hair: Scissors, makeup: Sparkles, nails: Hand, lashes: Eye, barber: UserRound, spa: Flower2, gele: Crown, photo: Camera, video: Video, content: Clapperboard, other: Plus, fashion: Shirt };
 const BANKS = ["Access Bank", "First Bank", "GTBank", "Kuda", "Moniepoint", "Opay", "Palmpay", "UBA", "Zenith Bank"];
 const ID_TYPES = ["NIN slip", "Driver's licence", "Voter's card", "International passport"];
 const MIN_PHOTOS = 3;
@@ -599,7 +599,8 @@ function StartFlowScreens({
   const depositWords = depositMode === "fixed" ? naira(depositFixed) : `${depositPercent}%`;
   // The owner's own name: from their account (real), or the demo's ID step.
   const firstName = (real ? ownerName.trim() : idName.trim()).split(/\s+/)[0] || "there";
-  const noun = TRADES.find((t) => t.id === trades[0])?.noun ?? "beauty";
+  // "Most makeup businesses", or just "Most businesses" for Something else.
+  const noun = trades.map((t) => TRADES.find((x) => x.id === t)?.noun).find(Boolean) ?? "";
 
   // Shared by the demo's own screens and the real setup's merged ones.
   const workBlock = (
@@ -1022,7 +1023,7 @@ function StartFlowScreens({
         {step === "services" && (
           <>
             <Title title="Your services" lead="What do you offer, and what does it cost? Add them one at a time. Customers book these on your page." />
-            <ServicesEditor services={services} onChange={setServices} ideas={ideas} groupIdeas={trades.map((t) => TRADES.find((x) => x.id === t)?.name ?? "").filter(Boolean)} />
+            <ServicesEditor services={services} onChange={setServices} ideas={ideas} groupIdeas={trades.filter((t) => t !== "other").map((t) => TRADES.find((x) => x.id === t)?.name ?? "").filter(Boolean)} />
             {services.length > 0 && extras.length > 0 && (
               <details className="rounded-card border border-line bg-surface-raised">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-4">
@@ -1250,7 +1251,7 @@ function StartFlowScreens({
               <>
                 <h2 className="text-title pt-2">How much deposit?</h2>
                 <p className="text-caption -mt-3 text-ink-muted">
-                  Customers pay it when they book. If they don&apos;t come, you keep it. Most {noun} businesses ask for {SUGGESTED_DEPOSIT_PERCENT}%.
+                  Customers pay it when they book. If they don&apos;t come, you keep it. Most {noun ? `${noun} businesses` : "businesses"} ask for {SUGGESTED_DEPOSIT_PERCENT}%.
                 </p>
                 {depositBlock}
               </>
@@ -1440,7 +1441,7 @@ function StartFlowScreens({
           <>
             <Title
               title="How much deposit?"
-              lead={`Customers pay it when they book. If they don't come, you keep it. Most ${noun} businesses ask for ${SUGGESTED_DEPOSIT_PERCENT}%. You can change it any time.`}
+              lead={`Customers pay it when they book. If they don't come, you keep it. Most ${noun ? `${noun} businesses` : "businesses"} ask for ${SUGGESTED_DEPOSIT_PERCENT}%. You can change it any time.`}
             />
             {depositBlock}
           </>

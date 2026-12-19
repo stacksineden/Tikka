@@ -1,4 +1,4 @@
-import { Camera, Clapperboard, Crown, Eye, Flower2, Hand, Scissors, Shirt, Sparkles, UserRound, Video, type LucideIcon } from "lucide-react";
+import { Camera, Clapperboard, Crown, Eye, Flower2, Hand, Plus, Scissors, Shirt, Sparkles, UserRound, Video, type LucideIcon } from "lucide-react";
 import type { TradeId } from "@/lib/presets";
 
 /** One icon per trade, the same as the new setup's (components/start/StartFlow.tsx). */
@@ -13,5 +13,6 @@ export const TRADE_ICONS: Record<TradeId, LucideIcon> = {
   photo: Camera,
   video: Video,
   content: Clapperboard,
+  other: Plus,
   fashion: Shirt,
 };

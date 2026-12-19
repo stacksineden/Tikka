@@ -5,7 +5,7 @@
 
 import type { OpeningHours, ServiceExtra, ServiceItem, ServiceOption, TravelReach, WorkPlace } from "./types";
 
-export type TradeId = "hair" | "makeup" | "nails" | "lashes" | "barber" | "spa" | "gele" | "photo" | "video" | "content" | "fashion";
+export type TradeId = "hair" | "makeup" | "nails" | "lashes" | "barber" | "spa" | "gele" | "photo" | "video" | "content" | "other" | "fashion";
 
 export interface Trade {
   id: TradeId;
@@ -18,24 +18,34 @@ export interface Trade {
   examples: string;
   /** false: not offered to new businesses in setup (still shown to a business that already has it). */
   inSetup?: false;
+  /** false: not a search filter, nor the business's trade line ("Something else"). */
+  inSearch?: false;
 }
 
+// In the order of who Tikka is for (docs/TARGET_BUSINESSES.md, 19 Dec 2026): bridal makeup, lashes and
+// gele first. Examples in owners' own words, the work they sell most first.
 export const TRADES: Trade[] = [
-  { id: "hair", name: "Hair", icon: "scissors", noun: "hair", examples: "Braids, wigs, silk press" },
-  { id: "makeup", name: "Makeup", icon: "sparkles", noun: "makeup", examples: "Glam, bridal, shoots" },
+  { id: "makeup", name: "Makeup", icon: "sparkles", noun: "makeup", examples: "Bridal, owambe glam, photoshoots" },
+  { id: "lashes", name: "Lashes & brows", icon: "eye", noun: "lash", examples: "Extensions, lamination, brow tint" },
+  { id: "gele", name: "Gele", icon: "crown", noun: "gele", examples: "Bridal gele, owambe, groups" },
+  { id: "hair", name: "Hair", icon: "scissors", noun: "hair", examples: "Braids, wig installs, silk press, locs" },
   { id: "nails", name: "Nails", icon: "hand", noun: "nail", examples: "Gel, acrylics, pedicure" },
-  { id: "lashes", name: "Lashes & brows", icon: "eye", noun: "lash", examples: "Extensions, lamination, microblading" },
   { id: "barber", name: "Barber", icon: "user-round", noun: "barbing", examples: "Cuts, beards, kids" },
-  { id: "spa", name: "Spa", icon: "flower-2", noun: "spa", examples: "Massage, facials, waxing" },
-  { id: "gele", name: "Gele", icon: "crown", noun: "gele", examples: "Tying, bridal, groups" },
-  { id: "photo", name: "Photography", icon: "camera", noun: "photography", examples: "Portraits, weddings, birthdays" },
+  { id: "spa", name: "Skin & spa", icon: "flower-2", noun: "spa", examples: "Facials, massage, waxing" },
+  { id: "photo", name: "Photography", icon: "camera", noun: "photography", examples: "Weddings, portraits, birthdays" },
   { id: "video", name: "Videography", icon: "video", noun: "videography", examples: "Weddings, events, music videos" },
-  { id: "content", name: "Content studio", icon: "clapperboard", noun: "content studio", examples: "Reels, product shoots, studio hire" },
+  { id: "content", name: "Studio hire", icon: "clapperboard", noun: "studio", examples: "Hire my studio, product shoots, reels" },
+  // Not on the list: no ready-made services (they add their own), Beauty for the rest of Tikka, never
+  // shown in search or as the business's trade line.
+  { id: "other", name: "Something else", icon: "plus", noun: "", examples: "Not on the list? Add your own services", inSearch: false },
   // Decided 18 Dec 2026: Tikka's bookings don't fit order-based fashion work (ready-by dates,
   // fittings, group orders), so new businesses can't pick it; online stores are a Tikka Studio offer.
   // Fashion businesses that already picked it keep it, with its services and category.
   { id: "fashion", name: "Fashion", icon: "shirt", noun: "fashion", examples: "Sewing, alterations, fittings", inSetup: false },
 ];
+
+/** The trades people can search by (not "Something else"). */
+export const SEARCH_TRADES: Trade[] = TRADES.filter((t) => t.inSearch !== false);
 
 export const isTrade = (id: string): id is TradeId => TRADES.some((t) => t.id === id);
 
@@ -45,7 +55,7 @@ export const setupTrades = (picked: readonly string[] | null | undefined = []): 
 
 /** The business's trades in the order the owner put them (their main one first). */
 export const tradesInOrder = (ids: readonly string[] | null | undefined): Trade[] =>
-  (ids ?? []).map((id) => TRADES.find((t) => t.id === id)).filter((t): t is Trade => !!t);
+  (ids ?? []).map((id) => SEARCH_TRADES.find((t) => t.id === id)).filter((t): t is Trade => !!t);
 
 /** "Makeup, hair" on a search card: the main two, else the category. */
 export function tradeLine(ids: readonly string[] | null | undefined, category: string): string {
@@ -164,6 +174,7 @@ const SERVICES: Record<TradeId, Preset[]> = {
     { name: "Music video", price: 400000, minutes: 600 },
     { name: "Event live stream", eventDay: true, price: 250000, minutes: 600 },
   ],
+  other: [],
   content: [
     { name: "Content day", options: [["Half day", 150000, 240], ["Full day", 250000, 480]] },
     { name: "Product shoot", options: [["5 products", 50000, 120], ["10 products", 90000, 180], ["20 products", 160000, 300]] },
@@ -198,6 +209,7 @@ const EXTRAS: Record<TradeId, [string, number][]> = {
   gele: [["Pins and accessories", 2000]],
   photo: [["10 more edited photos", 10000], ["Photo book", 60000], ["Extra hour", 30000], ["Framed print", 25000]],
   video: [["Drone shots", 80000], ["Same-day edit", 100000], ["Second camera operator", 80000], ["Raw footage", 30000]],
+  other: [],
   content: [["10 more edited photos", 15000], ["Model", 30000], ["Stylist", 25000], ["Makeup artist", 25000], ["Delivery in 48 hours", 30000]],
   fashion: [["Rush delivery (within a week)", 15000], ["Lining", 5000], ["Embroidery", 10000], ["Stoning", 15000]],
 };
@@ -285,7 +297,9 @@ export function presetRules(workPlace: WorkPlace, hasEventDays: boolean): string
 
 /** The category the rest of Tikka reads: Photography for photographers, videographers and content
  * studios, Fashion for fashion designers and tailors, else Beauty. */
-export function tradeCategory(trades: TradeId[]): "Beauty" | "Photography" | "Fashion" {
+export function tradeCategory(all: TradeId[]): "Beauty" | "Photography" | "Fashion" {
+  // "Something else" says nothing about the kind of business: the other picks decide.
+  const trades = all.filter((t) => t !== "other");
   if (trades.length > 0 && trades.every((t) => t === "fashion")) return "Fashion";
   return trades.length > 0 && trades.every((t) => t === "photo" || t === "video" || t === "content") ? "Photography" : "Beauty";
 }

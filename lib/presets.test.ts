@@ -58,12 +58,25 @@ describe("presets", () => {
   });
 
   it("gives every trade examples, at least three services and unique service names", () => {
-    for (const t of TRADES) {
+    for (const t of TRADES.filter((x) => x.id !== "other")) {
       expect(t.examples.length).toBeGreaterThan(0);
       const names = presetServices([t.id], "Lagos").services.map((s) => s.item.name);
       expect(names.length).toBeGreaterThanOrEqual(3);
       expect(new Set(names).size).toBe(names.length);
     }
+  });
+
+  it("gives Something else no ready-made services, no category and no trade line", () => {
+    expect(presetServices(["other"], "Lagos").services).toEqual([]);
+    expect(tradeCategory(["other"])).toBe("Beauty");
+    expect(tradeCategory(["photo", "other"])).toBe("Photography");
+    expect(tradeLine(["other"], "Beauty")).toBe("Beauty");
+    expect(tradeLine(["other", "nails"], "Beauty")).toBe("Nails");
+    expect(setupTrades().map((t) => t.id)).toContain("other");
+  });
+
+  it("puts the trades Tikka is for first: makeup, lashes, gele", () => {
+    expect(setupTrades().slice(0, 3).map((t) => t.id)).toEqual(["makeup", "lashes", "gele"]);
   });
 
   it("treats content studios like photographers", () => {
