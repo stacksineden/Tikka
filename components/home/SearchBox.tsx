@@ -8,7 +8,7 @@
 import { ArrowRight, ChevronLeft, ChevronRight, LocateFixed, MapPin, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { SEARCH_TRADES as TRADES, type TradeId } from "@/lib/presets";
+import { TRADES, type TradeId } from "@/lib/presets";
 import { matchPlaces, POPULAR, searchHref, watToday, whatLabel, whenLabel, type SearchQuery, type TimeOfDay, type When } from "@/lib/search";
 import { TRADE_ICONS } from "./tradeIcons";
 

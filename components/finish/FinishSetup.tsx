@@ -28,13 +28,14 @@ import {
   type LucideIcon,
   Shirt,
 } from "lucide-react";
+import { notListedWhatsApp } from "@/lib/studio-shared";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { finishSetupAction } from "@/app/app/finish/actions";
 import { farTripHint, presetRules, reachLabel, setupTrades, TRAVEL_REACHES, type TradeId } from "@/lib/presets";
 import type { TravelReach, WorkPlace } from "@/lib/types";
 
-const TRADE_ICONS: Record<TradeId, LucideIcon> = { hair: Scissors, makeup: Sparkles, nails: Hand, lashes: Eye, barber: UserRound, spa: Flower2, gele: Crown, photo: Camera, video: Video, content: Clapperboard, other: Plus, fashion: Shirt };
+const TRADE_ICONS: Record<TradeId, LucideIcon> = { hair: Scissors, makeup: Sparkles, nails: Hand, lashes: Eye, barber: UserRound, spa: Flower2, gele: Crown, photo: Camera, video: Video, content: Clapperboard, fashion: Shirt };
 type Step = "trade" | "work" | "rules";
 const STEPS: Step[] = ["trade", "work", "rules"];
 
@@ -125,6 +126,12 @@ export function FinishSetup({
                 );
               })}
             </div>
+            <p className="text-body text-center text-ink-muted">
+              Don&apos;t see what you do?{" "}
+              <a href={notListedWhatsApp()} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">
+                Message us on WhatsApp
+              </a>
+            </p>
           </>
         )}
 

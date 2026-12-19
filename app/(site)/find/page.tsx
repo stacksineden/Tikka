@@ -8,7 +8,7 @@ import { HomeHeader } from "@/components/home/HomeHeader";
 import { SearchBox } from "@/components/home/SearchBox";
 import { TRADE_ICONS } from "@/components/home/tradeIcons";
 import { SiteFooter } from "@/components/site/SiteChrome";
-import { SEARCH_TRADES as TRADES } from "@/lib/presets";
+import { TRADES } from "@/lib/presets";
 import { searchHref } from "@/lib/search";
 import { searchBusinesses, type BizCard as Card } from "@/lib/search-db";
 import { LoadingCards } from "@/components/ui/Loading";

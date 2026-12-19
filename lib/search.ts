@@ -3,7 +3,7 @@
 // works. Pure, so the search box, the results page and the tests agree. Days are West Africa Time.
 
 import { STATES } from "./nigeria";
-import { SEARCH_TRADES as TRADES, type TradeId } from "./presets";
+import { TRADES, type TradeId } from "./presets";
 
 export type When = "any" | "today" | "tomorrow" | "weekend" | "date";
 export type TimeOfDay = "morning" | "afternoon" | "evening";
