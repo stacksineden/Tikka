@@ -101,9 +101,26 @@ export function priceText(s: Pick<ServiceItem, "price" | "priceKind" | "unit" | 
   return `${naira(s.price)}${per}`;
 }
 
-/** No price to book online: "Ask for price" with no options. With bookings on, it can't be booked until priced. */
-export function needsPrice(s: Pick<ServiceItem, "price" | "priceKind" | "options">): boolean {
-  return !s.options?.length && (s.priceKind === "ask" || s.price === null);
+/**
+ * No price to book online: "Ask for price" with no options. With bookings on, it can't be booked until
+ * priced. A quote service never needs one: its price is sent in a quote.
+ */
+export function needsPrice(s: Pick<ServiceItem, "price" | "priceKind" | "options"> & { quote?: boolean }): boolean {
+  return !s.quote && !s.options?.length && (s.priceKind === "ask" || s.price === null);
+}
+
+/** Booked on the page: saved, priced, and not a quote service (those get Get a quote). */
+export function bookableOnline(s: Pick<ServiceItem, "id" | "price" | "priceKind" | "options" | "quote">): boolean {
+  return !!s.id && !s.quote && !needsPrice(s);
+}
+
+/** What a quote service shows where the price goes. */
+export const QUOTE_PRICE = "Price by quote";
+
+/** "Hi Glow Studio, I'd like a quote for Bridal makeup.": Get a quote's link before the page's script runs. */
+export function quoteWhatsApp(b: Pick<Business, "name" | "actions" | "ownerWhatsapp">, s: Pick<ServiceItem, "name">): string | null {
+  const n = bookingNumber(b);
+  return n ? `https://wa.me/${n.slice(1)}?text=${encodeURIComponent(`Hi ${b.name}, I'd like a quote for ${s.name}.`)}` : null;
 }
 
 /** The number "Book on WhatsApp" goes to: the Chat on WhatsApp button's, else the owner's. */
@@ -227,8 +244,8 @@ export function validateServices(services: ServiceItem[]): PageErrors {
     else if (tooLong(s.name, PAGE_LIMITS.serviceName)) e[`service-${i}`] = `Keep the name under ${PAGE_LIMITS.serviceName} characters.`;
     else if (tooLong(s.description, PAGE_LIMITS.serviceDescription)) e[`service-${i}`] = `Keep the description under ${PAGE_LIMITS.serviceDescription} characters.`;
     else if (tooLong(s.group, PAGE_LIMITS.group)) e[`service-${i}`] = `Keep the group under ${PAGE_LIMITS.group} characters.`;
-    else if (s.priceKind !== "ask" && (s.price === null || !Number.isFinite(s.price) || s.price < 0)) e[`service-${i}`] = "Add a price, or choose Ask for price.";
-    else if (s.unit === "item" && s.priceKind !== "ask" && !s.unitLabel?.trim()) e[`service-${i}`] = "Say what one is, like photo or look.";
+    else if (!s.quote && s.priceKind !== "ask" && (s.price === null || !Number.isFinite(s.price) || s.price < 0)) e[`service-${i}`] = "Add a price, or choose Ask for price.";
+    else if (!s.quote && s.unit === "item" && s.priceKind !== "ask" && !s.unitLabel?.trim()) e[`service-${i}`] = "Say what one is, like photo or look.";
   });
   return e;
 }

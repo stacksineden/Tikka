@@ -11,7 +11,7 @@ import { timeLabel, watParts } from "./bookings";
 import type { FollowUp } from "./follow-up";
 import type { OpeningHours } from "./types";
 
-export type JobKind = "payments" | "owed" | "tomorrow" | "tikka" | "follow_up" | "quiet";
+export type JobKind = "payments" | "quotes" | "owed" | "tomorrow" | "tikka" | "follow_up" | "quiet";
 
 /** A job's "done" as recorded: job_marks for the kinds new here, follow_up_marks for Follow up's. */
 export interface JobMark {
@@ -37,6 +37,8 @@ export interface Job {
   href?: string;
   /** The one button's word: "Send", "Check", "Share" or "Open". */
   action: string;
+  /** How many it stands for, in the summary line ("2 quotes to send"); 1 when unset. */
+  count?: number;
   /** How Done is recorded. None: the job goes when its cause does (payments checked, a booking made). */
   mark?: { via: "job" | "follow_up"; kind: string; ref: string };
 }
@@ -48,6 +50,8 @@ export interface JobsInput {
   link: string;
   /** Transfers to check (said sent, may have sent, part-paid or to send back). */
   payments: number;
+  /** Brides who asked for a quote from the page and haven't had one (lib/quote-requests.ts), newest first. */
+  quoteRequests?: { name: string; service: string }[];
   /** Balances still owed, from the sale. Today's own visits are left out (Your day takes them). */
   owed: { saleId: string; phone?: string; name: string; item: string; owedKobo: number; at: string; linkWaiting: boolean }[];
   /** Tomorrow's booked appointments. */
@@ -116,7 +120,20 @@ export function jobs(input: JobsInput): Job[] {
       action: "Check",
     });
 
-  // 2. Balances from earlier days, biggest first; a sent reminder rests for 3 days. A payment link
+  // 2. People who asked for a quote: a price sent soon wins the job. One job; Quotes has them all.
+  const asked = input.quoteRequests ?? [];
+  if (asked.length)
+    out.push({
+      id: "quotes",
+      kind: "quotes",
+      title: asked.length === 1 ? `${first(asked[0].name)} wants a quote` : `${asked.length} people want a quote`,
+      detail: asked.length === 1 ? asked[0].service : asked.slice(0, 3).map((a) => `${first(a.name)} (${a.service})`).join(", "),
+      href: "/app/quotes",
+      action: "Open",
+      count: asked.length,
+    });
+
+  // 2b. Balances from earlier days, biggest first; a sent reminder rests for 3 days. A payment link
   // already waiting is its own reminder.
   for (const o of [...input.owed].sort((a, b) => b.owedKobo - a.owedKobo)) {
     if (!o.phone || o.owedKobo <= 0 || o.linkWaiting || watParts(o.at).day >= today) continue;
@@ -202,9 +219,10 @@ export function jobs(input: JobsInput): Job[] {
 /** "3 reminders and 2 messages": the line under Things to do, and the morning brief later. */
 export function jobsSummary(list: Job[]): string {
   if (list.length === 0) return "You're all caught up.";
-  const n = (k: JobKind[]) => list.filter((j) => k.includes(j.kind)).length;
+  const n = (k: JobKind[]) => list.filter((j) => k.includes(j.kind)).reduce((sum, j) => sum + (j.count ?? 1), 0);
   const parts = [
     [n(["payments"]), "payment check", "payment checks"],
+    [n(["quotes"]), "quote to send", "quotes to send"],
     [n(["owed", "tomorrow"]), "reminder", "reminders"],
     [n(["tikka", "follow_up"]), "message", "messages"],
     [n(["quiet"]), "free day to fill", "free days to fill"],

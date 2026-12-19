@@ -4,7 +4,9 @@ import { CalendarSheet } from "@/components/business/CalendarSheet";
 import { demoDepositRule, getBookingRules, serviceLengths } from "@/lib/bookings-data";
 import { isDbId } from "@/lib/data";
 import { place } from "@/lib/format";
-import { bookingLink, bookingNumber, needsPrice, priceText } from "@/lib/page";
+import { QuoteRequestSheet } from "@/components/business/QuoteRequestSheet";
+import { areaExample } from "@/lib/nigeria";
+import { bookableOnline, bookingLink, bookingNumber, priceText, quoteWhatsApp } from "@/lib/page";
 import { collectionBookingLink, type ShownCollection } from "@/lib/portfolio";
 import { reachLabel } from "@/lib/presets";
 import { sheetTheme } from "@/lib/sheet-theme";
@@ -18,10 +20,28 @@ import type { Business, PageStyle } from "@/lib/types";
  * link (the href stays a working link before the script loads); `sheets` is the sheet itself.
  */
 export async function collectionBooking(ownerId: string, b: Business, c: ShownCollection, look: PageStyle): Promise<{ href: string | null; attrs: Record<string, string>; sheets: React.ReactNode }> {
-  const external = b.actions.find((a) => a.kind === "book")?.value.trim() || null;
   const number = bookingNumber(b);
+  // A collection whose service is priced by quote ("Bridal"): its button is Get a quote.
+  if (c.service?.quote) {
+    const s = c.service;
+    return {
+      href: quoteWhatsApp(b, s) ?? "#quote",
+      attrs: { "data-quote": "", "data-quote-name": s.name },
+      sheets: (
+        <QuoteRequestSheet
+          slug={b.slug}
+          business={b.name}
+          services={[{ name: s.name, people: !!s.perPerson || !!s.eventDay, description: s.description }]}
+          theme={sheetTheme(look, b.page?.galleryTone, b.brandColor, b.onBrandColor)}
+          whatsapp={number ? `https://wa.me/${number.slice(1)}` : null}
+          placeHint={areaExample(b.city) ? `e.g. ${areaExample(b.city)}, or the venue` : "The area, or the venue"}
+        />
+      ),
+    };
+  }
+  const external = b.actions.find((a) => a.kind === "book")?.value.trim() || null;
   const rules = external ? null : await getBookingRules(ownerId, b);
-  const bookable = b.services.filter((s) => s.id && !needsPrice(s));
+  const bookable = b.services.filter(bookableOnline);
   const calendar = !external && !!rules && bookable.length > 0;
   const sheet = calendar || (!external && !!number);
   const href = external ?? (calendar ? bookingLink(b) ?? "#book" : collectionBookingLink(b, c));

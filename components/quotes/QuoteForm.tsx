@@ -12,6 +12,7 @@ import { saveQuoteAction } from "@/app/app/quote-actions";
 import { watInstant, watParts } from "@/lib/bookings";
 import { phoneKey } from "@/lib/clients";
 import { naira } from "@/lib/format";
+import { requestPrefill, requestSummary, type QuoteRequest } from "@/lib/quote-requests";
 import { DEFAULT_QUOTE_DAYS, QUOTE_DAYS, QUOTE_LIMITS, QUOTE_PROBLEM_TEXT, quoteProblem, quoteTotal, suggestDeposit, type Quote, type QuoteLine } from "@/lib/quotes";
 
 export interface QuickLine {
@@ -34,18 +35,35 @@ const LENGTHS = [
 const toKobo = (s: string) => Math.round((Number(s.replace(/[^\d.]/g, "")) || 0) * 100);
 const toAmount = (kobo: number) => (kobo ? String(kobo / 100) : "");
 
-export function QuoteForm({ quote, quick, minDay }: { quote?: Quote; quick: QuickLine[]; minDay: string }) {
+export function QuoteForm({
+  quote,
+  quick,
+  minDay,
+  request,
+  startLines = [],
+}: {
+  quote?: Quote;
+  quick: QuickLine[];
+  minDay: string;
+  /** Answering a bride's request (Get a quote): the form starts from it, and saving closes it. */
+  request?: QuoteRequest;
+  /** The first lines, from the service she asked about (requestLines()). */
+  startLines?: QuickLine[];
+}) {
   const router = useRouter();
   const startParts = quote ? watParts(quote.startsAt) : null;
-  const [name, setName] = useState(quote?.firstName ?? "");
-  const [phone, setPhone] = useState(quote?.phone ? "0" + quote.phone.slice(4) : "");
-  const [title, setTitle] = useState(quote?.title ?? "");
-  const [day, setDay] = useState(startParts && startParts.day >= minDay ? startParts.day : "");
+  const from = request ? requestPrefill(request) : null;
+  const local = (e164?: string) => (e164?.startsWith("+234") ? "0" + e164.slice(4) : (e164 ?? ""));
+  const [name, setName] = useState(quote?.firstName ?? from?.firstName ?? "");
+  const [phone, setPhone] = useState(local(quote?.phone ?? from?.phone));
+  const [title, setTitle] = useState(quote?.title ?? from?.title ?? "");
+  const [day, setDay] = useState(startParts && startParts.day >= minDay ? startParts.day : from?.date && from.date >= minDay ? from.date : "");
   const [time, setTime] = useState(startParts ? `${String(Math.floor(startParts.minute / 60)).padStart(2, "0")}:${String(startParts.minute % 60).padStart(2, "0")}` : "06:00");
   const [wholeDay, setWholeDay] = useState(quote?.wholeDay ?? true);
   const [minutes, setMinutes] = useState(quote?.minutes ?? 120);
-  const [place, setPlace] = useState(quote?.place ?? "");
-  const [rows, setRows] = useState<Row[]>(quote?.lines.length ? quote.lines.map((l) => ({ label: l.label, amount: toAmount(l.kobo) })) : [{ label: "", amount: "" }]);
+  const [place, setPlace] = useState(quote?.place ?? from?.place ?? "");
+  const first = quote?.lines.length ? quote.lines : startLines;
+  const [rows, setRows] = useState<Row[]>(first.length ? first.map((l) => ({ label: l.label, amount: toAmount(l.kobo) })) : [{ label: "", amount: "" }]);
   const [deposit, setDeposit] = useState<string | null>(quote ? toAmount(quote.depositKobo) : null);
   const [note, setNote] = useState(quote?.note ?? "");
   const [days, setDays] = useState<number>(DEFAULT_QUOTE_DAYS);
@@ -88,7 +106,7 @@ export function QuoteForm({ quote, quick, minDay }: { quote?: Quote; quick: Quic
     const problem = quoteProblem(input, new Date());
     if (problem) return setError(QUOTE_PROBLEM_TEXT[problem]);
     start(async () => {
-      const r = await saveQuoteAction(quote?.id ?? null, input).catch(() => ({ kind: "error" as const }));
+      const r = await saveQuoteAction(quote?.id ?? null, input, request?.id).catch(() => ({ kind: "error" as const }));
       if (r.kind === "saved") {
         router.push(`/app/quotes?saved=${encodeURIComponent(r.id)}`);
         return;
@@ -106,11 +124,19 @@ export function QuoteForm({ quote, quick, minDay }: { quote?: Quote; quick: Quic
       }}
     >
       <div className="grid gap-1">
-        <h1 className="text-heading">{quote ? "Change the quote" : "Send a quote"}</h1>
+        <h1 className="text-heading">{quote ? "Change the quote" : request ? `Send ${request.firstName} a quote` : "Send a quote"}</h1>
         <p className="text-body text-ink-muted">
           {quote ? `${quote.firstName}'s link shows the new price as soon as you save.` : "Write it like you would on WhatsApp. They get a link with everything, and pay the deposit there to hold the date."}
         </p>
       </div>
+      {request && (
+        <div className="grid gap-1 rounded-md bg-surface-sunken px-3 py-3">
+          <span className="text-label">What {request.firstName} asked for</span>
+          <span className="text-body">{requestSummary(request)}</span>
+          {request.note && <span className="text-body text-ink-muted">&ldquo;{request.note}&rdquo;</span>}
+          <span className="text-caption text-ink-muted">We filled in what we could. Add your prices below.</span>
+        </div>
+      )}
 
       <fieldset className="grid gap-3">
         <legend className="text-[19px] mb-2 font-bold">Who is it for?</legend>

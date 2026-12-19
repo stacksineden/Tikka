@@ -136,3 +136,18 @@ describe("words", () => {
     expect(openOn(undefined, "2026-12-20")).toBe(true);
   });
 });
+
+describe("quote requests on Things to do", () => {
+  it("is one job after payments, counted per person in the summary", () => {
+    const list = jobs({ ...base, payments: 1, quoteRequests: [{ name: "Ada Obi", service: "Bridal makeup" }, { name: "Bisi", service: "Gele" }] });
+    expect(list.map((j) => j.kind)).toEqual(["payments", "quotes"]);
+    expect(list[1].title).toBe("2 people want a quote");
+    expect(list[1].href).toBe("/app/quotes");
+    expect(jobsSummary(list)).toBe("1 payment check and 2 quotes to send");
+  });
+  it("names one person", () => {
+    const [j] = jobs({ ...base, quoteRequests: [{ name: "Ada Obi", service: "Bridal makeup" }] });
+    expect(j.title).toBe("Ada wants a quote");
+    expect(j.detail).toBe("Bridal makeup");
+  });
+});

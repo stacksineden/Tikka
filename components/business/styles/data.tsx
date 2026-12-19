@@ -5,7 +5,7 @@ import { NotifyMe } from "@/components/market/NotifyMe";
 import { claimMode } from "@/lib/claim-mode";
 import { ACTION_LABEL, ActionIcon, actionHref } from "@/components/tikka/ActionIcon";
 import { clockTime, count, naira, place, shortDate } from "@/lib/format";
-import { focalPosition, heroHeadline, priceText, servicesByGroup, showsLocation, whereLine, type PageDrop } from "@/lib/page";
+import { focalPosition, heroHeadline, priceText, QUOTE_PRICE, servicesByGroup, showsLocation, whereLine, type PageDrop } from "@/lib/page";
 import { collectionLine, portfolioView, type ShownCollection } from "@/lib/portfolio";
 import { photoSrcSet, smallOf } from "@/lib/media-path";
 import { blurProps } from "@/lib/blur";
@@ -32,7 +32,7 @@ export function pageData({ b, reviews, serviceLinks, deposits, sheet, sections, 
   const wa = b.actions.find((a) => a.kind === "whatsapp");
   const call = b.actions.find((a) => a.kind === "call");
   const services = b.services.map((s, i) => {
-    const price = s.priceKind === "ask" || s.price === null ? "" : priceText(s);
+    const price = s.quote ? "" : s.priceKind === "ask" || s.price === null ? "" : priceText(s);
     const link = serviceLinks[i];
     const deposit = s.id ? deposits[s.id] : undefined;
     // The service's own photo, else the cover of the collection it's tied to.
@@ -42,13 +42,18 @@ export function pageData({ b, reviews, serviceLinks, deposits, sheet, sections, 
       key: s.id ?? `${s.name}-${i}`,
       name: s.name.trim().replace(/[\s,.;:–—-]+$/, ""),
       group: s.group?.trim() || "",
-      price: price || "Price on request",
+      price: s.quote ? QUOTE_PRICE : price || "Price on request",
+      /** "Get a quote" for a quote service, else "Book". */
+      action: s.quote ? "Get a quote" : "Book",
       duration: s.duration ?? "",
       description: s.description?.trim() ?? "",
       img,
       depositLine: deposit ? `${naira(deposit / 100)} deposit to book` : "",
-      // The booking sheet opens from these (BookingFlow / CalendarSheet listen for [data-book]).
-      linkProps: link ? { href: link, target: "_blank", rel: "noopener noreferrer", ...(sheet ? { "data-book": "", "data-book-id": s.id, "data-book-name": s.name, "data-book-price": price } : {}) } : null,
+      // The booking sheet opens from these (BookingFlow / CalendarSheet listen for [data-book]); a quote
+      // service opens Get a quote ([data-quote], QuoteRequestSheet).
+      linkProps: link
+        ? { href: link, target: "_blank", rel: "noopener noreferrer", ...(s.quote ? { "data-quote": "", "data-quote-name": s.name } : sheet ? { "data-book": "", "data-book-id": s.id, "data-book-name": s.name, "data-book-price": price } : {}) }
+        : null,
     };
   });
   const groups = servicesByGroup(services);

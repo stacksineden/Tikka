@@ -27,7 +27,7 @@ export function SoftPage(props: StylePageProps) {
   const d = pageData(props);
   const today = d.hours[0]?.[1];
   const fan = [d.page.aboutImageUrl, ...d.photos.map((p) => p.url)].filter((u): u is string => !!u && u !== d.hero).slice(0, 3);
-  const first = d.services.find((s) => s.price !== "Price on request");
+  const first = d.services.find((s) => s.price !== "Price on request" && s.action === "Book");
 
   return (
     <div id="biz" data-theme="light" className="st st-soft" style={d.style}>
@@ -188,7 +188,7 @@ export function SoftPage(props: StylePageProps) {
                                   <ArrowUpRight size={18} />
                                 </span>
                               )}
-                              {s.linkProps && <span className="sr-only">Book {s.name}</span>}
+                              {s.linkProps && <span className="sr-only">{s.action} {s.name}</span>}
                             </span>
                           </Tag>
                         </li>

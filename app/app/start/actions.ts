@@ -125,6 +125,8 @@ export async function saveStartPage(input: StartPage): Promise<Result> {
         options: options && options.length ? options : undefined,
         extras: input.extras.length ? input.extras.map((x) => ({ name: x.name.trim().slice(0, 40), price: naira(x.price) })) : undefined,
         eventDay: s.eventDay || undefined,
+        // "I send a quote for this": no price needed (lib/quote-requests.ts).
+        quote: s.quote || undefined,
         perPerson: (s.perPerson && options && options.length > 1) || undefined,
         // Per hour or per item (lib/units.ts): serviceTo() keeps it only when it's complete.
         ...(s.unit === "hour" || s.unit === "item"
@@ -140,7 +142,7 @@ export async function saveStartPage(input: StartPage): Promise<Result> {
     });
   if (!services.length) return { ok: false, error: "Tick at least one service." };
   // Deposits are worked out from the price, so every service needs one.
-  const unpriced = services.find((s) => !(s.price && s.price > 0) || s.options?.some((o) => !(o.price > 0)));
+  const unpriced = services.find((s) => !s.quote && (!(s.price && s.price > 0) || s.options?.some((o) => !(o.price > 0))));
   if (unpriced) return { ok: false, error: `Add a price for ${unpriced.name}.` };
 
   const current = await getBusiness(user);

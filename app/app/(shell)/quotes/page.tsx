@@ -6,6 +6,7 @@ import { QuoteList } from "@/components/quotes/QuoteList";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { getBusiness } from "@/lib/data";
 import { getQuotes } from "@/lib/quotes-data";
+import { getQuoteRequests } from "@/lib/quote-requests-data";
 import { getOwnerUser } from "@/lib/session";
 
 // Quotes (lib/quotes.ts): jobs the owner prices after talking, like a wedding. Owners only (rule 4).
@@ -18,10 +19,10 @@ async function Quotes({ searchParams }: { searchParams: Promise<{ saved?: string
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
   if (!b) redirect("/app");
-  const [quotes, { saved }] = await Promise.all([getQuotes(user, b), searchParams]);
+  const [quotes, requests, { saved }] = await Promise.all([getQuotes(user, b), getQuoteRequests(user, b), searchParams]);
   return (
     <div className="mx-auto grid max-w-2xl gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
-      <QuoteList quotes={quotes} businessName={b.name} fresh={typeof saved === "string" ? saved : undefined} />
+      <QuoteList quotes={quotes} requests={requests} businessName={b.name} fresh={typeof saved === "string" ? saved : undefined} />
     </div>
   );
 }

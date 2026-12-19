@@ -7,6 +7,7 @@
 import { Check, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { GroupField } from "@/components/page/GroupField";
+import { QuoteSwitch } from "@/components/page/QuoteSwitch";
 import { UnitFields } from "@/components/page/UnitFields";
 import { groupNames, OTHER_GROUP, PAGE_LIMITS } from "@/lib/page";
 import { durationLabel, TRADES, type PresetService } from "@/lib/presets";
@@ -19,6 +20,8 @@ const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
 /** A ticked service with a missing price can't take a deposit, so setup asks for one. */
 export function serviceProblem(s: ServiceItem): string | null {
   if (!s.name.trim()) return "Name this service.";
+  // A quote service needs no price: it's sent in a quote.
+  if (s.quote) return null;
   if (s.unit === "item" && !s.unitLabel?.trim()) return "Say what one is, like photo or look.";
   if (s.options?.length) {
     if (s.options.some((o) => !o.label.trim())) return "Name each choice.";
@@ -29,6 +32,7 @@ export function serviceProblem(s: ServiceItem): string | null {
 }
 
 export function priceSummary(s: ServiceItem): string {
+  if (s.quote) return s.minutes ? `Price by quote · ${durationLabel(s.minutes)}` : "Price by quote";
   if (s.options?.length) {
     const prices = s.options.map((o) => o.price || 0);
     const low = Math.min(...prices);
@@ -286,9 +290,11 @@ function SetupServiceSheet({
           </Labelled>
 
           <div className="grid grid-cols-2 gap-2">
-            <Naira label="Price" value={x.price ?? 0} onChange={(v) => patch({ price: v })} />
+            {!x.quote && <Naira label="Price" value={x.price ?? 0} onChange={(v) => patch({ price: v })} />}
             <TimeSelect label="Takes about" value={x.minutes ?? 60} onChange={(v) => patch({ minutes: v, duration: durationLabel(v) })} />
           </div>
+
+          <QuoteSwitch on={!!x.quote} onChange={(v) => patch({ quote: v || undefined })} />
 
           <GroupField id="setup-sv-group" value={x.group ?? ""} groups={groups} onChange={(v) => patch({ group: v || undefined })} />
 
@@ -297,7 +303,7 @@ function SetupServiceSheet({
               More options <span className="text-caption font-normal text-ink-muted">Per hour, per item, whole day</span>
             </summary>
             <div className="grid gap-4 border-t border-line p-3">
-              <UnitFields x={x} patch={patch} />
+              {!x.quote && <UnitFields x={x} patch={patch} />}
               <label className="flex min-h-11 items-center gap-3">
                 <Tick on={!!x.eventDay} label="Booked as a whole day" onClick={() => patch({ eventDay: !x.eventDay || undefined })} />
                 <span>

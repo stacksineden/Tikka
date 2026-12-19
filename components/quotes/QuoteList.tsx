@@ -8,15 +8,16 @@ import { CalendarDays, Check, ChevronDown, Loader2, MessageCircle, Pencil, Plus,
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { bookQuoteAction, cancelQuoteAction, markQuoteSentAction } from "@/app/app/quote-actions";
+import { bookQuoteAction, cancelQuoteAction, closeQuoteRequestAction, markQuoteSentAction, reopenQuoteRequestAction } from "@/app/app/quote-actions";
 import { Sheet } from "@/components/today/Sheet";
 import { watParts } from "@/lib/bookings";
 import { formatPhone } from "@/lib/clients";
 import { naira } from "@/lib/format";
 import { waLink } from "@/lib/leads";
+import { requestLine, requestReplyMessage, type QuoteRequest } from "@/lib/quote-requests";
 import { QUOTE_STATUS_TEXT, quoteMessage, quoteWhen, sortQuotes, type Quote } from "@/lib/quotes";
 
-export function QuoteList({ quotes, businessName, fresh }: { quotes: Quote[]; businessName: string; fresh?: string }) {
+export function QuoteList({ quotes, requests = [], businessName, fresh }: { quotes: Quote[]; requests?: QuoteRequest[]; businessName: string; fresh?: string }) {
   const list = sortQuotes(quotes);
   const open = list.filter((q) => q.status === "waiting" || q.status === "paying");
   const booked = list.filter((q) => q.status === "booked");
@@ -38,6 +39,19 @@ export function QuoteList({ quotes, businessName, fresh }: { quotes: Quote[]; bu
       </Link>
 
       {justSaved && <SendNow q={justSaved} businessName={businessName} />}
+
+      {requests.length > 0 && (
+        <section className="grid gap-2" aria-labelledby="qt-asked">
+          <h2 id="qt-asked" className="text-[19px] font-bold">
+            Asked for a quote <span className="text-ink-muted">· {requests.length}</span>
+          </h2>
+          <ul className="grid gap-2">
+            {requests.map((r) => (
+              <RequestRow key={r.id} r={r} businessName={businessName} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {open.length > 0 && (
         <section className="grid gap-2" aria-labelledby="qt-open">
@@ -65,7 +79,7 @@ export function QuoteList({ quotes, businessName, fresh }: { quotes: Quote[]; bu
         </section>
       )}
 
-      {!list.length && (
+      {!list.length && !requests.length && (
         <p className="text-body rounded-card border border-line bg-surface-raised px-4 py-5 text-ink-muted">
           No quotes yet. When a bride messages you about her wedding, tap Send a quote, add who&apos;s getting ready and your prices, and send it from your WhatsApp.
         </p>
@@ -86,6 +100,62 @@ export function QuoteList({ quotes, businessName, fresh }: { quotes: Quote[]; bu
         </section>
       )}
     </>
+  );
+}
+
+/** A bride's request from the business page: Send a quote (filled in from it); the rest behind More. */
+function RequestRow({ r, businessName }: { r: QuoteRequest; businessName: string }) {
+  const [more, setMore] = useState(false);
+  const [done, setDone] = useState(false);
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const reply = waLink(r.phone, requestReplyMessage(businessName, r));
+  const toggle = (close: boolean) =>
+    start(async () => {
+      const ok = close ? await closeQuoteRequestAction(r.id) : await reopenQuoteRequestAction(r.id);
+      if (ok) setDone(close);
+      if (!close) router.refresh();
+    });
+
+  if (done) {
+    return (
+      <li className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+        <span className="text-body">Done. {r.firstName} is off the list.</span>
+        <button type="button" className="text-label min-h-11 px-2 text-brand" disabled={pending} onClick={() => toggle(false)}>
+          Undo
+        </button>
+      </li>
+    );
+  }
+  return (
+    <li className="grid gap-2 rounded-card border border-brand bg-surface-raised px-4 py-3">
+      <div className="min-w-0">
+        <b className="block text-[17px] [overflow-wrap:anywhere]">
+          {r.firstName} · {r.service}
+        </b>
+        <span className="text-caption block text-ink-muted">{requestLine(r)}</span>
+        {r.note && <span className="text-caption mt-0.5 block [overflow-wrap:anywhere]">&ldquo;{r.note}&rdquo;</span>}
+      </div>
+      <Link href={`/app/quotes/new?from=${encodeURIComponent(r.id)}`} className="btn btn-primary min-h-12 w-full rounded-pill">
+        Send a quote
+      </Link>
+      <button type="button" className="text-label inline-flex min-h-11 items-center gap-1 justify-self-start text-ink-muted" onClick={() => setMore((m) => !m)} aria-expanded={more}>
+        <ChevronDown size={16} className={more ? "rotate-180" : ""} aria-hidden="true" /> More
+      </button>
+      {more && (
+        <div className="grid gap-2">
+          <span className="text-caption text-ink-muted">{formatPhone(r.phone)}</span>
+          {reply && (
+            <a href={reply} target="_blank" rel="noopener" className="btn btn-secondary min-h-12 rounded-pill">
+              <MessageCircle aria-hidden="true" /> Ask {r.firstName} something first
+            </a>
+          )}
+          <button type="button" className="btn btn-ghost min-h-12 rounded-pill" disabled={pending} onClick={() => toggle(true)}>
+            {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />} Done, take it off the list
+          </button>
+        </div>
+      )}
+    </li>
   );
 }
 

@@ -116,6 +116,8 @@ export interface ServiceRow {
   unit_min?: number | null;
   unit_max?: number | null;
   unit_minutes?: number | null;
+  /** Added by the quote_requests migration. */
+  quote?: boolean;
 }
 
 export interface PortfolioRow {
@@ -203,13 +205,15 @@ export function serviceFrom(r: ServiceRow): ServiceItem {
     unitMin: r.unit_min ?? undefined,
     unitMax: r.unit_max ?? undefined,
     unitMinutes: r.unit_minutes ?? undefined,
+    quote: r.quote || undefined,
   };
 }
 
 /** For save_services(): naira on screen, kobo in the database. */
 export function serviceTo(s: ServiceItem) {
   // No price means "Ask for price", whatever was picked (the database insists).
-  const priced = (s.priceKind ?? "fixed") !== "ask" && typeof s.price === "number";
+  // A quote service may have no price at all ("I send a quote for this").
+  const priced = (s.priceKind ?? "fixed") !== "ask" && typeof s.price === "number" && !(s.quote && !(s.price > 0));
   return {
     group_name: s.group?.trim() || null,
     name: s.name.trim(),
@@ -230,6 +234,7 @@ export function serviceTo(s: ServiceItem) {
     per_person: !!s.perPerson && (s.options?.length ?? 0) >= 2,
     questions: s.questions?.map((q) => q.trim()).filter(Boolean).slice(0, 3) ?? null,
     gap_minutes: s.gapMinutes ?? null,
+    quote: !!s.quote,
     // Per hour or per item: never with per person or event days, and per item needs its name (the database insists).
     ...unitTo(s),
   };

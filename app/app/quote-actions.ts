@@ -3,13 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { phoneKey } from "@/lib/clients";
 import { getBusiness } from "@/lib/data";
+import { closeQuoteRequest, reopenQuoteRequest } from "@/lib/quote-requests-data";
 import { bookQuote, cancelQuote, markQuoteSent, saveQuote, type BookQuoteResult, type SaveQuoteResult } from "@/lib/quotes-data";
 import type { QuoteInput } from "@/lib/quotes";
 import { getOwnerUser } from "@/lib/session";
 
 // Quotes (lib/quotes.ts): owners make, send, cancel and book them. Owners only (rule 4).
 
-export async function saveQuoteAction(id: string | null, input: QuoteInput): Promise<SaveQuoteResult> {
+export async function saveQuoteAction(id: string | null, input: QuoteInput, requestId?: string): Promise<SaveQuoteResult> {
   const user = await getOwnerUser();
   if (!user) return { kind: "not_found" };
   const b = await getBusiness(user);
@@ -32,8 +33,31 @@ export async function saveQuoteAction(id: string | null, input: QuoteInput): Pro
     note: input.note ? String(input.note).slice(0, 300) : undefined,
     days: Math.round(Number(input.days) || 7),
   });
+  // Answering a bride's request: it leaves "Asked for a quote".
+  if (r.kind === "saved" && requestId) await closeQuoteRequest(user, b, String(requestId), r.id);
   if (r.kind === "saved") revalidatePath("/app/quotes");
   return r;
+}
+
+/** "Done" on a request (they sorted it on WhatsApp), and Undo. */
+export async function closeQuoteRequestAction(id: string): Promise<boolean> {
+  const user = await getOwnerUser();
+  if (!user) return false;
+  const b = await getBusiness(user);
+  if (!b) return false;
+  const ok = await closeQuoteRequest(user, b, String(id));
+  revalidatePath("/app/quotes");
+  return ok;
+}
+
+export async function reopenQuoteRequestAction(id: string): Promise<boolean> {
+  const user = await getOwnerUser();
+  if (!user) return false;
+  const b = await getBusiness(user);
+  if (!b) return false;
+  const ok = await reopenQuoteRequest(user, b, String(id));
+  revalidatePath("/app/quotes");
+  return ok;
 }
 
 export async function markQuoteSentAction(id: string): Promise<void> {

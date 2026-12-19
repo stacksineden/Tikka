@@ -20,6 +20,7 @@ import { DepositsLiveCard } from "./DepositsLiveCard";
 import { ThingsToDo } from "./ThingsToDo";
 import { jobs as workOutJobs } from "@/lib/jobs";
 import { getJobMarks } from "@/lib/jobs-data";
+import { getQuoteRequests } from "@/lib/quote-requests-data";
 import { siteUrl } from "@/lib/supabase/env";
 import { TransfersOnCard } from "@/components/transfers/TransfersOnCard";
 import { earlyAccessState } from "@/lib/studio-db";
@@ -255,6 +256,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           businessName: business.name,
           link: `${siteUrl()}/${business.slug}`,
           payments: transfers.length + maybePaid.length + partPaid.length,
+          quoteRequests: (await getQuoteRequests(user, business).catch(() => [])).map((r) => ({ name: r.firstName, service: r.service })),
           owed: owedList(ledger).map(({ sale, owedKobo }) => ({ saleId: sale.id, phone: sale.phone, name: who(sale.phone, sale.name), item: sale.item, owedKobo, at: sale.at, linkWaiting: linkWaiting.has(sale.id) })),
           tomorrow: tomorrows
             .filter((b) => b.status === "booked")

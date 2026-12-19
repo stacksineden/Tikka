@@ -188,6 +188,8 @@ export interface ServiceItem {
   unitMax?: number;
   /** Per item: how long each takes; unset means the service's own time covers them all. */
   unitMinutes?: number;
+  /** "Do you send a quote for this?": the page shows Get a quote instead of Book, and it needs no price. */
+  quote?: boolean;
 }
 
 export interface ServiceOption {

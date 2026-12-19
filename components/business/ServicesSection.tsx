@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Clock } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { photoSrcSet } from "@/lib/media-path";
-import { focalPosition, priceText } from "@/lib/page";
+import { focalPosition, priceText, QUOTE_PRICE } from "@/lib/page";
 import { naira } from "@/lib/format";
 import type { ServiceItem } from "@/lib/types";
 import { blurProps } from "@/lib/blur";
@@ -105,7 +105,11 @@ export function ServicesSection({
             <li key={s.id ?? s.name} className="biz-card biz-rail-item relative">
               <Tag
                 {...(link ? { href: link, target: "_blank", rel: "noopener noreferrer" } : {})}
-                {...(link && sheet ? { "data-book": "", "data-book-id": s.id, "data-book-name": s.name, "data-book-price": s.priceKind === "ask" || s.price === null ? "" : priceText(s) } : {})}
+                {...(link && s.quote
+                  ? { "data-quote": "", "data-quote-name": s.name }
+                  : link && sheet
+                    ? { "data-book": "", "data-book-id": s.id, "data-book-name": s.name, "data-book-price": s.priceKind === "ask" || s.price === null ? "" : priceText(s) }
+                    : {})}
                 className="group flex h-full flex-col"
               >
                 {/* The photo stays clean: no text or fade on it. */}
@@ -131,7 +135,7 @@ export function ServicesSection({
                 {/* Three levels: the name (serif), the price (a small label), the description (muted). */}
                 <h4 className="biz-serif mt-5 text-[24px] leading-[1.15] tracking-[-0.01em] sm:text-[26px]">{cleanName(s.name)}</h4>
                 <p className={`biz-price mt-2 ${s.description ? "" : "mb-5"}`}>
-                  <span>{s.priceKind === "ask" || s.price === null ? "Price on request" : priceText(s)}</span>
+                  <span>{s.quote ? QUOTE_PRICE : s.priceKind === "ask" || s.price === null ? "Price on request" : priceText(s)}</span>
                   {s.duration && (
                     <span className="inline-flex items-center gap-1">
                       <span aria-hidden="true">·</span>
@@ -149,11 +153,11 @@ export function ServicesSection({
                 {s.description && <p className="text-body mb-5 mt-3 line-clamp-2 text-ink-muted">{s.description}</p>}
                 {link && (
                   <span className="biz-card-book" aria-hidden="true">
-                    Book
+                    {s.quote ? "Get a quote" : "Book"}
                     <ArrowUpRight size={18} className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </span>
                 )}
-                {link && <span className="sr-only">Book {s.name}</span>}
+                {link && <span className="sr-only">{s.quote ? "Get a quote for" : "Book"} {s.name}</span>}
               </Tag>
             </li>
           );

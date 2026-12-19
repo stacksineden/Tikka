@@ -8,8 +8,9 @@ import { StylePreview } from "@/components/page/StylePreview";
 import { UnitFields } from "@/components/page/UnitFields";
 import { PortfolioEditor } from "@/components/setup/PortfolioEditor";
 import { prepareAbout, prepareCropped, prepareHero, prepareService, uploadPhoto, type MediaKind, type Prepared } from "@/lib/media-client";
-import { focalPosition, heroHeadline, heroLine, needsPrice, OTHER_GROUP, PAGE_LIMITS, PAGE_STYLES, priceText, validateServices } from "@/lib/page";
+import { focalPosition, heroHeadline, heroLine, needsPrice, OTHER_GROUP, QUOTE_PRICE, PAGE_LIMITS, PAGE_STYLES, priceText, validateServices } from "@/lib/page";
 import { GroupField } from "./GroupField";
+import { QuoteSwitch } from "./QuoteSwitch";
 import type { PortfolioPlan } from "@/lib/portfolio";
 import type { Business, BusinessPage, FaqItem, PageStyle, ServeMode, ServiceItem, TeamMember } from "@/lib/types";
 
@@ -522,7 +523,7 @@ function ServicesCard({ b, bookingsOn }: { b: Business; bookingsOn: boolean }) {
                     <span className="min-w-0 flex-1 [contain:inline-size]">
                       <span className="text-body block truncate font-semibold">{x.name}</span>
                       <span className="text-caption block text-ink-muted">
-                        {bookingsOn && needsPrice(x) ? <b className="text-danger">Needs a price to be booked</b> : priceText(x)}
+                        {x.quote ? QUOTE_PRICE : bookingsOn && needsPrice(x) ? <b className="text-danger">Needs a price to be booked</b> : priceText(x)}
                         {sections.length < 2 && x.group ? ` · ${x.group}` : ""}
                       </span>
                     </span>
@@ -654,6 +655,8 @@ function ServiceSheet({
         <Field label="Name">
           <input className="input" value={x.name} maxLength={PAGE_LIMITS.serviceName} placeholder="e.g. Knotless braids" onChange={(e) => patch({ name: e.target.value })} ref={nameRef} enterKeyHint="next" />
         </Field>
+        <QuoteSwitch on={!!x.quote} onChange={(v) => patch({ quote: v || undefined })} />
+        {!x.quote && (
         <div className="grid gap-1.5">
           <span className="text-label">Price</span>
           {bookingsOn && x.priceKind === "ask" && !x.options?.length && (
@@ -700,7 +703,8 @@ function ServiceSheet({
             </span>
           )}
         </div>
-        {x.priceKind !== "ask" && <UnitFields x={x} patch={patch} />}
+        )}
+        {!x.quote && x.priceKind !== "ask" && <UnitFields x={x} patch={patch} />}
         <GroupField id={`group-${x.id}`} value={x.group ?? ""} groups={groups} onChange={(v) => patch({ group: v })} />
         <Field label="How long it takes (optional)">
           <input className="input" value={x.duration ?? ""} maxLength={20} placeholder="e.g. 1 hr" onChange={(e) => patch({ duration: e.target.value })} />

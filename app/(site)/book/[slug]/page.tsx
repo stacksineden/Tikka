@@ -15,7 +15,9 @@ import { demoDepositRule, getBookingRules } from "@/lib/bookings-data";
 import { getBusinessBySlug, getBusinessReviews, isDbId } from "@/lib/data";
 import { getSpacePhotos } from "@/lib/listing-db";
 import { place } from "@/lib/format";
-import { bookingLink, groupAnchor, needsPrice, pageStyle, priceText, servicesByGroup, withGroups } from "@/lib/page";
+import { bookableOnline, bookingLink, bookingNumber, groupAnchor, pageStyle, priceText, QUOTE_PRICE, quoteWhatsApp, servicesByGroup, withGroups } from "@/lib/page";
+import { QuoteRequestSheet } from "@/components/business/QuoteRequestSheet";
+import { areaExample } from "@/lib/nigeria";
 import { reachLabel, tradesInOrder } from "@/lib/presets";
 import { openLabel, searchHref } from "@/lib/search";
 import { sheetTheme } from "@/lib/sheet-theme";
@@ -44,7 +46,7 @@ export async function generateMetadata({ params }: PageProps<"/book/[slug]">): P
 const minutesLabel = (m?: number) => (!m ? "" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m >= 120 ? "s" : ""}${m % 60 ? ` ${m % 60} min` : ""}`);
 
 function servicePrice(s: ServiceItem): string {
-  return priceText(s);
+  return s.quote ? QUOTE_PRICE : priceText(s);
 }
 
 function Stars({ rating, count }: { rating?: number; count: number }) {
@@ -78,8 +80,9 @@ async function Listing({ params }: { params: PageProps<"/book/[slug]">["params"]
   // Booking works as on the business's own page: the booking sheet when bookings are on, else a
   // WhatsApp request, or the owner's own booking link.
   const external = b.actions.find((a) => a.kind === "book")?.value.trim() || null;
-  // Only priced services are booked online; "Ask for price" ones ask on WhatsApp (needsPrice()).
-  const bookable = b.services.filter((s) => s.id && !needsPrice(s));
+  // Only priced services are booked online; "Ask for price" ones ask on WhatsApp (needsPrice()), and
+  // quote services open Get a quote.
+  const bookable = b.services.filter(bookableOnline);
   const groups = servicesByGroup(b.services);
   const calendar = !external && !!rules && bookable.length > 0;
   // Only real bookings open a sheet here; otherwise Book goes straight to their WhatsApp (or their
@@ -215,7 +218,11 @@ async function Listing({ params }: { params: PageProps<"/book/[slug]">["params"]
                           {s.description && <p className="text-body line-clamp-3 text-ink-muted">{s.description}</p>}
                           <div className="flex items-center justify-between gap-3">
                             <b className="text-[15px]">{servicePrice(s)}</b>
-                            {href || sheet ? (
+                            {s.quote ? (
+                              <a href={quoteWhatsApp(b, s) ?? "#quote"} target="_blank" rel="noopener noreferrer" data-quote="" data-quote-name={s.name} className="btn btn-secondary shrink-0 rounded-pill px-5">
+                                Get a quote
+                              </a>
+                            ) : href || sheet ? (
                               <a {...bookAttrs(s)} className="btn btn-secondary shrink-0 rounded-pill px-5">
                                 Book
                               </a>
@@ -389,6 +396,16 @@ async function Listing({ params }: { params: PageProps<"/book/[slug]">["params"]
           via="search"
         />
       ) : null}
+      {b.services.some((s) => s.quote) && (
+        <QuoteRequestSheet
+          slug={b.slug}
+          business={b.name}
+          services={b.services.filter((s) => s.quote).map((s) => ({ name: s.name, people: !!s.perPerson || !!s.eventDay, description: s.description }))}
+          theme={sheetTheme(pageStyle(b), b.page?.galleryTone, b.brandColor, b.onBrandColor)}
+          whatsapp={bookingNumber(b) ? `https://wa.me/${bookingNumber(b)!.slice(1)}` : null}
+          placeHint={areaExample(b.city) ? `e.g. ${areaExample(b.city)}, or the venue` : "The area, or the venue"}
+        />
+      )}
     </>
   );
 }

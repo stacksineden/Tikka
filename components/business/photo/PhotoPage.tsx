@@ -6,7 +6,7 @@ import { DropBand } from "@/components/business/DropBand";
 import { ACTION_LABEL, ActionIcon, actionHref } from "@/components/tikka/ActionIcon";
 import { count, naira, place } from "@/lib/format";
 import { photoSrcSet } from "@/lib/media-path";
-import { focalPosition, heroHeadline, priceText, showsLocation, whereLine, type PageDrop, type SectionId } from "@/lib/page";
+import { focalPosition, heroHeadline, priceText, QUOTE_PRICE, showsLocation, whereLine, type PageDrop, type SectionId } from "@/lib/page";
 import { cameraChips } from "@/lib/photo-meta";
 import { collectionLine, portfolioView, type ShownCollection } from "@/lib/portfolio";
 import { formatTime } from "@/lib/setup";
@@ -415,7 +415,7 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
             <div className="pg-sessions">
               {b.services.map((s, i) => {
                 const link = serviceLinks[i];
-                const price = s.priceKind === "ask" || s.price === null ? "" : priceText(s);
+                const price = s.quote ? QUOTE_PRICE : s.priceKind === "ask" || s.price === null ? "" : priceText(s);
                 const meta = [s.duration, s.description].filter(Boolean).join(" · ");
                 return (
                   <div key={s.id ?? s.name} data-pg-r className="pg-session">
@@ -439,9 +439,9 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
                           target="_blank"
                           rel="noopener noreferrer"
                           className="pg-btn pg-btn-paper"
-                          {...(sheet ? { "data-book": "", "data-book-id": s.id, "data-book-name": s.name, "data-book-price": price } : {})}
+                          {...(s.quote ? { "data-quote": "", "data-quote-name": s.name } : sheet ? { "data-book": "", "data-book-id": s.id, "data-book-name": s.name, "data-book-price": price } : {})}
                         >
-                          Book <span className="sr-only">{s.name}</span>
+                          {s.quote ? "Get a quote" : "Book"} <span className="sr-only">{s.name}</span>
                         </a>
                       </div>
                     )}
