@@ -2,7 +2,7 @@
 
 import { BellRing, Check, Loader2, Share, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { followUpNudgeStateAction, middayCheckinStateAction, setFollowUpNudgeAction, pushStateAction, removePushAction, savePushAction, setMiddayCheckinAction, setTomorrowReminderAction, testPushAction, tomorrowReminderStateAction } from "@/app/push-actions";
+import { followUpNudgeStateAction, middayCheckinStateAction, morningBriefStateAction, setMorningBriefAction, setFollowUpNudgeAction, pushStateAction, removePushAction, savePushAction, setMiddayCheckinAction, setTomorrowReminderAction, testPushAction, tomorrowReminderStateAction } from "@/app/push-actions";
 
 // New lead alerts on the owner's phone (web push). Owners only; the server checks again.
 // - Android (and desktop Chrome, Edge, Firefox): Turn on alerts → the phone asks Allow → done.
@@ -269,6 +269,7 @@ export function LeadAlertsSetting({ vapidKey }: { vapidKey: string }) {
             {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
             Send a test notification
           </button>
+          <ReminderSwitch kind="morning" />
           <ReminderSwitch kind="midday" />
           <ReminderSwitch kind="tomorrow" />
           <ReminderSwitch kind="followUp" />
@@ -293,6 +294,12 @@ export function LeadAlertsSetting({ vapidKey }: { vapidKey: string }) {
  * a reminder, or the other way.
  */
 const REMINDERS = {
+  morning: {
+    title: "Your day ahead, at 7am",
+    text: "Every morning: how many appointments and who's first, payments to check and who owes you. Tap it to see what to do.",
+    state: morningBriefStateAction,
+    set: setMorningBriefAction,
+  },
   midday: {
     title: "How's today going, at 1pm",
     text: "Every day: who's done, who's next and new bookings, and a nudge to add walk-ins and anything you spent. Tap it to open Today.",

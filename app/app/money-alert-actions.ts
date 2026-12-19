@@ -10,6 +10,7 @@ import { dbSavePush } from "@/lib/push";
 import { getOwnerUser } from "@/lib/session";
 import { tomorrowReminderFor } from "@/lib/tomorrow-reminder-data";
 import { middayCheckinFor } from "@/lib/midday-checkin-data";
+import { morningBriefFor } from "@/lib/morning-brief-data";
 
 /** The alert as it would go out right now, for "Send it now". */
 export async function previewMoneyAlert(kind: "evening" | "weekly"): Promise<MoneyAlert | null> {
@@ -21,6 +22,12 @@ export async function previewMoneyAlert(kind: "evening" | "weekly"): Promise<Mon
 export async function previewTomorrowReminder(): Promise<{ title: string; body: string; url: string; tag: string } | null> {
   const user = await getOwnerUser();
   return user ? tomorrowReminderFor(user) : null;
+}
+
+/** The morning brief as it would say it now, for "Send it now". */
+export async function previewMorningBrief(): Promise<{ title: string; body: string; url: string; tag: string } | null> {
+  const user = await getOwnerUser();
+  return user ? morningBriefFor(user) : null;
 }
 
 /** The 1pm check-in as it would say it now, for "Send it now". */
