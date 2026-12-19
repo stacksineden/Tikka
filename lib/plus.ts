@@ -1,5 +1,7 @@
-// Tikka Plus (decided 27 Nov 2026; supabase/migrations/20261224140000_tikka_plus.sql): ₦10,000 a
-// month, paid month by month. Pure helpers shared by the pages; the database decides for real.
+// Tikka Plus (decided 27 Nov 2026; supabase/migrations/20261224140000_tikka_plus.sql): paid month by
+// month or 3 months at a time, never renewing by itself. From 21 Dec 2026 ₦25,000 a month or ₦65,000
+// for 3 months (docs/PLAN_2027.md, 20261231550000_plus_2027.sql); the price is the plus_prices row.
+// Pure helpers shared by the pages; the database decides for real.
 
 import type { Business } from "./types";
 
@@ -14,15 +16,20 @@ export function plusDaysLeft(until: string | undefined, now = new Date()): numbe
   return Math.max(0, Math.ceil((new Date(until).getTime() - now.getTime()) / 86_400_000));
 }
 
-/** What Plus adds, in owners' words (the pricing page, the Plus page). */
+/**
+ * What Plus adds, in owners' words (the pricing page, the Plus page). Bring a friend and the top of
+ * search still come with Plus but aren't pitched (frozen 17 Dec 2026, docs/PLAN_2027.md).
+ */
 export const PLUS_FEATURES = [
   "A drop every month to bring in new customers, with the results in naira",
   "If a drop brings fewer than 5 customers, your next one is free",
   "A loyalty card on their phone: visits fill it, and rewards bring them back",
-  "Bring a friend: each customer shares their own link, the friend gets a reward on their first visit, and your customer gets a thank-you",
   "Bring them back: who hasn't come in lately, this month's birthdays, and who claimed but never came, each one tap to WhatsApp",
-  "We put your business at the top when people search",
   "Room for 60 new photos and videos of your work every month",
   "No \u201cMade with Tikka\u201d on your page, and your own web address if you want one",
   "Help from Tikka's founder on WhatsApp",
 ] as const;
+
+/** The done-for-you setup (docs/PLAN_2027.md): ₦25,000 once, sold on WhatsApp through a Paystack
+ * payment page, with the first 30 days of Tikka Plus. Not a database price: nothing in Tikka charges it. */
+export const SETUP_PRICE_KOBO = 2_500_000;

@@ -7,7 +7,7 @@ import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
 // refund and liability wording is interim. scripts/check-legal.ts refuses a production build if a
 // blank or the placeholder marker comes back.
 const DRAFT = false;
-const UPDATED = "14 December 2026";
+const UPDATED = "21 December 2026";
 const CONTACT = "hello@usetikka.com";
 
 export const metadata: Metadata = {
@@ -123,13 +123,23 @@ const sections: LegalSection[] = [
   },
   {
     id: "paying",
-    title: "B. Paying for drops",
+    title: "B. Tikka Plus, setup and drops",
     body: (
       <ul>
         <li>
-          Drops come with Tikka Plus: ₦10,000 for 30 days with one drop, or ₦25,000 for 90 days with three drops you can use any time while Plus lasts. Another
+          Drops come with Tikka Plus: ₦25,000 for 30 days with one drop, or ₦65,000 for 90 days with three drops you can use any time while Plus lasts. Another
           drop while Plus lasts costs a set price. Prices are shown before you pay, in naira (₦). Plus never renews by itself;
           drops that come with it that you haven&apos;t used end when it ends.
+        </li>
+        <li>
+          These prices apply from 21 December 2026. If you bought Tikka Plus before then, the days you paid for stay as they are; your next purchase is at the
+          price shown when you buy.
+        </li>
+        <li>
+          Setup by Tikka: for ₦25,000, paid once, Tikka sets up your business on Tikka for you from the details you send (your prices, photos, hours, past
+          customers, ID and bank details), and gives you 30 days of Tikka Plus from the day it&apos;s live. We aim to finish within 2 working days of receiving
+          everything. You check what we set up and remain responsible for your prices, rules and details. Once we&apos;ve started work, the setup isn&apos;t
+          refunded.
         </li>
         <li>Payments go through Paystack. A drop goes live once its payment is confirmed.</li>
         <li>Single drops and season packs aren&apos;t sold any more, including to founding members. Drops and packs already paid for still work.</li>

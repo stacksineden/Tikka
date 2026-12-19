@@ -3,7 +3,7 @@ import { LiveTotals } from "@/components/landing/LiveTotals";
 import { StudioStrip } from "@/components/landing/StudioAndSpark";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { getDropTiers } from "@/lib/data";
-import { dbPlusPrice, dbPlusSale } from "@/lib/plus-db";
+import { dbPlusPrices, dbPlusSale } from "@/lib/plus-db";
 import { dbTransfersPublic } from "@/lib/payouts-db";
 import { SalePopup } from "@/components/promo/SalePopup";
 import { lastDayLabel } from "@/lib/promo";
@@ -19,12 +19,14 @@ export const BUSINESS_TITLE = "Tikka · Free booking page and deposits for busin
 export const BUSINESS_DESCRIPTION = "Drops that bring your followers through the door, and a free booking page with deposits that stop no-shows. For hair, makeup, nails, lashes and photographers across Nigeria.";
 
 export async function BusinessLanding() {
-  const [tiers, plusKobo, sale, transfers] = await Promise.all([
+  const [tiers, prices, sale, transfers] = await Promise.all([
     getDropTiers(),
-    dbPlusPrice().catch(() => null),
+    dbPlusPrices().catch(() => null),
     dbPlusSale().catch(() => null),
     dbTransfersPublic().catch(() => false),
   ]);
+  const plusKobo = prices?.monthKobo ?? null;
+  const quarterKobo = prices?.quarterKobo ?? null;
   return (
     <>
       <div className="stage bg-night">
@@ -41,8 +43,8 @@ export async function BusinessLanding() {
         <BizDrops />
         <BizSteps />
         <BizFeatures transfers={transfers} />
-        <BizPricing tiers={tiers} plusKobo={plusKobo} sale={sale} transfers={transfers} />
-        <BizFaq tiers={tiers} plusKobo={plusKobo} transfers={transfers} />
+        <BizPricing tiers={tiers} plusKobo={plusKobo} quarterKobo={quarterKobo} sale={sale} transfers={transfers} />
+        <BizFaq tiers={tiers} plusKobo={plusKobo} quarterKobo={quarterKobo} transfers={transfers} />
         <StudioStrip />
         <BizFinal />
       </main>

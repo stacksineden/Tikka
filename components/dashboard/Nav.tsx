@@ -31,6 +31,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/(auth)/actions";
+import { FRIEND_PITCH, SEARCH_PITCH } from "@/lib/features";
 
 type Item = { href: string; label: string; Icon: LucideIcon };
 
@@ -57,7 +58,8 @@ export const NAV_NEW: Item[] = [
   { href: "/app/money", label: "Money", Icon: Wallet },
   { href: "/app/check-payments", label: "Check payments", Icon: Landmark },
   { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
-  { href: "/app/friends", label: "Bring a friend", Icon: HandHeart },
+  // Frozen (lib/features.ts): in Settings while it isn't pitched.
+  ...(FRIEND_PITCH ? [{ href: "/app/friends", label: "Bring a friend", Icon: HandHeart }] : []),
   { href: "/app/page", label: "Your page", Icon: Globe },
   { href: "/app/redeem", label: "Check a code", Icon: ScanLine },
   { href: "/app/drops", label: "Drops", Icon: Layers },
@@ -296,9 +298,9 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
         { href: "/app/drops", label: "Drops", Icon: Layers, badge: account?.dropLive ? "Live" : undefined },
         { href: "/app/follow-up", label: "Follow up", Icon: MessageCircleHeart },
         { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
-        { href: "/app/friends", label: "Bring a friend", Icon: HandHeart },
+        ...(FRIEND_PITCH ? [{ href: "/app/friends", label: "Bring a friend", Icon: HandHeart }] : []),
         { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
-        { href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin },
+        ...(SEARCH_PITCH ? [{ href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin }] : []),
       ],
     },
     {

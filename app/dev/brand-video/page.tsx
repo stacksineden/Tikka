@@ -530,7 +530,7 @@ export default async function BrandVideoPage({ searchParams }: { searchParams: P
                   Your booking page, and <b>deposits to your bank</b>
                 </span>
               </div>
-              <p className="xv-mono" style={{ marginTop: 4, fontSize: 13, fontWeight: 700, letterSpacing: "0.12em", color: "var(--brand)" }}>TIKKA PLUS · ₦10,000 A MONTH</p>
+              <p className="xv-mono" style={{ marginTop: 4, fontSize: 13, fontWeight: 700, letterSpacing: "0.12em", color: "var(--brand)" }}>TIKKA PLUS · ₦25,000 A MONTH</p>
               <div className="bv-tick">
                 <i>✓</i>
                 <span>

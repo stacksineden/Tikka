@@ -4,6 +4,10 @@
 -- in search; the owner asks for their own web address (one open request); admin sees both.
 begin;
 
+-- These check the logic at the prices of the time (2027 prices: 152_plus_2027.sql).
+update public.plus_prices set price_kobo = 1000000 where id = 'monthly';
+update public.plus_prices set price_kobo = 2500000 where id = 'quarter';
+
 -- Full prices, whatever sale is on today (20261231260000_christmas_sale.sql has its own test).
 delete from public.promotions;
 

@@ -3,13 +3,15 @@ import Link from "next/link";
 import { Logo } from "./Logo";
 import { SiteMenu } from "./SiteMenu";
 import { WithHat } from "@/components/site/SantaHat";
+import { SEARCH_PITCH } from "@/lib/features";
 
+// Search and the marketplace are frozen (lib/features.ts): still in the footer, not in the header.
 const NAV = [
-  { href: "/find", label: "Find a business" },
+  ...(SEARCH_PITCH ? [{ href: "/find", label: "Find a business" }] : []),
   { href: "/#website", label: "How it works" },
   { href: "/#pricing", label: "Pricing" },
   { href: "/#faq", label: "FAQs" },
-  { href: "/drops", label: "Offers" },
+  ...(SEARCH_PITCH ? [{ href: "/drops", label: "Offers" }] : []),
   { href: "/studio", label: "Studio" },
 ];
 

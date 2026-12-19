@@ -240,4 +240,9 @@ export function studioWhatsApp(client?: string, number = STUDIO_WA_DEFAULT): str
   return `https://wa.me/${number.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 }
 
+/** "Get set up by Tikka" (docs/PLAN_2027.md): the founders sell the done-for-you setup on WhatsApp. */
+export function setupWhatsApp(number = STUDIO_WA_DEFAULT): string {
+  return `https://wa.me/${number.replace(/\D/g, "")}?text=${encodeURIComponent("Hi Tikka, I'd like you to set up my business for me.")}`;
+}
+
 export const BUDGET_RANGES = ["Under ₦200,000", "₦200,000 – ₦500,000", "₦500,000 – ₦1,000,000", "Over ₦1,000,000"] as const;

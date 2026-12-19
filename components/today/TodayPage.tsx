@@ -29,6 +29,7 @@ import { PlusSaleCard } from "@/components/promo/PlusSaleCard";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
+import { SEARCH_PITCH } from "@/lib/features";
 import { dbPlusState } from "@/lib/plus-db";
 import { lastDayLabel } from "@/lib/promo";
 import { priceLabel } from "@/lib/pricing";
@@ -209,7 +210,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     business.listingGraceUntil && new Date(business.listingGraceUntil).getTime() > now.getTime()
       ? new Date(new Date(business.listingGraceUntil).getTime() - 1).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Lagos" })
       : null;
-  const listingPrompt = missing.length === 0 && isDbId(business.id) && !business.listingTermsAt;
+  const listingPrompt = SEARCH_PITCH && missing.length === 0 && isDbId(business.id) && !business.listingTermsAt;
   // Tikkas that run out today or tomorrow and aren't used: a nudge to message them or give more time.
   const ending = clients
     .filter((c) => c.openTikka?.expiresAt && tikkaUseBy(c.openTikka.expiresAt, now).soon)
@@ -348,7 +349,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
             <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
           </Link>
         )}
-        {missing.length === 0 && isDbId(business.id) && !business.listingTermsAt && (
+        {listingPrompt && (
           // Tikka's search (20261218100000_listing_journey.sql): a choice with terms. Businesses listed
           // before them have until their date; everyone else is invited once setup is done.
           <Link href="/app/settings/listing" className={`flex items-center gap-3 rounded-card border-2 px-4 py-3.5 ${graceDay ? "border-gold bg-gold-soft" : "border-line bg-surface-raised"}`}>
