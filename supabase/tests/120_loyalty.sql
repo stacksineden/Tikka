@@ -93,6 +93,12 @@ begin
   assert (select count(*) from t where k like '%_bk' and v is not null) = 3, 'bookings made';
 end $$;
 
+-- Only a customer who came in can send a friend (Bring a friend, 20261231370000): Ada paid for a visit last month.
+reset role;
+insert into public.sales (business_id, at, name, item, total_kobo, phone)
+values ((select v::uuid from t where k = 'biz'), now() - interval '30 days', 'Ada', 'Pedicure', 800000, '+2348012000001'),
+       ((select v::uuid from t where k = 'biz'), now() - interval '40 days', 'Bola', 'Pedicure', 800000, '+2348012000005');
+
 set local role service_role;
 do $$
 declare

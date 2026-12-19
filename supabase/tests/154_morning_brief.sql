@@ -26,7 +26,7 @@ values ((select v from t where k = 'biz'), '00000000-0000-4000-c154-000000000002
 -- one yesterday and one tomorrow.
 insert into public.bookings (business_id, service_name, minutes, starts_at, ends_at, first_name, phone, source, code, view_token, status)
 select (select v from t where k = 'biz'), svc, 60, s, s + interval '1 hour', who, '+23480315400' || lpad(n::text, 2, '0'), 'page',
-       'BK-MOBR' || (array['AA','AC','AD','AE','AF','AG','AH','AJ'])[n], md5('t154' || n), st
+       'BK-MDKR' || (array['AA','AC','AD','AE','AF','AG','AH','AJ'])[n], md5('t154' || n), st
 from (values
   (1, 'Bisi', 'Braids', 15, 0, 'booked'),
   (2, 'Ada', 'Knotless braids', 9, 0, 'arrived'),
@@ -41,7 +41,7 @@ lateral (select ((((now() at time zone 'Africa/Lagos')::date + plus)::timestamp 
 
 -- The held one says they sent a transfer and waits for the owner.
 update public.bookings set pay_by = 'transfer', deposit_kobo = 500000, transfer_sent_at = now()
-where code = 'BK-MOBRAE';
+where code = 'BK-MDKRAE';
 
 -- Sales: two from earlier days still owing (₦6,000 and ₦15,000 left), one earlier paid in full,
 -- one today owing (not counted: today's are on Today already).

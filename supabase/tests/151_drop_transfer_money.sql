@@ -32,10 +32,10 @@ insert into t select 'claim', id from public.claims where phone = '+234815100000
 insert into public.pay_links (business_id, token, amount_kobo, note, customer_name, claim_id, lead_id, subaccount_code, paystack_mode, pay_by, status, paid_kobo, paid_at, transfer_answer)
 select (select v from t where k = 'biz'), x.token, x.amount, 'Soft glam', 'Rachael', c.id, c.lead_id, x.sub, x.mode, x.pay_by, x.status, x.paid, x.paid_at, x.answer
 from public.claims c,
-  (values ('transfer151a', 1000000, null, null, 'transfer', 'paid', 1000000, now(), 'received'),
-          ('paystack151l', 600000, 'ACCT_151', 'live', 'paystack', 'paid', 600000, now(), null),
-          ('paystack151t', 500000, 'ACCT_151', 'test', 'paystack', 'paid', 500000, now(), null),
-          ('transfer151b', 1000000, null, null, 'transfer', 'open', null, null, null))
+  (values ('trnsfr151a', 1000000, null, null, 'transfer', 'paid', 1000000, now(), 'received'),
+          ('pystck151l', 600000, 'ACCT_151', 'live', 'paystack', 'paid', 600000, now(), null),
+          ('pystck151t', 500000, 'ACCT_151', 'test', 'paystack', 'paid', 500000, now(), null),
+          ('trnsfr151b', 1000000, null, null, 'transfer', 'open', null, null, null))
     as x(token, amount, sub, mode, pay_by, status, paid, paid_at, answer)
 where c.id = (select v from t where k = 'claim');
 

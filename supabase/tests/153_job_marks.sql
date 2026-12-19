@@ -30,11 +30,11 @@ begin
   m := public.job_marks((select v from t where k = 'biz'));
   assert jsonb_array_length(m) = 2, 'two marks: ' || m::text;
   assert m @> '[{"kind":"tomorrow","ref":"booking-1","skipped":true}]', 'skipped kept: ' || m::text;
-  -- Marking again moves the date on and records it as sent.
-  select done_at into first_at from public.job_marks where ref = 'booking-1';
-  perform pg_sleep(0.01);
+  -- Marking again records it as sent (the date moves on; within one test transaction now() stays put).
+  first_at := (select (e ->> 'at')::timestamptz from jsonb_array_elements(m) e where e ->> 'ref' = 'booking-1');
   assert public.mark_job((select v from t where k = 'biz'), 'tomorrow', 'booking-1'), 'sent after all';
-  assert (select done_at > first_at and not skipped from public.job_marks where ref = 'booking-1'), 'moved on, not skipped';
+  m := public.job_marks((select v from t where k = 'biz'));
+  assert (select (e ->> 'at')::timestamptz >= first_at and not (e ->> 'skipped')::boolean from jsonb_array_elements(m) e where e ->> 'ref' = 'booking-1'), 'sent, not skipped: ' || m::text;
   assert public.unmark_job((select v from t where k = 'biz'), 'owed', 'sale-1'), 'undone';
   assert jsonb_array_length(public.job_marks((select v from t where k = 'biz'))) = 1, 'one left';
 end $$;
