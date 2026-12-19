@@ -62,8 +62,6 @@ import {
   SUGGESTED_DEPOSIT_PERCENT,
   setupTrades,
   TRADES,
-  tradeCategory,
-  tradeLine,
   travelFeeFor,
   type PresetExtra,
   type PresetService,
@@ -874,14 +872,12 @@ function StartFlowScreens({
 
         {step === "look" && (
           <>
-            <Title title="Your logo and brand colour" lead="They go on your booking page, your Book button and your business cards." />
+            <Title title="Your logo and brand colour" lead="They go on your booking page, your Book button and your business cards. Here's how they look." />
             <PagePreview
               name={name}
               initials={initialsFrom(name) || "AB"}
               logoUrl={hasLogo ? logoUrl : undefined}
               brandColor={brandColor}
-              line={tradeLine(trades, tradeCategory(trades))}
-              services={(services.some((x) => x.on) ? services.filter((x) => x.on) : ideas).map((x) => x.item)}
             />
             <div className="grid gap-2.5">
               <span className="text-label">Do you have a logo?</span>
