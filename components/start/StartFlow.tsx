@@ -49,7 +49,7 @@ import { prepareLogo, preparePortfolio, uploadMedia, uploadPhoto } from "@/lib/m
 import { PagePreview } from "./PagePreview";
 import { BRAND_SWATCHES, checkBrandColor, colorName, parseColor, SWATCHES } from "@/lib/color";
 import { ServicesEditor, serviceProblem } from "./ServicesEditor";
-import { citiesFor, STATE_NAMES } from "@/lib/nigeria";
+import { areaExample, citiesFor, STATE_NAMES } from "@/lib/nigeria";
 import {
   depositOn,
   EVENT_DEPOSIT_PERCENT,
@@ -264,8 +264,9 @@ function StartFlowScreens({
   const [hasLogo, setHasLogo] = useState<boolean | null>(p?.hasLogo ?? null);
   const [colorText, setColorText] = useState(p?.colorText ?? "");
   const [tagline, setTagline] = useState(p?.tagline ?? r?.tagline ?? "");
-  const [state, setState] = useState(p?.state ?? r?.state ?? "Oyo");
-  const [city, setCity] = useState(p?.city ?? r?.city ?? "Ibadan");
+  // Nothing picked for them (19 Dec 2026): the state sets their suggested prices, travel fee and search.
+  const [state, setState] = useState(p?.state ?? r?.state ?? "");
+  const [city, setCity] = useState(p?.city ?? r?.city ?? "");
   const [area, setArea] = useState(p?.area ?? r?.area ?? "");
   const [workPlace, setWorkPlace] = useState<WorkPlace | null>(p ? p.workPlace : (r?.workPlace ?? null));
   const [travelFee, setTravelFee] = useState(p?.travelFee ?? travelFeeFor("Oyo"));
@@ -974,7 +975,7 @@ function StartFlowScreens({
 
         {step === "where" && (
           <>
-            <Title title="Where are you?" lead="Customers see this on your page." />
+            <Title title="Where are you?" lead="Customers see your area, like Lekki, Lagos. Never your street address." />
             <Field id="s-state" label="State">
               <select
                 id="s-state"
@@ -986,20 +987,24 @@ function StartFlowScreens({
                   setTravelFee(travelFeeFor(e.target.value));
                 }}
               >
+                <option value="" disabled>
+                  Pick your state
+                </option>
                 {STATE_NAMES.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
             </Field>
             <Field id="s-city" label="City or town">
-              <select id="s-city" className="input h-13 text-[17px]" value={city} onChange={(e) => setCity(e.target.value)}>
+              <select id="s-city" className="input h-13 text-[17px]" value={city} disabled={!state} onChange={(e) => setCity(e.target.value)}>
+                {!state && <option value="">Pick your state first</option>}
                 {citiesFor(state).map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>
             </Field>
-            <Field id="s-area" label="Area" hint="The part of town people know, like Bodija or Lekki Phase 1.">
-              <input id="s-area" className="input h-13 text-[17px]" value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. Bodija" maxLength={40} />
+            <Field id="s-area" label="Area" hint="The part of town people know, not your street.">
+              <input id="s-area" className="input h-13 text-[17px]" value={area} onChange={(e) => setArea(e.target.value)} placeholder={areaExample(city) ? `e.g. ${areaExample(city)}` : "The area people know"} maxLength={40} />
             </Field>
             {flow9 && (
               <>

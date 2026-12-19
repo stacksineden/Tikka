@@ -43,6 +43,12 @@ export const STATES: { name: string; cities: string[] }[] = [
 
 export const STATE_NAMES = STATES.map((s) => s.name);
 
+/** An area people in that city would know, for the example under "Area" ("e.g. Lekki"). */
+export function areaExample(city: string): string {
+  const known: Record<string, string> = { Lagos: "Lekki", Abuja: "Wuse", Ibadan: "Bodija", "Port Harcourt": "GRA Phase 2", Kano: "Nassarawa GRA", Enugu: "Independence Layout", Owerri: "New Owerri", Uyo: "Ewet Housing" };
+  return known[city] ?? "";
+}
+
 export function citiesFor(state: string): string[] {
   return STATES.find((s) => s.name === state)?.cities ?? [];
 }
