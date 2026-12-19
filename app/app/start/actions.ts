@@ -16,7 +16,7 @@ import { BusinessSaveError, filePhotos, getBusiness, isDbId, saveBusiness, saveC
 import { COLLECTION_NAME_MAX } from "@/lib/portfolio";
 import { MAX_GROUPS, serviceForGroup } from "@/lib/work-groups";
 import { saveBookingSettings, saveDemoDeposit } from "@/lib/bookings-data";
-import { dbSaveDepositSettings } from "@/lib/bookings-db";
+import { dbSaveDepositSettings, dbSetEventDeposit } from "@/lib/bookings-db";
 import { checkBrandColor, parseColor, SWATCHES } from "@/lib/color";
 import { STATE_NAMES } from "@/lib/nigeria";
 import { isTrade, tradeCategory, type TradeId } from "@/lib/presets";
@@ -63,6 +63,8 @@ export interface StartMoney {
    * their ID and their bank account is in (private.deposit_on()), with nothing more to switch on.
    */
   deposit?: { mode: "percent"; percent: number; counts: boolean } | { mode: "fixed"; amount: number; counts: boolean } | { mode: "off"; counts: boolean };
+  /** Weddings and events: what holds the date (20 to 100), only when they have a whole-day service. */
+  eventPercent?: number;
   rules: string[];
 }
 
@@ -273,6 +275,7 @@ export async function saveStartMoney(input: StartMoney): Promise<Result> {
   const b = await getBusiness(user);
   if (!b) return { ok: false, error: "Set up your page first." };
   const d = input.deposit;
+  const eventPercent = input.eventPercent == null ? undefined : Math.max(20, Math.min(100, Math.round(input.eventPercent)));
   if (d) {
     const percent = d.mode === "percent" ? Math.max(10, Math.min(100, Math.round(d.percent))) : undefined;
     const fixedKobo = d.mode === "fixed" ? Math.max(100_000, Math.min(100_000_000, naira(d.amount) * 100)) : undefined;
@@ -280,8 +283,12 @@ export async function saveStartMoney(input: StartMoney): Promise<Result> {
       // Saved now, charged once the ID is approved and the bank account is in (no "switch on" later).
       const kind = await dbSaveDepositSettings(b.id, { mode: d.mode, percent: percent ?? null, fixedKobo: fixedKobo ?? null, counts: d.counts, services: {} }).catch(() => "error");
       if (kind !== "saved") return { ok: false, error: "We couldn't save your deposit. Try again." };
+      if (eventPercent && (await dbSetEventDeposit(b.id, eventPercent).catch(() => "error")) !== "saved") return { ok: false, error: "We couldn't save your wedding deposit. Try again." };
     } else {
-      await saveDemoDeposit(user, d.mode === "off" ? { mode: "off", counts: d.counts } : d.mode === "percent" ? { mode: "percent", percent: percent!, counts: d.counts } : { mode: "fixed", fixedKobo: fixedKobo!, counts: d.counts });
+      await saveDemoDeposit(user, {
+        ...(d.mode === "off" ? { mode: "off", counts: d.counts } : d.mode === "percent" ? { mode: "percent", percent: percent!, counts: d.counts } : { mode: "fixed", fixedKobo: fixedKobo!, counts: d.counts }),
+        eventPercent,
+      });
     }
   }
   const rules = input.rules.map((r) => r.trim().slice(0, 240)).filter(Boolean).slice(0, 10);

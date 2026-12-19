@@ -404,6 +404,7 @@ export async function dbBookingSetup(businessId: string): Promise<BookingSetup> 
           percent: (r.deposit as Row).percent == null ? undefined : Number((r.deposit as Row).percent),
           fixedKobo: (r.deposit as Row).fixed_kobo == null ? undefined : Number((r.deposit as Row).fixed_kobo),
           counts: (r.deposit as Row).counts !== false,
+          eventPercent: (r.deposit as Row).event_percent == null ? undefined : Number((r.deposit as Row).event_percent),
         }
       : undefined,
     serviceDeposits: Object.fromEntries(
@@ -648,6 +649,14 @@ export async function dbSaveDepositSettings(
     p_counts: s.counts,
     p_services: s.services,
   });
+  if (error) return "error";
+  return String((data as Row)?.kind ?? "error");
+}
+
+/** The wedding deposit (set_event_deposit(), owner only): 20 to 100. */
+export async function dbSetEventDeposit(businessId: string, percent: number): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_event_deposit", { p_business: businessId, p_percent: percent });
   if (error) return "error";
   return String((data as Row)?.kind ?? "error");
 }

@@ -266,6 +266,19 @@ export function durationLabel(m: number): string {
 /** The suggested deposit: 30% (docs/OWNER_JOURNEYS.md decision 1). Event days take 50%. */
 export const SUGGESTED_DEPOSIT_PERCENT = 30;
 export const EVENT_DEPOSIT_PERCENT = 50;
+/** What an owner can take to hold a wedding or event date (100 is the full price). */
+export const EVENT_DEPOSIT_CHOICES = [30, 50, 70, 100] as const;
+
+/** The dearest priced wedding or event service (booked as a whole day, not by quote), to show a deposit on. */
+export function dearestEvent(services: readonly { name: string; eventDay?: boolean; quote?: boolean; price: number | null; options?: { price: number }[] }[]): { name: string; price: number } | null {
+  const priced = services
+    .filter((s) => s.eventDay && !s.quote)
+    .map((s) => ({ name: s.name, price: s.options?.length ? Math.max(...s.options.map((o) => o.price)) : (s.price ?? 0) }))
+    .filter((s) => s.price > 0)
+    .sort((a, b) => b.price - a.price);
+  return priced[0] ?? null;
+}
+
 
 /** What a deposit comes to on a price: rounded up to ₦500, at least ₦1,000, never above the price. */
 export function depositOn(price: number, choice: { mode: "percent"; percent: number } | { mode: "fixed"; amount: number }): number {
@@ -275,14 +288,15 @@ export function depositOn(price: number, choice: { mode: "percent"; percent: num
 }
 
 /** The booking rules a new business starts with (decision 2: filled in, the owner changes any line). */
-export function presetRules(workPlace: WorkPlace, hasEventDays: boolean): string[] {
+export function presetRules(workPlace: WorkPlace, hasEventDays: boolean, eventPercent: number = EVENT_DEPOSIT_PERCENT): string[] {
   const rules = [
     "Please come on time. If you're more than 30 minutes late, we may not be able to see you and the deposit stays with us.",
     "To move your booking, tell us at least 24 hours before.",
     "If you cancel or don't come, the deposit is not refunded.",
   ];
   if (workPlace !== "shop") rules.push("For home visits, please be ready at the time you booked.");
-  if (hasEventDays) rules.push(`Wedding and event days need a ${EVENT_DEPOSIT_PERCENT}% deposit to hold the date.`);
+  if (hasEventDays)
+    rules.push(eventPercent >= 100 ? "Wedding and event days are paid in full to hold the date." : `Wedding and event days need a ${eventPercent}% deposit to hold the date.`);
   return rules;
 }
 

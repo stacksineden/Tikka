@@ -89,6 +89,8 @@ export interface DepositSettings {
   percent?: number;
   fixedKobo?: number;
   counts: boolean;
+  /** Wedding and event days (whole-day services): this % to hold the date, 50 by default (20261231620000_event_deposit.sql). */
+  eventPercent?: number;
 }
 
 export interface BookingSetup {

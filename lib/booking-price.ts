@@ -26,6 +26,8 @@ export interface DepositRule {
   percent?: number;
   fixedKobo?: number;
   counts: boolean;
+  /** Wedding and event days: the owner's % to hold the date (EVENT_DEPOSIT_PERCENT until they pick). */
+  eventPercent?: number;
 }
 
 export interface BookingPrice {
@@ -91,8 +93,9 @@ export function priceBooking(service: ServiceItem, choice: BookingChoice, travel
   let depositNaira = 0;
   let depositLabel = "";
   if (service.eventDay) {
-    depositNaira = depositOn(totalNaira, { mode: "percent", percent: EVENT_DEPOSIT_PERCENT });
-    depositLabel = `${EVENT_DEPOSIT_PERCENT}%`;
+    const pct = deposit?.eventPercent ?? EVENT_DEPOSIT_PERCENT;
+    depositNaira = depositOn(totalNaira, { mode: "percent", percent: pct });
+    depositLabel = pct >= 100 ? "" : `${pct}%`;
   } else if (deposit && deposit.mode === "percent") {
     depositNaira = depositOn(totalNaira, { mode: "percent", percent: deposit.percent ?? 30 });
     depositLabel = `${deposit.percent ?? 30}%`;

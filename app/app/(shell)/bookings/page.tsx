@@ -27,7 +27,7 @@ import { MonthCalendar, type MonthDay } from "@/components/today/MonthCalendar";
 import { BookingSettingsV2 } from "@/components/settings/BookingSettingsV2";
 import { dbGetFeePayer } from "@/lib/customer-fee-db";
 import { WaitlistList } from "@/components/today/WaitlistList";
-import { START_HOURS } from "@/lib/presets";
+import { dearestEvent, EVENT_DEPOSIT_PERCENT, START_HOURS } from "@/lib/presets";
 import { getBookingRules, getNoShowRule, getWaitlist } from "@/lib/bookings-data";
 import { dayLabel, freeDays, openRange, todayKey, watParts, type Booking } from "@/lib/bookings";
 import type { Business } from "@/lib/types";
@@ -105,6 +105,13 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
             travelZones: zonesOf(b),
             place: { area: b.area, city: b.city, state: b.state },
             deposit: dep ? { mode: dep.mode, percent: dep.percent, fixedKobo: dep.fixedKobo, counts: dep.counts } : { mode: "off", counts: true },
+            sample: (() => {
+              const x = b.services.find((v) => !v.eventDay && !v.quote && (v.price ?? 0) > 0);
+              return x ? { name: x.name, price: x.price! } : null;
+            })(),
+            events: b.services.some((x) => x.eventDay && !x.quote)
+              ? { percent: dep?.eventPercent ?? EVENT_DEPOSIT_PERCENT, service: dearestEvent(b.services) }
+              : undefined,
             rules: b.bookingRules ?? [],
             services: b.services.filter((x) => x.id).map((x) => ({ id: x.id!, name: x.name, questions: x.questions ?? [], gapMinutes: x.gapMinutes })),
             gapMinutes: b.gapMinutes ?? 0,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { depositOn, presetRules, presetServices, priceScale, reachLabel, roundNaira, setupTrades, tradeLine, TRADES, tradeCategory, travelFeeFor } from "./presets";
+import { dearestEvent, depositOn, presetRules, presetServices, priceScale, reachLabel, roundNaira, setupTrades, tradeLine, TRADES, tradeCategory, travelFeeFor } from "./presets";
 
 describe("presets", () => {
   it("scales prices by place and rounds to ₦500", () => {
@@ -83,5 +83,23 @@ describe("presets", () => {
     expect(tradeLine([], "Beauty")).toBe("Beauty");
     expect(reachLabel("nigeria", { area: "Bodija", city: "Ibadan", state: "Oyo" })).toBe("Anywhere in Nigeria");
     expect(reachLabel("state", { area: "Bodija", city: "Ibadan", state: "Oyo" })).toBe("Anywhere in Oyo");
+  });
+});
+
+describe("the wedding deposit (19 Dec 2026)", () => {
+  it("the booking rule says what holds the date", () => {
+    expect(presetRules("shop", true).at(-1)).toBe("Wedding and event days need a 50% deposit to hold the date.");
+    expect(presetRules("shop", true, 70).at(-1)).toBe("Wedding and event days need a 70% deposit to hold the date.");
+    expect(presetRules("shop", true, 100).at(-1)).toBe("Wedding and event days are paid in full to hold the date.");
+  });
+  it("shows it on the dearest priced wedding, never a quote", () => {
+    const services = [
+      { name: "Soft glam", price: 25000 },
+      { name: "Traditional wedding", eventDay: true, quote: true, price: null },
+      { name: "Bridal makeup", eventDay: true, price: 150000 },
+      { name: "Bridal and gele", eventDay: true, price: 100000, options: [{ price: 100000 }, { price: 220000 }] },
+    ];
+    expect(dearestEvent(services)).toEqual({ name: "Bridal and gele", price: 220000 });
+    expect(dearestEvent([{ name: "Soft glam", price: 25000 }])).toBeNull();
   });
 });

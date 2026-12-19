@@ -257,7 +257,8 @@ export function BookingFlow({
   const needsEmail = !!b.live && !tikka && (server?.depositKobo ?? 0) > 0 && !transfer;
   // Paid in full because of missed bookings (capped at the business's maximum, it's "more of it now").
   const noShow = full && (b.live || !!typed) && !tikka && !!price && price.depositNaira > 0;
-  const allNow = (noShow || paysAll) && !!price && price.restNaira === 0;
+  // Paying everything now: missed bookings before, "Pay it all now", or a wedding whose deposit is the full price.
+  const allNow = !!price && price.restNaira === 0 && (noShow || paysAll || (price.depositNaira > 0 && price.depositNaira >= price.totalNaira));
   // The booking fee the customer pays on top (lib/fees.ts): only real businesses, only with the switch on.
   const fee = local && b.live && server && !tikka && server.depositKobo > 0 ? ((paysAll ? server.fullFeeKobo : server.feeKobo) ?? 0) / 100 : 0;
   const depositFee = server && !tikka ? (server.feeKobo ?? 0) / 100 : 0;
