@@ -392,6 +392,7 @@ async function Listing({ params }: { params: PageProps<"/book/[slug]">["params"]
             idChecked: b.idChecked,
           }}
           services={bookable}
+          quotes={b.services.filter((s) => s.quote)}
           theme={sheetTheme(pageStyle(b), b.page?.galleryTone, b.brandColor, b.onBrandColor)}
           via="search"
         />

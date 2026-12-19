@@ -14,13 +14,13 @@ import { ArrowLeft, CalendarX, Check, ChevronLeft, ChevronRight, Info, Loader2, 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { slotLabel } from "@/lib/booking";
-import { freeDays, gapAfter, openRange, PROBLEM_TEXT, watInstant, watParts, type BookingRules } from "@/lib/bookings";
+import { EVENT_AHEAD_DAYS, freeDays, gapAfter, openRange, PROBLEM_TEXT, watInstant, watParts, type BookingRules } from "@/lib/bookings";
 import { MAX_PEOPLE, priceBooking, type DepositRule } from "@/lib/booking-price";
 import type { SheetTheme } from "@/lib/sheet-theme";
 import type { ServiceItem, TravelReach, WorkPlace } from "@/lib/types";
 import { feeWords, zoneFee, zoneOptions, type TravelZone, type TravelZones } from "@/lib/travel";
 import { clampQty, countText, perText, unitRange, unitWord } from "@/lib/units";
-import { groupAnchor, needsPrice, priceText, servicesByGroup } from "@/lib/page";
+import { groupAnchor, needsPrice, priceText, QUOTE_PRICE, servicesByGroup } from "@/lib/page";
 import { noShowNotice } from "@/lib/no-show";
 
 export interface FlowBusiness {
@@ -108,9 +108,12 @@ export function BookingFlow({
   theme,
   tikka,
   via,
+  quotes = [],
 }: {
   business: FlowBusiness;
   services: ServiceItem[];
+  /** Services priced by quote: listed with the rest under a general Book, they open Get a quote. */
+  quotes?: ServiceItem[];
   theme: SheetTheme;
   tikka?: FlowTikka;
   /** Opened from Tikka's listing page: the booking records that Tikka found it. */
@@ -212,7 +215,7 @@ export function BookingFlow({
       // A service without a price ("Ask for price") isn't booked online: its link asks on WhatsApp.
       if (id && !chosen && /^https?:/.test(el.getAttribute("href") ?? "")) return;
       e.preventDefault();
-      if (chosen || (!id && services.length === 1)) {
+      if (chosen || (!id && services.length === 1 && quotes.length === 0)) {
         setPicking(false);
         start(chosen ?? services[0]);
       } else {
@@ -225,7 +228,7 @@ export function BookingFlow({
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [services]);
+  }, [services, quotes]);
 
   const steps = svc ? stepsFor(svc, b, !!tikka) : [];
   const index = steps.indexOf(step);
@@ -392,12 +395,23 @@ export function BookingFlow({
   const y = monthBase.getUTCFullYear();
   const m = monthBase.getUTCMonth();
   const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const lastEventKey = watParts(new Date(today.getTime() + EVENT_AHEAD_DAYS * 86_400_000)).day;
   const firstKey = days[0]?.key ?? dayKeyOf(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
 
   return (
     <dialog ref={ref} aria-label="Book" data-theme={theme.tone} style={theme.vars as React.CSSProperties} className="sheet m-0 mt-auto h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-ink sm:mx-auto sm:max-w-[480px]">
       {tikka && !svc && <TikkaStart tikka={tikka} business={b.name} services={services} onPick={start} onClose={close} />}
-      {!tikka && !svc && picking && <ServicePick business={b.name} services={services} onPick={start} onClose={close} />}
+      {!tikka && !svc && picking && <ServicePick
+          business={b.name}
+          services={[...services, ...quotes]}
+          onPick={(s) => {
+            if (!s.quote) return start(s);
+            // A service priced by quote: close this and open Get a quote (QuoteRequestSheet).
+            close();
+            window.dispatchEvent(new CustomEvent("tikka:quote", { detail: s.name }));
+          }}
+          onClose={close}
+        />}
       {svc && price && (
         <div className="flex h-full flex-col bg-surface text-ink">
           {step !== "pay" ? (
@@ -445,7 +459,7 @@ export function BookingFlow({
                 {b.workPlace === "both" && (
                   <div className="grid gap-2.5">
                     <Opt on={home === false} onClick={() => setHome(false)} title={svc.eventDay ? "At the studio" : "At the salon"} sub={b.address} />
-                    <Opt on={home === true} onClick={() => setHome(true)} title="At my place" sub={`${b.name} comes to you, ${b.reach.toLowerCase()}`} price={zones.length === 1 && b.travelFee ? `+${naira(b.travelFee)}` : undefined} />
+                    <Opt on={home === true} onClick={() => setHome(true)} title="At my place" sub={`${b.name} comes to you, ${b.reach.charAt(0).toLowerCase() + b.reach.slice(1)}`} price={zones.length === 1 && b.travelFee ? `+${naira(b.travelFee)}` : undefined} />
                   </div>
                 )}
                 {home && (
@@ -597,7 +611,7 @@ export function BookingFlow({
                     <b>
                       {MONTHS[m]} {y}
                     </b>
-                    <button type="button" className="grid size-11 place-items-center disabled:opacity-30" disabled={monthOffset >= 5} onClick={() => setMonthOffset(monthOffset + 1)} aria-label="Next month">
+                    <button type="button" className="grid size-11 place-items-center disabled:opacity-30" disabled={monthOffset >= 11} onClick={() => setMonthOffset(monthOffset + 1)} aria-label="Next month">
                       <ChevronRight size={20} aria-hidden="true" />
                     </button>
                   </div>
@@ -612,7 +626,8 @@ export function BookingFlow({
                     ))}
                     {Array.from({ length: dim }, (_, i) => {
                       const key = dayKeyOf(y, m, i + 1);
-                      const past = key < firstKey || (!!tikka && key > tikka.until);
+                      // Weddings: up to a year ahead (EVENT_AHEAD_DAYS), whatever "how far ahead" says.
+                      const past = key < firstKey || key > lastEventKey || (!!tikka && key > tikka.until);
                       const isTaken = !past && taken(key);
                       return (
                         <button
@@ -905,7 +920,7 @@ function hours(m: number) {
 function ServicePick({ business, services, onPick, onClose }: { business: string; services: ServiceItem[]; onPick: (s: ServiceItem) => void; onClose: () => void }) {
   // Grouped like a menu, with a row of category tabs that jump to each group (28 Nov 2026).
   const sections = servicesByGroup(services);
-  const price = (s: ServiceItem) => (needsPrice(s) ? "Ask" : priceText(s));
+  const price = (s: ServiceItem) => (s.quote ? QUOTE_PRICE : needsPrice(s) ? "Ask" : priceText(s));
   return (
     <div className="flex h-full flex-col bg-surface text-ink">
       <div className="flex justify-end border-b border-line px-2 py-2">

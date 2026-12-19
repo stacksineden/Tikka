@@ -252,6 +252,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
             idChecked: b.idChecked,
           }}
           services={bookable}
+          quotes={quoteServices}
           theme={sheetTheme(look, b.page?.galleryTone, b.brandColor, b.onBrandColor)}
           tikka={tikka ?? undefined}
         />

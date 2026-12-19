@@ -20,9 +20,9 @@ const tmpId = (p: string) => `${p}_${Math.random().toString(36).slice(2, 8)}`;
 
 /* ------------------------------------------------------------ shared bits */
 
-function Card({ title, status, children, open = false }: { title: string; status: string; children: React.ReactNode; open?: boolean }) {
+function Card({ title, status, children, open = false, id }: { title: string; status: string; children: React.ReactNode; open?: boolean; id?: string }) {
   return (
-    <details open={open} className="group min-w-0 rounded-card border border-line bg-surface-raised">
+    <details id={id} open={open} className="group min-w-0 scroll-mt-20 rounded-card border border-line bg-surface-raised">
       <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span className="text-title block text-[17px] leading-6">{title}</span>
@@ -215,7 +215,7 @@ function HeroCard({ b }: { b: Business }) {
   };
 
   return (
-    <Card title="Hero" status={img ? "Photo added" : "Add a photo of your space or your work"} open={!img}>
+    <Card id="page-hero" title="Hero" status={img ? "Photo added" : "Add a photo of your space or your work"} open={!img}>
       <form
         className="grid gap-4"
         onSubmit={(e) => {
@@ -416,7 +416,7 @@ function AboutCard({ b }: { b: Business }) {
   const [about, setAbout] = useState(b.about ?? "");
   const [img, setImg] = useState(b.page?.aboutImageUrl);
   return (
-    <Card title="About" status={about.trim() ? "Added" : "Tell people who you are"}>
+    <Card id="page-about" title="About" status={about.trim() ? "Added" : "Tell people who you are"}>
       <form
         className="grid gap-4"
         onSubmit={(e) => {
@@ -822,7 +822,7 @@ function FaqCard({ page }: { page: BusinessPage }) {
   const [faqs, setFaqs] = useState<FaqItem[]>(page.faqs ?? []);
   const patch = (id: string, p: Partial<FaqItem>) => (setFaqs((f) => f.map((x) => (x.id === id ? { ...x, ...p } : x))), s.dirty());
   return (
-    <Card title="FAQs" status={on ? `${faqs.length} question${faqs.length === 1 ? "" : "s"}` : "Off"}>
+    <Card id="page-faqs" title="FAQs" status={on ? `${faqs.length} question${faqs.length === 1 ? "" : "s"}` : "Off"}>
       <form className="grid gap-3" onSubmit={(e) => (e.preventDefault(), s.run(() => savePageAction({ showFaqs: on, faqs })))}>
         <Toggle on={on} onChange={(v) => (setOn(v), s.dirty())} label="Show FAQs" note="Answer what people always ask before they book." />
         {on && (
@@ -894,6 +894,7 @@ export function PageEditor({ business: b, plan, bookingsOn = false }: { business
       <AboutCard b={b} />
       <ServicesCard b={b} bookingsOn={bookingsOn} />
       <Card
+        id="page-work"
         title="Portfolio"
         status={
           b.portfolio.length

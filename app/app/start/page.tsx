@@ -57,6 +57,7 @@ async function Start({ searchParams }: { searchParams: Promise<Record<string, st
               workPlace: b.workPlace ?? "shop",
               services: b.services,
               photos: b.portfolio,
+              collections: (b.collections ?? []).map((c) => ({ id: c.id, name: c.name })),
               hours: b.hours ?? START_HOURS,
               capacity: booking?.capacity ?? 1,
             }

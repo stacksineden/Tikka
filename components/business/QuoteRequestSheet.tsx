@@ -61,8 +61,22 @@ export function QuoteRequestSheet({
       setPeople(1);
       if (!ref.current?.open) ref.current?.showModal();
     }
+    // Picked from the booking sheet's list of services (BookingFlow).
+    function onPicked(e: Event) {
+      const chosen = services.find((s) => s.name === (e as CustomEvent<string>).detail);
+      if (!chosen) return;
+      setSvc(chosen);
+      setSent(false);
+      setError("");
+      setPeople(1);
+      if (!ref.current?.open) ref.current?.showModal();
+    }
     document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    window.addEventListener("tikka:quote", onPicked);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.removeEventListener("tikka:quote", onPicked);
+    };
   }, [services]);
 
   function close() {

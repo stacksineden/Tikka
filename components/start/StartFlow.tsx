@@ -46,7 +46,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { addPhoto, savePortfolio } from "@/app/app/actions";
 import { MIN_DEPOSIT_PERCENT, PercentInput } from "@/components/today/Sheet";
-import { checkReferralCodeAction, saveStartHours, saveStartMoney, saveStartPage, type StartPage } from "@/app/app/start/actions";
+import { checkReferralCodeAction, saveStartGroups, saveStartHours, saveStartMoney, saveStartPage, type StartPage } from "@/app/app/start/actions";
+import { groupIdeas, groupNameProblem, MAX_GROUPS } from "@/lib/work-groups";
 import { prepareLogo, preparePortfolio, uploadMedia, uploadPhoto } from "@/lib/media-client";
 import { PagePreview } from "./PagePreview";
 import { BRAND_SWATCHES, checkBrandColor, colorName, parseColor, SWATCHES } from "@/lib/color";
@@ -86,18 +87,23 @@ const SOCIALS: [SocialKey, string, string][] = [
   ["facebook", "Facebook", "Page name or link"],
 ];
 
-type Step = "trade" | "name" | "look" | "where" | "work" | "services" | "photos" | "hours" | "live" | "id" | "bank" | "deposit" | "rules" | "done" | "pay";
-const STEPS: Step[] = ["trade", "name", "look", "where", "work", "services", "photos", "hours", "live", "id", "bank", "deposit", "rules", "done"];
+type Step = "trade" | "name" | "look" | "where" | "work" | "services" | "photos" | "group" | "hours" | "live" | "id" | "bank" | "deposit" | "rules" | "done" | "pay";
+const STEPS: Step[] = ["trade", "name", "look", "where", "work", "services", "photos", "group", "hours", "live", "id", "bank", "deposit", "rules", "done"];
 // Real accounts: 9 screens (docs/DIRECT_TRANSFERS.md §12). Where you are and where you work are one
 // screen; "How customers pay you" holds the bank (when direct transfers are on), the deposit (saved
 // now, charged once the ID is approved and the account is in) and the booking rules; the last screen
 // is the live page with the 2-minute ID card.
-const REAL_STEPS: Step[] = ["trade", "name", "look", "where", "services", "photos", "hours", "pay", "live"];
+const REAL_STEPS: Step[] = ["trade", "name", "look", "where", "services", "photos", "group", "hours", "pay", "live"];
 
 const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
 const digits = (s: string) => Number(s.replace(/\D/g, "")) || 0;
 
 /** Half-hour steps from 5:00am to 11:30pm, for the hours step's Opens and Closes lists. */
+/** Group your work shows once they have this many photos. */
+const MIN_GROUP_PHOTOS = 2;
+
+const TEAM_TRADES = new Set<string>(["makeup", "gele", "photo", "video"]);
+
 const HALF_HOURS = Array.from({ length: 38 }, (_, i) => {
   const m = 5 * 60 + i * 30;
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -126,6 +132,8 @@ export interface SetupResume {
   workPlace: WorkPlace;
   services: ServiceItem[];
   photos: PortfolioPhoto[];
+  /** Collections already made (Group your work), to start from. */
+  collections?: { id: string; name: string }[];
   hours: OpeningHours;
   capacity: number;
 }
@@ -279,11 +287,21 @@ function StartFlowScreens({
   const [extras, setExtras] = useState<PresetExtra[]>(p?.extras ?? []);
   const [seededFor, setSeededFor] = useState(p?.seededFor ?? "");
   const [photos, setPhotos] = useState<PortfolioPhoto[]>(r?.photos ?? []);
+  // Group your work (19 Dec 2026): each group becomes a collection; photos are tapped into the open one.
+  const [groups, setGroups] = useState<{ name: string; photoIds: string[] }[]>(() =>
+    (r?.collections ?? []).map((c) => ({ name: c.name, photoIds: (r?.photos ?? []).filter((p) => p.collectionId === c.id).map((p) => p.id) })),
+  );
+  const [openGroup, setOpenGroup] = useState(0);
+  const [ownGroup, setOwnGroup] = useState("");
   const [uploading, setUploading] = useState(0);
   const [hours, setHours] = useState<OpeningHours>(post?.hours ?? r?.hours ?? START_HOURS);
   const [capacity, setCapacity] = useState(post?.capacity ?? r?.capacity ?? 1);
   // "Can you take more than one customer at once?": No (just me) is picked; Yes shows the count.
   const [manyAtOnce, setManyAtOnce] = useState(post?.manyAtOnce ?? (r?.capacity ?? 1) > 1);
+  // Makeup, gele, photo and video work as a team at events, not chairs in a salon (19 Dec 2026).
+  const teamWords = trades.some((t) => TEAM_TRADES.has(t));
+  // A whole-day service (a wedding) ignores opening hours and takes the whole day.
+  const hasEventDays = services.some((x) => x.on !== false && !!x.item.eventDay);
   const [slug, setSlug] = useState(r?.slug ?? "");
 
   // Money (ID and bank are pretend in the demo)
@@ -316,7 +334,11 @@ function StartFlowScreens({
     if (s === "live") track(EVENTS.pageLive, { real });
     window.scrollTo(0, 0);
   };
-  const back = () => index > floor && go(steps[index - 1]);
+  const back = () => {
+    if (index <= floor) return;
+    const prev = steps[index - 1];
+    go(prev === "group" && photos.length < MIN_GROUP_PHOTOS ? "photos" : prev);
+  };
 
   // Unfinished setup is kept on this phone as they go (14 Dec 2026): logging out, closing the app or
   // the page reloading on the way to the gallery used to start it again, empty. Never the ID or bank.
@@ -475,6 +497,11 @@ function StartFlowScreens({
       case "services":
         // The page exists from here, so photos have somewhere to go.
         return savePage("photos");
+      case "photos":
+        // Group your work only makes sense with a few photos.
+        return go(photos.length >= MIN_GROUP_PHOTOS ? "group" : "hours");
+      case "group":
+        return saveGroups();
       case "hours":
         if (flow9) seedRules();
         return saveHours(flow9 ? "pay" : "live");
@@ -515,6 +542,7 @@ function StartFlowScreens({
     services: services.length > 0 && services.every((s) => !serviceProblem(s.item)),
     look: hasLogo === false || (hasLogo === true && !!logoUrl),
     photos: photos.length >= MIN_PHOTOS && !uploading,
+    group: true,
     hours: Object.values(hours).some((d) => d.open) && Object.values(hours).every((d) => !d.open || toMinutes(d.to) > toMinutes(d.from)),
     live: true,
     id: idName.trim().length > 2 && idPhoto,
@@ -533,7 +561,38 @@ function StartFlowScreens({
         : !(transfers && payHow === "later") && depositMode === null
           ? "Pick a deposit amount"
           : "Continue";
-  const label: Partial<Record<Step, string>> = { services: services.length ? "Next" : "Add a service first", pay: payLabel, live: "Take deposits", id: "Send my ID", deposit: depositMode === "off" ? "Continue" : "Use this deposit", rules: "Save my rules", hours: flow9 ? "Next" : "Put my page live" };
+  const filed = groups.some((g) => g.photoIds.length > 0);
+  const label: Partial<Record<Step, string>> = { group: filed ? "Save my groups" : "Skip for now", services: services.length ? "Next" : "Add a service first", pay: payLabel, live: "Take deposits", id: "Send my ID", deposit: depositMode === "off" ? "Continue" : "Use this deposit", rules: "Save my rules", hours: flow9 ? "Next" : "Put my page live" };
+
+  function saveGroups() {
+    if (!filed) return go("hours");
+    setProblem(undefined);
+    start(async () => {
+      const r = await saveStartGroups(groups.filter((g) => g.photoIds.length));
+      if (!r.ok) return setProblem(r.error);
+      track(EVENTS.setupStep, { step: "groups_saved", real, groups: groups.filter((g) => g.photoIds.length).length });
+      go("hours");
+    });
+  }
+
+  // A group name tapped on or off; tapping one that's on opens it for photos.
+  function toggleGroup(name: string) {
+    const at = groups.findIndex((g) => g.name.toLowerCase() === name.toLowerCase());
+    if (at < 0) {
+      if (groups.length >= MAX_GROUPS) return;
+      setGroups([...groups, { name, photoIds: [] }]);
+      setOpenGroup(groups.length);
+    } else if (at !== openGroup) setOpenGroup(at);
+    else {
+      setGroups(groups.filter((_, i) => i !== at));
+      setOpenGroup(0);
+    }
+  }
+
+  // A photo sits in one group: tapping it puts it in the open group, or takes it out again.
+  function tapPhoto(id: string) {
+    setGroups(groups.map((g, i) => (i === openGroup ? { ...g, photoIds: g.photoIds.includes(id) ? g.photoIds.filter((x) => x !== id) : [...g.photoIds, id] } : { ...g, photoIds: g.photoIds.filter((x) => x !== id) })));
+  }
 
   async function addLogo(file: File | undefined) {
     if (!file) return;
@@ -551,7 +610,7 @@ function StartFlowScreens({
     if (!files?.length) return;
     setProblem(undefined);
     const picked = [...files].slice(0, 20 - photos.length);
-    setUploading(picked.length);
+    setUploading((n) => n + picked.length);
     for (const file of picked) {
       try {
         const prepared = await preparePortfolio(file);
@@ -1085,9 +1144,85 @@ function StartFlowScreens({
           </>
         )}
 
+        {step === "group" && (
+          <>
+            <Title title="Group your work" lead="Put your photos in groups, like Bridal or Owambe. Each group gets its own page on your site, with a Book button." />
+            <div className="grid gap-2">
+              <span className="text-label">Pick your groups</span>
+              <div className="flex flex-wrap gap-2">
+                {[...new Set([...groupIdeas(trades), ...groups.map((g) => g.name)])].map((idea) => {
+                  const at = groups.findIndex((g) => g.name.toLowerCase() === idea.toLowerCase());
+                  const on = at >= 0;
+                  return (
+                    <button
+                      key={idea}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleGroup(idea)}
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-pill border-2 px-4 text-[15px] font-semibold ${on ? (at === openGroup ? "border-brand bg-brand text-on-brand" : "border-brand bg-brand-soft text-brand") : "border-line-strong bg-surface-raised"}`}
+                    >
+                      {on ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+                      {idea}
+                      {on && groups[at].photoIds.length > 0 && <span className="font-mono text-[13px]">{groups[at].photoIds.length}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              {groups.length < MAX_GROUPS && (
+                <form
+                  className="flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const n = ownGroup.trim();
+                    const bad = groupNameProblem(n, groups.map((g) => g.name));
+                    if (bad) return setProblem(bad);
+                    setProblem(undefined);
+                    toggleGroup(n);
+                    setOwnGroup("");
+                  }}
+                >
+                  <input className="input min-w-0 flex-1" value={ownGroup} onChange={(e) => setOwnGroup(e.target.value)} placeholder="Or type your own, like Asoebi" maxLength={30} aria-label="Your own group name" />
+                  <button type="submit" className="btn btn-secondary shrink-0" disabled={ownGroup.trim().length < 2}>
+                    Add
+                  </button>
+                </form>
+              )}
+            </div>
+            {groups.length > 0 ? (
+              <div className="grid gap-2">
+                <span className="text-label">Tap the photos for {groups[openGroup]?.name}</span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {photos.map((p, i) => {
+                    const inGroup = groups.find((g) => g.photoIds.includes(p.id));
+                    const here = inGroup === groups[openGroup];
+                    return (
+                      <button key={p.id} type="button" aria-pressed={here} aria-label={`Photo ${i + 1}${inGroup ? `, in ${inGroup.name}` : ""}`} onClick={() => tapPhoto(p.id)} className="relative">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- their own upload */}
+                        <img src={p.thumbUrl} alt="" className={`aspect-square w-full rounded-md object-cover ${here ? "ring-4 ring-brand ring-offset-2 ring-offset-surface" : inGroup ? "opacity-50" : ""}`} />
+                        {here && (
+                          <span className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-pill bg-brand text-on-brand">
+                            <Check size={16} aria-hidden="true" />
+                          </span>
+                        )}
+                        {inGroup && !here && <span className="absolute inset-x-1 bottom-1 truncate rounded-sm bg-ink/75 px-1.5 py-0.5 text-[12px] font-semibold text-surface">{inGroup.name}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-caption text-ink-muted">Photos you leave out still show on your page. You can change groups any time on Your page.</p>
+              </div>
+            ) : (
+              <p className="text-caption text-ink-muted">Not now? Skip it. You can group your work any time on Your page.</p>
+            )}
+          </>
+        )}
+
         {step === "hours" && (
           <>
             <Title title="When do you work?" lead="Customers can only book inside these times." />
+            {hasEventDays && (
+              <Note icon={Clock}>Weddings and events aren&apos;t limited to these hours: customers pick any date and a call time from 5am.</Note>
+            )}
             <div className="grid gap-2">
               {(
                 [
@@ -1143,7 +1278,7 @@ function StartFlowScreens({
               })}
             </div>
             <div className="grid gap-3 rounded-card border border-line bg-surface-raised p-4">
-              <h2 className="text-title">Can you take more than one customer at once?</h2>
+              <h2 className="text-title">{teamWords ? "Do you work with a team?" : "Can you take more than one customer at once?"}</h2>
               <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="More than one customer at once">
                 {(
                   [
@@ -1168,11 +1303,9 @@ function StartFlowScreens({
               </div>
               {manyAtOnce ? (
                 <div className="grid gap-1 text-center">
-                  <span className="text-label">How many at once?</span>
+                  <span className="text-label">{teamWords ? "How many clients can you take at the same time?" : "How many at once?"}</span>
                   <div className="flex flex-wrap justify-center gap-1.5 text-brand" aria-hidden="true">
-                    {Array.from({ length: capacity }, (_, i) => (
-                      <ArmchairIcon key={i} size={28} />
-                    ))}
+                    {Array.from({ length: capacity }, (_, i) => (teamWords ? <UserRound key={i} size={28} /> : <ArmchairIcon key={i} size={28} />))}
                   </div>
                   <div className="flex items-center justify-center gap-5 py-2">
                     <button type="button" className="grid size-14 place-items-center rounded-pill border border-line-strong bg-surface text-2xl" aria-label="Fewer" onClick={() => setCapacity(Math.max(2, capacity - 1))}>
@@ -1185,10 +1318,18 @@ function StartFlowScreens({
                       +
                     </button>
                   </div>
-                  <p className="text-caption text-ink-muted">{capacity} customers can book the same time, like {capacity} chairs or {capacity} people working.</p>
+                  <p className="text-caption text-ink-muted">
+                    {teamWords
+                      ? `${capacity} clients can book the same time, like you and ${capacity - 1} more on your team.`
+                      : `${capacity} customers can book the same time, like ${capacity} chairs or ${capacity} people working.`}
+                    {hasEventDays ? " A wedding or event still takes the whole day." : ""}
+                  </p>
                 </div>
               ) : (
-                <p className="text-caption text-ink-muted">One customer at a time. You can change this later in Booking settings.</p>
+                <p className="text-caption text-ink-muted">
+                  {teamWords ? "One client at a time" : "One customer at a time"}
+                  {hasEventDays ? ", and one wedding or event a day" : ""}. You can change this later in Booking settings.
+                </p>
               )}
             </div>
           </>

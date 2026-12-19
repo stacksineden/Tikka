@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import {
   DEFAULT_MINUTES,
   DEFAULT_RULES,
+  EVENT_AHEAD_DAYS,
   GRID,
   isFull,
   MAX_UPCOMING,
@@ -422,6 +423,8 @@ export async function bookTimeV2(
     const { day, minute } = watParts(start);
     if (minute < 4 * 60 || minute > 12 * 60) return { kind: "closed" };
     if (start.getTime() < Date.now() + d.setup.noticeMinutes * 60_000) return { kind: "too_soon" };
+    // Weddings are booked up to a year ahead (EVENT_AHEAD_DAYS), whatever "how far ahead" says.
+    if (start.getTime() > Date.now() + Math.max(d.setup.aheadDays, EVENT_AHEAD_DAYS) * 86_400_000) return { kind: "too_far" };
     const dayStart = watInstant(day, 0);
     const dayEnd = dayStart + 86_400_000;
     if (d.bookings.some((x) => x.status !== "cancelled" && new Date(x.startsAt).getTime() < dayEnd && new Date(x.endsAt).getTime() > dayStart)) return { kind: "taken" };

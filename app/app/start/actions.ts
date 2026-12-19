@@ -12,7 +12,9 @@ import { PAGE_LIMITS } from "@/lib/page";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { ensureStartingPin } from "@/lib/listing-db";
-import { BusinessSaveError, getBusiness, isDbId, saveBusiness, takenPrefixes, takenSlugs } from "@/lib/data";
+import { BusinessSaveError, filePhotos, getBusiness, isDbId, saveBusiness, saveCollection, takenPrefixes, takenSlugs } from "@/lib/data";
+import { COLLECTION_NAME_MAX } from "@/lib/portfolio";
+import { MAX_GROUPS, serviceForGroup } from "@/lib/work-groups";
 import { saveBookingSettings, saveDemoDeposit } from "@/lib/bookings-data";
 import { dbSaveDepositSettings } from "@/lib/bookings-db";
 import { checkBrandColor, parseColor, SWATCHES } from "@/lib/color";
@@ -295,4 +297,39 @@ export async function saveStartMoney(input: StartMoney): Promise<Result> {
   revalidatePath("/app", "layout");
   revalidatePath(`/${b.slug}`);
   return { ok: true, slug: b.slug };
+}
+
+/**
+ * "Group your work" (19 Dec 2026): each group becomes a portfolio collection (a group of the same
+ * name is reused), linked to the service it fits, and its photos are filed into it. Groups without
+ * photos aren't made. Photos left out stay under "More work".
+ */
+export async function saveStartGroups(groups: { name: string; photoIds: string[] }[]): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await setupOwner();
+  if (!user) return { ok: false, error: "Sign in again to set up your business." };
+  try {
+    let b = await getBusiness(user);
+    if (!b) return { ok: false, error: "Set up your page first." };
+    const mine = new Set(b.portfolio.map((p) => p.id));
+    const wanted = groups
+      .map((g) => ({ name: g.name.trim().slice(0, COLLECTION_NAME_MAX), photoIds: [...new Set(g.photoIds)].filter((id) => mine.has(id)) }))
+      .filter((g) => g.name.length >= 2 && g.photoIds.length > 0)
+      .slice(0, MAX_GROUPS);
+    for (const g of wanted) {
+      const same = (x: { name: string }) => x.name.trim().toLowerCase() === g.name.toLowerCase();
+      let col: { id: string } | undefined = (b.collections ?? []).find(same);
+      if (!col) {
+        if ((b.collections ?? []).length >= MAX_GROUPS) break;
+        b = (await saveCollection(user, { name: g.name, serviceName: serviceForGroup(g.name, b.services.filter((s) => s.id)) })) ?? b;
+        col = (b.collections ?? []).find(same);
+      }
+      if (col) b = (await filePhotos(user, g.photoIds, col.id)) ?? b;
+    }
+    revalidatePath("/app", "layout");
+    revalidatePath(`/${b.slug}`, "layout");
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof BusinessSaveError) return { ok: false, error: e.message };
+    return { ok: false, error: "Your groups didn't save. Try again, or skip this for now." };
+  }
 }
