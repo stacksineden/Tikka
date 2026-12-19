@@ -372,6 +372,7 @@ async function Listing({ params }: { params: PageProps<"/book/[slug]">["params"]
             workPlace: b.workPlace ?? "shop",
             travelFee: b.travelFee ?? 0,
             reach: b.travelReach ? reachLabel(b.travelReach, b) : `Anywhere in ${b.city}`,
+            city: b.city,
             address: b.address || place(b.area, b.city),
             rules: b.bookingRules ?? [],
             deposit: demoDepositRule(found.ownerId, b),

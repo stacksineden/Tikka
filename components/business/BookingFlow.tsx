@@ -9,6 +9,7 @@
 // It wears the page's colours (lib/sheet-theme.ts), and from a Tikka's card ("Book a time to use it",
 // ?tikka=) it opens by itself and books for that Tikka: before its use-by, no details, no deposit.
 
+import { areaExample } from "@/lib/nigeria";
 import { ArrowLeft, CalendarX, Check, ChevronLeft, ChevronRight, Info, Loader2, Lock, ShieldCheck, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -27,6 +28,8 @@ export interface FlowBusiness {
   workPlace: WorkPlace;
   travelFee: number;
   reach: string;
+  /** The business's city: the example under the customer's area ("e.g. Lekki"). */
+  city?: string;
   address: string;
   rules: string[];
   deposit?: DepositRule;
@@ -436,7 +439,7 @@ export function BookingFlow({
                 {home && (
                   <div className="grid gap-3.5 rounded-card border border-line bg-surface-raised p-4">
                     {b.workPlace === "home" && <p className="text-body text-ink-muted">{b.name} comes to you. Travel fee {naira(b.travelFee)}.</p>}
-                    <Input id="bf-area" label="Area" value={area} onChange={setArea} placeholder="e.g. Bodija" />
+                    <Input id="bf-area" label="Area" value={area} onChange={setArea} placeholder={areaExample(b.city ?? "") ? `e.g. ${areaExample(b.city ?? "")}` : "The area people know"} />
                     <Input id="bf-addr" label={svc.eventDay ? "Venue or home address" : "Your address"} value={address} onChange={setAddress} placeholder={svc.eventDay ? "e.g. Oriental Hotel, or 5 Admiralty Way" : "House number and street"} />
                   </div>
                 )}
