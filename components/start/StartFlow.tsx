@@ -46,8 +46,7 @@ import { addPhoto, savePortfolio } from "@/app/app/actions";
 import { MIN_DEPOSIT_PERCENT, PercentInput } from "@/components/today/Sheet";
 import { checkReferralCodeAction, saveStartHours, saveStartMoney, saveStartPage, type StartPage } from "@/app/app/start/actions";
 import { prepareLogo, preparePortfolio, uploadMedia, uploadPhoto } from "@/lib/media-client";
-import { CardPreview } from "@/components/setup/CardPreview";
-import { draftToFace } from "@/components/setup/SetupFlow";
+import { PagePreview } from "./PagePreview";
 import { BRAND_SWATCHES, checkBrandColor, colorName, parseColor, SWATCHES } from "@/lib/color";
 import { ServicesEditor, serviceProblem } from "./ServicesEditor";
 import { citiesFor, STATE_NAMES } from "@/lib/nigeria";
@@ -64,12 +63,13 @@ import {
   setupTrades,
   TRADES,
   tradeCategory,
+  tradeLine,
   travelFeeFor,
   type PresetExtra,
   type PresetService,
   type TradeId,
 } from "@/lib/presets";
-import { initialsFrom, normalizeNgPhone, suggestPrefix } from "@/lib/setup";
+import { initialsFrom, normalizeNgPhone } from "@/lib/setup";
 import type { OpeningHours, PortfolioPhoto, ServiceItem, TravelReach, WorkPlace } from "@/lib/types";
 import { SharePage } from "@/components/page/SharePage";
 import { KycForm } from "@/components/payments/KycForm";
@@ -542,19 +542,7 @@ function StartFlowScreens({
     }
   }
 
-  const face = draftToFace({
-    name,
-    category: tradeCategory(trades),
-    state,
-    city,
-    area,
-    brandColor,
-    logoUrl,
-    background: { type: "color" },
-    actions: [],
-    codePrefix: suggestPrefix(name),
-    tagline,
-  });
+
 
   async function addPhotos(files: FileList | null) {
     if (!files?.length) return;
@@ -886,8 +874,15 @@ function StartFlowScreens({
 
         {step === "look" && (
           <>
-            <Title title="Your logo and brand colour" lead="They go on your page, your buttons and the cards customers get when you run drops." />
-            <CardPreview face={face} prefix={suggestPrefix(name)} compact />
+            <Title title="Your logo and brand colour" lead="They go on your booking page, your Book button and your business cards." />
+            <PagePreview
+              name={name}
+              initials={initialsFrom(name) || "AB"}
+              logoUrl={hasLogo ? logoUrl : undefined}
+              brandColor={brandColor}
+              line={tradeLine(trades, tradeCategory(trades))}
+              services={(services.some((x) => x.on) ? services.filter((x) => x.on) : ideas).map((x) => x.item)}
+            />
             <div className="grid gap-2.5">
               <span className="text-label">Do you have a logo?</span>
               <Choice on={hasLogo === true} onClick={() => setHasLogo(true)} icon={ImagePlus} title="Yes, I have a logo" body="Add it and it shows on your page and cards" />
