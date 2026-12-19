@@ -24,6 +24,7 @@ import {
   X,
   type LucideIcon,
   MapPin,
+  FileText,
   Sparkles,
   Stamp,
 } from "lucide-react";
@@ -70,6 +71,7 @@ export const NAV_NEW_GROUPS: NavGroup[] = [
     title: "Get more customers",
     items: [
       { href: "/app/follow-up", label: "Follow up", Icon: MessageCircleHeart },
+      { href: "/app/quotes", label: "Quotes", Icon: FileText },
       { href: "/app/drops", label: "Drops", Icon: Layers },
       { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
       // Frozen since Phase 1 (lib/features.ts): still in Settings → Your business.

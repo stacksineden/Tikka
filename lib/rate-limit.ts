@@ -45,6 +45,8 @@ export const LIMITS = {
   transfer_sent: [{ max: 6, seconds: 3600 }, { max: 120, seconds: 3600 }],
   // Copying the account number or amount on a transfer: recorded once, so a few per page is plenty.
   transfer_copied: [{ max: 10, seconds: 3600 }, { max: 200, seconds: 3600 }],
+  // Accepting a quote (lib/quotes.ts): it holds the date while the bride pays, so a few per quote.
+  quote_accept: [{ max: 10, seconds: 3600 }, { max: 120, seconds: 3600 }],
   // Starting a checkout on a pay link.
   pay: [{ max: 10, seconds: 3600 }, { max: 120, seconds: 3600 }],
   enquiry: [{ max: 5, seconds: 3600 }, { max: 40, seconds: 3600 }],
