@@ -52,12 +52,14 @@ import { groupIdeas, groupNameProblem, MAX_GROUPS } from "@/lib/work-groups";
 import { prepareLogo, preparePortfolio, uploadMedia, uploadPhoto } from "@/lib/media-client";
 import { PagePreview } from "./PagePreview";
 import { BRAND_SWATCHES, checkBrandColor, colorName, parseColor, SWATCHES } from "@/lib/color";
+import { namesLine, PayNowList, topPrice } from "./PayNowList";
 import { ServicesEditor, serviceProblem } from "./ServicesEditor";
 import { areaExample, citiesFor, STATE_NAMES } from "@/lib/nigeria";
 import {
   depositOn,
-  dearestEvent,
   EVENT_DEPOSIT_CHOICES,
+  EVENT_DEPOSIT_MIN,
+  ROUND_UP_WORDS,
   EVENT_DEPOSIT_PERCENT,
   presetRules,
   presetServices,
@@ -548,7 +550,7 @@ function StartFlowScreens({
   // picks just what holds the date; quotes set theirs on each quote.
   const forAppointments = services.some((x) => x.on && !x.item.eventDay && !x.item.quote) || !services.some((x) => x.on && x.item.eventDay && !x.item.quote);
   const forEvents = services.some((x) => x.on && x.item.eventDay && !x.item.quote);
-  const depositPicked = (!forAppointments || depositMode !== null) && (!forEvents || eventPercent !== null);
+  const depositPicked = (!forAppointments || depositMode !== null) && (!forEvents || (eventPercent !== null && eventPercent >= EVENT_DEPOSIT_MIN && eventPercent <= 100));
   const ready: Record<Step, boolean> = {
     trade: trades.length > 0,
     name: name.trim().length > 1 && !!normalizeNgPhone(whatsapp) && (!refCode.trim() || !!refName) && !refChecking,
@@ -659,13 +661,9 @@ function StartFlowScreens({
   }
 
   const pct = Math.round((index / (steps.length - 1)) * 100);
-  const sampleSvc = useMemo(() => services.find((s) => s.on && !s.item.eventDay) ?? services.find((s) => s.on), [services]);
-  const samplePrice = sampleSvc ? (sampleSvc.item.options ? sampleSvc.item.options[sampleSvc.item.options.length - 1].price : sampleSvc.item.price ?? 0) : 20000;
-  const sampleDeposit = depositOn(samplePrice, depositMode === "fixed" ? { mode: "fixed", amount: depositFixed } : { mode: "percent", percent: depositPercent });
   const depositWords = depositMode === "fixed" ? naira(depositFixed) : `${depositPercent}%`;
   // The owner's own name: from their account (real), or the demo's ID step.
   const firstName = (real ? ownerName.trim() : idName.trim()).split(/\s+/)[0] || "there";
-  const noun = TRADES.find((t) => t.id === trades[0])?.noun ?? "beauty";
 
   // Shared by the demo's own screens and the real setup's merged ones.
   const workBlock = (
@@ -680,16 +678,29 @@ function StartFlowScreens({
             )}
     </>
   );
-  // Weddings: what holds the date, shown on their dearest wedding or event service.
-  const eventSvc = dearestEvent(services.filter((x) => x.on).map((x) => x.item));
+  // One rule covers many services (19 Dec 2026: the owner read the old screen, worked out on one
+  // service, as a deposit for that service only). Appointments and weddings each list theirs.
+  const apptList = services.filter((x) => x.on && !x.item.eventDay && !x.item.quote).map((x) => ({ name: x.item.name, price: topPrice(x.item) }));
+  const eventList = services.filter((x) => x.on && x.item.eventDay && !x.item.quote).map((x) => ({ name: x.item.name, price: topPrice(x.item) }));
   const pickEvent = (p: number) => {
     setEventPercent(p);
     // The booking rule about it follows the choice.
     setRules((r) => r && r.map((x) => (/^Wedding and event days/.test(x) ? presetRules("shop", true, p).at(-1)! : x)));
   };
+  const eventValid = eventPercent !== null && eventPercent >= EVENT_DEPOSIT_MIN && eventPercent <= 100;
+  const both = forAppointments && forEvents;
+  // One kind of service: the lead says it covers all of them. Both: one rule for each.
+  const depositLead = both
+    ? "Customers pay it when they book. If they don't come, you keep it. Set one for your appointments and one for weddings and events."
+    : "Customers pay it when they book. It's the same for all your services. If they don't come, you keep it.";
   const depositBlock = (
     <>
-            {forAppointments && forEvents && <h3 className="text-label -mb-2">For appointments{sampleSvc ? `, like ${sampleSvc.item.name}` : ""}</h3>}
+            {both && (
+              <div className="-mb-1">
+                <h3 className="text-title">Appointments</h3>
+                <p className="text-caption text-ink-muted">{namesLine(apptList.map((x) => x.name))}</p>
+              </div>
+            )}
             {forAppointments && (
             <>
             <div className="flex flex-wrap gap-2">
@@ -697,11 +708,7 @@ function StartFlowScreens({
                 <Chip key={p} on={depositMode === "percent" && depositPercent === p} onClick={() => { setDepositMode("percent"); setDepositPercent(p); }}>
                   <span className="grid py-1 text-left leading-tight">
                     <span>{p}%</span>
-                    <span className="text-xs font-normal opacity-80">
-                      {sampleSvc && samplePrice > 0 ? naira(depositOn(samplePrice, { mode: "percent", percent: p })) : ""}
-                      {sampleSvc && samplePrice > 0 && p === SUGGESTED_DEPOSIT_PERCENT ? " · " : ""}
-                      {p === SUGGESTED_DEPOSIT_PERCENT ? "most pick this" : ""}
-                    </span>
+                    {p === SUGGESTED_DEPOSIT_PERCENT && <span className="text-xs font-normal opacity-80">most pick this</span>}
                   </span>
                 </Chip>
               ))}
@@ -726,54 +733,45 @@ function StartFlowScreens({
               </Field>
             ) : null}
             {(depositMode === "percent" || depositMode === "fixed") && (
-            <>
-            <div className="grid gap-1.5 rounded-card border border-line bg-surface-raised p-4">
-              <span className="text-caption text-ink-muted">What your customer sees</span>
-              <b className="text-[17px]">
-                {sampleSvc?.item.name ?? "A booking"}
-                {sampleSvc?.item.options ? `, ${sampleSvc.item.options[sampleSvc.item.options.length - 1].label.toLowerCase()}` : ""} · {naira(samplePrice)}
-              </b>
-              <div className="flex justify-between">
-                <span>Deposit now</span>
-                <b className="text-code">{naira(sampleDeposit)}</b>
-              </div>
-              <div className="flex justify-between">
-                <span>Pay at the appointment</span>
-                <b className="text-code">{naira(samplePrice - sampleDeposit)}</b>
-              </div>
-            </div>
-            </>
+              <PayNowList
+                services={apptList}
+                depositFor={(price) => depositOn(price, depositMode === "fixed" ? { mode: "fixed", amount: depositFixed } : { mode: "percent", percent: depositPercent })}
+              />
             )}
             </>
             )}
             {forEvents && (
               <div className="grid gap-2 pt-1">
-                <h3 className="text-title">Weddings and events</h3>
-                <p className="text-caption -mt-1 text-ink-muted">How much a bride pays to hold her date. Nobody else can book that day once it&apos;s paid.</p>
-                <div className="grid gap-2">
+                {both && (
+                  <div>
+                    <h3 className="text-title">Weddings and events</h3>
+                    <p className="text-caption text-ink-muted">{namesLine(eventList.map((x) => x.name))}. Usually more, because it takes the whole day.</p>
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-2">
                   {EVENT_DEPOSIT_CHOICES.map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      aria-pressed={eventPercent === p}
-                      onClick={() => pickEvent(p)}
-                      className={`flex min-h-14 items-center justify-between gap-3 rounded-md border-2 px-4 text-left ${eventPercent === p ? "border-brand bg-brand-soft" : "border-line bg-surface-raised"}`}
-                    >
-                      <span>
-                        <b className="block">{p >= 100 ? "Full price" : `${p}%`}</b>
-                        {p === EVENT_DEPOSIT_PERCENT && <span className="text-caption text-ink-muted">Most pick this</span>}
+                    <Chip key={p} on={eventPercent === p} onClick={() => pickEvent(p)}>
+                      <span className="grid py-1 text-left leading-tight">
+                        <span>{p >= 100 ? "Full price" : `${p}%`}</span>
+                        {p === EVENT_DEPOSIT_PERCENT && <span className="text-xs font-normal opacity-80">most pick this</span>}
                       </span>
-                      {eventSvc && <span className="text-code shrink-0 text-right text-[15px]">{naira(p >= 100 ? eventSvc.price : depositOn(eventSvc.price, { mode: "percent", percent: p }))} now</span>}
-                    </button>
+                    </Chip>
                   ))}
                 </div>
-                {eventSvc && <p className="text-caption text-ink-muted">On {eventSvc.name} ({naira(eventSvc.price)}). The rest is paid on the day.</p>}
+                <Field id="s-ep" label="Or type your own">
+                  <PercentInput id="s-ep" value={eventPercent ?? 0} onChange={pickEvent} label="Wedding and event deposit percentage" />
+                  {eventPercent !== null && eventPercent < EVENT_DEPOSIT_MIN && <p className="text-caption mt-1.5 text-ink-muted">At least {EVENT_DEPOSIT_MIN}%.</p>}
+                </Field>
+                {eventValid && <PayNowList services={eventList} depositFor={(price) => depositOn(price, { mode: "percent", percent: eventPercent! })} />}
               </div>
+            )}
+            {((forAppointments && (depositMode === "percent" || depositMode === "fixed")) || (forEvents && eventValid)) && (
+              <p className="text-caption -mt-1 text-ink-muted">The rest is paid on the day. {ROUND_UP_WORDS}</p>
             )}
             {services.some((x) => x.on && x.item.quote) && <Note icon={Info}>Services you send a quote for: you set the deposit on each quote.</Note>}
             {flow9 && (depositMode === "percent" || depositMode === "fixed" || (forEvents && eventPercent !== null)) && (
               <Note icon={ShieldCheck}>
-                <b>Starts when we approve your ID.</b> You send it on the next screen: it takes 2 minutes. The moment we&apos;ve checked it{transfers ? "" : " and your bank account is in"}, customers pay {forAppointments && depositMode !== "off" && depositMode !== null ? depositWords : `${eventPercent! >= 100 ? "the full price" : `${eventPercent}%`} for a wedding`} when they book.
+                <b>Starts when we approve your ID.</b> You send it on the next screen: it takes 2 minutes. The moment we&apos;ve checked it{transfers ? "" : " and your bank account is in"}, customers pay {forAppointments && depositMode !== "off" && depositMode !== null ? depositWords : eventPercent! >= 100 ? "the full price" : `${eventPercent}%`} when they book.
               </Note>
             )}
     </>
@@ -1432,9 +1430,7 @@ function StartFlowScreens({
             {(!transfers || ((payHow === "transfer" || payHow === "both") && payBank)) && (
               <>
                 <h2 className="text-title pt-2">How much deposit?</h2>
-                <p className="text-caption -mt-3 text-ink-muted">
-                  Customers pay it when they book. If they don&apos;t come, you keep it. Most {noun} businesses ask for {SUGGESTED_DEPOSIT_PERCENT}%.
-                </p>
+                <p className="text-caption -mt-3 text-ink-muted">{depositLead}</p>
                 {depositBlock}
               </>
             )}
@@ -1623,7 +1619,7 @@ function StartFlowScreens({
           <>
             <Title
               title="How much deposit?"
-              lead={`Customers pay it when they book. If they don't come, you keep it. Most ${noun} businesses ask for ${SUGGESTED_DEPOSIT_PERCENT}%. You can change it any time.`}
+              lead={`${depositLead} You can change it any time.`}
             />
             {depositBlock}
           </>

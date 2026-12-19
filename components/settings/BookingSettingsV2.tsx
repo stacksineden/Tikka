@@ -4,6 +4,7 @@
 // question in a sheet (one decision at a time), and saving updates the page straight away.
 
 import { TravelZonesFields } from "@/components/settings/TravelZonesFields";
+import { namesLine, PayNowList, type PricedService } from "@/components/start/PayNowList";
 import { reachFromZones, type TravelZones } from "@/lib/travel";
 import Link from "next/link";
 import { CalendarClock, CalendarHeart, Car, ChevronRight, CircleCheck, Clock, Loader2, MessageCircleQuestion, Plus, Power, ScrollText, ShieldCheck, Timer, Trash2, UserX, Users, Wallet } from "lucide-react";
@@ -12,7 +13,7 @@ import { useState, useTransition } from "react";
 import { saveBookingPatch, type BookingPatch } from "@/app/app/booking-settings-actions";
 import { Chip, MIN_DEPOSIT_PERCENT, NairaInput, PercentInput, Sheet } from "@/components/today/Sheet";
 import { GAP_CHOICES, gapLabel } from "@/lib/bookings";
-import { depositOn, EVENT_DEPOSIT_CHOICES } from "@/lib/presets";
+import { depositOn, EVENT_DEPOSIT_CHOICES, EVENT_DEPOSIT_MIN, ROUND_UP_WORDS } from "@/lib/presets";
 import { DEFAULT_NO_SHOW_RULE, NO_SHOW_LIMITS, noShowRuleText, type NoShowRule } from "@/lib/no-show";
 import type { OpeningHours, TravelReach, WorkPlace } from "@/lib/types";
 import { EVENTS, track } from "@/lib/analytics";
@@ -31,8 +32,10 @@ export interface BookingSettingsData {
   deposit: { mode: "off" | "percent" | "fixed"; percent?: number; fixedKobo?: number; counts: boolean };
   /** One of their usual priced services, to show the deposit in naira on. */
   sample?: { name: string; price: number } | null;
-  /** Weddings and events (whole-day services): what holds the date, and the dearest one to show it on. */
-  events?: { percent: number; service: { name: string; price: number } | null };
+  /** Services the deposit covers (not whole-day, not by quote), to show what each pays now. */
+  appointments?: PricedService[];
+  /** Weddings and events (whole-day services): what holds the date, and the services it covers. */
+  events?: { percent: number; services: PricedService[] };
   rules: string[];
   services: { id: string; name: string; questions: string[]; gapMinutes?: number }[];
   gapMinutes: number;
@@ -117,9 +120,17 @@ export function BookingSettingsV2({ d }: { d: BookingSettingsData }) {
           <p className="text-caption text-ink-muted">Deposits, clear rules, and anyone who&apos;s missed before pays in full.</p>
         </div>
         <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface-raised">
-          <SettingRow icon={Wallet} title="Deposit" value={`${depositText}${d.deposit.mode !== "off" ? (d.depositsLive === false ? " · starts once Get paid is approved" : d.deposit.counts ? "" : " · a booking fee on top of the price") : ""}`} onClick={() => setOpen("deposit")} />
+          {/* Weddings only: one Deposit row, the wedding one (the appointments' rule covers nothing). */}
+          {(!d.events || (d.appointments?.length ?? 0) > 0) && (
+          <SettingRow icon={Wallet} title={d.events ? "Deposit for appointments" : "Deposit"} value={`${depositText}${d.deposit.mode !== "off" ? (d.depositsLive === false ? " · starts once Get paid is approved" : d.deposit.counts ? "" : " · a booking fee on top of the price") : ""}`} onClick={() => setOpen("deposit")} />
+          )}
           {d.events && (
-            <SettingRow icon={CalendarHeart} title="Weddings and events" value={`${d.events.percent >= 100 ? "The full price" : `${d.events.percent}%`} to hold the date`} onClick={() => setOpen("events")} />
+            <SettingRow
+              icon={CalendarHeart}
+              title={(d.appointments?.length ?? 0) > 0 ? "Deposit for weddings and events" : "Deposit"}
+              value={`${d.events.percent >= 100 ? "The full price" : `${d.events.percent}%`} to hold the date`}
+              onClick={() => setOpen("events")}
+            />
           )}
           {d.feePayer && d.deposit.mode !== "off" && (
             <SettingRow icon={Wallet} title="Who pays the fee" value={d.feePayer === "customer" ? "Your customer, on top of the deposit" : "You: it comes out of the deposit"} onClick={() => router.push("/app/settings/get-paid")} />
@@ -146,7 +157,7 @@ export function BookingSettingsV2({ d }: { d: BookingSettingsData }) {
       {open === "gap" && <GapSheet d={d} pending={pending} onSave={(p) => save({ kind: "gap", ...p })} onClose={() => setOpen(null)} />}
       {open === "place" && <PlaceSheet d={d} pending={pending} onSave={(p) => save({ kind: "place", ...p })} onClose={() => setOpen(null)} />}
       {open === "deposit" && <DepositSheet d={d} pending={pending} onSave={(p) => save({ kind: "deposit", ...p })} onClose={() => setOpen(null)} />}
-      {open === "events" && d.events && <EventDepositSheet events={d.events} pending={pending} onSave={(percent) => save({ kind: "event_deposit", percent })} onClose={() => setOpen(null)} />}
+      {open === "events" && d.events && <EventDepositSheet events={d.events} appointments={d.appointments} pending={pending} onSave={(percent) => save({ kind: "event_deposit", percent })} onClose={() => setOpen(null)} />}
       {open === "noshow" && <NoShowSheet initial={noShow} pending={pending} error={error} onSave={(r) => save({ kind: "noshow", ...r })} onClose={() => setOpen(null)} />}
       {open === "rules" && <RulesSheet initial={d.rules} pending={pending} onSave={(rules) => save({ kind: "rules", rules })} onClose={() => setOpen(null)} />}
       {open === "questions" && <QuestionsSheet services={d.services} pending={pending} onSave={(serviceId, questions) => save({ kind: "questions", serviceId, questions }, false)} onClose={() => setOpen(null)} />}
@@ -292,8 +303,10 @@ function DepositSheet({ d, pending, onSave, onClose }: { d: BookingSettingsData;
   const [amount, setAmount] = useState((d.deposit.fixedKobo ?? 500_000) / 100);
   const [counts, setCounts] = useState(d.deposit.counts);
   return (
-    <Sheet title="Deposit" onClose={onClose}>
-      <p className="text-body text-ink-muted">Customers pay it when they book. If they don&apos;t come, you keep it.{d.events ? " Weddings and events have their own, below." : ""}</p>
+    <Sheet title={d.events ? "Deposit for appointments" : "Deposit"} onClose={onClose}>
+      <p className="text-body text-ink-muted">
+        Customers pay it when they book. {d.events ? `It covers ${namesLine((d.appointments ?? []).map((x) => x.name))}; weddings and events have their own.` : "It's the same for all your services."} If they don&apos;t come, you keep it.
+      </p>
       {d.depositsLive === false && (
         <p className="text-body rounded-md bg-gold-soft px-4 py-3">
           Customers start paying deposits once your ID and bank account are approved.{" "}
@@ -324,6 +337,12 @@ function DepositSheet({ d, pending, onSave, onClose }: { d: BookingSettingsData;
       )}
       {mode === "fixed" && <NairaInput id="bs-dep" value={amount} onChange={setAmount} label="Deposit for every booking" />}
       {mode === "off" && <p className="text-body rounded-md bg-gold-soft px-4 py-3">Without a deposit, people who book and don&apos;t come cost you the time.</p>}
+      {mode !== "off" && (d.appointments?.length ?? 0) > 0 && (
+        <PayNowList
+          services={d.appointments!}
+          depositFor={(price) => (mode === "fixed" ? Math.min(amount, price) : depositOn(price, { mode: "percent", percent: Math.max(MIN_DEPOSIT_PERCENT, percent) }))}
+        />
+      )}
       {mode !== "off" && (
         <details open={!counts} className="rounded-md border border-line">
           <summary className="text-label flex min-h-12 cursor-pointer items-center px-4">More options</summary>
@@ -355,22 +374,32 @@ function DepositSheet({ d, pending, onSave, onClose }: { d: BookingSettingsData;
 }
 
 /** Weddings and events: 30%, 50%, 70% or the full price to hold the date (set_event_deposit()). */
-function EventDepositSheet({ events, pending, onSave, onClose }: { events: NonNullable<BookingSettingsData["events"]>; pending: boolean; onSave: (percent: number) => void; onClose: () => void }) {
+function EventDepositSheet({ events, appointments, pending, onSave, onClose }: { events: NonNullable<BookingSettingsData["events"]>; appointments?: PricedService[]; pending: boolean; onSave: (percent: number) => void; onClose: () => void }) {
   const [percent, setPercent] = useState(events.percent);
-  const svc = events.service;
+  const both = (appointments?.length ?? 0) > 0;
   return (
-    <Sheet title="Weddings and events" onClose={onClose}>
-      <p className="text-body text-ink-muted">How much a bride pays to hold her date. Nobody else can book that day once it&apos;s paid.</p>
-      <div className="grid gap-2">
+    <Sheet title={both ? "Deposit for weddings and events" : "Deposit"} onClose={onClose}>
+      <p className="text-body text-ink-muted">
+        Customers pay it when they book.{" "}
+        {both ? `It covers ${namesLine(events.services.map((x) => x.name))}: usually more, because it takes the whole day.` : "It's the same for all your services."} If they don&apos;t come, you keep it.
+      </p>
+      <div className="flex flex-wrap gap-2">
         {EVENT_DEPOSIT_CHOICES.map((p) => (
           <Chip key={p} on={percent === p} onClick={() => setPercent(p)}>
             {p >= 100 ? "Full price" : `${p}%`}
-            {svc && svc.price > 0 && <span className="ml-1.5 font-normal opacity-80">{p >= 100 ? `${naira(svc.price)} before the day` : `${naira(depositOn(svc.price, { mode: "percent", percent: p }))} on ${svc.name}`}</span>}
           </Chip>
         ))}
       </div>
-      <p className="text-caption text-ink-muted">The rest is paid on the day. A quote has its own deposit, set on each quote.</p>
-      <SaveButton pending={pending} onClick={() => onSave(percent)} />
+      <div>
+        <label htmlFor="bs-ev-pct" className="text-label mb-1.5 block">
+          Or type your own
+        </label>
+        <PercentInput id="bs-ev-pct" value={percent} onChange={setPercent} label="Wedding and event deposit percentage" />
+        {percent < EVENT_DEPOSIT_MIN && <p className="text-caption mt-1.5 text-ink-muted">At least {EVENT_DEPOSIT_MIN}%.</p>}
+      </div>
+      {percent >= EVENT_DEPOSIT_MIN && <PayNowList services={events.services} depositFor={(price) => depositOn(price, { mode: "percent", percent })} />}
+      <p className="text-caption text-ink-muted">The rest is paid on the day. {ROUND_UP_WORDS} A quote has its own deposit, set on each quote.</p>
+      <SaveButton pending={pending} onClick={() => percent >= EVENT_DEPOSIT_MIN && onSave(percent)} />
     </Sheet>
   );
 }

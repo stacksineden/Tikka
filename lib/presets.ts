@@ -268,6 +268,10 @@ export const SUGGESTED_DEPOSIT_PERCENT = 30;
 export const EVENT_DEPOSIT_PERCENT = 50;
 /** What an owner can take to hold a wedding or event date (100 is the full price). */
 export const EVENT_DEPOSIT_CHOICES = [30, 50, 70, 100] as const;
+/** Or their own: 20% to 100% (booking_settings.event_deposit_percent). */
+export const EVENT_DEPOSIT_MIN = 20;
+/** Deposits round up to the next ₦500 (private.deposit_on()); said on screen so the sums add up. */
+export const ROUND_UP_WORDS = "Deposits round up to the next ₦500.";
 
 /** The dearest priced wedding or event service (booked as a whole day, not by quote), to show a deposit on. */
 export function dearestEvent(services: readonly { name: string; eventDay?: boolean; quote?: boolean; price: number | null; options?: { price: number }[] }[]): { name: string; price: number } | null {
