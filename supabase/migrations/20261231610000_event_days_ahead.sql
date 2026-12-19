@@ -8,7 +8,10 @@
 --    day the business is "closed" (weddings ignore opening hours, as booking them always has).
 -- Everything else as in 20261206100000_booking_choices.sql and 20261208100000_waitlist_open_days.sql.
 
-create or replace function private.event_ahead_days() returns int language sql immutable as $$ select 365 $$;
+create or replace function private.event_ahead_days() returns int
+language sql immutable as $$
+  select 365
+$$;
 
 create or replace function private.choice_problem(
   p_business uuid, p_start timestamptz, p_minutes int, p_gap int, p_event_day boolean, p_ignore uuid
@@ -19,15 +22,20 @@ declare
   start_min int := extract(hour from local)::int * 60 + extract(minute from local)::int;
   day_from timestamptz := (local::date)::timestamp at time zone 'Africa/Lagos';
   hrs int[];
+  v_ahead int;
 begin
   select * into s from public.booking_settings where business_id = p_business;
   if not found or not s.enabled then
     return 'off';
   end if;
+  v_ahead := s.ahead_days;
+  if p_event_day then
+    v_ahead := greatest(s.ahead_days, private.event_ahead_days());
+  end if;
   if p_start < now() + make_interval(mins => s.notice_minutes) then
     return 'too_soon';
   end if;
-  if p_start > now() + make_interval(days => case when p_event_day then greatest(s.ahead_days, private.event_ahead_days()) else s.ahead_days end) then
+  if p_start > now() + make_interval(days => v_ahead) then
     return 'too_far';
   end if;
   if extract(second from local) <> 0 or start_min % 30 <> 0 then
@@ -62,6 +70,7 @@ declare
   svc public.business_services%rowtype;
   v_name text := left(trim(coalesce(p_first_name, '')), 30);
   today date := (now() at time zone 'Africa/Lagos')::date;
+  v_ahead int;
 begin
   if v_name = '' then
     return jsonb_build_object('kind', 'bad_name');
@@ -80,8 +89,11 @@ begin
   if not found then
     return jsonb_build_object('kind', 'not_found');
   end if;
-  if p_day is null or p_day < today
-     or p_day > today + case when svc.event_day then greatest(s.ahead_days, private.event_ahead_days()) else s.ahead_days end then
+  v_ahead := s.ahead_days;
+  if svc.event_day then
+    v_ahead := greatest(s.ahead_days, private.event_ahead_days());
+  end if;
+  if p_day is null or p_day < today or p_day > today + v_ahead then
     return jsonb_build_object('kind', 'closed');
   end if;
   -- A waitlist is for a full day the business works, never a day it's closed (a wedding can be any day).
