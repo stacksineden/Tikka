@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Booking } from "./bookings";
-import { inDaysText, isEventBooking, leftOn, weddingFocused, weddingsAhead } from "./wedding-today";
+import { fullDaysAhead, inDaysText, isFullDayBooking, leftOn } from "./full-days";
 
 const services = [
   { id: "b", name: "Bridal makeup", eventDay: true },
-  { id: "t", name: "Traditional wedding makeup", eventDay: true },
+  { id: "h", name: "Studio hire (full day)", eventDay: true },
   { id: "s", name: "Soft glam" },
 ];
 
@@ -28,20 +28,11 @@ const booking = (over: Partial<Booking>): Booking => ({
 
 const dayOf = (iso: string) => iso.slice(0, 10);
 
-describe("weddingFocused", () => {
-  it("is on when half or more of the services are whole days", () => {
-    expect(weddingFocused(services)).toBe(true);
-    expect(weddingFocused([services[0], services[2]])).toBe(true);
-    expect(weddingFocused([services[0], services[2], { id: "l", name: "Lashes" }])).toBe(false);
-    expect(weddingFocused([])).toBe(false);
-  });
-});
-
-describe("isEventBooking", () => {
+describe("isFullDayBooking", () => {
   it("finds the service by id, else by name", () => {
-    expect(isEventBooking({ serviceId: "b", service: "Old name" }, services)).toBe(true);
-    expect(isEventBooking({ service: "Traditional wedding makeup" }, services)).toBe(true);
-    expect(isEventBooking({ serviceId: "s", service: "Soft glam" }, services)).toBe(false);
+    expect(isFullDayBooking({ serviceId: "b", service: "Old name" }, services)).toBe(true);
+    expect(isFullDayBooking({ service: "Studio hire (full day)" }, services)).toBe(true);
+    expect(isFullDayBooking({ serviceId: "s", service: "Soft glam" }, services)).toBe(false);
   });
 });
 
@@ -53,13 +44,14 @@ describe("leftOn", () => {
   });
 });
 
-describe("weddingsAhead", () => {
-  it("gives the next wedding and what's left to collect in the next 30 days", () => {
-    const w = weddingsAhead(
+describe("fullDaysAhead", () => {
+  it("gives the next full day from tomorrow and what's left to collect in the next 30 days", () => {
+    const w = fullDaysAhead(
       [
         booking({ id: "far", startsAt: "2027-06-01T05:00:00Z" }),
         booking({ id: "next", startsAt: "2026-12-26T05:00:00Z" }),
-        booking({ id: "soon", startsAt: "2027-01-09T05:00:00Z", depositPaidKobo: 0 }),
+        booking({ id: "studio", serviceId: "h", service: "Studio hire (full day)", startsAt: "2027-01-09T05:00:00Z", depositPaidKobo: 0 }),
+        booking({ id: "today", startsAt: "2026-12-19T05:00:00Z" }),
         booking({ id: "glam", serviceId: "s", service: "Soft glam", startsAt: "2026-12-20T09:00:00Z" }),
         booking({ id: "gone", status: "cancelled", startsAt: "2026-12-21T05:00:00Z" }),
         booking({ id: "past", startsAt: "2026-12-10T05:00:00Z" }),
@@ -73,11 +65,11 @@ describe("weddingsAhead", () => {
     expect(w.next?.leftKobo).toBe(7_500_000);
     expect(w.soonCount).toBe(2);
     expect(w.soonLeftKobo).toBe(7_500_000 + 15_000_000);
-    expect(w.allCount).toBe(3);
   });
 
-  it("has nothing to collect on a wedding without a price", () => {
-    const w = weddingsAhead([booking({ priceKobo: undefined })], services, "2026-12-19", dayOf);
+  it("has nothing when no full day is booked, and nothing to collect without a price", () => {
+    expect(fullDaysAhead([booking({ serviceId: "s", service: "Soft glam" })], services, "2026-12-19", dayOf).next).toBeNull();
+    const w = fullDaysAhead([booking({ priceKobo: undefined })], services, "2026-12-19", dayOf);
     expect(w.next?.priceKobo).toBeNull();
     expect(w.soonLeftKobo).toBe(0);
   });
@@ -85,10 +77,9 @@ describe("weddingsAhead", () => {
 
 describe("inDaysText", () => {
   it("says it plainly", () => {
-    expect(inDaysText(0)).toBe("Today");
-    expect(inDaysText(1)).toBe("Tomorrow");
-    expect(inDaysText(6)).toBe("In 6 days");
-    expect(inDaysText(21)).toBe("In 3 weeks");
-    expect(inDaysText(120)).toBe("In 4 months");
+    expect(inDaysText(1)).toBe("tomorrow");
+    expect(inDaysText(6)).toBe("in 6 days");
+    expect(inDaysText(21)).toBe("in 3 weeks");
+    expect(inDaysText(120)).toBe("in 4 months");
   });
 });

@@ -3,8 +3,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { finishSetupMissing } from "@/lib/experience";
 import { pageFuller } from "@/lib/page-fuller";
-import { weddingFocused, weddingsAhead } from "@/lib/wedding-today";
-import { WeddingCard } from "./WeddingCard";
+import { fullDaysAhead } from "@/lib/full-days";
+import { FullDayCard } from "./FullDayCard";
 import { billLine, bookingBill, takenOn } from "@/lib/bill";
 import { needsChoice, priceBooking } from "@/lib/booking-price";
 import { getBookings } from "@/lib/bookings-data";
@@ -146,7 +146,6 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     payLinks: limit.ready,
     greetingName: user.name && user.name !== "there" ? user.name : "",
     businessName: business.name,
-    weddings: weddingFocused(business.services),
     category: business.category,
     slug: business.slug,
     dateLabel: dayLabel(now),
@@ -211,8 +210,9 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   // The same steps as Your page's "Make your page fuller" (pageFuller()), most useful first; the row goes once they're done.
   const pageSteps = pageFuller(business);
   const pageTodo = pageSteps.filter((x) => !x.done);
-  // Wedding businesses: the next wedding leads Today (owners only: it has the bride's number and money).
-  const weddings = data.weddings && user.role === "owner" ? weddingsAhead(nearby, business.services, today, (iso) => todayKey(new Date(iso))) : null;
+  // The next full day (a wedding, an event, a day's studio hire), under Your day when one is booked.
+  // Owners only: it has the customer's number and money.
+  const fullDays = user.role === "owner" ? fullDaysAhead(nearby, business.services, today, (iso) => todayKey(new Date(iso))) : null;
   const graceDay =
     business.listingGraceUntil && new Date(business.listingGraceUntil).getTime() > now.getTime()
       ? new Date(new Date(business.listingGraceUntil).getTime() - 1).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Lagos" })
@@ -417,7 +417,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         </div>
       )}
       <TrackOnce event={EVENTS.todayOpened} />
-      <TodayScreen d={data} lead={weddings ? <WeddingCard w={weddings} business={business.name} /> : undefined} />
+      <TodayScreen d={data} fullDay={fullDays?.next ? <FullDayCard w={fullDays} business={business.name} /> : undefined} />
     </>
   );
 }
