@@ -2,7 +2,9 @@ import { ChevronRight, Globe, MapPin, Sparkles, Ticket } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { finishSetupMissing } from "@/lib/experience";
-import { pageChecklist } from "@/lib/page";
+import { pageFuller } from "@/lib/page-fuller";
+import { weddingFocused, weddingsAhead } from "@/lib/wedding-today";
+import { WeddingCard } from "./WeddingCard";
 import { billLine, bookingBill, takenOn } from "@/lib/bill";
 import { needsChoice, priceBooking } from "@/lib/booking-price";
 import { getBookings } from "@/lib/bookings-data";
@@ -15,7 +17,7 @@ import { getDrops, getLeads, isDbId } from "@/lib/data";
 import { shortDate } from "@/lib/format";
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
 import type { Business, SessionUser } from "@/lib/types";
-import { TodayScreen, type TodayData } from "./TodayScreen";
+import { TodayHeader, TodayScreen, type TodayData } from "./TodayScreen";
 import { DepositsLiveCard } from "./DepositsLiveCard";
 import { ThingsToDo } from "./ThingsToDo";
 import { jobs as workOutJobs } from "@/lib/jobs";
@@ -144,6 +146,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     payLinks: limit.ready,
     greetingName: user.name && user.name !== "there" ? user.name : "",
     businessName: business.name,
+    weddings: weddingFocused(business.services),
     category: business.category,
     slug: business.slug,
     dateLabel: dayLabel(now),
@@ -205,10 +208,11 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       .map((c) => ({ name: c.name, phone: c.phone! })),
   };
   const missing = finishSetupMissing(business);
-  // The same four steps as Your page's "Finish your page" (pageChecklist()); the row goes once they're done.
-  const pageSteps = pageChecklist(business);
-  // Photos first when they skipped them in setup ("I'll add them later"): they're what makes people book.
-  const pageTodo = pageSteps.filter((x) => !x.done).sort((a, b) => Number(b.id === "portfolio" && business.portfolio.length < 3) - Number(a.id === "portfolio" && business.portfolio.length < 3));
+  // The same steps as Your page's "Make your page fuller" (pageFuller()), most useful first; the row goes once they're done.
+  const pageSteps = pageFuller(business);
+  const pageTodo = pageSteps.filter((x) => !x.done);
+  // Wedding businesses: the next wedding leads Today (owners only: it has the bride's number and money).
+  const weddings = data.weddings && user.role === "owner" ? weddingsAhead(nearby, business.services, today, (iso) => todayKey(new Date(iso))) : null;
   const graceDay =
     business.listingGraceUntil && new Date(business.listingGraceUntil).getTime() > now.getTime()
       ? new Date(new Date(business.listingGraceUntil).getTime() - 1).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Lagos" })
@@ -292,6 +296,9 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || !!liveNotice || !!depositCard || askFee || plusEnding || plusValueShown || !!plusSale || unpaid.length > 0 || todo.length > 0 || (ending.length > 0 && user.role !== "owner") || directNew;
   return (
     <>
+      <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8 lg:pt-8">
+        <TodayHeader d={data} />
+      </div>
       {prompts && (
         // Setup prompts above Today, inside the same side margins.
         <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-5 sm:px-6 lg:px-8">
@@ -364,11 +371,11 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           </Link>
         )}
         {missing.length === 0 && pageTodo.length > 0 && (
-          // One slim row until the four "Finish your page" steps are done.
+          // One slim row until Make your page fuller is done.
           <Link href="/app/page" className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-pill border border-line bg-surface-raised px-4 text-[15px]">
             <Globe size={18} className="shrink-0 text-brand" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">
-              <b>Finish your page</b> <span className="text-ink-muted">· {pageTodo[0].label.toLowerCase()}</span>
+              <b>Make your page fuller</b> <span className="text-ink-muted">· {pageTodo[0].title.toLowerCase()}</span>
             </span>
             <span className="text-caption shrink-0 text-ink-muted">
               {pageSteps.length - pageTodo.length} of {pageSteps.length}
@@ -410,7 +417,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         </div>
       )}
       <TrackOnce event={EVENTS.todayOpened} />
-      <TodayScreen d={data} />
+      <TodayScreen d={data} lead={weddings ? <WeddingCard w={weddings} business={business.name} /> : undefined} />
     </>
   );
 }

@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { addToBookingAction, addToSaleAction, hereNowAction, payBalanceAction, payLinkTodayAction, sampleDayAction } from "@/app/app/today-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import { StayFresh } from "@/components/payments/StayFresh";
@@ -77,6 +77,8 @@ export interface TodayData {
   payLinks: boolean;
   greetingName: string;
   businessName: string;
+  /** Most of their services are whole days (lib/wedding-today.ts): the next wedding leads Today. */
+  weddings?: boolean;
   /** The business's category, for when to suggest their next visit (lib/next-visit.ts). */
   category: string;
   slug: string;
@@ -120,7 +122,27 @@ type Open =
   | { kind: "expense"; expense?: ExpenseKind }
   | null;
 
-export function TodayScreen({ d }: { d: TodayData }) {
+/** The date and the greeting: the first thing on Today, above Things to do. */
+export function TodayHeader({ d }: { d: Pick<TodayData, "hour" | "greetingName" | "dateLabel" | "slug"> }) {
+  const greeting = d.hour < 12 ? "Good morning" : d.hour < 17 ? "Good afternoon" : "Good evening";
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <span className="text-caption text-ink-muted">{d.dateLabel}</span>
+        <h1 className="text-heading">
+          {greeting}
+          {d.greetingName ? `, ${d.greetingName}` : ""}
+        </h1>
+      </div>
+      <Link href={`/${d.slug}`} target="_blank" className="grid size-11 place-items-center rounded-pill text-ink-muted active:bg-surface-sunken" aria-label="Open your page">
+        <Globe size={22} aria-hidden="true" />
+      </Link>
+    </div>
+  );
+}
+
+/** lead: a card above Today in numbers (the next wedding, components/today/WeddingCard.tsx). */
+export function TodayScreen({ d, lead }: { d: TodayData; lead?: ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState<Open>(null);
   const [pending, start] = useTransition();
@@ -172,34 +194,21 @@ export function TodayScreen({ d }: { d: TodayData }) {
   const owedEarlier = earlier.reduce((n, o) => n + o.owedKobo, 0);
   const owedTotal = d.owed.reduce((n, o) => n + o.owedKobo, 0);
   const notDone = items.filter((x) => x.state !== "done" && x.state !== "noshow");
-  const greeting = d.hour < 12 ? "Good morning" : d.hour < 17 ? "Good afternoon" : "Good evening";
   const [allOwed, setAllOwed] = useState(false);
   // A payment link out: keep checking so it turns to paid without a reload.
   const linkOut = d.owed.some((o) => o.linkKobo) || items.some((x) => x.linkKobo);
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+    <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 sm:px-6 lg:px-8 lg:pb-8">
       {linkOut && <StayFresh waiting />}
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <span className="text-caption text-ink-muted">{d.dateLabel}</span>
-          <h1 className="text-heading">
-            {greeting}
-            {d.greetingName ? `, ${d.greetingName}` : ""}
-          </h1>
-        </div>
-        <Link href={`/${d.slug}`} target="_blank" className="grid size-11 place-items-center rounded-pill text-ink-muted active:bg-surface-sunken" aria-label="Open your page">
-          <Globe size={22} aria-hidden="true" />
-        </Link>
-      </div>
-
       <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_1fr]">
         <div className="grid gap-5 lg:col-start-2 lg:row-start-1">
-          {/* 1. Today in one look, in plain words. */}
-          <section aria-label="Today in numbers" className="grid gap-4 rounded-card bg-brand p-5 text-on-brand">
+          {lead}
+          {/* 1. Today in one look, in plain words (second to the next wedding for wedding businesses). */}
+          <section aria-label="Today in numbers" className={`grid gap-4 rounded-card p-5 ${d.weddings ? "border border-line bg-surface-raised text-ink" : "bg-brand text-on-brand"}`}>
             <div>
               <span className="block text-[17px] font-bold">{items.length === 0 ? "No customers yet today" : `${items.length} ${items.length === 1 ? "customer" : "customers"} today`}</span>
-              <div className="mt-1 font-mono text-[40px] leading-none font-bold tracking-normal lg:text-[46px]">{naira(leftToday)}</div>
+              <div className={`mt-1 font-mono leading-none font-bold tracking-normal ${d.weddings ? "text-[30px]" : "text-[40px] lg:text-[46px]"}`}>{naira(leftToday)}</div>
               <span className="mt-1.5 block text-[15px] font-semibold opacity-90">still to pay from today&apos;s customers</span>
               <span className="mt-1 block text-[14px] opacity-90">
                 {leftToday > 0
@@ -213,11 +222,11 @@ export function TodayScreen({ d }: { d: TodayData }) {
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              <span className="rounded-md bg-on-brand/15 px-3.5 py-3 text-[15px] font-semibold">
+              <span className={`rounded-md px-3.5 py-3 text-[15px] font-semibold ${d.weddings ? "bg-surface-sunken" : "bg-on-brand/15"}`}>
                 <b className="block font-mono text-[22px] leading-tight font-bold lg:text-[24px]">{naira(d.takenTodayKobo)}</b>came in today
                 <span className="block text-[12px] font-normal opacity-85">cash, transfers, payment links and deposits</span>
               </span>
-              <span className="rounded-md bg-on-brand/15 px-3.5 py-3 text-[15px] font-semibold">
+              <span className={`rounded-md px-3.5 py-3 text-[15px] font-semibold ${d.weddings ? "bg-surface-sunken" : "bg-on-brand/15"}`}>
                 <b className="block font-mono text-[22px] leading-tight font-bold lg:text-[24px]">{naira(owedEarlier)}</b>owed from earlier days
                 <span className="block text-[12px] font-normal opacity-85">see People who owe you</span>
               </span>
@@ -266,6 +275,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
               x={x}
               rewards={x.phone && x.bookingId && !x.saleId ? d.rewards[x.phone] : undefined}
               businessName={d.businessName}
+              walkInTag={!d.weddings}
               onTake={() => setOpen({ kind: "take", x })}
               onAdd={() => setOpen({ kind: "add", x })}
               onRemind={() => {

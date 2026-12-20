@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronRight, ListChecks, MessageCircle } from "lucide-react";
+import { ChevronDown, ChevronRight, ListChecks, MessageCircle, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { markJobAction } from "@/app/app/jobs-actions";
@@ -57,6 +57,13 @@ export function ThingsToDo({ jobs }: { jobs: Job[] }) {
           <p className="text-caption text-ink-muted">{list.length === 0 ? "Nice work. New ones show up here." : "Tap Send. WhatsApp opens with the message written for you."}</p>
         </div>
       </div>
+      {/* Spark (docs/SPARK.md) plugs in here: same jobs, its words and actions. Only a line until it's built. */}
+      <p className="text-caption flex items-start gap-2 rounded-md bg-surface-sunken px-3 py-2 text-ink-muted">
+        <Sparkles size={16} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+        <span>
+          <b className="text-ink">Spark, your assistant in Tikka Plus</b> · coming soon. It will find these for you and write the messages.
+        </span>
+      </p>
       {undo && (
         <p role="status" className="text-body flex min-h-11 items-center justify-between gap-3 rounded-md bg-success-soft px-3 text-success">
           <span className="min-w-0 truncate">{undo.skipped ? "Taken off your list." : "Done."}</span>

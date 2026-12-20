@@ -102,6 +102,7 @@ export function DayRow({
   onDone,
   onFinished,
   nextVisit,
+  walkInTag = true,
 }: {
   x: DayItem;
   /** Loyalty rewards waiting for them: shown on the card, offered at Take payment. */
@@ -115,6 +116,8 @@ export function DayRow({
   onFinished?: (message: string) => void;
   /** Done, with a number and nothing booked later: "Book next visit" (Add a booking, suggested day). */
   nextVisit?: string;
+  /** "walk-in" by the name; off for wedding businesses, whose same-day visits are trials or fittings. */
+  walkInTag?: boolean;
 }) {
   const [pending, start] = useTransition();
   const dim = x.state === "done" || x.state === "noshow";
@@ -148,7 +151,7 @@ export function DayRow({
         <div className="grid min-w-0 flex-1 gap-0.5">
           <b className="text-[17px]">
             {x.name}
-            {x.kind === "walkin" && <span className="text-caption ml-1.5 font-normal text-ink-muted">walk-in</span>}
+            {walkInTag && x.kind === "walkin" && <span className="text-caption ml-1.5 font-normal text-ink-muted">walk-in</span>}
           </b>
           <span className="text-caption text-ink-muted">{x.what}</span>
           {x.homeArea && (
