@@ -8,6 +8,9 @@ import { getBusiness, getDrops, getVouchers } from "@/lib/data";
 import { dropsReady } from "@/lib/vouchers";
 import { getSessionUser } from "@/lib/session";
 import { newExperience } from "@/lib/experience";
+import { SPARK_PREVIEW } from "@/lib/features";
+import { SparkButton } from "@/components/spark/SparkButton";
+import { SparkPanel } from "@/components/spark/SparkPanel";
 
 async function getAccount(): Promise<AccountSummary | null> {
   const user = await getSessionUser();
@@ -31,7 +34,22 @@ async function getAccount(): Promise<AccountSummary | null> {
     staff,
     newDirection: newExperience(b),
     plusUntil: hasPlus(b) ? b.plusUntil : undefined,
+    spark: SPARK_PREVIEW && owner && newExperience(b),
   };
+}
+
+/** Spark, the PREVIEW: the panel (once) and, on wide screens, "Ask Spark" under the logo. */
+async function SparkMount({ side = false }: { side?: boolean }) {
+  if (!SPARK_PREVIEW) return null;
+  const account = await getAccount();
+  if (!account?.spark) return null;
+  return side ? (
+    <div className="mt-5">
+      <SparkButton kind="side" />
+    </div>
+  ) : (
+    <SparkPanel />
+  );
 }
 
 async function SideAccount() {
@@ -77,6 +95,9 @@ export default function ShellLayout({ children }: LayoutProps<"/app">) {
         <Link href="/app" className="px-3" aria-label="Tikka dashboard home">
           <Logo height={26} priority />
         </Link>
+        <Suspense fallback={null}>
+          <SparkMount side />
+        </Suspense>
         {/* The links scroll on short screens, so the account and Sign out always stay in view. */}
         <div className="-mx-1 mt-6 min-h-0 flex-1 overflow-y-auto px-1 pb-2">
           <Suspense fallback={<SideNavList path="" />}>
@@ -105,6 +126,10 @@ export default function ShellLayout({ children }: LayoutProps<"/app">) {
         }
       >
         <MobileChrome />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <SparkMount />
       </Suspense>
 
       <div className="min-w-0 pb-[calc(88px+env(safe-area-inset-bottom))] lg:col-start-2 lg:row-start-1 lg:pb-0">{children}</div>

@@ -34,7 +34,7 @@ import { PlusSaleCard } from "@/components/promo/PlusSaleCard";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
-import { SEARCH_PITCH } from "@/lib/features";
+import { SEARCH_PITCH, SPARK_PREVIEW } from "@/lib/features";
 import { dbPlusState } from "@/lib/plus-db";
 import { lastDayLabel } from "@/lib/promo";
 import { priceLabel } from "@/lib/pricing";
@@ -305,7 +305,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         {depositCard && <TakeDepositsCard card={depositCard} />}
         {directNew && <TransfersOnCard />}
         {unpaid.length > 0 && <UnpaidHolds rows={unpaid} business={business.name} />}
-        {todo.length > 0 && <ThingsToDo jobs={todo} />}
+        {todo.length > 0 && <ThingsToDo jobs={todo} spark={SPARK_PREVIEW} />}
         {liveNotice && <DepositsLiveCard deposit={liveNotice.deposit} />}
         {liveDrop && dropToday && (
           <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4" aria-labelledby="t-drop">

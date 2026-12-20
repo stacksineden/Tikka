@@ -1,5 +1,6 @@
 "use client";
 
+import { SparkButton } from "@/components/spark/SparkButton";
 import {
   Banknote,
   CalendarDays,
@@ -124,6 +125,8 @@ export interface AccountSummary {
   newDirection?: boolean;
   /** On Tikka Plus until then (only while it lasts): the Plus badge by the business's name. */
   plusUntil?: string;
+  /** Spark, the PREVIEW (lib/features.ts SPARK_PREVIEW): owners of new-setup businesses, development only. */
+  spark?: boolean;
 }
 
 /** "Plus" by the business's name while Tikka Plus lasts, like a plan badge; it opens the Plus page. */
@@ -228,6 +231,7 @@ export function MobileHeader({ account, staff = false }: { account: AccountSumma
         </span>
       </Link>
       <PlusBadge account={account} />
+      {account?.spark && !staff && <SparkButton kind="header" />}
       {staff && (
         <form action={signOut}>
           <button type="submit" className="text-label inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-ink-muted">

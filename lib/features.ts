@@ -32,3 +32,11 @@ export const SPARK_TEASERS = false;
 export const SEARCH_PITCH = false;
 export const FRIEND_PITCH = false;
 export const MIXED_DROPS = false;
+
+/**
+ * Spark, the PREVIEW (20 Dec 2026; lib/spark.ts, components/spark/): the owner's assistant as it will
+ * look, with answers worked out from the business's own data and no AI behind them yet. On only in
+ * development, never in production, until the AI provider, the database work and the lawyer's
+ * wording are in (docs/SPARK.md). NEXT_PUBLIC_SPARK_PREVIEW=off hides it locally too.
+ */
+export const SPARK_PREVIEW = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_SPARK_PREVIEW !== "off";

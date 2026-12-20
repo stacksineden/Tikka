@@ -6,6 +6,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AskDomain, BuyPlus, InviteLink } from "@/components/plus/PlusActions";
 import { dbMyReferral } from "@/lib/pilot-db";
+import { MonthCard as SparkMonthCard } from "@/components/spark/SparkPanel";
+import { SPARK_PREVIEW } from "@/lib/features";
 
 /**
  * "Get Plus free: invite a business": off 4 Dec 2026, back on 11 Dec 2026 next to the partner programme.
@@ -73,6 +75,8 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
       </div>
 
       {value && <PlusValueCard value={value} priceKobo={state?.priceKobo} preview={demo} next={next} />}
+      {/* Spark, the PREVIEW (lib/features.ts): what it did this month, with example numbers. */}
+      {SPARK_PREVIEW && <SparkMonthCard />}
 
       {/* The drop first: what it did for a real salon, and the promise (docs/PLAN_DEC_2026.md, Step 8). */}
       <section className="grid gap-3 rounded-card bg-night p-5 text-on-night" data-theme="light">
