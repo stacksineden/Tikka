@@ -17,6 +17,7 @@ import { waLink } from "@/lib/leads";
 const WHY: Record<FollowUpKind, string> = {
   claimed: "Thank them today, while it's fresh, and get a time in your diary.",
   expiring: "Their reward runs out tomorrow. A reminder brings most of them in.",
+  unused: "They got your offer but haven't come in or booked yet. A friendly reminder brings them in before it runs out.",
   friend: "A friend they sent came in. Tell them their thank-you is waiting.",
   next_visit: "Their next-visit reward is waiting and they haven't booked yet.",
   review: "They came in recently. Reviews bring the next customers.",

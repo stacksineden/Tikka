@@ -58,6 +58,7 @@ const RANK: Record<string, number> = {
   due: 1,
   next_visit: 2,
   expiring: 2,
+  unused: 2,
   friend: 3,
   back: 4,
   claimed: 5,

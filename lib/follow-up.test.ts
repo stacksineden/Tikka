@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Client, ClientVisit } from "./clients";
-import { cameBack, defaultBackOffer, dueGapDays, followUpNudgeText, followUps, offerWords, type FollowUpInput } from "./follow-up";
+import { cameBack, defaultBackOffer, dueGapDays, followUpNudgeText, followUps, markOf, offerWords, type FollowUpInput } from "./follow-up";
 
 const NOW = new Date("2026-12-13T15:00:00+01:00");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
@@ -35,6 +35,31 @@ describe("offerWords", () => {
 });
 
 describe("followUps", () => {
+  it("lists someone who claimed on an earlier day and hasn't come in, until it runs out", () => {
+    const tola = client("Tola Ade", "+2348030000009", [{ kind: "tikka", title: "Tikka: ₦5,000 off any makeup", status: "claimed", claimId: "c7", at: daysAgo(4), expiresAt: daysAgo(-3) }]);
+    const [row] = followUps(base([tola]));
+    expect(row).toMatchObject({ kind: "unused", ref: "later:c7", name: "Tola Ade" });
+    expect(row.message).toContain("you still have ₦5,000 off any makeup");
+    expect(row.message).not.toMatch(/reward|claim|tikka:/i);
+    // Recorded as a "claimed" mark with its own ref, so the database needs no new kind.
+    expect(markOf("unused", "later:c7")).toEqual({ kind: "claimed", ref: "later:c7" });
+    expect(markOf("unused", "c7")).toEqual({ kind: "claimed", ref: "later:c7" });
+    expect(markOf("due", "2026-12-01")).toEqual({ kind: "due", ref: "2026-12-01" });
+    expect(followUps(base([tola], { marks: [{ phone: tola.phone!, kind: "claimed", ref: "later:c7", skipped: false, at: NOW.toISOString() }] }))).toEqual([]);
+    // Ran out, or used: gone.
+    const gone = client("Gone", "+2348030000010", [{ kind: "tikka", title: "Tikka: Free lashes", status: "claimed", claimId: "c8", at: daysAgo(10), expiresAt: daysAgo(1) }]);
+    expect(followUps(base([gone]))).toEqual([]);
+  });
+
+  it("waits a few days after the thank-you on the day they claimed", () => {
+    const tola = client("Tola", "+2348030000009", [{ kind: "tikka", title: "Tikka: Free lashes", status: "claimed", claimId: "c7", at: daysAgo(1), expiresAt: daysAgo(-12) }]);
+    const thanked = [{ phone: tola.phone!, kind: "claimed", ref: "c7", skipped: false, at: daysAgo(1) }];
+    expect(followUps(base([tola], { marks: thanked }))).toEqual([]);
+    expect(followUps(base([tola], { marks: thanked, now: new Date(NOW.getTime() + 3 * 86_400_000) }))[0]).toMatchObject({ kind: "unused" });
+    // Not thanked: on the list from the next day.
+    expect(followUps(base([tola]))[0]).toMatchObject({ kind: "unused" });
+  });
+
   it("every message asks a question they can answer, and never sounds like a system", () => {
     const ada = client("Ada Obi", "+2348030000001", [{ kind: "tikka", title: "Tikka: ₦5,000 off any makeup", status: "claimed", claimId: "c1", at: daysAgo(0.1), expiresAt: daysAgo(-14) }]);
     const bola = client("Bola", "+2348030000002", [{ kind: "tikka", title: "Tikka: Free lashes", status: "claimed", claimId: "c2", at: daysAgo(6), expiresAt: "2026-12-14T20:00:00+01:00" }]);

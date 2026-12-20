@@ -11,12 +11,13 @@ import { shortDate } from "./format";
 import { nextVisitGapDays } from "./next-visit";
 import { templateCategory, type TemplateCategory } from "./templates";
 
-export type FollowUpKind = "claimed" | "expiring" | "friend" | "next_visit" | "review" | "due" | "card" | "back";
+export type FollowUpKind = "claimed" | "expiring" | "unused" | "friend" | "next_visit" | "review" | "due" | "card" | "back";
 
 /** Most pressing first: one row per person shows the first that fits. */
 export const FOLLOW_UP_KINDS: { id: FollowUpKind; label: string }[] = [
   { id: "claimed", label: "Claimed today" },
   { id: "expiring", label: "Runs out tomorrow" },
+  { id: "unused", label: "Hasn't come in yet" },
   { id: "friend", label: "Sent you a friend" },
   { id: "next_visit", label: "Next-visit reward waiting" },
   { id: "review", label: "Ask for a review" },
@@ -30,6 +31,18 @@ export const kindLabel = (k: FollowUpKind) => FOLLOW_UP_KINDS.find((x) => x.id =
 export const DUE_WINDOW_DAYS = 21;
 /** A next-visit reward gets a nudge a week after it's given, or in its last week. */
 export const NEXT_VISIT_NUDGE_DAYS = 7;
+/** Someone thanked on the day they claimed isn't reminded about the same reward for this many days. */
+export const UNUSED_AFTER_THANKS_DAYS = 3;
+/**
+ * "Hasn't come in yet" is stored as a "claimed" mark with this ref prefix (the table's kinds are
+ * fixed), so the thank-you on the day and the reminder later are recorded apart.
+ */
+export const UNUSED_REF = "later:";
+/** The kind and ref a row is recorded under in follow_up_marks. */
+export function markOf(kind: string, ref: string): { kind: string; ref: string } {
+  return kind === "unused" ? { kind: "claimed", ref: ref.startsWith(UNUSED_REF) ? ref : `${UNUSED_REF}${ref}` } : { kind, ref };
+}
+
 /** Someone sent a comeback message isn't asked again for this long. */
 export const BACK_AGAIN_DAYS = 60;
 /** How long a comeback offer lasts in the message. */
@@ -137,7 +150,11 @@ export function followUps(input: FollowUpInput): FollowUp[] {
   const today = dayOf(now);
   const tomorrow = addDays(today, 1);
   const marked = new Set(input.marks.map((m) => `${m.phone}|${m.kind}|${m.ref}`));
-  const isMarked = (phone: string, kind: FollowUpKind, ref: string) => marked.has(`${phone}|${kind}|${ref}`);
+  const isMarked = (phone: string, kind: FollowUpKind, ref: string) => {
+    const m = markOf(kind, ref);
+    return marked.has(`${phone}|${m.kind}|${m.ref}`);
+  };
+  const markedAt = new Map(input.marks.map((m) => [`${m.phone}|${m.kind}|${m.ref}`, new Date(m.at).getTime()]));
   const lastBack = new Map<string, number>();
   for (const m of input.marks) if (m.kind === "back") lastBack.set(m.phone, Math.max(lastBack.get(m.phone) ?? 0, new Date(m.at).getTime()));
   // Ask, don't announce: a question they can answer with one word, and the link as the other way.
@@ -166,6 +183,23 @@ export function followUps(input: FollowUpInput): FollowUp[] {
       if (!t.expiresAt || dayOf(t.expiresAt) !== tomorrow || isMarked(phone, "expiring", t.claimId!)) continue;
       const reward = t.title.replace(/^Tikka: /, "");
       found.push({ kind: "expiring", ref: t.claimId!, why: reward, message: `Hi ${name}, quick one from ${biz}: tomorrow is the last day to use your ${lower(reward)}. Can you come in today or tomorrow? Reply and I'll keep a time for you.${book()}` });
+    }
+    // Hasn't come in yet: claimed on an earlier day, not used, not booked (a booked one sits on its
+    // booking), still good after tomorrow's reminder day. Once per Tikka; someone thanked on the day
+    // waits a few days. The drop ending doesn't matter: each Tikka has its own days.
+    for (const t of tikkas) {
+      if (dayOf(t.at) === today || !t.expiresAt || new Date(t.expiresAt).getTime() <= now.getTime() || dayOf(t.expiresAt) === tomorrow) continue;
+      if (isMarked(phone, "unused", t.claimId!)) continue;
+      const thanked = markedAt.get(`${phone}|claimed|${t.claimId}`);
+      if (thanked && now.getTime() - thanked < UNUSED_AFTER_THANKS_DAYS * DAY) continue;
+      const reward = t.title.replace(/^Tikka: /, "");
+      const until = dayOf(t.expiresAt) === today ? "today" : shortDate(t.expiresAt);
+      found.push({
+        kind: "unused",
+        ref: `${UNUSED_REF}${t.claimId}`,
+        why: `${reward} · until ${until}`,
+        message: `Hi ${name}! It's ${biz} 😊 Just checking in: you still have ${offerWords(reward)} with us, any time until ${until}. When would you like to come in?${book()}`,
+      });
     }
     for (const n of nextByPhone.get(phone) ?? []) {
       if (n.booked) continue;

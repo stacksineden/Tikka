@@ -2,18 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { phoneKey } from "@/lib/clients";
+import { markOf } from "@/lib/follow-up";
 import { markFollowUp, saveBackOffer, saveRebookDays } from "@/lib/follow-up-data";
 import { getOwnerUser } from "@/lib/session";
 
 // Follow up (lib/follow-up.ts): Send and Done record the row so it leaves the list. Owners only.
 
-const KINDS = new Set(["claimed", "expiring", "next_visit", "due", "friend", "review", "back"]);
+const KINDS = new Set(["claimed", "expiring", "unused", "next_visit", "due", "friend", "review", "back"]);
 
 export async function markFollowUpAction(input: { phone: string; kind: string; ref: string; skipped?: boolean; undo?: boolean }): Promise<{ ok: boolean }> {
   const user = await getOwnerUser();
   const phone = phoneKey(input.phone);
   if (!user || !phone || !KINDS.has(input.kind) || !input.ref || input.ref.length > 80) return { ok: false };
-  const ok = await markFollowUp(user, { phone, kind: input.kind, ref: input.ref, skipped: !!input.skipped }, !!input.undo);
+  // "unused" is kept as a "claimed" mark with its own ref (markOf), so the database needs nothing new.
+  const m = markOf(input.kind, input.ref);
+  if (m.ref.length > 80) return { ok: false };
+  const ok = await markFollowUp(user, { phone, kind: m.kind, ref: m.ref, skipped: !!input.skipped }, !!input.undo);
   if (ok) revalidatePath("/app", "layout");
   return { ok };
 }
