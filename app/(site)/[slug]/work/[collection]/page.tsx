@@ -80,7 +80,7 @@ async function CollectionPage({ params, searchParams }: { params: Props["params"
   const booking = await collectionBooking(ownerId, b, c, look);
   const book = booking.href;
   const bookAttrs = booking.attrs;
-  const bookLabel = c.service ? `Book ${c.service.name}` : "data-book" in bookAttrs ? "Book a time" : "Book on WhatsApp";
+  const bookLabel = c.service?.quote ? `Get a quote for ${c.service.name}` : c.service ? `Book ${c.service.name}` : "data-book" in bookAttrs ? "Book a time" : "Book on WhatsApp";
   if (look === "photography") {
     return (
       <div className={bizSerif.variable}>

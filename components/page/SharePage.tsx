@@ -39,7 +39,7 @@ export function SharePage({ slug, name, compact = false }: { slug: string; name:
   }
 
   return (
-    <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4">
+    <section id="share" className="grid scroll-mt-20 gap-3 rounded-card border border-line bg-surface-raised p-4">
       <div>
         <h2 className="text-title">Tell your customers</h2>
         <p className="text-caption mt-1 text-ink-muted">A ready-made status and post with your photo and link. Share it so people start booking.</p>

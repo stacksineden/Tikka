@@ -6,8 +6,8 @@ import "server-only";
 
 import { getClients } from "./clients-data";
 import type { Client } from "./clients";
-import { getBusiness, isDbId } from "./data";
-import { cameBack, followUps, type FollowUp, type FollowUpMark, type NextVisitTikka } from "./follow-up";
+import { getBusiness, getDrops, isDbId } from "./data";
+import { cameBack, currentDropId, followUps, type FollowUp, type FollowUpMark, type NextVisitTikka } from "./follow-up";
 import { getLoyalty, loyaltyLive, waitingRewards } from "./loyalty-data";
 import { createClient } from "./supabase/server";
 import { siteUrl } from "./supabase/env";
@@ -63,7 +63,12 @@ export interface FollowUpPage {
 export async function getFollowUp(user: Owner, b: Business, now = new Date(), clientsIn?: Client[]): Promise<FollowUpPage> {
   const empty: FollowUpPage = { items: [], cameBack: { sent: 0, came: 0 }, backOffer: null, services: [], loyaltyOn: false };
   if (user.role !== "owner") return empty;
-  const [clients, x, loyalty] = await Promise.all([clientsIn ? Promise.resolve(clientsIn) : getClients(user), extra(user, b), getLoyalty(user).catch(() => null)]);
+  const [clients, x, loyalty, drops] = await Promise.all([
+    clientsIn ? Promise.resolve(clientsIn) : getClients(user),
+    extra(user, b),
+    getLoyalty(user).catch(() => null),
+    getDrops(user, now).catch(() => []),
+  ]);
   const live = !!loyalty?.program && loyaltyLive(b, loyalty.program).live;
   let loyaltyIn: Parameters<typeof followUps>[0]["loyalty"] = null;
   if (loyalty && (live || loyalty.friend)) {
@@ -87,6 +92,7 @@ export async function getFollowUp(user: Owner, b: Business, now = new Date(), cl
     businessName: b.name,
     link: `${siteUrl()}/${b.slug}`,
     backOffer: x.backOffer,
+    currentDrop: currentDropId(drops),
     now,
   });
   return {

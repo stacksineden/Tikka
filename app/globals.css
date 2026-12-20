@@ -1,11 +1,22 @@
 @import "tailwindcss";
 @import "../design/tokens.css" layer(base);
 
+/* Space Mono's own ₦ reads like a crossed "#" (19 Dec 2026), so amounts set in the code font take
+   the ₦ from Bricolage instead: one glyph (public/fonts/naira.woff2, 1 KB, cut from Bricolage's
+   latin-ext file), fetched only when a ₦ appears in that font. */
+@font-face {
+  font-family: "Tikka Naira";
+  src: url("/fonts/naira.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+20A6;
+}
+
 /* next/font hands us hashed family names; point the token font vars at them. */
 :root {
   --font-display: var(--font-bricolage), system-ui, sans-serif;
   --font-sans: var(--font-bricolage), system-ui, sans-serif;
-  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+  --font-mono: "Tikka Naira", var(--font-space-mono), ui-monospace, monospace;
 }
 
 /* Only Tikka tokens exist as colours. No default palette, no stray hex. */
@@ -44,7 +55,7 @@
 
   --font-sans: var(--font-bricolage), system-ui, sans-serif;
   --font-display: var(--font-bricolage), system-ui, sans-serif;
-  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+  --font-mono: "Tikka Naira", var(--font-space-mono), ui-monospace, monospace;
 
   --radius-sm: 6px;
   --radius-md: 12px;

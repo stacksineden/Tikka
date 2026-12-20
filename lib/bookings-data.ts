@@ -1,3 +1,4 @@
+import { zoneFee } from "./travel";
 import "server-only";
 
 import { randomBytes } from "node:crypto";
@@ -5,6 +6,7 @@ import { connection } from "next/server";
 import {
   DEFAULT_MINUTES,
   DEFAULT_RULES,
+  EVENT_AHEAD_DAYS,
   GRID,
   isFull,
   MAX_UPCOMING,
@@ -25,7 +27,7 @@ import {
   dbAddBooking,
   dbDepositLinkOptions,
   dbSetPaidInFull,
-  dbSetBookingPrice,
+  dbAddBookingTravel, dbSetBookingPrice,
   dbAddToBooking,
   dbPayLinkDeposit,
   type DepositLinkOption,
@@ -81,6 +83,9 @@ export function serviceMinutes(s: Pick<ServiceItem, "minutes">): number {
 
 interface DemoBooking extends Booking {
   futureOffers: boolean;
+  /** Made from a quote (lib/quotes-data.ts); a whole-day quote blocks its day for other brides. */
+  quoteId?: string;
+  wholeDay?: boolean;
 }
 interface DemoBook {
   setup: Omit<BookingSetup, "blocks">;
@@ -406,7 +411,10 @@ export async function bookTimeV2(
   }
   const who = tikka ? { firstName: tikka.firstName, phone: tikka.phone ?? "" } : { firstName: input.firstName, phone: input.phone };
   const home = business.workPlace === "home" || (business.workPlace === "both" && !!input.choice.home);
-  const price = priceBooking(svc, { ...input.choice, home }, business.travelFee ?? 0, tikka ? undefined : d.setup.deposit);
+  const zone = home ? (input.choice.zone ?? "city") : undefined;
+  const travel = home ? zoneFee(business, zone!) : 0;
+  if (travel === null) return { kind: "not_found" };
+  const price = priceBooking(svc, { ...input.choice, home, zone }, travel, tikka ? undefined : d.setup.deposit);
   // Missed bookings here before (no-show protection): the whole price now, counted towards the bill.
   const full = !tikka && price.totalNaira >= 1000 && demoPaysInFullFor(d, who.phone);
   if (full) Object.assign(price, { depositNaira: price.totalNaira, restNaira: 0 });
@@ -415,6 +423,8 @@ export async function bookTimeV2(
     const { day, minute } = watParts(start);
     if (minute < 4 * 60 || minute > 12 * 60) return { kind: "closed" };
     if (start.getTime() < Date.now() + d.setup.noticeMinutes * 60_000) return { kind: "too_soon" };
+    // Weddings are booked up to a year ahead (EVENT_AHEAD_DAYS), whatever "how far ahead" says.
+    if (start.getTime() > Date.now() + Math.max(d.setup.aheadDays, EVENT_AHEAD_DAYS) * 86_400_000) return { kind: "too_far" };
     const dayStart = watInstant(day, 0);
     const dayEnd = dayStart + 86_400_000;
     if (d.bookings.some((x) => x.status !== "cancelled" && new Date(x.startsAt).getTime() < dayEnd && new Date(x.endsAt).getTime() > dayStart)) return { kind: "taken" };
@@ -436,6 +446,66 @@ export async function bookTimeV2(
   };
   d.bookings.push(b);
   return { kind: "booked", token: b.viewToken!, code: b.code, id: b.id };
+}
+
+/* ------------------------------------------------------------ quotes (lib/quotes-data.ts), demo only */
+
+export interface DemoQuoteForBooking {
+  id: string;
+  firstName: string;
+  phone: string;
+  title: string;
+  startsAt: string;
+  wholeDay: boolean;
+  minutes: number;
+  place?: string;
+  totalKobo: number;
+  detail: string;
+}
+
+function demoQuoteSpan(q: Pick<DemoQuoteForBooking, "startsAt" | "wholeDay" | "minutes">): [number, number] {
+  if (!q.wholeDay) {
+    const s = new Date(q.startsAt).getTime();
+    return [s, s + q.minutes * 60_000];
+  }
+  const from = watInstant(watParts(q.startsAt).day, 0);
+  return [from, from + 86_400_000];
+}
+
+/** The quote's booking, if it has one that isn't cancelled. */
+export function demoQuoteBooking(ownerId: string, quoteId: string): { id: string; token: string } | null {
+  const b = demo.get(ownerId)?.bookings.find((x) => x.quoteId === quoteId && x.status !== "cancelled");
+  return b ? { id: b.id, token: b.viewToken! } : null;
+}
+
+/** Another bride's whole day, or a booking at a set time when the owner takes one at a time. */
+export function demoQuoteTaken(ownerId: string, business: Business, q: Pick<DemoQuoteForBooking, "id" | "startsAt" | "wholeDay" | "minutes">): boolean {
+  const d = demoBook(ownerId, business);
+  if (!d) return false;
+  const [from, to] = demoQuoteSpan(q);
+  const live = d.bookings.filter((x) => x.status !== "cancelled" && x.quoteId !== q.id && new Date(x.startsAt).getTime() < to && new Date(x.endsAt).getTime() > from);
+  const eventDay = (x: DemoBooking) => x.wholeDay || !!business.services.find((s) => s.id === x.serviceId)?.eventDay;
+  if (q.wholeDay) return live.some(eventDay);
+  return live.some(eventDay) || live.length >= Math.max(1, d.setup.capacity);
+}
+
+/** Books a quote in the demo store: the deposit is pretend-paid online (or recorded by hand by the owner). */
+export function demoBookQuote(ownerId: string, business: Business, q: DemoQuoteForBooking, paid: { kobo: number; method?: "cash" | "transfer" | "card"; at?: string }): { id: string; token: string } | null {
+  const d = demoBook(ownerId, business);
+  if (!d) return null;
+  const [from] = demoQuoteSpan(q);
+  const start = new Date(q.startsAt);
+  const end = q.wholeDay ? new Date(Math.min(start.getTime() + 3 * 3_600_000, from + 86_400_000)) : new Date(start.getTime() + q.minutes * 60_000);
+  const b: DemoBooking = {
+    id: `bk_${randomBytes(6).toString("hex")}`, service: q.title, minutes: Math.max(15, Math.round((end.getTime() - start.getTime()) / 60_000)),
+    startsAt: start.toISOString(), endsAt: end.toISOString(), firstName: q.firstName, phone: q.phone, source: "owner",
+    status: "booked", code: demoCode(), viewToken: randomBytes(12).toString("hex"), moved: false, createdAt: new Date().toISOString(), futureOffers: false,
+    priceKobo: q.totalKobo, priceKind: "fixed", depositPaidKobo: paid.kobo > 0 ? paid.kobo : undefined, depositCounts: true,
+    depositMethod: paid.kobo > 0 ? paid.method : undefined, depositPaidAt: paid.kobo > 0 ? (paid.at ?? new Date().toISOString()) : undefined,
+    homeArea: q.place, detail: q.detail.slice(0, 200) || undefined, quoteId: q.id, wholeDay: q.wholeDay,
+  };
+  d.bookings.push(b);
+  return { id: b.id, token: b.viewToken! };
 }
 
 /* ------------------------------------------------------------ no-show protection (lib/no-show.ts) */
@@ -773,6 +843,23 @@ export async function addToBooking(user: Pick<SessionUser, "id" | "role" | "busi
   if (!b) return "not_found";
   if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
   Object.assign(b, { priceKobo: (b.priceKobo ?? 0) + kobo, priceKind: "fixed", detail: [b.detail, label].filter(Boolean).join(" + ").slice(0, 200), paidInFull: false, priceBeforeFull: undefined });
+  return "saved";
+}
+
+/** A far trip's travel, agreed on WhatsApp, added to its bill (add_booking_travel()). Owners only. */
+export async function addBookingTravel(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, id: string, kobo: number): Promise<string> {
+  if (!Number.isInteger(kobo) || kobo < 100 || kobo > 1_000_000_000) return "bad_amount";
+  const r = await demoFor(user, true);
+  if ("err" in r) return String(r.err!.kind);
+  const { w, d } = r;
+  if (!d) return dbAddBookingTravel(w.key, id, kobo);
+  const b = d.bookings.find((x) => x.id === id);
+  if (!b || !b.detail?.includes("travel to agree") || (b.status !== "booked" && b.status !== "arrived")) return "not_found";
+  if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
+  const words = `travel ₦${(kobo / 100).toLocaleString("en-NG")}`;
+  b.priceKobo = (b.priceKobo ?? 0) + kobo;
+  b.priceKind = "fixed";
+  b.detail = b.detail.replace("travel to agree (outside Nigeria)", words).replace("travel to agree", words);
   return "saved";
 }
 

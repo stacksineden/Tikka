@@ -1,5 +1,6 @@
 "use client";
 
+import { SparkButton } from "@/components/spark/SparkButton";
 import {
   Banknote,
   CalendarDays,
@@ -9,7 +10,7 @@ import {
   ShieldCheck,
   Wallet,
   House,
-  Landmark,
+  CalendarCog,
   Layers,
   LogOut,
   Menu,
@@ -24,6 +25,7 @@ import {
   X,
   type LucideIcon,
   MapPin,
+  FileText,
   Sparkles,
   Stamp,
 } from "lucide-react";
@@ -31,6 +33,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/(auth)/actions";
+import { FRIEND_PITCH, SEARCH_PITCH } from "@/lib/features";
 
 type Item = { href: string; label: string; Icon: LucideIcon };
 
@@ -49,24 +52,57 @@ export const NAV: Item[] = [
 ];
 
 /** NEW DIRECTION, stage 2: the new tabs for businesses from the new setup (demo only for now). */
-export const NAV_NEW: Item[] = [
-  { href: "/app", label: "Today", Icon: Sun },
-  { href: "/app/bookings", label: "Calendar", Icon: CalendarDays },
-  { href: "/app/leads", label: "Customers", Icon: Users },
-  { href: "/app/follow-up", label: "Follow up", Icon: MessageCircleHeart },
-  { href: "/app/money", label: "Money", Icon: Wallet },
-  { href: "/app/check-payments", label: "Check payments", Icon: Landmark },
-  { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
-  { href: "/app/friends", label: "Bring a friend", Icon: HandHeart },
-  { href: "/app/page", label: "Your page", Icon: Globe },
-  { href: "/app/redeem", label: "Check a code", Icon: ScanLine },
-  { href: "/app/drops", label: "Drops", Icon: Layers },
-  { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText },
-  { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
-  { href: "/app/plus", label: "Tikka Plus", Icon: Sparkles },
-  { href: "/app/settings", label: "Settings", Icon: Settings },
-  { href: "/help", label: "Help", Icon: CircleHelp },
+/**
+ * NEW DIRECTION: the menus in the order of the owner's day (19 Dec 2026, docs/PLAN_2027.md). One list
+ * for the desktop sidebar (with the group headings) and the phone's More sheet (without "Your day",
+ * which is the tab bar), so the two never drift apart. Most used first in each group.
+ */
+export type NavGroup = { title: string; items: Item[] };
+export const NAV_NEW_GROUPS: NavGroup[] = [
+  {
+    title: "Your day",
+    items: [
+      { href: "/app", label: "Today", Icon: Sun },
+      { href: "/app/bookings", label: "Calendar", Icon: CalendarDays },
+      { href: "/app/leads", label: "Customers", Icon: Users },
+      { href: "/app/money", label: "Money", Icon: Wallet },
+    ],
+  },
+  {
+    title: "Get more customers",
+    items: [
+      { href: "/app/follow-up", label: "Follow up", Icon: MessageCircleHeart },
+      { href: "/app/quotes", label: "Quotes", Icon: FileText },
+      { href: "/app/drops", label: "Drops", Icon: Layers },
+      { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
+      // Frozen since Phase 1 (lib/features.ts): still in Settings → Your business.
+      ...(FRIEND_PITCH ? [{ href: "/app/friends", label: "Bring a friend", Icon: HandHeart }] : []),
+      { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText },
+      { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
+      ...(SEARCH_PITCH ? [{ href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin }] : []),
+    ],
+  },
+  {
+    title: "Your business",
+    items: [
+      { href: "/app/page", label: "Your page", Icon: Globe },
+      { href: "/app/bookings?edit=1", label: "Booking settings", Icon: CalendarCog },
+      { href: "/app/settings/get-paid", label: "Get paid", Icon: Banknote },
+      { href: "/app/settings/team", label: "Team", Icon: UsersRound },
+      // Staff's screen; owners check codes on Today.
+      { href: "/app/redeem", label: "Check a code", Icon: ScanLine },
+    ],
+  },
+  {
+    title: "Account",
+    items: [
+      { href: "/app/plus", label: "Tikka Plus", Icon: Sparkles },
+      { href: "/app/settings", label: "Settings", Icon: Settings },
+      { href: "/help", label: "Help", Icon: CircleHelp },
+    ],
+  },
 ];
+export const NAV_NEW: Item[] = NAV_NEW_GROUPS.flatMap((g) => g.items);
 
 /** What the account areas show. Comes from the server; null while it streams in. */
 export interface AccountSummary {
@@ -89,6 +125,8 @@ export interface AccountSummary {
   newDirection?: boolean;
   /** On Tikka Plus until then (only while it lasts): the Plus badge by the business's name. */
   plusUntil?: string;
+  /** Spark, the PREVIEW (lib/features.ts SPARK_PREVIEW): owners of new-setup businesses, development only. */
+  spark?: boolean;
 }
 
 /** "Plus" by the business's name while Tikka Plus lasts, like a plan badge; it opens the Plus page. */
@@ -142,25 +180,40 @@ export function SideNav({ staff = false, admin = false, newDirection = false }: 
 /** The sidebar links for a given path. With path="" it's the plain version shown while the page loads.
  *  Staff only ever see Redeem (and Help). */
 export function SideNavList({ path, staff = false, admin = false, newDirection = false }: { path: string; staff?: boolean; admin?: boolean; newDirection?: boolean }) {
-  const links = (newDirection ? NAV_NEW : NAV).filter((n) => !staff || n.href === "/app/redeem" || n.href === "/help");
+  const adminRow: Item[] = admin && !staff ? [{ href: "/admin", label: "Admin", Icon: ShieldCheck }] : [];
+  const groups: { title?: string; items: Item[] }[] = staff
+    ? [{ items: NAV.filter((n) => n.href === "/app/redeem" || n.href === "/help") }]
+    : newDirection
+      ? NAV_NEW_GROUPS.map((g, i, all) => (i === all.length - 1 ? { ...g, items: [...g.items, ...adminRow] } : g))
+      : [{ items: [...NAV, ...adminRow] }];
+  // One link is "here": the longest match (so Booking settings doesn't also light up Calendar's).
+  const here = groups
+    .flatMap((g) => g.items)
+    .filter((n) => isActive(path, n.href.split("?")[0]))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   return (
-    <nav aria-label="Dashboard" className="grid gap-0.5">
-      {(admin && !staff ? [...links, { href: "/admin", label: "Admin", Icon: ShieldCheck }] : links).map(({ href, label, Icon }) => {
-        const active = isActive(path, href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={`text-body flex h-10 items-center gap-3 rounded-md px-3 font-medium transition-colors ${
-              active ? "bg-brand-soft text-brand" : "text-ink-muted hover:bg-surface-sunken hover:text-ink"
-            }`}
-          >
-            <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
-            {label}
-          </Link>
-        );
-      })}
+    <nav aria-label="Dashboard" className="grid gap-4">
+      {groups.map((g, i) => (
+        <div key={g.title ?? i} className="grid gap-0.5">
+          {g.title && <h2 className="text-caption px-3 pb-1 font-semibold text-ink-muted">{g.title}</h2>}
+          {g.items.map(({ href, label, Icon }) => {
+            const active = href === here && !href.includes("?");
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={`text-body flex h-10 items-center gap-3 rounded-md px-3 font-medium transition-colors ${
+                  active ? "bg-brand-soft text-brand" : "text-ink-muted hover:bg-surface-sunken hover:text-ink"
+                }`}
+              >
+                <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+                {label}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 }
@@ -178,6 +231,7 @@ export function MobileHeader({ account, staff = false }: { account: AccountSumma
         </span>
       </Link>
       <PlusBadge account={account} />
+      {account?.spark && !staff && <SparkButton kind="header" />}
       {staff && (
         <form action={signOut}>
           <button type="submit" className="text-label inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-ink-muted">
@@ -190,7 +244,8 @@ export function MobileHeader({ account, staff = false }: { account: AccountSumma
   );
 }
 
-const MORE_PATHS_NEW = ["/app/drops", "/app/redeem", "/app/reviews", "/app/page", "/app/posters", "/app/settings"];
+// Everything that isn't one of the four tabs lights up More.
+const MORE_PATHS_NEW = NAV_NEW_GROUPS.slice(1).flatMap((g) => g.items.map((n) => n.href.split("?")[0])).filter((h) => h.startsWith("/app/") && h !== "/app/bookings");
 const MORE_PATHS = ["/app/drops", "/app/money", "/app/reviews", "/app/page", "/app/posters", "/app/settings"];
 
 /** Bottom tab bar on phones. Redeem sits in the middle: it's what gets used at the counter. */
@@ -288,40 +343,16 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
   const admin: Row[] = account?.admin ? [{ href: "/admin", label: "Admin", Icon: ShieldCheck }] : [];
   // Short labels on big tiles in three groups, so the whole sheet fits on a phone
   // without scrolling and the close button never leaves the screen.
-  const groups: Group[] = account?.newDirection ? [
-    {
-      // Drops first: the way to bring in new customers (with Tikka Plus), live or not.
-      title: "Get more customers",
-      rows: [
-        { href: "/app/drops", label: "Drops", Icon: Layers, badge: account?.dropLive ? "Live" : undefined },
-        { href: "/app/follow-up", label: "Follow up", Icon: MessageCircleHeart },
-        { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
-        { href: "/app/friends", label: "Bring a friend", Icon: HandHeart },
-        { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
-        { href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin },
-      ],
-    },
-    {
-      title: "Your business",
-      rows: [
-        { href: "/app/page", label: "Your page", Icon: Globe },
-        { href: "/app/bookings?edit=1", label: "Booking settings", Icon: CalendarDays },
-        { href: "/app/settings/get-paid", label: "Get paid", Icon: Banknote },
-        { href: "/app/redeem", label: "Check a code", Icon: ScanLine },
-        { href: "/app/settings/team", label: "Team", Icon: UsersRound },
-        { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText, badge: rating },
-      ],
-    },
-    {
-      title: "Account",
-      rows: [
-        { href: "/app/plus", label: "Tikka Plus", Icon: Sparkles, badge: account?.plusUntil ? "On" : undefined },
-        { href: "/app/settings", label: "Settings", Icon: Settings },
-        { href: "/help", label: "Help", Icon: CircleHelp },
-        ...admin,
-      ],
-    },
-  ] : [
+  // The same groups as the sidebar, without "Your day" (the tab bar), with this business's badges.
+  const badges: Record<string, string | undefined> = {
+    "/app/drops": account?.dropLive ? "Live" : undefined,
+    "/app/reviews": rating,
+    "/app/plus": account?.plusUntil ? "On" : undefined,
+  };
+  const groups: Group[] = account?.newDirection ? NAV_NEW_GROUPS.slice(1).map((g, i, all) => ({
+    title: g.title,
+    rows: [...g.items.map((n) => ({ ...n, badge: badges[n.href] })), ...(i === all.length - 1 ? admin : [])],
+  })) : [
     {
       rows: [
         { href: "/app/drops", label: "Drops", Icon: Layers, badge: account?.dropLive ? "Live" : undefined },

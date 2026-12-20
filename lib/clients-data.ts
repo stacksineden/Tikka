@@ -27,7 +27,7 @@ export async function getClients(user: Pick<SessionUser, "id" | "role" | "busine
     real ? dbNotes(user) : Promise.resolve(null),
     real ? dbPastVisits(user) : Promise.resolve(null),
   ]);
-  const claims: TikkaClaim[] = leads.map((l) => ({ id: l.id, name: l.name, phone: l.phone, reward: l.reward, claimedAt: l.claimedAt, redeemedAt: l.redeemedAt, spentKobo: l.spent ? l.spent * 100 : undefined, expiresAt: l.expiresAt, extendedAt: l.extendedAt }));
+  const claims: TikkaClaim[] = leads.map((l) => ({ id: l.id, name: l.name, phone: l.phone, reward: l.reward, claimedAt: l.claimedAt, redeemedAt: l.redeemedAt, spentKobo: l.spent ? l.spent * 100 : undefined, expiresAt: l.expiresAt, extendedAt: l.extendedAt, dropId: l.dropId }));
   return buildClients({ bookings, sales: ledger.sales, claims, notes: realNotes ?? (notes.get(user.id) ?? {}), past: realPast ?? (pastStore.get(user.id) ?? []), now });
 }
 

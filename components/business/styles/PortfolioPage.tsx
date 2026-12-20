@@ -192,7 +192,7 @@ export function PortfolioPage(props: StylePageProps) {
                           <span className="pf-svc-price">{s.price}</span>
                           {s.linkProps && (
                             <span className="pf-svc-book">
-                              Book <ArrowUpRight size={15} aria-hidden="true" />
+                              {s.action} <ArrowUpRight size={15} aria-hidden="true" />
                               <span className="sr-only"> {s.name}</span>
                             </span>
                           )}

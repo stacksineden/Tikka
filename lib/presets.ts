@@ -20,17 +20,19 @@ export interface Trade {
   inSetup?: false;
 }
 
+// In the order of who Tikka is for (docs/TARGET_BUSINESSES.md, 19 Dec 2026): bridal makeup, lashes and
+// gele first. Examples in owners' own words, the work they sell most first.
 export const TRADES: Trade[] = [
-  { id: "hair", name: "Hair", icon: "scissors", noun: "hair", examples: "Braids, wigs, silk press" },
-  { id: "makeup", name: "Makeup", icon: "sparkles", noun: "makeup", examples: "Glam, bridal, shoots" },
+  { id: "makeup", name: "Makeup", icon: "sparkles", noun: "makeup", examples: "Bridal, owambe glam, photoshoots" },
+  { id: "lashes", name: "Lashes & brows", icon: "eye", noun: "lash", examples: "Extensions, lamination, brow tint" },
+  { id: "gele", name: "Gele", icon: "crown", noun: "gele", examples: "Bridal gele, owambe, groups" },
+  { id: "hair", name: "Hair", icon: "scissors", noun: "hair", examples: "Braids, wig installs, silk press, locs" },
   { id: "nails", name: "Nails", icon: "hand", noun: "nail", examples: "Gel, acrylics, pedicure" },
-  { id: "lashes", name: "Lashes & brows", icon: "eye", noun: "lash", examples: "Extensions, lamination, microblading" },
   { id: "barber", name: "Barber", icon: "user-round", noun: "barbing", examples: "Cuts, beards, kids" },
-  { id: "spa", name: "Spa", icon: "flower-2", noun: "spa", examples: "Massage, facials, waxing" },
-  { id: "gele", name: "Gele", icon: "crown", noun: "gele", examples: "Tying, bridal, groups" },
-  { id: "photo", name: "Photography", icon: "camera", noun: "photography", examples: "Portraits, weddings, birthdays" },
+  { id: "spa", name: "Skin & spa", icon: "flower-2", noun: "spa", examples: "Facials, massage, waxing" },
+  { id: "photo", name: "Photography", icon: "camera", noun: "photography", examples: "Weddings, portraits, birthdays" },
   { id: "video", name: "Videography", icon: "video", noun: "videography", examples: "Weddings, events, music videos" },
-  { id: "content", name: "Content studio", icon: "clapperboard", noun: "content studio", examples: "Reels, product shoots, studio hire" },
+  { id: "content", name: "Studio hire", icon: "clapperboard", noun: "studio", examples: "Hire my studio, product shoots, reels" },
   // Decided 18 Dec 2026: Tikka's bookings don't fit order-based fashion work (ready-by dates,
   // fittings, group orders), so new businesses can't pick it; online stores are a Tikka Studio offer.
   // Fashion businesses that already picked it keep it, with its services and category.
@@ -190,12 +192,13 @@ const SERVICES: Record<TradeId, Preset[]> = {
 
 const EXTRAS: Record<TradeId, [string, number][]> = {
   hair: [["Add wash", 2000], ["Take down old braids", 3000], ["Add beads", 1500], ["Braiding hair included", 8000]],
-  makeup: [["Gele", 10000], ["Lashes", 3000], ["Touch-up artist stays all day", 50000]],
+  // Brides often need the artist at 4 or 5am: an early call is an extra they pay for (19 Dec 2026).
+  makeup: [["Gele", 10000], ["Lashes", 3000], ["Early call (before 6am)", 15000], ["Touch-up artist stays all day", 50000]],
   nails: [["Nail art", 3000], ["Toe nails painting", 3000], ["French tips", 3000], ["Chrome finish", 3000]],
   lashes: [["Lash removal", 3000]],
   barber: [["Hot towel", 1000], ["Hair dye", 4000], ["Beard dye", 3000]],
   spa: [["Aromatherapy oils", 5000], ["Extra 30 minutes", 10000], ["Steam", 5000]],
-  gele: [["Pins and accessories", 2000]],
+  gele: [["Pins and accessories", 2000], ["Early call (before 6am)", 10000]],
   photo: [["10 more edited photos", 10000], ["Photo book", 60000], ["Extra hour", 30000], ["Framed print", 25000]],
   video: [["Drone shots", 80000], ["Same-day edit", 100000], ["Second camera operator", 80000], ["Raw footage", 30000]],
   content: [["10 more edited photos", 15000], ["Model", 30000], ["Stylist", 25000], ["Makeup artist", 25000], ["Delivery in 48 hours", 30000]],
@@ -263,6 +266,23 @@ export function durationLabel(m: number): string {
 /** The suggested deposit: 30% (docs/OWNER_JOURNEYS.md decision 1). Event days take 50%. */
 export const SUGGESTED_DEPOSIT_PERCENT = 30;
 export const EVENT_DEPOSIT_PERCENT = 50;
+/** What an owner can take to hold a wedding or event date (100 is the full price). */
+export const EVENT_DEPOSIT_CHOICES = [30, 50, 70, 100] as const;
+/** Or their own: 20% to 100% (booking_settings.event_deposit_percent). */
+export const EVENT_DEPOSIT_MIN = 20;
+/** Deposits round up to the next ₦500 (private.deposit_on()); said on screen so the sums add up. */
+export const ROUND_UP_WORDS = "Deposits round up to the next ₦500.";
+
+/** The dearest priced wedding or event service (booked as a whole day, not by quote), to show a deposit on. */
+export function dearestEvent(services: readonly { name: string; eventDay?: boolean; quote?: boolean; price: number | null; options?: { price: number }[] }[]): { name: string; price: number } | null {
+  const priced = services
+    .filter((s) => s.eventDay && !s.quote)
+    .map((s) => ({ name: s.name, price: s.options?.length ? Math.max(...s.options.map((o) => o.price)) : (s.price ?? 0) }))
+    .filter((s) => s.price > 0)
+    .sort((a, b) => b.price - a.price);
+  return priced[0] ?? null;
+}
+
 
 /** What a deposit comes to on a price: rounded up to ₦500, at least ₦1,000, never above the price. */
 export function depositOn(price: number, choice: { mode: "percent"; percent: number } | { mode: "fixed"; amount: number }): number {
@@ -272,14 +292,15 @@ export function depositOn(price: number, choice: { mode: "percent"; percent: num
 }
 
 /** The booking rules a new business starts with (decision 2: filled in, the owner changes any line). */
-export function presetRules(workPlace: WorkPlace, hasEventDays: boolean): string[] {
+export function presetRules(workPlace: WorkPlace, hasEventDays: boolean, eventPercent: number = EVENT_DEPOSIT_PERCENT): string[] {
   const rules = [
     "Please come on time. If you're more than 30 minutes late, we may not be able to see you and the deposit stays with us.",
     "To move your booking, tell us at least 24 hours before.",
     "If you cancel or don't come, the deposit is not refunded.",
   ];
   if (workPlace !== "shop") rules.push("For home visits, please be ready at the time you booked.");
-  if (hasEventDays) rules.push(`Wedding and event days need a ${EVENT_DEPOSIT_PERCENT}% deposit to hold the date.`);
+  if (hasEventDays)
+    rules.push(eventPercent >= 100 ? "Wedding and event days are paid in full to hold the date." : `Wedding and event days need a ${eventPercent}% deposit to hold the date.`);
   return rules;
 }
 
@@ -300,7 +321,6 @@ export function reachLabel(reach: TravelReach, place: { area: string; city: stri
 }
 
 /** Under the travel fee once they go beyond their state. */
-export const farTripHint = (state: string) => `For trips outside ${state}, agree any extra with the customer on WhatsApp before they book.`;
 
 /** Opening hours from the three rows on the setup screen; Mon–Sat 9am–6pm to start. */
 export const START_HOURS: OpeningHours = {

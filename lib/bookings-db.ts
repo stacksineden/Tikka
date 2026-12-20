@@ -202,6 +202,8 @@ export interface ChoiceInput {
   people?: number[];
   extras?: number[];
   home?: boolean;
+  /** A home visit's zone (lib/travel.ts): the server charges that zone's fee or marks travel to agree. */
+  zone?: import("./travel").TravelZone;
   /** Per hour or per item: how many (the server keeps it within the owner's range). */
   qty?: number;
 }
@@ -402,6 +404,7 @@ export async function dbBookingSetup(businessId: string): Promise<BookingSetup> 
           percent: (r.deposit as Row).percent == null ? undefined : Number((r.deposit as Row).percent),
           fixedKobo: (r.deposit as Row).fixed_kobo == null ? undefined : Number((r.deposit as Row).fixed_kobo),
           counts: (r.deposit as Row).counts !== false,
+          eventPercent: (r.deposit as Row).event_percent == null ? undefined : Number((r.deposit as Row).event_percent),
         }
       : undefined,
     serviceDeposits: Object.fromEntries(
@@ -650,6 +653,14 @@ export async function dbSaveDepositSettings(
   return String((data as Row)?.kind ?? "error");
 }
 
+/** The wedding deposit (set_event_deposit(), owner only): 20 to 100. */
+export async function dbSetEventDeposit(businessId: string, percent: number): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_event_deposit", { p_business: businessId, p_percent: percent });
+  if (error) return "error";
+  return String((data as Row)?.kind ?? "error");
+}
+
 export interface DepositPaid {
   id: string;
   firstName: string;
@@ -689,6 +700,13 @@ export async function dbDeposits(businessId: string): Promise<DepositPaid[]> {
 export async function dbSetBookingPrice(businessId: string, bookingId: string, kobo: number): Promise<string> {
   const sb = await createClient();
   const { data, error } = await sb.rpc("set_booking_price", { p_business: businessId, p_booking: bookingId, p_kobo: kobo });
+  return error || !data ? "error" : String(data);
+}
+
+/** add_booking_travel(): the travel agreed on WhatsApp for a far trip, added to its bill. */
+export async function dbAddBookingTravel(businessId: string, bookingId: string, kobo: number): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("add_booking_travel", { p_business: businessId, p_booking: bookingId, p_kobo: kobo });
   return error || !data ? "error" : String(data);
 }
 

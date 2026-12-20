@@ -30,9 +30,9 @@ begin
                                     ('free_item', null, null, 'Free lashes', 'free')) v(kind, value, min_spend, title, k) loop
     n := n + 1;
     insert into public.drops (business_id, slug, title, total_cards, eligibility, new_reserved_pct, starts_at, ends_at, validity_days, status, counter_check)
-    values (biz, 'off-' || spec.k, 'Drop ' || spec.k, 5, 'once_per_drop', 0, now() - interval '1 day', now() + interval '10 days', 14, 'published', false)
+    values (biz, 'off-' || spec.k, 'Drop ' || spec.k, 10, 'once_per_drop', 0, now() - interval '1 day', now() + interval '10 days', 14, 'published', false)
     returning id into d;
-    insert into public.rewards (drop_id, tier, kind, value, title, quantity, min_spend_kobo) values (d, 'common', spec.kind, spec.value, spec.title, 5, spec.min_spend);
+    insert into public.rewards (drop_id, tier, kind, value, title, quantity, min_spend_kobo) values (d, 'common', spec.kind, spec.value, spec.title, 10, spec.min_spend);
     perform private.build_deck(d);
     if public.claim_on_page(public.create_claim_intent(d, 'Rachael', false, 'v148' || n, 'direct') ->> 'token', '+234809914800' || n) ->> 'kind' <> 'claimed' then
       raise exception 'claim failed for %', spec.k;
@@ -41,7 +41,8 @@ begin
   end loop;
 end $$;
 
-set local role authenticated;
+-- The owner, signed in. The checks below read the tables, which only the test's own role can (the
+-- functions still see the owner through the claims).
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-c148-000000000001","role":"authenticated"}', true);
 do $$
 declare

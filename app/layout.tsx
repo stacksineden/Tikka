@@ -41,7 +41,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // data-season is set by the season script before React loads (lib/promo.ts).
     <html lang="en" className={`${bricolage.variable} ${spaceMono.variable}`} suppressHydrationWarning>
-      <body className="min-h-dvh">
+      {/* Extensions like Grammarly add attributes to <body> before React loads; that isn't our bug. */}
+      <body className="min-h-dvh" suppressHydrationWarning>
         {children}
         {/* Photos sharpen in once loaded (lib/blur.ts). */}
         <Script id="blur-up" strategy="beforeInteractive">

@@ -4,7 +4,7 @@ import { ownerReferral } from "@/lib/loyalty-data";
 import { revalidatePath } from "next/cache";
 import { LENGTHS, todayKey, watInstant } from "@/lib/bookings";
 import { cleanChoice, type BookingChoice } from "@/lib/booking-price";
-import { addBooking, demoBookingFor, depositLinkOptions, setBookingPrice, setPaidInFull, payLinkDeposit, recordBookingDeposit, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
+import { addBooking, demoBookingFor, depositLinkOptions, addBookingTravel, setBookingPrice, setPaidInFull, payLinkDeposit, recordBookingDeposit, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
 import { getSessionUser } from "@/lib/session";
 import { dbSaveDepositSettings } from "@/lib/bookings-db";
 import { getBusiness, isDbId } from "@/lib/data";
@@ -305,6 +305,15 @@ export async function saveDepositSettingsAction(input: {
   refresh();
   revalidatePath("/[slug]", "page");
   return { ok: true };
+}
+
+/** "Add travel to the bill" on a far trip: the travel agreed on WhatsApp. Owners only. */
+export async function addBookingTravelAction(id: string, naira: number): Promise<{ kind: string }> {
+  const n = Math.round(Number(naira));
+  if (!Number.isFinite(n) || n < 1 || n > 10_000_000) return { kind: "bad_amount" };
+  const kind = await addBookingTravel(await user(), String(id), n * 100);
+  if (kind === "saved") refresh();
+  return { kind };
 }
 
 /** "Change total" on a booking before it's marked paid: the price agreed with them. Owners only. */

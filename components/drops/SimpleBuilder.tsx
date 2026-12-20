@@ -57,6 +57,7 @@ import type { Voucher } from "@/lib/vouchers";
 import { faceFromBusiness } from "@/components/tikka/TikkaCard";
 import { SparkCard } from "@/components/spark/SparkTeaser";
 import { LiveCard } from "./LiveCard";
+import { MIXED_DROPS } from "@/lib/features";
 
 /** Quick picks for how many Tikkas. Any size is one price (flat pricing), so these aren't price levels. */
 const SIZE_PICKS = [50, 100, 200, 500, 1000];
@@ -147,7 +148,8 @@ function Builder({
   cardNudge?: boolean;
 }) {
   const router = useRouter();
-  const [draft, setDraft] = useState<DropDraft>(initial);
+  // A new drop starts as One reward while Mixed rewards are frozen (lib/features.ts).
+  const [draft, setDraft] = useState<DropDraft>(() => (!MIXED_DROPS && !initial.id && !isOneReward(initial) ? toOneReward(initial) : initial));
   const [screen, setScreen] = useState<Screen>(initialScreen);
   /** From "Your cards": changing one tier, then back. */
   const [changing, setChanging] = useState(false);
@@ -165,7 +167,9 @@ function Builder({
 
   const own = !draft.templateId;
   /** "One reward": everyone gets the same card (no Legendary or Rare). Suggested for big-ticket services. */
-  const [one, setOne] = useState(() => isOneReward(initial));
+  // Mixed rewards are frozen for new drops (lib/features.ts): a saved drop with tiers keeps them and
+  // can still switch to One reward.
+  const [one, setOne] = useState(() => isOneReward(draft));
   const oneSuggested = useMemo(() => suggestOneReward(business.services), [business.services]);
   const flow = flowFor(own, one);
   const at = changing ? flow.indexOf("cards") : Math.max(0, flow.indexOf(screen));
@@ -576,6 +580,7 @@ function StepOffer({
   ];
   return (
     <>
+      {(MIXED_DROPS || !one) && (
       <fieldset className="grid gap-2">
         <legend className="text-label mb-1.5">How do you want to give rewards?</legend>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="How rewards are given">
@@ -601,6 +606,7 @@ function StepOffer({
           <p className="text-caption text-ink-muted">Your services are big bookings. One sure reward usually brings more people in than a few special cards.</p>
         )}
       </fieldset>
+      )}
       <div className="grid gap-3 lg:grid-cols-2" role="radiogroup" aria-label="Offers">
         {templates.map((t) => {
           const on = picked && draft.templateId === t.id;

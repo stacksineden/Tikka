@@ -19,8 +19,9 @@ export interface ClientVisit {
   methods: PayMethod[];
   /** The sale behind it, when there is one (so a pay link can settle its balance). */
   saleId?: string;
-  /** The Tikka behind it (so a pay link can be connected to it). */
+  /** The Tikka behind it (so a pay link can be connected to it), and the drop it came from. */
   claimId?: string;
+  dropId?: string;
   /** A booking: its id, and the deposit already on it (a pay link can be its deposit while it has none). */
   bookingId?: string;
   depositKobo?: number;
@@ -107,6 +108,8 @@ export interface OpenTikka {
   extended: boolean;
   /** A booking is already made for it (not cancelled). */
   booked: boolean;
+  /** The drop it came from. */
+  dropId?: string;
 }
 
 export interface TikkaClaim {
@@ -119,6 +122,8 @@ export interface TikkaClaim {
   spentKobo?: number;
   expiresAt?: string;
   extendedAt?: string;
+  /** The drop it came from: Follow up only chases the current drop's claimers. */
+  dropId?: string;
 }
 
 /** "+2348031234567" for any way a Nigerian number is written; null when it isn't one. */
@@ -249,7 +254,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
       continue;
     }
     // A used Tikka is a visit on the day they came in (redeemed), not the day they claimed it.
-    c.history.push({ at: t.redeemedAt ?? t.claimedAt, kind: "tikka", title: `Tikka: ${t.reward}`, paidKobo: t.spentKobo ?? 0, owedKobo: 0, status: t.redeemedAt ? "used" : "claimed", methods: [], claimId: t.id, expiresAt: t.expiresAt, extended: !!t.extendedAt });
+    c.history.push({ at: t.redeemedAt ?? t.claimedAt, kind: "tikka", title: `Tikka: ${t.reward}`, paidKobo: t.spentKobo ?? 0, owedKobo: 0, status: t.redeemedAt ? "used" : "claimed", methods: [], claimId: t.id, dropId: t.dropId, expiresAt: t.expiresAt, extended: !!t.extendedAt });
     if (t.redeemedAt) {
       c.visits++;
       c.spentKobo += t.spentKobo ?? 0;
@@ -262,7 +267,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     const c = get(t.phone, t.name, t.claimedAt);
     if (c.openTikka) continue;
     const booked = input.bookings.some((b) => b.claimId === t.id && b.status !== "cancelled");
-    c.openTikka = { claimId: t.id, reward: t.reward, expiresAt: t.expiresAt, extended: !!t.extendedAt, booked };
+    c.openTikka = { claimId: t.id, reward: t.reward, expiresAt: t.expiresAt, extended: !!t.extendedAt, booked, dropId: t.dropId };
   }
 
   // Customers the owner added, and visits before Tikka (the owner added those too): a visit and

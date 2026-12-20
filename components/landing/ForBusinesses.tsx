@@ -5,7 +5,8 @@ import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./Fea
 import { DropVideo, WatchDropLink } from "./DropVideo";
 import { HeroDemo } from "./HeroDemo";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
-import { PLUS_FEATURES } from "@/lib/plus";
+import { PLUS_FEATURES, SETUP_PRICE_KOBO } from "@/lib/plus";
+import { setupWhatsApp } from "@/lib/studio-shared";
 import { lastDayLabel, type PlusSale } from "@/lib/promo";
 import { SaleOnly } from "@/components/promo/SaleOnly";
 import { FEE_HEADLINE, FEE_HOW, TIKKA_FEE_LINE } from "@/lib/fees";
@@ -272,7 +273,7 @@ export function BizDrops() {
  * drops cost is small print under both, not a third plan. Prices come from the database
  * (drop_tiers, plus_prices), so a change in /admin changes this page.
  */
-export function BizPricing({ tiers, plusKobo, sale, transfers = false }: { tiers: DropTier[]; plusKobo: number | null; sale?: PlusSale | null; transfers?: boolean }) {
+export function BizPricing({ tiers, plusKobo, quarterKobo = null, sale, transfers = false }: { tiers: DropTier[]; plusKobo: number | null; quarterKobo?: number | null; sale?: PlusSale | null; transfers?: boolean }) {
   const drop = paidTier(tiers);
   const free = [
     "Your own website, with your prices and photos",
@@ -280,7 +281,6 @@ export function BizPricing({ tiers, plusKobo, sale, transfers = false }: { tiers
     "No-show protection: deposits, clear rules, and anyone who\u2019s missed before pays in full",
     "See who\u2019s coming each day, and what you made each week",
     "Keep all your customers in one list",
-    "Show up when people search for your service on Tikka",
   ];
   const Line = ({ children }: { children: React.ReactNode }) => (
     <li className="text-body flex items-start gap-2.5">
@@ -333,7 +333,15 @@ export function BizPricing({ tiers, plusKobo, sale, transfers = false }: { tiers
               {(() => {
                 const usual = (
                   <p className="text-body mt-1">
-                    <b className="font-mono text-[22px]">{priceLabel(plusKobo)}</b> <span className="text-ink-muted">a month. Stop any time.</span>
+                    <b className="font-mono text-[22px]">{priceLabel(plusKobo)}</b> <span className="text-ink-muted">a month</span>
+                    {quarterKobo !== null && (
+                      <>
+                        <br />
+                        <span className="text-ink-muted">or </span>
+                        <b className="font-mono">{priceLabel(quarterKobo)}</b> <span className="text-ink-muted">for 3 months.</span>
+                      </>
+                    )}{" "}
+                    <span className="text-ink-muted">It never renews by itself.</span>
                   </p>
                 );
                 if (!sale || sale.priceKobo >= plusKobo) return usual;
@@ -372,6 +380,13 @@ export function BizPricing({ tiers, plusKobo, sale, transfers = false }: { tiers
             </li>
           )}
           <li>
+            Want us to set it all up for you? Your page, services, prices, booking rules and past customers, for {priceLabel(SETUP_PRICE_KOBO)} once,
+            with your first month of Tikka Plus.{" "}
+            <a href={setupWhatsApp()} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline underline-offset-4">
+              Message us on WhatsApp
+            </a>
+          </li>
+          <li>
             Want your own web address, like yourbusiness.com?{" "}
             <Link href="/studio/contact" className="font-semibold text-brand underline underline-offset-4">
               Talk to us
@@ -385,7 +400,7 @@ export function BizPricing({ tiers, plusKobo, sale, transfers = false }: { tiers
 
 /* ---------------------------------------------------------------- FAQs and final call */
 
-export function BizFaq({ tiers, plusKobo, transfers = false }: { tiers: DropTier[]; plusKobo: number | null; transfers?: boolean }) {
+export function BizFaq({ tiers, plusKobo, quarterKobo = null, transfers = false }: { tiers: DropTier[]; plusKobo: number | null; quarterKobo?: number | null; transfers?: boolean }) {
   const drop = paidTier(tiers);
   const pay = payWords(transfers);
   const faqs: [string, string][] = [
@@ -397,12 +412,16 @@ export function BizFaq({ tiers, plusKobo, transfers = false }: { tiers: DropTier
     ["What is no-show protection?", "No-show protection: deposits, clear rules, and anyone who's missed before pays in full. Customers can move a booking with 24 hours' notice and keep their deposit; cancelling doesn't refund it. You set it all in Booking settings."],
     ["I work from home, or I go to customers. Does it work?", "Yes. Set where you work, your travel fee and how far you go. Customers give their address when they book."],
     ["Can my staff use it?", "Yes. Invite them to check codes and mark who came. They never see customers' numbers or your money."],
-    ["Can people in other cities book me?", "Yes. Tikka is for businesses anywhere in Nigeria, and customers search by city and area."],
+    ["Can people in other cities book me?", "Yes. Tikka is for businesses anywhere in Nigeria, and anyone with your link can book you."],
     [
       "What does it cost?",
-      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month if you want more customers.` : ""}${drop ? " Each month of Plus includes a drop." : ""}`,
+      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""} if you want more customers.` : ""}${drop ? " Each month of Plus includes a drop." : ""}`,
     ],
-    ["What happens if I stop Tikka Plus?", "Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. You leave the top of search, the monthly drop stops, \u201cMade with Tikka\u201d comes back, and adding new photos needs Tikka Plus again. The free page comes with 20 photo uploads, once."],
+    [
+      "Can you set it up for me?",
+      `Yes. Send us your price list, photos, hours, past customers' names and numbers, ID and bank details, and we set up your page, services, booking rules and deposits within 2 working days. It's ${priceLabel(SETUP_PRICE_KOBO)} once, and your first month of Tikka Plus is included.`,
+    ],
+    ["What happens if I stop Tikka Plus?", "Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. The monthly drop stops, the loyalty card stops adding stamps (rewards already waiting still work), \u201cMade with Tikka\u201d comes back, and adding new photos needs Tikka Plus again. The free page comes with 20 photo uploads, once."],
     ["Can I use my own web address?", "Yes. Talk to us and we\u2019ll set it up for you, like yourbusiness.com. Your usetikka.com link keeps working too."],
   ];
   return (

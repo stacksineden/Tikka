@@ -3,6 +3,10 @@
 -- made during the sale are marked.
 begin;
 
+-- These check the logic at the prices of the time (2027 prices: 152_plus_2027.sql).
+update public.plus_prices set price_kobo = 1000000 where id = 'monthly';
+update public.plus_prices set price_kobo = 2500000 where id = 'quarter';
+
 create temp table t (k text primary key, v uuid);
 create temp table res (k text primary key, v jsonb);
 grant all on t, res to anon, authenticated, service_role;

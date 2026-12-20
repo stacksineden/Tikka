@@ -33,8 +33,8 @@ begin
     insert into t select lower(who), id from public.bookings where code = 'BK-CCDDE' || (array['3','4','6','7'])[n];
   end loop;
   insert into public.pay_links (business_id, token, amount_kobo, note, customer_name, phone, status, pay_by, paid_kobo, paid_at, paystack_mode)
-  values (biz, 'close149link', 2000000, 'makeup and shoot', 'Moyin', '+234809149002', 'paid', 'paystack', 2000000, now() - interval '22 days', 'live');
-  insert into t select 'link', id from public.pay_links where token = 'close149link';
+  values (biz, 'close149lk', 2000000, 'makeup and shoot', 'Moyin', '+234809149002', 'paid', 'paystack', 2000000, now() - interval '22 days', 'live');
+  insert into t select 'link', id from public.pay_links where token = 'close149lk';
 end $$;
 
 -- A stranger can't.
@@ -47,6 +47,9 @@ begin
 exception when insufficient_privilege then null;
 end $$;
 
+-- The owner, signed in. The checks below read the tables, which only the test's own role can (the
+-- functions still see the owner through the claims).
+reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-c149-000000000001","role":"authenticated"}', true);
 do $$
 declare

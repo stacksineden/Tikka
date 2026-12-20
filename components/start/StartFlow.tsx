@@ -3,6 +3,8 @@
 // NEW DIRECTION, stage 1 (docs/OWNER_JOURNEYS.md journey 1, prototype design/prototypes/owner-v2.html):
 // one question per screen, filled in for the owner's trade and city. Demo store only for now.
 
+import { TravelZonesFields } from "@/components/settings/TravelZonesFields";
+import { reachFromZones, startZones, type TravelZones } from "@/lib/travel";
 import { StudioNudge } from "@/components/studio/StudioNudge";
 import {
   ArmchairIcon,
@@ -21,6 +23,7 @@ import {
   Flower2,
   Hand,
   ImagePlus,
+  Info,
   Landmark,
   Loader2,
   Palette,
@@ -39,36 +42,37 @@ import {
   type LucideIcon,
   Shirt,
 } from "lucide-react";
+import { notListedWhatsApp } from "@/lib/studio-shared";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { addPhoto, savePortfolio } from "@/app/app/actions";
 import { MIN_DEPOSIT_PERCENT, PercentInput } from "@/components/today/Sheet";
-import { checkReferralCodeAction, saveStartHours, saveStartMoney, saveStartPage, type StartPage } from "@/app/app/start/actions";
+import { checkReferralCodeAction, saveStartGroups, saveStartHours, saveStartMoney, saveStartPage, type StartPage } from "@/app/app/start/actions";
+import { groupIdeas, groupNameProblem, MAX_GROUPS } from "@/lib/work-groups";
 import { prepareLogo, preparePortfolio, uploadMedia, uploadPhoto } from "@/lib/media-client";
-import { CardPreview } from "@/components/setup/CardPreview";
-import { draftToFace } from "@/components/setup/SetupFlow";
+import { PagePreview } from "./PagePreview";
 import { BRAND_SWATCHES, checkBrandColor, colorName, parseColor, SWATCHES } from "@/lib/color";
+import { namesLine, PayNowList, topPrice } from "./PayNowList";
 import { ServicesEditor, serviceProblem } from "./ServicesEditor";
-import { citiesFor, STATE_NAMES } from "@/lib/nigeria";
+import { areaExample, citiesFor, STATE_NAMES } from "@/lib/nigeria";
 import {
   depositOn,
+  EVENT_DEPOSIT_CHOICES,
+  EVENT_DEPOSIT_MIN,
+  ROUND_UP_WORDS,
   EVENT_DEPOSIT_PERCENT,
   presetRules,
   presetServices,
-  reachLabel,
-  farTripHint,
-  TRAVEL_REACHES,
   START_HOURS,
   SUGGESTED_DEPOSIT_PERCENT,
   setupTrades,
   TRADES,
-  tradeCategory,
   travelFeeFor,
   type PresetExtra,
   type PresetService,
   type TradeId,
 } from "@/lib/presets";
-import { initialsFrom, normalizeNgPhone, suggestPrefix } from "@/lib/setup";
+import { initialsFrom, normalizeNgPhone } from "@/lib/setup";
 import type { OpeningHours, PortfolioPhoto, ServiceItem, TravelReach, WorkPlace } from "@/lib/types";
 import { SharePage } from "@/components/page/SharePage";
 import { KycForm } from "@/components/payments/KycForm";
@@ -88,18 +92,23 @@ const SOCIALS: [SocialKey, string, string][] = [
   ["facebook", "Facebook", "Page name or link"],
 ];
 
-type Step = "trade" | "name" | "look" | "where" | "work" | "services" | "photos" | "hours" | "live" | "id" | "bank" | "deposit" | "rules" | "done" | "pay";
-const STEPS: Step[] = ["trade", "name", "look", "where", "work", "services", "photos", "hours", "live", "id", "bank", "deposit", "rules", "done"];
+type Step = "trade" | "name" | "look" | "where" | "work" | "services" | "photos" | "group" | "hours" | "live" | "id" | "bank" | "deposit" | "rules" | "done" | "pay";
+const STEPS: Step[] = ["trade", "name", "look", "where", "work", "services", "photos", "group", "hours", "live", "id", "bank", "deposit", "rules", "done"];
 // Real accounts: 9 screens (docs/DIRECT_TRANSFERS.md §12). Where you are and where you work are one
 // screen; "How customers pay you" holds the bank (when direct transfers are on), the deposit (saved
 // now, charged once the ID is approved and the account is in) and the booking rules; the last screen
 // is the live page with the 2-minute ID card.
-const REAL_STEPS: Step[] = ["trade", "name", "look", "where", "services", "photos", "hours", "pay", "live"];
+const REAL_STEPS: Step[] = ["trade", "name", "look", "where", "services", "photos", "group", "hours", "pay", "live"];
 
 const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
 const digits = (s: string) => Number(s.replace(/\D/g, "")) || 0;
 
 /** Half-hour steps from 5:00am to 11:30pm, for the hours step's Opens and Closes lists. */
+/** Group your work shows once they have this many photos. */
+const MIN_GROUP_PHOTOS = 2;
+
+const TEAM_TRADES = new Set<string>(["makeup", "gele", "photo", "video"]);
+
 const HALF_HOURS = Array.from({ length: 38 }, (_, i) => {
   const m = 5 * 60 + i * 30;
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -128,6 +137,8 @@ export interface SetupResume {
   workPlace: WorkPlace;
   services: ServiceItem[];
   photos: PortfolioPhoto[];
+  /** Collections already made (Group your work), to start from. */
+  collections?: { id: string; name: string }[];
   hours: OpeningHours;
   capacity: number;
 }
@@ -154,6 +165,7 @@ interface SetupDraft {
   workPlace: WorkPlace | null;
   travelFee: number;
   reach: TravelReach;
+  travelZones?: TravelZones;
   services: PresetService[];
   extras: PresetExtra[];
   seededFor: string;
@@ -164,6 +176,8 @@ interface SetupDraft {
   depositPercent: number;
   depositFixed: number;
   counts: boolean;
+  /** Weddings and events: what holds the date (20261231620000_event_deposit.sql). */
+  eventPercent?: number | null;
   rules: string[] | null;
   payHow: "transfer" | "both" | "later" | null;
 }
@@ -211,6 +225,8 @@ interface StartFlowProps {
   draftKey?: string;
   /** Their business already exists (they left after the services screen): pick up from what's saved. */
   resume?: SetupResume;
+  /** Setup is finished and this is its last screen ("Your page is live!", `?live=1`). */
+  live?: boolean;
 }
 
 /** referredBy: whose /join link brought them (read from the cookie on the server), shown on the name step. */
@@ -221,6 +237,7 @@ function StartFlowScreens({
   referredBy,
   draftKey,
   resume,
+  live = false,
   draft,
 }: StartFlowProps & { draft: SetupDraft | null }) {
   const r = resume;
@@ -243,7 +260,7 @@ function StartFlowScreens({
   });
   const p = pre;
   // Where they left off, else photos (or hours, if they have 3 already), else the start.
-  const [step, setStep] = useState<Step>(p?.step ?? post?.step ?? (r ? (r.photos.length >= MIN_PHOTOS ? "hours" : "photos") : "trade"));
+  const [step, setStep] = useState<Step>(live && r ? "live" : (p?.step ?? post?.step ?? (r ? (r.photos.length >= MIN_PHOTOS ? "hours" : "photos") : "trade")));
   const [pending, start] = useTransition();
   const [problem, setProblem] = useState<string>();
 
@@ -265,23 +282,36 @@ function StartFlowScreens({
   const [hasLogo, setHasLogo] = useState<boolean | null>(p?.hasLogo ?? null);
   const [colorText, setColorText] = useState(p?.colorText ?? "");
   const [tagline, setTagline] = useState(p?.tagline ?? r?.tagline ?? "");
-  const [state, setState] = useState(p?.state ?? r?.state ?? "Oyo");
-  const [city, setCity] = useState(p?.city ?? r?.city ?? "Ibadan");
+  // Nothing picked for them (19 Dec 2026): the state sets their suggested prices, travel fee and search.
+  const [state, setState] = useState(p?.state ?? r?.state ?? "");
+  const [city, setCity] = useState(p?.city ?? r?.city ?? "");
   const [area, setArea] = useState(p?.area ?? r?.area ?? "");
   const [workPlace, setWorkPlace] = useState<WorkPlace | null>(p ? p.workPlace : (r?.workPlace ?? null));
   const [travelFee, setTravelFee] = useState(p?.travelFee ?? travelFeeFor("Oyo"));
-  const [reach, setReach] = useState<TravelReach>(p?.reach ?? "city");
+  const [reach] = useState<TravelReach>(p?.reach ?? "city");
+  // Travel in zones (19 Dec 2026): a fee in their city, elsewhere in the state, other states and abroad agreed.
+  const [zones, setZones] = useState<TravelZones>(p?.travelZones ?? startZones(p?.travelFee ?? travelFeeFor("Oyo")));
   const [services, setServices] = useState<PresetService[]>(() => p?.services ?? (r?.services ?? []).map((item) => ({ trade: ((r?.trades[0] as TradeId) ?? "hair"), on: true, item })));
   // The usual services for their trades, priced for their state: ideas in the Add a service sheet.
   const ideas = useMemo(() => (trades.length ? presetServices(trades, state).services : []), [trades, state]);
   const [extras, setExtras] = useState<PresetExtra[]>(p?.extras ?? []);
   const [seededFor, setSeededFor] = useState(p?.seededFor ?? "");
   const [photos, setPhotos] = useState<PortfolioPhoto[]>(r?.photos ?? []);
+  // Group your work (19 Dec 2026): each group becomes a collection; photos are tapped into the open one.
+  const [groups, setGroups] = useState<{ name: string; photoIds: string[] }[]>(() =>
+    (r?.collections ?? []).map((c) => ({ name: c.name, photoIds: (r?.photos ?? []).filter((p) => p.collectionId === c.id).map((p) => p.id) })),
+  );
+  const [openGroup, setOpenGroup] = useState(0);
+  const [ownGroup, setOwnGroup] = useState("");
   const [uploading, setUploading] = useState(0);
   const [hours, setHours] = useState<OpeningHours>(post?.hours ?? r?.hours ?? START_HOURS);
   const [capacity, setCapacity] = useState(post?.capacity ?? r?.capacity ?? 1);
   // "Can you take more than one customer at once?": No (just me) is picked; Yes shows the count.
   const [manyAtOnce, setManyAtOnce] = useState(post?.manyAtOnce ?? (r?.capacity ?? 1) > 1);
+  // Makeup, gele, photo and video work as a team at events, not chairs in a salon (19 Dec 2026).
+  const teamWords = trades.some((t) => TEAM_TRADES.has(t));
+  // A whole-day service (a wedding) ignores opening hours and takes the whole day.
+  const hasEventDays = services.some((x) => x.on !== false && !!x.item.eventDay);
   const [slug, setSlug] = useState(r?.slug ?? "");
 
   // Money (ID and bank are pretend in the demo)
@@ -296,7 +326,11 @@ function StartFlowScreens({
   const [depositMode, setDepositMode] = useState<"percent" | "fixed" | "off" | null>(post?.depositMode ?? null);
   const [depositPercent, setDepositPercent] = useState(post?.depositPercent ?? SUGGESTED_DEPOSIT_PERCENT);
   const [depositFixed, setDepositFixed] = useState(post?.depositFixed ?? 5000);
-  const [counts, setCounts] = useState(post?.counts ?? true);
+  // The deposit always counts towards the bill from setup (19 Dec 2026): a booking fee on top of the
+  // price is a choice in Booking settings, for the few who charge one.
+  const counts = true;
+  // Weddings and events hold the date with their own deposit; nothing picked until the owner picks.
+  const [eventPercent, setEventPercent] = useState<number | null>(post?.eventPercent ?? null);
   const [rules, setRules] = useState<string[] | null>(post?.rules ?? null);
   // Real setup: the bank picked on "How customers pay you", the rules folded, the ID card sent.
   const [payBank, setPayBank] = useState<PickedBank>(null);
@@ -314,7 +348,11 @@ function StartFlowScreens({
     if (s === "live") track(EVENTS.pageLive, { real });
     window.scrollTo(0, 0);
   };
-  const back = () => index > floor && go(steps[index - 1]);
+  const back = () => {
+    if (index <= floor) return;
+    const prev = steps[index - 1];
+    go(prev === "group" && photos.length < MIN_GROUP_PHOTOS ? "photos" : prev);
+  };
 
   // Unfinished setup is kept on this phone as they go (14 Dec 2026): logging out, closing the app or
   // the page reloading on the way to the gallery used to start it again, empty. Never the ID or bank.
@@ -342,6 +380,7 @@ function StartFlowScreens({
       workPlace,
       travelFee,
       reach,
+      travelZones: zones,
       services,
       extras,
       seededFor,
@@ -350,6 +389,7 @@ function StartFlowScreens({
       manyAtOnce,
       depositMode,
       depositPercent,
+      eventPercent,
       depositFixed,
       counts,
       rules,
@@ -360,7 +400,7 @@ function StartFlowScreens({
     } catch {
       // Private browsing or a full store: setup still works, it just won't remember.
     }
-  }, [draftKey, finished, step, trades, name, whatsapp, socials, refCode, refName, brandColor, logoUrl, hasLogo, colorText, tagline, state, city, area, workPlace, travelFee, reach, services, extras, seededFor, hours, capacity, manyAtOnce, depositMode, depositPercent, depositFixed, counts, rules, payHow]);
+  }, [draftKey, finished, step, trades, name, whatsapp, socials, refCode, refName, brandColor, logoUrl, hasLogo, colorText, tagline, state, city, area, workPlace, travelFee, reach, zones, services, extras, seededFor, hours, capacity, manyAtOnce, depositMode, depositPercent, depositFixed, counts, eventPercent, rules, payHow]);
   const forgetDraft = () => {
     try {
       if (draftKey) localStorage.removeItem(draftKey);
@@ -393,7 +433,8 @@ function StartFlowScreens({
     area,
     workPlace: workPlace ?? "shop",
     travelFee,
-    travelReach: reach,
+    travelReach: reachFromZones(zones),
+    travelZones: zones,
     services: services.filter((s) => s.on).map((s) => s.item),
     extras: extras.filter((x) => x.on).map(({ name: n, price }) => ({ name: n, price })),
     hours,
@@ -442,10 +483,16 @@ function StartFlowScreens({
           ? { mode: "fixed" as const, amount: depositFixed, counts }
           : depositMode === "percent"
             ? { mode: "percent" as const, percent: depositPercent, counts }
-            : depositMode === "off"
+            : depositMode === "off" || !forAppointments
               ? { mode: "off" as const, counts }
               : undefined;
-      const r = await saveStartMoney({ ownerName: idName, deposit, rules: rules ?? [] });
+      // Saving finishes setup and refreshes this page; ?live=1 keeps it here for "Your page is live!".
+      if (then === "live") {
+        const u = new URL(window.location.href);
+        u.searchParams.set("live", "1");
+        window.history.replaceState(null, "", u);
+      }
+      const r = await saveStartMoney({ ownerName: idName, deposit, eventPercent: forEvents ? (eventPercent ?? undefined) : undefined, rules: rules ?? [] });
       if (!r.ok) return setProblem(r.error);
       if (deposit && deposit.mode !== "off") track(EVENTS.depositsOn, { where: "setup", mode: deposit.mode });
       // Setup is finished: nothing more to keep on this phone.
@@ -456,7 +503,7 @@ function StartFlowScreens({
   }
 
   const seedRules = () => {
-    if (!rules) setRules(presetRules(workPlace ?? "shop", services.some((s) => s.on && s.item.eventDay)));
+    if (!rules) setRules(presetRules(workPlace ?? "shop", services.some((s) => s.on && s.item.eventDay), eventPercent ?? undefined));
   };
 
   function next() {
@@ -471,13 +518,18 @@ function StartFlowScreens({
       case "services":
         // The page exists from here, so photos have somewhere to go.
         return savePage("photos");
+      case "photos":
+        // Group your work only makes sense with a few photos.
+        return go(photos.length >= MIN_GROUP_PHOTOS ? "group" : "hours");
+      case "group":
+        return saveGroups();
       case "hours":
         if (flow9) seedRules();
         return saveHours(flow9 ? "pay" : "live");
       case "pay":
         return saveMoney("live");
       case "deposit":
-        if (!rules) setRules(presetRules(workPlace ?? "shop", services.some((s) => s.on && s.item.eventDay)));
+        if (!rules) setRules(presetRules(workPlace ?? "shop", services.some((s) => s.on && s.item.eventDay), eventPercent ?? undefined));
         return go("rules");
       case "live":
         return go(real ? "deposit" : "id");
@@ -503,6 +555,11 @@ function StartFlowScreens({
     });
   }
 
+  // Appointments and weddings each have their own deposit (19 Dec 2026): a business with only weddings
+  // picks just what holds the date; quotes set theirs on each quote.
+  const forAppointments = services.some((x) => x.on && !x.item.eventDay && !x.item.quote) || !services.some((x) => x.on && x.item.eventDay && !x.item.quote);
+  const forEvents = services.some((x) => x.on && x.item.eventDay && !x.item.quote);
+  const depositPicked = (!forAppointments || depositMode !== null) && (!forEvents || (eventPercent !== null && eventPercent >= EVENT_DEPOSIT_MIN && eventPercent <= 100));
   const ready: Record<Step, boolean> = {
     trade: trades.length > 0,
     name: name.trim().length > 1 && !!normalizeNgPhone(whatsapp) && (!refCode.trim() || !!refName) && !refChecking,
@@ -511,14 +568,15 @@ function StartFlowScreens({
     services: services.length > 0 && services.every((s) => !serviceProblem(s.item)),
     look: hasLogo === false || (hasLogo === true && !!logoUrl),
     photos: photos.length >= MIN_PHOTOS && !uploading,
+    group: true,
     hours: Object.values(hours).some((d) => d.open) && Object.values(hours).every((d) => !d.open || toMinutes(d.to) > toMinutes(d.from)),
     live: true,
     id: idName.trim().length > 2 && idPhoto,
     bank: accountOk,
-    deposit: depositMode === "off" || (depositMode === "fixed" ? depositFixed > 0 : depositMode === "percent" && depositPercent >= MIN_DEPOSIT_PERCENT),
+    deposit: depositPicked && (depositMode === null || depositMode === "off" || (depositMode === "fixed" ? depositFixed > 0 : depositPercent >= MIN_DEPOSIT_PERCENT)),
     rules: true,
     done: true,
-    pay: transfers ? payHow === "later" || (payHow !== null && !!payBank && depositMode !== null) : depositMode !== null,
+    pay: transfers ? payHow === "later" || (payHow !== null && !!payBank && depositPicked) : depositPicked,
   };
   // The pay screen's button says what's still missing, so it never just sits greyed out.
   const payLabel =
@@ -526,10 +584,41 @@ function StartFlowScreens({
       ? "Pick how customers pay"
       : transfers && payHow !== "later" && !payBank
         ? "Add your bank account"
-        : !(transfers && payHow === "later") && depositMode === null
+        : !(transfers && payHow === "later") && !depositPicked
           ? "Pick a deposit amount"
           : "Continue";
-  const label: Partial<Record<Step, string>> = { services: services.length ? "Next" : "Add a service first", pay: payLabel, live: "Take deposits", id: "Send my ID", deposit: depositMode === "off" ? "Continue" : "Use this deposit", rules: "Save my rules", hours: flow9 ? "Next" : "Put my page live" };
+  const filed = groups.some((g) => g.photoIds.length > 0);
+  const label: Partial<Record<Step, string>> = { group: filed ? "Save my groups" : "Skip for now", services: services.length ? "Next" : "Add a service first", pay: payLabel, live: "Take deposits", id: "Send my ID", deposit: depositMode === "off" ? "Continue" : "Use this deposit", rules: "Save my rules", hours: flow9 ? "Next" : "Put my page live" };
+
+  function saveGroups() {
+    if (!filed) return go("hours");
+    setProblem(undefined);
+    start(async () => {
+      const r = await saveStartGroups(groups.filter((g) => g.photoIds.length));
+      if (!r.ok) return setProblem(r.error);
+      track(EVENTS.setupStep, { step: "groups_saved", real, groups: groups.filter((g) => g.photoIds.length).length });
+      go("hours");
+    });
+  }
+
+  // A group name tapped on or off; tapping one that's on opens it for photos.
+  function toggleGroup(name: string) {
+    const at = groups.findIndex((g) => g.name.toLowerCase() === name.toLowerCase());
+    if (at < 0) {
+      if (groups.length >= MAX_GROUPS) return;
+      setGroups([...groups, { name, photoIds: [] }]);
+      setOpenGroup(groups.length);
+    } else if (at !== openGroup) setOpenGroup(at);
+    else {
+      setGroups(groups.filter((_, i) => i !== at));
+      setOpenGroup(0);
+    }
+  }
+
+  // A photo sits in one group: tapping it puts it in the open group, or takes it out again.
+  function tapPhoto(id: string) {
+    setGroups(groups.map((g, i) => (i === openGroup ? { ...g, photoIds: g.photoIds.includes(id) ? g.photoIds.filter((x) => x !== id) : [...g.photoIds, id] } : { ...g, photoIds: g.photoIds.filter((x) => x !== id) })));
+  }
 
   async function addLogo(file: File | undefined) {
     if (!file) return;
@@ -541,25 +630,13 @@ function StartFlowScreens({
     }
   }
 
-  const face = draftToFace({
-    name,
-    category: tradeCategory(trades),
-    state,
-    city,
-    area,
-    brandColor,
-    logoUrl,
-    background: { type: "color" },
-    actions: [],
-    codePrefix: suggestPrefix(name),
-    tagline,
-  });
+
 
   async function addPhotos(files: FileList | null) {
     if (!files?.length) return;
     setProblem(undefined);
     const picked = [...files].slice(0, 20 - photos.length);
-    setUploading(picked.length);
+    setUploading((n) => n + picked.length);
     for (const file of picked) {
       try {
         const prepared = await preparePortfolio(file);
@@ -593,13 +670,9 @@ function StartFlowScreens({
   }
 
   const pct = Math.round((index / (steps.length - 1)) * 100);
-  const sampleSvc = useMemo(() => services.find((s) => s.on && !s.item.eventDay) ?? services.find((s) => s.on), [services]);
-  const samplePrice = sampleSvc ? (sampleSvc.item.options ? sampleSvc.item.options[sampleSvc.item.options.length - 1].price : sampleSvc.item.price ?? 0) : 20000;
-  const sampleDeposit = depositOn(samplePrice, depositMode === "fixed" ? { mode: "fixed", amount: depositFixed } : { mode: "percent", percent: depositPercent });
   const depositWords = depositMode === "fixed" ? naira(depositFixed) : `${depositPercent}%`;
   // The owner's own name: from their account (real), or the demo's ID step.
   const firstName = (real ? ownerName.trim() : idName.trim()).split(/\s+/)[0] || "there";
-  const noun = TRADES.find((t) => t.id === trades[0])?.noun ?? "beauty";
 
   // Shared by the demo's own screens and the real setup's merged ones.
   const workBlock = (
@@ -610,31 +683,42 @@ function StartFlowScreens({
               <Choice on={workPlace === "both"} onClick={() => setWorkPlace("both")} icon={Repeat} title="Both" body="Customers choose when they book" />
             </div>
             {workPlace && workPlace !== "shop" && (
-              <div className="grid gap-4 rounded-card border border-line bg-surface-raised p-4">
-                <div>
-                  <span className="text-label mb-1.5 block">How far will you go?</span>
-                  <div className="flex flex-wrap gap-2">
-                    {TRAVEL_REACHES.map((r) => (
-                      <Chip key={r} on={reach === r} onClick={() => setReach(r)}>
-                        {reachLabel(r, { area, city, state })}
-                      </Chip>
-                    ))}
-                  </div>
-                </div>
-                <Field id="s-fee" label="Travel fee" hint={reach === "nigeria" ? `Typical in ${city}. ${farTripHint(state)}` : `Typical in ${city}. Customers see it before they pay.`}>
-                  <Naira id="s-fee" value={travelFee} onChange={setTravelFee} />
-                </Field>
-              </div>
+              <TravelZonesFields id="s-travel" city={city} state={state} cityFee={travelFee} onCityFee={setTravelFee} zones={zones} onZones={setZones} />
             )}
     </>
   );
+  // One rule covers many services (19 Dec 2026: the owner read the old screen, worked out on one
+  // service, as a deposit for that service only). Appointments and weddings each list theirs.
+  const apptList = services.filter((x) => x.on && !x.item.eventDay && !x.item.quote).map((x) => ({ name: x.item.name, price: topPrice(x.item) }));
+  const eventList = services.filter((x) => x.on && x.item.eventDay && !x.item.quote).map((x) => ({ name: x.item.name, price: topPrice(x.item) }));
+  const pickEvent = (p: number) => {
+    setEventPercent(p);
+    // The booking rule about it follows the choice.
+    setRules((r) => r && r.map((x) => (/^Wedding and event days/.test(x) ? presetRules("shop", true, p).at(-1)! : x)));
+  };
+  const eventValid = eventPercent !== null && eventPercent >= EVENT_DEPOSIT_MIN && eventPercent <= 100;
+  const both = forAppointments && forEvents;
+  // One kind of service: the lead says it covers all of them. Both: one rule for each.
+  const depositLead = both
+    ? "Customers pay it when they book. If they don't come, you keep it. Set one for your appointments and one for weddings and events."
+    : "Customers pay it when they book. It's the same for all your services. If they don't come, you keep it.";
   const depositBlock = (
     <>
+            {both && (
+              <div className="-mb-1">
+                <h3 className="text-title">Appointments</h3>
+                <p className="text-caption text-ink-muted">{namesLine(apptList.map((x) => x.name))}</p>
+              </div>
+            )}
+            {forAppointments && (
+            <>
             <div className="flex flex-wrap gap-2">
               {[20, 30, 40, 50].map((p) => (
                 <Chip key={p} on={depositMode === "percent" && depositPercent === p} onClick={() => { setDepositMode("percent"); setDepositPercent(p); }}>
-                  {p}%
-                  {p === SUGGESTED_DEPOSIT_PERCENT && <span className="ml-1 text-xs font-normal opacity-80">most pick this</span>}
+                  <span className="grid py-1 text-left leading-tight">
+                    <span>{p}%</span>
+                    {p === SUGGESTED_DEPOSIT_PERCENT && <span className="text-xs font-normal opacity-80">most pick this</span>}
+                  </span>
                 </Chip>
               ))}
               <Chip on={depositMode === "fixed"} onClick={() => setDepositMode("fixed")}>
@@ -658,38 +742,46 @@ function StartFlowScreens({
               </Field>
             ) : null}
             {(depositMode === "percent" || depositMode === "fixed") && (
-            <>
-            <div className="grid gap-1.5 rounded-card border border-line bg-surface-raised p-4">
-              <span className="text-caption text-ink-muted">What your customer sees</span>
-              <b className="text-[17px]">
-                {sampleSvc?.item.name ?? "A booking"}
-                {sampleSvc?.item.options ? `, ${sampleSvc.item.options[sampleSvc.item.options.length - 1].label.toLowerCase()}` : ""} · {naira(samplePrice)}
-              </b>
-              <div className="flex justify-between">
-                <span>Deposit now</span>
-                <b className="text-code">{naira(sampleDeposit)}</b>
-              </div>
-              <div className="flex justify-between">
-                <span>Pay at the appointment</span>
-                <b className="text-code">{naira(counts ? samplePrice - sampleDeposit : samplePrice)}</b>
-              </div>
-            </div>
-            <button type="button" aria-pressed={counts} onClick={() => setCounts(!counts)} className="flex min-h-16 items-center justify-between gap-3 rounded-md border border-line bg-surface-raised px-4 text-left">
-              <span>
-                <b className="block">The deposit counts towards the bill</b>
-                <span className="text-caption text-ink-muted">{counts ? "They pay the rest on the day." : "They pay the full price on the day."}</span>
-              </span>
-              <Switch on={counts} />
-            </button>
-            {services.some((s) => s.on && s.item.eventDay) && (
-              <Note icon={Clock}>Event days (weddings, shoots) take {EVENT_DEPOSIT_PERCENT}% to hold the date.</Note>
-            )}
-            {flow9 && (
-              <Note icon={ShieldCheck}>
-                <b>Starts when we approve your ID.</b> You send it on the next screen: it takes 2 minutes. The moment we&apos;ve checked it{transfers ? "" : " and your bank account is in"}, customers pay {depositWords} when they book.
-              </Note>
+              <PayNowList
+                services={apptList}
+                depositFor={(price) => depositOn(price, depositMode === "fixed" ? { mode: "fixed", amount: depositFixed } : { mode: "percent", percent: depositPercent })}
+              />
             )}
             </>
+            )}
+            {forEvents && (
+              <div className="grid gap-2 pt-1">
+                {both && (
+                  <div>
+                    <h3 className="text-title">Weddings and events</h3>
+                    <p className="text-caption text-ink-muted">{namesLine(eventList.map((x) => x.name))}. Usually more, because it takes the whole day.</p>
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {EVENT_DEPOSIT_CHOICES.map((p) => (
+                    <Chip key={p} on={eventPercent === p} onClick={() => pickEvent(p)}>
+                      <span className="grid py-1 text-left leading-tight">
+                        <span>{p >= 100 ? "Full price" : `${p}%`}</span>
+                        {p === EVENT_DEPOSIT_PERCENT && <span className="text-xs font-normal opacity-80">most pick this</span>}
+                      </span>
+                    </Chip>
+                  ))}
+                </div>
+                <Field id="s-ep" label="Or type your own">
+                  <PercentInput id="s-ep" value={eventPercent ?? 0} onChange={pickEvent} label="Wedding and event deposit percentage" />
+                  {eventPercent !== null && eventPercent < EVENT_DEPOSIT_MIN && <p className="text-caption mt-1.5 text-ink-muted">At least {EVENT_DEPOSIT_MIN}%.</p>}
+                </Field>
+                {eventValid && <PayNowList services={eventList} depositFor={(price) => depositOn(price, { mode: "percent", percent: eventPercent! })} />}
+              </div>
+            )}
+            {((forAppointments && (depositMode === "percent" || depositMode === "fixed")) || (forEvents && eventValid)) && (
+              <p className="text-caption -mt-1 text-ink-muted">The rest is paid on the day. {ROUND_UP_WORDS}</p>
+            )}
+            {services.some((x) => x.on && x.item.quote) && <Note icon={Info}>Services you send a quote for: you set the deposit on each quote.</Note>}
+            {flow9 && (depositMode === "percent" || depositMode === "fixed" || (forEvents && eventPercent !== null)) && (
+              <Note icon={ShieldCheck}>
+                <b>Starts when we approve your ID.</b> You send it on the next screen: it takes 2 minutes. The moment we&apos;ve checked it{transfers ? "" : " and your bank account is in"}, customers pay {forAppointments && depositMode !== "off" && depositMode !== null ? depositWords : eventPercent! >= 100 ? "the full price" : `${eventPercent}%`} when they book.
+              </Note>
             )}
     </>
   );
@@ -769,6 +861,12 @@ function StartFlowScreens({
                 );
               })}
             </div>
+            <p className="text-body text-center text-ink-muted">
+              Don&apos;t see what you do?{" "}
+              <a href={notListedWhatsApp()} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">
+                Message us on WhatsApp
+              </a>
+            </p>
           </>
         )}
 
@@ -879,8 +977,13 @@ function StartFlowScreens({
 
         {step === "look" && (
           <>
-            <Title title="Your logo and brand colour" lead="They go on your page, your buttons and the cards customers get when you run drops." />
-            <CardPreview face={face} prefix={suggestPrefix(name)} compact />
+            <Title title="Your logo and brand colour" lead="They go on your booking page, your Book button and your business cards. Here's how they look." />
+            <PagePreview
+              name={name}
+              initials={initialsFrom(name) || "AB"}
+              logoUrl={hasLogo ? logoUrl : undefined}
+              brandColor={brandColor}
+            />
             <div className="grid gap-2.5">
               <span className="text-label">Do you have a logo?</span>
               <Choice on={hasLogo === true} onClick={() => setHasLogo(true)} icon={ImagePlus} title="Yes, I have a logo" body="Add it and it shows on your page and cards" />
@@ -976,7 +1079,7 @@ function StartFlowScreens({
 
         {step === "where" && (
           <>
-            <Title title="Where are you?" lead="Customers see this on your page." />
+            <Title title="Where are you?" lead="Customers see your area, like Lekki, Lagos. Never your street address." />
             <Field id="s-state" label="State">
               <select
                 id="s-state"
@@ -986,22 +1089,27 @@ function StartFlowScreens({
                   setState(e.target.value);
                   setCity(citiesFor(e.target.value)[0] ?? "");
                   setTravelFee(travelFeeFor(e.target.value));
+                  setZones((z) => ({ ...z, state: z.state === null ? null : startZones(travelFeeFor(e.target.value)).state }));
                 }}
               >
+                <option value="" disabled>
+                  Pick your state
+                </option>
                 {STATE_NAMES.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
             </Field>
             <Field id="s-city" label="City or town">
-              <select id="s-city" className="input h-13 text-[17px]" value={city} onChange={(e) => setCity(e.target.value)}>
+              <select id="s-city" className="input h-13 text-[17px]" value={city} disabled={!state} onChange={(e) => setCity(e.target.value)}>
+                {!state && <option value="">Pick your state first</option>}
                 {citiesFor(state).map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>
             </Field>
-            <Field id="s-area" label="Area" hint="The part of town people know, like Bodija or Lekki Phase 1.">
-              <input id="s-area" className="input h-13 text-[17px]" value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. Bodija" maxLength={40} />
+            <Field id="s-area" label="Area" hint="The part of town people know, not your street.">
+              <input id="s-area" className="input h-13 text-[17px]" value={area} onChange={(e) => setArea(e.target.value)} placeholder={areaExample(city) ? `e.g. ${areaExample(city)}` : "The area people know"} maxLength={40} />
             </Field>
             {flow9 && (
               <>
@@ -1022,7 +1130,7 @@ function StartFlowScreens({
         {step === "services" && (
           <>
             <Title title="Your services" lead="What do you offer, and what does it cost? Add them one at a time. Customers book these on your page." />
-            <ServicesEditor services={services} onChange={setServices} ideas={ideas} groupIdeas={trades.map((t) => TRADES.find((x) => x.id === t)?.name ?? "").filter(Boolean)} />
+            <ServicesEditor services={services} onChange={setServices} work={photos} ideas={ideas} groupIdeas={trades.map((t) => TRADES.find((x) => x.id === t)?.name ?? "").filter(Boolean)} />
             {services.length > 0 && extras.length > 0 && (
               <details className="rounded-card border border-line bg-surface-raised">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-4">
@@ -1091,9 +1199,85 @@ function StartFlowScreens({
           </>
         )}
 
+        {step === "group" && (
+          <>
+            <Title title="Group your work" lead="Put your photos in groups, like Bridal or Owambe. Each group gets its own page on your site, with a Book button." />
+            <div className="grid gap-2">
+              <span className="text-label">Pick your groups</span>
+              <div className="flex flex-wrap gap-2">
+                {[...new Set([...groupIdeas(trades), ...groups.map((g) => g.name)])].map((idea) => {
+                  const at = groups.findIndex((g) => g.name.toLowerCase() === idea.toLowerCase());
+                  const on = at >= 0;
+                  return (
+                    <button
+                      key={idea}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleGroup(idea)}
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-pill border-2 px-4 text-[15px] font-semibold ${on ? (at === openGroup ? "border-brand bg-brand text-on-brand" : "border-brand bg-brand-soft text-brand") : "border-line-strong bg-surface-raised"}`}
+                    >
+                      {on ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+                      {idea}
+                      {on && groups[at].photoIds.length > 0 && <span className="font-mono text-[13px]">{groups[at].photoIds.length}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              {groups.length < MAX_GROUPS && (
+                <form
+                  className="flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const n = ownGroup.trim();
+                    const bad = groupNameProblem(n, groups.map((g) => g.name));
+                    if (bad) return setProblem(bad);
+                    setProblem(undefined);
+                    toggleGroup(n);
+                    setOwnGroup("");
+                  }}
+                >
+                  <input className="input min-w-0 flex-1" value={ownGroup} onChange={(e) => setOwnGroup(e.target.value)} placeholder="Or type your own, like Asoebi" maxLength={30} aria-label="Your own group name" />
+                  <button type="submit" className="btn btn-secondary shrink-0" disabled={ownGroup.trim().length < 2}>
+                    Add
+                  </button>
+                </form>
+              )}
+            </div>
+            {groups.length > 0 ? (
+              <div className="grid gap-2">
+                <span className="text-label">Tap the photos for {groups[openGroup]?.name}</span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {photos.map((p, i) => {
+                    const inGroup = groups.find((g) => g.photoIds.includes(p.id));
+                    const here = inGroup === groups[openGroup];
+                    return (
+                      <button key={p.id} type="button" aria-pressed={here} aria-label={`Photo ${i + 1}${inGroup ? `, in ${inGroup.name}` : ""}`} onClick={() => tapPhoto(p.id)} className="relative">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- their own upload */}
+                        <img src={p.thumbUrl} alt="" className={`aspect-square w-full rounded-md object-cover ${here ? "ring-4 ring-brand ring-offset-2 ring-offset-surface" : inGroup ? "opacity-50" : ""}`} />
+                        {here && (
+                          <span className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-pill bg-brand text-on-brand">
+                            <Check size={16} aria-hidden="true" />
+                          </span>
+                        )}
+                        {inGroup && !here && <span className="absolute inset-x-1 bottom-1 truncate rounded-sm bg-ink/75 px-1.5 py-0.5 text-[12px] font-semibold text-surface">{inGroup.name}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-caption text-ink-muted">Photos you leave out still show on your page. You can change groups any time on Your page.</p>
+              </div>
+            ) : (
+              <p className="text-caption text-ink-muted">Not now? Skip it. You can group your work any time on Your page.</p>
+            )}
+          </>
+        )}
+
         {step === "hours" && (
           <>
             <Title title="When do you work?" lead="Customers can only book inside these times." />
+            {hasEventDays && (
+              <Note icon={Clock}>Weddings and events aren&apos;t limited to these hours: customers pick any date and a call time from 5am.</Note>
+            )}
             <div className="grid gap-2">
               {(
                 [
@@ -1149,7 +1333,7 @@ function StartFlowScreens({
               })}
             </div>
             <div className="grid gap-3 rounded-card border border-line bg-surface-raised p-4">
-              <h2 className="text-title">Can you take more than one customer at once?</h2>
+              <h2 className="text-title">{teamWords ? "Do you work with a team?" : "Can you take more than one customer at once?"}</h2>
               <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="More than one customer at once">
                 {(
                   [
@@ -1174,11 +1358,9 @@ function StartFlowScreens({
               </div>
               {manyAtOnce ? (
                 <div className="grid gap-1 text-center">
-                  <span className="text-label">How many at once?</span>
+                  <span className="text-label">{teamWords ? "How many clients can you take at the same time?" : "How many at once?"}</span>
                   <div className="flex flex-wrap justify-center gap-1.5 text-brand" aria-hidden="true">
-                    {Array.from({ length: capacity }, (_, i) => (
-                      <ArmchairIcon key={i} size={28} />
-                    ))}
+                    {Array.from({ length: capacity }, (_, i) => (teamWords ? <UserRound key={i} size={28} /> : <ArmchairIcon key={i} size={28} />))}
                   </div>
                   <div className="flex items-center justify-center gap-5 py-2">
                     <button type="button" className="grid size-14 place-items-center rounded-pill border border-line-strong bg-surface text-2xl" aria-label="Fewer" onClick={() => setCapacity(Math.max(2, capacity - 1))}>
@@ -1191,10 +1373,18 @@ function StartFlowScreens({
                       +
                     </button>
                   </div>
-                  <p className="text-caption text-ink-muted">{capacity} customers can book the same time, like {capacity} chairs or {capacity} people working.</p>
+                  <p className="text-caption text-ink-muted">
+                    {teamWords
+                      ? `${capacity} clients can book the same time, like you and ${capacity - 1} more on your team.`
+                      : `${capacity} customers can book the same time, like ${capacity} chairs or ${capacity} people working.`}
+                    {hasEventDays ? " A wedding or event still takes the whole day." : ""}
+                  </p>
                 </div>
               ) : (
-                <p className="text-caption text-ink-muted">One customer at a time. You can change this later in Booking settings.</p>
+                <p className="text-caption text-ink-muted">
+                  {teamWords ? "One client at a time" : "One customer at a time"}
+                  {hasEventDays ? ", and one wedding or event a day" : ""}. You can change this later in Booking settings.
+                </p>
               )}
             </div>
           </>
@@ -1249,9 +1439,7 @@ function StartFlowScreens({
             {(!transfers || ((payHow === "transfer" || payHow === "both") && payBank)) && (
               <>
                 <h2 className="text-title pt-2">How much deposit?</h2>
-                <p className="text-caption -mt-3 text-ink-muted">
-                  Customers pay it when they book. If they don&apos;t come, you keep it. Most {noun} businesses ask for {SUGGESTED_DEPOSIT_PERCENT}%.
-                </p>
+                <p className="text-caption -mt-3 text-ink-muted">{depositLead}</p>
                 {depositBlock}
               </>
             )}
@@ -1440,7 +1628,7 @@ function StartFlowScreens({
           <>
             <Title
               title="How much deposit?"
-              lead={`Customers pay it when they book. If they don't come, you keep it. Most ${noun} businesses ask for ${SUGGESTED_DEPOSIT_PERCENT}%. You can change it any time.`}
+              lead={`${depositLead} You can change it any time.`}
             />
             {depositBlock}
           </>

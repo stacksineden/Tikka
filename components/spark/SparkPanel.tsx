@@ -1,0 +1,574 @@
+"use client";
+
+// Spark, the PREVIEW (lib/spark.ts): one chat for the owner, reachable from every dashboard screen
+// (the Spark buttons send "tikka:spark"). A sheet on phones, a panel on the right on wide screens.
+// Every message opens the owner's own WhatsApp; every change is a card to approve; in the preview
+// approving changes nothing, and it says so.
+import {
+  ArrowUp,
+  Check,
+  ChevronDown,
+  Copy,
+  Loader2,
+  MessageCircle,
+  Send,
+  Sparkles,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { sparkAskAction, sparkStartAction } from "@/app/app/spark-actions";
+import type { SparkCard, SparkReply, SparkRow } from "@/lib/spark";
+
+type Turn =
+  { from: "owner"; text: string } | { from: "spark"; reply: SparkReply };
+
+export const SPARK_EVENT = "tikka:spark";
+
+/** Opens Spark from anywhere, optionally asking something straight away. */
+export function openSpark(ask?: string) {
+  window.dispatchEvent(new CustomEvent(SPARK_EVENT, { detail: { ask } }));
+}
+
+function waHref(phone: string | undefined, text: string): string {
+  const d = (phone ?? "").replace(/\D/g, "");
+  const intl =
+    d.length < 10
+      ? ""
+      : d.startsWith("234")
+        ? d
+        : d.startsWith("0")
+          ? "234" + d.slice(1)
+          : "234" + d;
+  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+}
+
+// A sheet on phones (dialog.sheet in globals.css), a panel on the right from the lg width up.
+const PANEL_CSS = `@media (min-width:64rem){dialog.sheet.spark-panel{inset:0 0 0 auto;height:100dvh}dialog.sheet.spark-panel[open]>div{animation:spark-in 240ms var(--ease-out)}}
+@keyframes spark-in{from{transform:translateX(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){dialog.sheet.spark-panel[open]>div{animation:none}}`;
+
+export function SparkPanel() {
+  const ref = useRef<HTMLDialogElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [text, setText] = useState("");
+  const [replying, setReplying] = useState(false);
+  const [pending, start] = useTransition();
+  const [failed, setFailed] = useState(false);
+
+  const ask = (q: string) => {
+    const question = q.trim();
+    if (!question || pending) return;
+    const wasReplying = replying;
+    setTurns((t) => [...t, { from: "owner", text: question }]);
+    setText("");
+    setFailed(false);
+    start(async () => {
+      const r = await sparkAskAction(question, wasReplying).catch(() => null);
+      if (!r) return setFailed(true);
+      setReplying(/^reply for me/i.test(question) && !wasReplying);
+      setTurns((t) => [...t, { from: "spark", reply: r }]);
+    });
+  };
+
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      setOpen(true);
+      const q = (e as CustomEvent<{ ask?: string }>).detail?.ask;
+      if (q) setTimeout(() => ask(q), 0);
+    };
+    window.addEventListener(SPARK_EVENT, onOpen);
+    return () => window.removeEventListener(SPARK_EVENT, onOpen);
+  });
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+    if (open && turns.length === 0 && !pending && !failed) {
+      start(async () => {
+        const r = await sparkStartAction().catch(() => null);
+        if (r) setTurns([{ from: "spark", reply: r }]);
+        else setFailed(true);
+      });
+    }
+  }, [open, turns.length, pending, failed]);
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [turns.length, pending]);
+
+  const last = turns[turns.length - 1];
+  const chips = last?.from === "spark" ? last.reply.next : [];
+
+  return (
+    <>
+      <style href="spark-panel" precedence="default">
+        {PANEL_CSS}
+      </style>
+      <dialog
+        ref={ref}
+        onClose={() => setOpen(false)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setOpen(false);
+        }}
+        aria-label="Spark"
+        className="sheet spark-panel m-0 h-[92dvh] max-h-none w-full max-w-none bg-transparent p-0 lg:w-[440px]"
+      >
+        <div className="flex h-full flex-col overflow-hidden rounded-t-[24px] bg-surface text-ink lg:rounded-none lg:border-l lg:border-line">
+          <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-pill bg-brand text-on-brand">
+              <Sparkles size={20} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[17px] leading-tight font-bold">
+                Spark{" "}
+                <span className="text-caption ml-1 rounded-pill bg-gold-soft px-2 py-0.5 align-middle font-semibold text-ink">
+                  Preview
+                </span>
+              </h2>
+              <p className="text-caption text-ink-muted">
+                Your assistant in Tikka Plus. Nothing goes out without your tap.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="grid size-11 shrink-0 place-items-center rounded-pill bg-surface-sunken text-ink-muted"
+              aria-label="Close Spark"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </header>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+            <div className="grid gap-4">
+              <MonthCard />
+              {turns.map((t, i) =>
+                t.from === "owner" ? (
+                  <p
+                    key={i}
+                    className="text-body max-w-[85%] justify-self-end rounded-[18px] rounded-br-md bg-brand px-4 py-2.5 whitespace-pre-line text-on-brand"
+                  >
+                    {t.text}
+                  </p>
+                ) : (
+                  <SparkTurn key={i} reply={t.reply} />
+                ),
+              )}
+              {pending && (
+                <p className="text-caption flex items-center gap-2 text-ink-muted">
+                  <Loader2
+                    size={16}
+                    className="animate-spin"
+                    aria-hidden="true"
+                  />{" "}
+                  Spark is looking…
+                </p>
+              )}
+              {failed && (
+                <p
+                  role="alert"
+                  className="text-body rounded-md bg-danger-soft px-4 py-3 text-danger"
+                >
+                  Spark couldn&apos;t answer just now. Try again.
+                </p>
+              )}
+              <div ref={end} />
+            </div>
+          </div>
+
+          <div className="border-t border-line bg-surface-raised px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
+            {chips.length > 0 && !pending && (
+              <div className="-mx-4 mb-2.5 flex gap-2 overflow-x-auto px-4 pb-1">
+                {chips.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => ask(c)}
+                    className="text-label inline-flex min-h-11 shrink-0 items-center rounded-pill border border-line-strong bg-surface px-4"
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            )}
+            <form
+              className="flex items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                ask(text);
+              }}
+            >
+              <label htmlFor="spark-ask" className="sr-only">
+                {replying ? "Paste the customer's message" : "Ask Spark"}
+              </label>
+              <textarea
+                id="spark-ask"
+                rows={replying ? 3 : 1}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !replying) {
+                    e.preventDefault();
+                    ask(text);
+                  }
+                }}
+                placeholder={
+                  replying
+                    ? "Paste their message here…"
+                    : "Ask Spark, or tell it what to do…"
+                }
+                className="min-h-12 flex-1 resize-none rounded-md border border-line-strong bg-surface px-4 py-3 text-[16px] leading-[22px]"
+              />
+              <button
+                type="submit"
+                disabled={!text.trim() || pending}
+                className="btn grid size-12 shrink-0 place-items-center rounded-pill p-0"
+                aria-label="Send to Spark"
+              >
+                <ArrowUp size={20} aria-hidden="true" />
+              </button>
+            </form>
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+/** What Spark did this month, in naira. An example until Spark tags its bookings. Also on the Tikka Plus page. */
+export function MonthCard() {
+  return (
+    <section
+      className="grid gap-2 rounded-card border border-line bg-surface-raised p-4"
+      aria-labelledby="spark-month"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 id="spark-month" className="text-label">
+          This month with Spark
+        </h3>
+        <span className="text-caption text-ink-muted">Example</span>
+      </div>
+      <b className="font-mono text-[28px] leading-none">₦92,000</b>
+      <ul className="text-caption grid gap-0.5 text-ink-muted">
+        <li>Filled 6 empty slots · ₦72,000</li>
+        <li>Chased ₦20,000 owed, paid</li>
+        <li>Answered 14 customer messages for you</li>
+      </ul>
+      <p className="text-caption text-ink-muted">
+        The real numbers show here once Spark is on.
+      </p>
+    </section>
+  );
+}
+
+function SparkTurn({ reply }: { reply: SparkReply }) {
+  return (
+    <div className="grid gap-3">
+      <div className="flex items-start gap-2.5">
+        <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-pill bg-brand-soft text-brand">
+          <Sparkles size={14} aria-hidden="true" />
+        </span>
+        <p className="text-body min-w-0 flex-1 whitespace-pre-line">
+          {reply.text}
+        </p>
+      </div>
+      {reply.cards.map((c, i) => (
+        <Card key={i} c={c} />
+      ))}
+    </div>
+  );
+}
+
+function Card({ c }: { c: SparkCard }) {
+  switch (c.kind) {
+    case "people":
+      return (
+        <section className="grid gap-2 rounded-card border border-line bg-surface-raised p-3">
+          <h3 className="text-label px-1">{c.title}</h3>
+          {c.rows.map((r) => (
+            <PersonRow key={r.name + r.detail} r={r} action={c.action} />
+          ))}
+        </section>
+      );
+    case "gap":
+      return (
+        <section className="grid gap-2 rounded-card border border-line bg-surface-raised p-3">
+          <div className="px-1">
+            <h3 className="text-[17px] font-bold">{c.title}</h3>
+            <p className="text-caption text-ink-muted">{c.detail}</p>
+          </div>
+          {c.rows.map((r) => (
+            <PersonRow key={r.name} r={r} action="Send" />
+          ))}
+          <StatusIdea text={c.status} />
+        </section>
+      );
+    case "day":
+      return (
+        <section className="grid gap-1 rounded-card border border-line bg-surface-raised p-3">
+          <h3 className="text-label px-1 pb-1">{c.title}</h3>
+          {c.rows.map((r) => (
+            <div
+              key={r.time + r.name}
+              className="flex items-center gap-3 rounded-md px-1 py-2"
+            >
+              <span className="w-14 shrink-0 font-mono text-[14px] font-bold">
+                {r.time}
+              </span>
+              <span className="min-w-0 flex-1">
+                <b className="block truncate">{r.name}</b>
+                <span className="text-caption text-ink-muted">{r.service}</span>
+              </span>
+              <span
+                className={`text-caption shrink-0 font-semibold ${r.money === "Paid" ? "text-success" : ""}`}
+              >
+                {r.money}
+              </span>
+            </div>
+          ))}
+          <Link
+            href="/app"
+            className="text-label inline-flex min-h-11 items-center px-1 text-brand"
+          >
+            Open Today
+          </Link>
+        </section>
+      );
+    case "numbers":
+      return (
+        <section className="grid gap-2 rounded-card border border-line bg-surface-raised p-3">
+          <h3 className="text-label px-1">{c.title}</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {c.items.map((x) => (
+              <span
+                key={x.label}
+                className="rounded-md bg-surface-sunken px-3 py-2.5"
+              >
+                <b className="block font-mono text-[20px] leading-tight">
+                  {x.value}
+                </b>
+                <span className="text-caption text-ink-muted">{x.label}</span>
+              </span>
+            ))}
+          </div>
+          {c.note && (
+            <p className="text-caption px-1 text-ink-muted">{c.note}</p>
+          )}
+          <Link
+            href="/app/money"
+            className="text-label inline-flex min-h-11 items-center px-1 text-brand"
+          >
+            Open Money
+          </Link>
+        </section>
+      );
+    case "approve":
+      return <ApproveCard c={c} />;
+    case "draft":
+      return <DraftCard c={c} />;
+  }
+}
+
+/** A person with the message Spark wrote: Send opens the owner's WhatsApp with it; the message can be changed first. */
+function PersonRow({ r, action }: { r: SparkRow; action: string }) {
+  const [msg, setMsg] = useState(r.message ?? "");
+  const [show, setShow] = useState(false);
+  const [sent, setSent] = useState(false);
+  return (
+    <div
+      className={`grid gap-2 rounded-md px-1 py-2 ${sent ? "opacity-60" : ""}`}
+    >
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setShow((s) => !s)}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 text-left"
+          aria-expanded={show}
+        >
+          <span className="min-w-0 flex-1">
+            <b className="block truncate">{r.name}</b>
+            <span className="text-caption block text-ink-muted">
+              {r.detail}
+            </span>
+          </span>
+          <ChevronDown
+            size={18}
+            className={`shrink-0 text-ink-muted transition-transform ${show ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+        {sent ? (
+          <span className="text-label inline-flex min-h-11 shrink-0 items-center gap-1 px-2 text-success">
+            <Check size={16} aria-hidden="true" /> Sent
+          </span>
+        ) : (
+          <a
+            href={waHref(r.phone, msg)}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => setSent(true)}
+            className="btn min-h-11 shrink-0 rounded-pill px-4"
+          >
+            <MessageCircle size={17} aria-hidden="true" /> {action}
+          </a>
+        )}
+      </div>
+      {show && (
+        <textarea
+          aria-label={`Message to ${r.name}`}
+          value={msg}
+          onChange={(e) => setMsg(e.target.value)}
+          rows={Math.min(
+            10,
+            Math.max(
+              4,
+              msg
+                .split("\n")
+                .reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 34)), 0),
+            ),
+          )}
+          className="text-body w-full resize-y rounded-md border border-line bg-surface p-3"
+        />
+      )}
+    </div>
+  );
+}
+
+/** The free time as a WhatsApp status: the words, and the ready-made picture on Your page. */
+function StatusIdea({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="grid gap-2 rounded-md bg-surface-sunken p-3">
+      <p className="text-caption font-semibold text-ink-muted">
+        Post it on your WhatsApp status too
+      </p>
+      <p className="text-body">{text}</p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="btn btn-secondary min-h-11 rounded-pill"
+          onClick={() => {
+            navigator.clipboard?.writeText(text).catch(() => undefined);
+            setCopied(true);
+          }}
+        >
+          {copied ? (
+            <Check size={17} aria-hidden="true" />
+          ) : (
+            <Copy size={17} aria-hidden="true" />
+          )}{" "}
+          {copied ? "Copied" : "Copy the words"}
+        </button>
+        <Link
+          href="/app/page#share"
+          className="text-label inline-flex min-h-11 items-center px-2 text-brand"
+        >
+          Get the picture
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function ApproveCard({ c }: { c: Extract<SparkCard, { kind: "approve" }> }) {
+  const [state, setState] = useState<"ask" | "done" | "no">("ask");
+  return (
+    <section className="grid gap-3 rounded-card border-2 border-brand/40 bg-surface-raised p-4">
+      <div>
+        <h3 className="text-[17px] font-bold">{c.title}</h3>
+        <ul className="text-body mt-1 grid gap-0.5">
+          {c.lines.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      </div>
+      {state === "ask" ? (
+        <div className="grid grid-cols-[1.4fr_1fr] gap-2">
+          <button
+            type="button"
+            className="btn min-h-12 rounded-pill"
+            onClick={() => setState("done")}
+          >
+            <Check size={18} aria-hidden="true" /> {c.approve}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary min-h-12 rounded-pill"
+            onClick={() => setState("no")}
+          >
+            Not that
+          </button>
+        </div>
+      ) : state === "done" ? (
+        <p
+          role="status"
+          className="text-body rounded-md bg-success-soft px-3 py-2.5 text-success"
+        >
+          {c.done}
+          <span className="text-caption mt-0.5 block text-ink-muted">
+            Preview: nothing was changed.
+          </span>
+        </p>
+      ) : (
+        <p role="status" className="text-body text-ink-muted">
+          OK, nothing changed. Tell me what you meant.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function DraftCard({ c }: { c: Extract<SparkCard, { kind: "draft" }> }) {
+  const [msg, setMsg] = useState(c.text);
+  const [copied, setCopied] = useState(false);
+  return (
+    <section className="grid gap-2 rounded-card border border-line bg-surface-raised p-3">
+      <h3 className="text-label px-1">{c.title}</h3>
+      <textarea
+        aria-label="Your reply"
+        value={msg}
+        onChange={(e) => setMsg(e.target.value)}
+        rows={Math.min(
+          14,
+          Math.max(
+            5,
+            msg
+              .split("\n")
+              .reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 34)), 0),
+          ),
+        )}
+        className="text-body w-full resize-y rounded-md border border-line bg-surface p-3"
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          className="btn btn-secondary min-h-12 rounded-pill"
+          onClick={() => {
+            navigator.clipboard?.writeText(msg).catch(() => undefined);
+            setCopied(true);
+          }}
+        >
+          {copied ? (
+            <Check size={18} aria-hidden="true" />
+          ) : (
+            <Copy size={18} aria-hidden="true" />
+          )}{" "}
+          {copied ? "Copied" : "Copy"}
+        </button>
+        <a
+          href={waHref(c.phone, msg)}
+          target="_blank"
+          rel="noreferrer"
+          className="btn min-h-12 rounded-pill"
+        >
+          <Send size={18} aria-hidden="true" /> WhatsApp
+        </a>
+      </div>
+    </section>
+  );
+}

@@ -205,7 +205,7 @@ export function LuxePage(props: StylePageProps) {
                                 {s.depositLine && <span>{s.depositLine}</span>}
                                 {s.linkProps && (
                                   <span className="lx-svc-book">
-                                    Book <ArrowUpRight size={14} aria-hidden="true" />
+                                    {s.action} <ArrowUpRight size={14} aria-hidden="true" />
                                     <span className="sr-only"> {s.name}</span>
                                   </span>
                                 )}

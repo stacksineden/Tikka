@@ -3,6 +3,7 @@
 // business_team, business_faqs). Files are stored as paths (lib/media-path.ts). Pure, so the
 // mapping is pinned by tests.
 
+import { reachFromZones, zonesFromRow, zonesToRow } from "./travel";
 import { unitRange } from "./units";
 import { fromStored, toStored } from "./media-path";
 import { initialsFrom } from "./setup";
@@ -40,6 +41,8 @@ export interface BusinessRow {
   work_place?: WorkPlace | null;
   travel_fee_kobo?: number | null;
   travel_reach?: TravelReach | null;
+  /** travel_zones migration (20261231580000); absent before it. */
+  travel_zones?: unknown;
   booking_rules?: string[] | null;
   gap_minutes?: number | null;
   home_gap_minutes?: number | null;
@@ -113,6 +116,8 @@ export interface ServiceRow {
   unit_min?: number | null;
   unit_max?: number | null;
   unit_minutes?: number | null;
+  /** Added by the quote_requests migration. */
+  quote?: boolean;
 }
 
 export interface PortfolioRow {
@@ -200,13 +205,15 @@ export function serviceFrom(r: ServiceRow): ServiceItem {
     unitMin: r.unit_min ?? undefined,
     unitMax: r.unit_max ?? undefined,
     unitMinutes: r.unit_minutes ?? undefined,
+    quote: r.quote || undefined,
   };
 }
 
 /** For save_services(): naira on screen, kobo in the database. */
 export function serviceTo(s: ServiceItem) {
   // No price means "Ask for price", whatever was picked (the database insists).
-  const priced = (s.priceKind ?? "fixed") !== "ask" && typeof s.price === "number";
+  // A quote service may have no price at all ("I send a quote for this").
+  const priced = (s.priceKind ?? "fixed") !== "ask" && typeof s.price === "number" && !(s.quote && !(s.price > 0));
   return {
     group_name: s.group?.trim() || null,
     name: s.name.trim(),
@@ -227,6 +234,7 @@ export function serviceTo(s: ServiceItem) {
     per_person: !!s.perPerson && (s.options?.length ?? 0) >= 2,
     questions: s.questions?.map((q) => q.trim()).filter(Boolean).slice(0, 3) ?? null,
     gap_minutes: s.gapMinutes ?? null,
+    quote: !!s.quote,
     // Per hour or per item: never with per person or event days, and per item needs its name (the database insists).
     ...unitTo(s),
   };
@@ -358,6 +366,7 @@ export function businessFrom(
     workPlace: b.work_place ?? undefined,
     travelFee: b.travel_fee_kobo == null ? undefined : b.travel_fee_kobo / 100,
     travelReach: b.travel_reach ?? undefined,
+    travelZones: zonesFromRow(b.travel_zones),
     bookingRules: b.booking_rules?.length ? b.booking_rules : undefined,
     gapMinutes: b.gap_minutes ?? undefined,
     homeGapMinutes: b.home_gap_minutes ?? undefined,
@@ -408,7 +417,9 @@ export function newDirectionTo(b: Business) {
     trades: b.trades?.length ? b.trades : null,
     work_place: b.workPlace ?? null,
     travel_fee_kobo: travels && typeof b.travelFee === "number" ? Math.round(b.travelFee * 100) : null,
-    travel_reach: travels ? (b.travelReach ?? null) : null,
+    travel_reach: travels ? (b.travelZones ? reachFromZones(b.travelZones) : (b.travelReach ?? null)) : null,
+    // Only when set, so saves work on a database without the column yet.
+    ...(b.travelZones !== undefined ? { travel_zones: travels && b.travelZones ? zonesToRow(b.travelZones) : null } : {}),
     booking_rules: rules.length ? rules : null,
     gap_minutes: b.gapMinutes ?? null,
     home_gap_minutes: b.homeGapMinutes ?? null,

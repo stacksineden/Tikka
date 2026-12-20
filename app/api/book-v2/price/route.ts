@@ -1,3 +1,4 @@
+import { cleanZone } from "@/lib/travel";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
@@ -23,7 +24,7 @@ import { normalizeNgPhone } from "@/lib/setup";
 const noStore = { "Cache-Control": "no-store" };
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as { slug?: string; serviceId?: string; option?: number; people?: number[]; extras?: number[]; home?: boolean; qty?: number; phone?: string } | null;
+  const body = (await request.json().catch(() => null)) as { slug?: string; serviceId?: string; option?: number; people?: number[]; extras?: number[]; home?: boolean; zone?: string; qty?: number; phone?: string } | null;
   if (!body?.slug || !body.serviceId) return NextResponse.json({ price: null }, { status: 400, headers: noStore });
   const found = await getBusinessBySlug(body.slug);
   if (!found) return NextResponse.json({ price: null }, { status: 404, headers: noStore });
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
   const price = await dbPriceBooking(
     found.business.id,
     body.serviceId,
-    { option: Number.isInteger(body.option) ? body.option : undefined, people: nums(body.people), extras: nums(body.extras), home: !!body.home, qty: Number.isInteger(body.qty) && (body.qty as number) > 0 && (body.qty as number) <= 50 ? body.qty : undefined },
+    { option: Number.isInteger(body.option) ? body.option : undefined, people: nums(body.people), extras: nums(body.extras), home: !!body.home, zone: body.home ? cleanZone(body.zone) : undefined, qty: Number.isInteger(body.qty) && (body.qty as number) > 0 && (body.qty as number) <= 50 ? body.qty : undefined },
     paystackMode(),
     phone,
   );

@@ -74,3 +74,14 @@ describe("the owner's choice (Add a booking, New sale)", () => {
     expect(cleanChoice("nope")).toBeUndefined();
   });
 });
+
+describe("the owner's wedding deposit", () => {
+  it("50% until they pick, then their choice, the full price included", () => {
+    const solo = { ...bridal, perPerson: false, options: undefined };
+    expect(priceBooking(solo, {}, 0, { mode: "percent", percent: 30, counts: true }).depositNaira).toBe(75000);
+    const seventy = priceBooking(solo, {}, 0, { mode: "percent", percent: 30, counts: true, eventPercent: 70 });
+    expect([seventy.depositNaira, seventy.depositLabel]).toEqual([105000, "70%"]);
+    const full = priceBooking(solo, {}, 0, { mode: "off", counts: true, eventPercent: 100 });
+    expect([full.depositNaira, full.restNaira]).toEqual([150000, 0]);
+  });
+});

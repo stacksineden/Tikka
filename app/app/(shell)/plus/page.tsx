@@ -6,6 +6,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AskDomain, BuyPlus, InviteLink } from "@/components/plus/PlusActions";
 import { dbMyReferral } from "@/lib/pilot-db";
+import { MonthCard as SparkMonthCard } from "@/components/spark/SparkPanel";
+import { SPARK_PREVIEW } from "@/lib/features";
 
 /**
  * "Get Plus free: invite a business": off 4 Dec 2026, back on 11 Dec 2026 next to the partner programme.
@@ -25,7 +27,6 @@ import { getOwnerUser } from "@/lib/session";
 import { getLoyalty, loyaltyLive } from "@/lib/loyalty-data";
 import { getPlusValue } from "@/lib/plus-value-data";
 import { PlusValueCard } from "@/components/plus/PlusValue";
-import { HandHeart } from "lucide-react";
 import { TrackOnce } from "@/components/analytics/TrackOnce";
 import { EVENTS } from "@/lib/analytics";
 
@@ -61,10 +62,9 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
   // What Tikka Plus brought in this month (lib/plus-value.ts): while Plus is on, and as a preview in the demo.
   const showValue = on || demo;
   const [business, loyalty] = showValue || sp.paid === "1" ? await Promise.all([getBusiness(user), getLoyalty(user).catch(() => null)]) : [null, null];
-  const friendSet = sp.paid === "1" && on ? !!loyalty?.friend?.welcome : true;
   const value = showValue && business ? await getPlusValue(user, business, { loyalty }).catch(() => null) : null;
   const next = business
-    ? { drop: !!state?.dropLeft, loyalty: !loyaltyLive(business, loyalty?.program ?? null).live, friend: !loyalty?.friend?.on }
+    ? { drop: !!state?.dropLeft, loyalty: !loyaltyLive(business, loyalty?.program ?? null).live, friend: false }
     : undefined;
 
   return (
@@ -75,6 +75,8 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
       </div>
 
       {value && <PlusValueCard value={value} priceKobo={state?.priceKobo} preview={demo} next={next} />}
+      {/* Spark, the PREVIEW (lib/features.ts): what it did this month, with example numbers. */}
+      {SPARK_PREVIEW && <SparkMonthCard />}
 
       {/* The drop first: what it did for a real salon, and the promise (docs/PLAN_DEC_2026.md, Step 8). */}
       <section className="grid gap-3 rounded-card bg-night p-5 text-on-night" data-theme="light">
@@ -102,16 +104,6 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
         <p role="status" className="text-body flex items-center gap-2 rounded-md bg-success-soft px-4 py-3 text-success">
           <CircleCheck size={20} aria-hidden="true" /> Plus is on until {shortDate(state!.until!)}.
         </p>
-      )}
-      {/* The guided step after buying: Bring a friend, nothing on until they tap Turn on. */}
-      {sp.paid === "1" && on && !friendSet && (
-        <Link href="/app/friends" className="grid gap-1 rounded-card border-2 border-brand bg-brand-soft p-5">
-          <span className="text-label text-brand">Next step</span>
-          <span className="text-title inline-flex items-center gap-2">
-            <HandHeart size={22} aria-hidden="true" /> Set up Bring a friend
-          </span>
-          <span className="text-body text-ink-muted">Your customers send their friends to you. Takes a minute: we&apos;ve filled in rewards that work for your trade.</span>
-        </Link>
       )}
 
       {sale && !demo && (
@@ -206,7 +198,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
       <section className="grid gap-2 rounded-card border border-line bg-surface-raised p-5">
         <h2 className="text-title">If you stop</h2>
         <p className="text-body text-ink-muted">
-          Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. You leave the top of search, the monthly drop stops,
+          Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. The monthly drop stops, the loyalty card stops adding stamps,
           &ldquo;Made with Tikka&rdquo; comes back, and adding new photos needs Tikka Plus again (the free 20 uploads are once).
         </p>
       </section>

@@ -6,9 +6,10 @@
 // (save_booking_settings(), save_deposit_settings(), the business and its services); the demo
 // business keeps its demo store. Owners only; the database checks again.
 
+import { cleanZones, type TravelZones } from "@/lib/travel";
 import { revalidatePath } from "next/cache";
 import { getBookingSetup, removeWaitlist, saveBookingSettings, saveDemoDeposit, saveNoShowRule } from "@/lib/bookings-data";
-import { dbSaveDepositSettings } from "@/lib/bookings-db";
+import { dbSaveDepositSettings, dbSetEventDeposit } from "@/lib/bookings-db";
 import { dbNoteDepositsLive } from "@/lib/payouts-db";
 import { MAX_GAP } from "@/lib/bookings";
 import { getBusiness, isDbId, saveBusiness } from "@/lib/data";
@@ -20,8 +21,9 @@ export type BookingPatch =
   | { kind: "capacity"; capacity: number }
   | { kind: "timing"; noticeMinutes: number; aheadDays: number }
   | { kind: "open"; enabled: boolean }
-  | { kind: "place"; workPlace: WorkPlace; travelFee: number; travelReach: TravelReach }
+  | { kind: "place"; workPlace: WorkPlace; travelFee: number; travelReach: TravelReach; travelZones?: TravelZones }
   | { kind: "deposit"; mode: "percent" | "fixed" | "off"; percent?: number; amount?: number; counts: boolean }
+  | { kind: "event_deposit"; percent: number }
   | { kind: "rules"; rules: string[] }
   | { kind: "noshow"; on: boolean; limit: number }
   | { kind: "questions"; serviceId: string; questions: string[] }
@@ -61,6 +63,7 @@ export async function saveBookingPatch(p: BookingPatch): Promise<{ ok: true } | 
         serveMode: p.workPlace === "home" ? "come_to_you" : "in_store",
         travelFee: p.workPlace === "shop" ? undefined : Math.max(0, Math.min(1_000_000, Math.round(p.travelFee))),
         travelReach: p.workPlace === "shop" ? undefined : p.travelReach,
+        ...(p.travelZones ? { travelZones: p.workPlace === "shop" ? undefined : (cleanZones(p.travelZones) ?? undefined) } : {}),
       });
       break;
     case "deposit": {
@@ -82,10 +85,23 @@ export async function saveBookingPatch(p: BookingPatch): Promise<{ ok: true } | 
         if (p.mode !== "off") await dbNoteDepositsLive(b.id).catch(() => false);
         break;
       }
+      const eventPercent = setup.deposit?.eventPercent;
       await saveDemoDeposit(
         user,
-        p.mode === "off" ? { mode: "off", counts: p.counts } : p.mode === "fixed" ? { mode: "fixed", fixedKobo, counts: p.counts } : { mode: "percent", percent, counts: p.counts },
+        p.mode === "off" ? { mode: "off", counts: p.counts, eventPercent } : p.mode === "fixed" ? { mode: "fixed", fixedKobo, counts: p.counts, eventPercent } : { mode: "percent", percent, counts: p.counts, eventPercent },
       );
+      break;
+    }
+    case "event_deposit": {
+      // Weddings and events: 30%, 50%, 70% or the full price to hold the date (20 to 100).
+      const percent = Math.round(Number(p.percent));
+      if (!(percent >= 20 && percent <= 100)) return { ok: false, error: "Pick how much holds the date." };
+      if (real) {
+        if (!setup.setUp) await saveBookingSettings(user, keep);
+        if ((await dbSetEventDeposit(b.id, percent)) !== "saved") return { ok: false, error: "Couldn't save that. Try again." };
+        break;
+      }
+      await saveDemoDeposit(user, { ...(setup.deposit ?? { mode: "off", counts: true }), eventPercent: percent });
       break;
     }
     case "noshow": {

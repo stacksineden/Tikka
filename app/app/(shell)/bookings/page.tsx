@@ -1,3 +1,4 @@
+import { zonesOf } from "@/lib/travel";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
 import { dbPartPaidTransfers, dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
@@ -26,7 +27,8 @@ import { MonthCalendar, type MonthDay } from "@/components/today/MonthCalendar";
 import { BookingSettingsV2 } from "@/components/settings/BookingSettingsV2";
 import { dbGetFeePayer } from "@/lib/customer-fee-db";
 import { WaitlistList } from "@/components/today/WaitlistList";
-import { START_HOURS } from "@/lib/presets";
+import { EVENT_DEPOSIT_PERCENT, START_HOURS } from "@/lib/presets";
+import { topPrice } from "@/components/start/PayNowList";
 import { getBookingRules, getNoShowRule, getWaitlist } from "@/lib/bookings-data";
 import { dayLabel, freeDays, openRange, todayKey, watParts, type Booking } from "@/lib/bookings";
 import type { Business } from "@/lib/types";
@@ -101,8 +103,17 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
             workPlace: b.workPlace ?? "shop",
             travelFee: b.travelFee ?? 0,
             travelReach: b.travelReach ?? "city",
+            travelZones: zonesOf(b),
             place: { area: b.area, city: b.city, state: b.state },
             deposit: dep ? { mode: dep.mode, percent: dep.percent, fixedKobo: dep.fixedKobo, counts: dep.counts } : { mode: "off", counts: true },
+            sample: (() => {
+              const x = b.services.find((v) => !v.eventDay && !v.quote && (v.price ?? 0) > 0);
+              return x ? { name: x.name, price: x.price! } : null;
+            })(),
+            appointments: b.services.filter((x) => !x.eventDay && !x.quote).map((x) => ({ name: x.name, price: topPrice(x) })),
+            events: b.services.some((x) => x.eventDay && !x.quote)
+              ? { percent: dep?.eventPercent ?? EVENT_DEPOSIT_PERCENT, services: b.services.filter((x) => x.eventDay && !x.quote).map((x) => ({ name: x.name, price: topPrice(x) })) }
+              : undefined,
             rules: b.bookingRules ?? [],
             services: b.services.filter((x) => x.id).map((x) => ({ id: x.id!, name: x.name, questions: x.questions ?? [], gapMinutes: x.gapMinutes })),
             gapMinutes: b.gapMinutes ?? 0,

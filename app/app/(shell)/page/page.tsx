@@ -6,7 +6,8 @@ import { Suspense } from "react";
 import { PageEditor } from "@/components/page/PageEditor";
 import { getBookingSetup } from "@/lib/bookings-data";
 import { getBusiness, getPortfolioPlan } from "@/lib/data";
-import { pageChecklist } from "@/lib/page";
+import { pageFuller } from "@/lib/page-fuller";
+import { PageFuller } from "@/components/page/PageFuller";
 import { getOwnerUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { SharePage } from "@/components/page/SharePage";
@@ -22,8 +23,6 @@ async function Editor() {
   const b = await getBusiness(user);
   if (!b) redirect("/app/setup");
   const [plan, setup, visits] = await Promise.all([getPortfolioPlan(user), getBookingSetup(user), getPageVisitStats(user)]);
-  const steps = pageChecklist(b);
-  const done = steps.filter((x) => x.done).length;
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -40,20 +39,7 @@ async function Editor() {
       </div>
       {b.idChecked && <IdCheckedNote slug={b.slug} link={false} />}
       {visits && <PageVisits stats={visits} slug={b.slug} />}
-      {done < steps.length && (
-        <div className="rounded-card border border-line bg-surface-raised p-4">
-          <p className="text-label">
-            Finish your page · {done} of {steps.length}
-          </p>
-          <ul className="text-caption mt-1 flex flex-wrap gap-x-4 gap-y-1 text-ink-muted">
-            {steps.map((x) => (
-              <li key={x.id} className={x.done ? "text-success line-through" : ""}>
-                {x.label}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <PageFuller steps={pageFuller(b)} />
       <SharePage slug={b.slug} name={b.name} />
       <PageEditor key={b.slug} business={b} plan={plan} bookingsOn={!!setup?.enabled} />
     </>

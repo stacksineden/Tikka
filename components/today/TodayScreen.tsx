@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { addToBookingAction, addToSaleAction, hereNowAction, payBalanceAction, payLinkTodayAction, sampleDayAction } from "@/app/app/today-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import { StayFresh } from "@/components/payments/StayFresh";
@@ -120,7 +120,27 @@ type Open =
   | { kind: "expense"; expense?: ExpenseKind }
   | null;
 
-export function TodayScreen({ d }: { d: TodayData }) {
+/** The date and the greeting: the first thing on Today, above Things to do. */
+export function TodayHeader({ d }: { d: Pick<TodayData, "hour" | "greetingName" | "dateLabel" | "slug"> }) {
+  const greeting = d.hour < 12 ? "Good morning" : d.hour < 17 ? "Good afternoon" : "Good evening";
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <span className="text-caption text-ink-muted">{d.dateLabel}</span>
+        <h1 className="text-heading">
+          {greeting}
+          {d.greetingName ? `, ${d.greetingName}` : ""}
+        </h1>
+      </div>
+      <Link href={`/${d.slug}`} target="_blank" className="grid size-11 place-items-center rounded-pill text-ink-muted active:bg-surface-sunken" aria-label="Open your page">
+        <Globe size={22} aria-hidden="true" />
+      </Link>
+    </div>
+  );
+}
+
+/** fullDay: the next full day, under Your day (components/today/FullDayCard.tsx). */
+export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState<Open>(null);
   const [pending, start] = useTransition();
@@ -172,27 +192,13 @@ export function TodayScreen({ d }: { d: TodayData }) {
   const owedEarlier = earlier.reduce((n, o) => n + o.owedKobo, 0);
   const owedTotal = d.owed.reduce((n, o) => n + o.owedKobo, 0);
   const notDone = items.filter((x) => x.state !== "done" && x.state !== "noshow");
-  const greeting = d.hour < 12 ? "Good morning" : d.hour < 17 ? "Good afternoon" : "Good evening";
   const [allOwed, setAllOwed] = useState(false);
   // A payment link out: keep checking so it turns to paid without a reload.
   const linkOut = d.owed.some((o) => o.linkKobo) || items.some((x) => x.linkKobo);
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+    <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 sm:px-6 lg:px-8 lg:pb-8">
       {linkOut && <StayFresh waiting />}
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <span className="text-caption text-ink-muted">{d.dateLabel}</span>
-          <h1 className="text-heading">
-            {greeting}
-            {d.greetingName ? `, ${d.greetingName}` : ""}
-          </h1>
-        </div>
-        <Link href={`/${d.slug}`} target="_blank" className="grid size-11 place-items-center rounded-pill text-ink-muted active:bg-surface-sunken" aria-label="Open your page">
-          <Globe size={22} aria-hidden="true" />
-        </Link>
-      </div>
-
       <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_1fr]">
         <div className="grid gap-5 lg:col-start-2 lg:row-start-1">
           {/* 1. Today in one look, in plain words. */}
@@ -277,6 +283,7 @@ export function TodayScreen({ d }: { d: TodayData }) {
               nextVisit={x.state === "done" ? nextVisitHref(x) : undefined}
             />
           ))}
+          {fullDay}
           {earlierItems.length > 0 && (
             // Came in on an earlier day and never finished: they wait here instead of vanishing.
             <div className="mt-3 grid gap-2.5" aria-labelledby="t-earlier">

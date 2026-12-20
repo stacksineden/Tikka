@@ -6,14 +6,17 @@
 // services or page. ID, bank and deposit are the real Get paid screens for real accounts; the
 // demo pretends them here.
 
+import { cleanZones, type TravelZones } from "@/lib/travel";
 import { unitRange } from "@/lib/units";
 import { PAGE_LIMITS } from "@/lib/page";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { ensureStartingPin } from "@/lib/listing-db";
-import { BusinessSaveError, getBusiness, isDbId, saveBusiness, takenPrefixes, takenSlugs } from "@/lib/data";
+import { BusinessSaveError, filePhotos, getBusiness, isDbId, saveBusiness, saveCollection, takenPrefixes, takenSlugs } from "@/lib/data";
+import { COLLECTION_NAME_MAX } from "@/lib/portfolio";
+import { MAX_GROUPS, serviceForGroup } from "@/lib/work-groups";
 import { saveBookingSettings, saveDemoDeposit } from "@/lib/bookings-data";
-import { dbSaveDepositSettings } from "@/lib/bookings-db";
+import { dbSaveDepositSettings, dbSetEventDeposit } from "@/lib/bookings-db";
 import { checkBrandColor, parseColor, SWATCHES } from "@/lib/color";
 import { STATE_NAMES } from "@/lib/nigeria";
 import { isTrade, tradeCategory, type TradeId } from "@/lib/presets";
@@ -45,6 +48,7 @@ export interface StartPage {
   workPlace: WorkPlace;
   travelFee: number;
   travelReach: TravelReach;
+  travelZones?: TravelZones;
   services: ServiceItem[];
   extras: ServiceExtra[];
   hours: OpeningHours;
@@ -59,6 +63,8 @@ export interface StartMoney {
    * their ID and their bank account is in (private.deposit_on()), with nothing more to switch on.
    */
   deposit?: { mode: "percent"; percent: number; counts: boolean } | { mode: "fixed"; amount: number; counts: boolean } | { mode: "off"; counts: boolean };
+  /** Weddings and events: what holds the date (20 to 100), only when they have a whole-day service. */
+  eventPercent?: number;
   rules: string[];
 }
 
@@ -79,6 +85,7 @@ function ownLogo(url: string | undefined, userId: string): string | undefined {
   return path && path !== url && path.startsWith(`images/${userId}/logo/`) ? url : undefined;
 }
 
+const clamp01 = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.5);
 const naira = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(10_000_000, Math.round(n))) : 0);
 
 /** Creates (or updates) the business page from the setup screens. Called when the page goes live. */
@@ -123,6 +130,11 @@ export async function saveStartPage(input: StartPage): Promise<Result> {
         options: options && options.length ? options : undefined,
         extras: input.extras.length ? input.extras.map((x) => ({ name: x.name.trim().slice(0, 40), price: naira(x.price) })) : undefined,
         eventDay: s.eventDay || undefined,
+        // "I send a quote for this": no price needed (lib/quote-requests.ts).
+        quote: s.quote || undefined,
+        // Its photo (19 Dec 2026): uploaded in the sheet or one of their work photos.
+        imageUrl: typeof s.imageUrl === "string" && s.imageUrl ? s.imageUrl : undefined,
+        focal: s.imageUrl && s.focal ? { x: clamp01(s.focal.x), y: clamp01(s.focal.y) } : undefined,
         perPerson: (s.perPerson && options && options.length > 1) || undefined,
         // Per hour or per item (lib/units.ts): serviceTo() keeps it only when it's complete.
         ...(s.unit === "hour" || s.unit === "item"
@@ -138,7 +150,7 @@ export async function saveStartPage(input: StartPage): Promise<Result> {
     });
   if (!services.length) return { ok: false, error: "Tick at least one service." };
   // Deposits are worked out from the price, so every service needs one.
-  const unpriced = services.find((s) => !(s.price && s.price > 0) || s.options?.some((o) => !(o.price > 0)));
+  const unpriced = services.find((s) => !s.quote && (!(s.price && s.price > 0) || s.options?.some((o) => !(o.price > 0))));
   if (unpriced) return { ok: false, error: `Add a price for ${unpriced.name}.` };
 
   const current = await getBusiness(user);
@@ -191,6 +203,7 @@ export async function saveStartPage(input: StartPage): Promise<Result> {
     workPlace: input.workPlace,
     travelFee: input.workPlace === "shop" ? undefined : naira(input.travelFee),
     travelReach: input.workPlace === "shop" ? undefined : input.travelReach,
+    ...(input.travelZones ? { travelZones: input.workPlace === "shop" ? undefined : (cleanZones(input.travelZones) ?? undefined) } : {}),
     // Real businesses are never demo ones (the database keeps is_demo for Tikka anyway).
     isDemo: real ? current?.isDemo : true,
     // Demo: still in setup until the pay step (real ones: businesses.setup_done_at, lib/setup-state.ts).
@@ -266,6 +279,7 @@ export async function saveStartMoney(input: StartMoney): Promise<Result> {
   const b = await getBusiness(user);
   if (!b) return { ok: false, error: "Set up your page first." };
   const d = input.deposit;
+  const eventPercent = input.eventPercent == null ? undefined : Math.max(20, Math.min(100, Math.round(input.eventPercent)));
   if (d) {
     const percent = d.mode === "percent" ? Math.max(10, Math.min(100, Math.round(d.percent))) : undefined;
     const fixedKobo = d.mode === "fixed" ? Math.max(100_000, Math.min(100_000_000, naira(d.amount) * 100)) : undefined;
@@ -273,8 +287,12 @@ export async function saveStartMoney(input: StartMoney): Promise<Result> {
       // Saved now, charged once the ID is approved and the bank account is in (no "switch on" later).
       const kind = await dbSaveDepositSettings(b.id, { mode: d.mode, percent: percent ?? null, fixedKobo: fixedKobo ?? null, counts: d.counts, services: {} }).catch(() => "error");
       if (kind !== "saved") return { ok: false, error: "We couldn't save your deposit. Try again." };
+      if (eventPercent && (await dbSetEventDeposit(b.id, eventPercent).catch(() => "error")) !== "saved") return { ok: false, error: "We couldn't save your wedding deposit. Try again." };
     } else {
-      await saveDemoDeposit(user, d.mode === "off" ? { mode: "off", counts: d.counts } : d.mode === "percent" ? { mode: "percent", percent: percent!, counts: d.counts } : { mode: "fixed", fixedKobo: fixedKobo!, counts: d.counts });
+      await saveDemoDeposit(user, {
+        ...(d.mode === "off" ? { mode: "off", counts: d.counts } : d.mode === "percent" ? { mode: "percent", percent: percent!, counts: d.counts } : { mode: "fixed", fixedKobo: fixedKobo!, counts: d.counts }),
+        eventPercent,
+      });
     }
   }
   const rules = input.rules.map((r) => r.trim().slice(0, 240)).filter(Boolean).slice(0, 10);
@@ -290,4 +308,39 @@ export async function saveStartMoney(input: StartMoney): Promise<Result> {
   revalidatePath("/app", "layout");
   revalidatePath(`/${b.slug}`);
   return { ok: true, slug: b.slug };
+}
+
+/**
+ * "Group your work" (19 Dec 2026): each group becomes a portfolio collection (a group of the same
+ * name is reused), linked to the service it fits, and its photos are filed into it. Groups without
+ * photos aren't made. Photos left out stay under "More work".
+ */
+export async function saveStartGroups(groups: { name: string; photoIds: string[] }[]): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await setupOwner();
+  if (!user) return { ok: false, error: "Sign in again to set up your business." };
+  try {
+    let b = await getBusiness(user);
+    if (!b) return { ok: false, error: "Set up your page first." };
+    const mine = new Set(b.portfolio.map((p) => p.id));
+    const wanted = groups
+      .map((g) => ({ name: g.name.trim().slice(0, COLLECTION_NAME_MAX), photoIds: [...new Set(g.photoIds)].filter((id) => mine.has(id)) }))
+      .filter((g) => g.name.length >= 2 && g.photoIds.length > 0)
+      .slice(0, MAX_GROUPS);
+    for (const g of wanted) {
+      const same = (x: { name: string }) => x.name.trim().toLowerCase() === g.name.toLowerCase();
+      let col: { id: string } | undefined = (b.collections ?? []).find(same);
+      if (!col) {
+        if ((b.collections ?? []).length >= MAX_GROUPS) break;
+        b = (await saveCollection(user, { name: g.name, serviceName: serviceForGroup(g.name, b.services.filter((s) => s.id)) })) ?? b;
+        col = (b.collections ?? []).find(same);
+      }
+      if (col) b = (await filePhotos(user, g.photoIds, col.id)) ?? b;
+    }
+    revalidatePath("/app", "layout");
+    revalidatePath(`/${b.slug}`, "layout");
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof BusinessSaveError) return { ok: false, error: e.message };
+    return { ok: false, error: "Your groups didn't save. Try again, or skip this for now." };
+  }
 }

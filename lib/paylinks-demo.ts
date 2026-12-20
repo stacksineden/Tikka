@@ -54,7 +54,11 @@ export async function demoPayLinks(user: Pick<SessionUser, "id" | "role">): Prom
   return [...store.values()].filter((l) => l.owner === key).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((l) => ({ ...l }));
 }
 
-export type DemoCreate = { kind: "created"; token: string } | { kind: "too_small" | "too_big" | "bad_note" | "not_enabled"; maxKobo?: number };
+export type DemoCreate = { kind: "created"; token: string; existing?: boolean } | { kind: "too_small" | "too_big" | "bad_note" | "not_enabled"; maxKobo?: number };
+
+/** The booking's open deposit links (one deposit per booking, as create_deposit_link() since 20 Dec 2026). */
+const openDepositLinks = (owner: string, bookingId: string) =>
+  [...store.values()].filter((l) => l.owner === owner && l.status === "open" && l.for.kind === "deposit" && l.for.bookingId === bookingId);
 
 export async function createDemoPayLink(
   user: Pick<SessionUser, "id" | "role">,
@@ -69,6 +73,13 @@ export async function createDemoPayLink(
   if (amount > DEMO_MAX_KOBO) return { kind: "too_big", maxKobo: DEMO_MAX_KOBO };
   const note = input.note.trim().slice(0, 80);
   if (note.length < 2) return { kind: "bad_note" };
+  // A booking's deposit: the open link again for the same amount; a new amount replaces it.
+  if (input.for.kind === "deposit") {
+    const open = openDepositLinks(key, input.for.bookingId);
+    const same = open.find((l) => l.amountKobo === amount);
+    if (same) return { kind: "created", token: same.token, existing: true };
+    for (const l of open) l.status = "cancelled";
+  }
   const token = DEMO_TOKEN_PREFIX + randomBytes(9).toString("base64url");
   store.set(token, {
     id: randomBytes(6).toString("hex"),
@@ -112,7 +123,11 @@ export async function payDemoLink(token: string, now: Date): Promise<{ kind: "pa
   let rest = l.amountKobo;
   let saleId: string | null = null;
   // A booking's deposit: it lands on the booking (counted as its deposit, not a sale), if it still has none.
-  if (l.for.kind === "deposit" && (await depositFromDemoLink(l.owner, l.for.bookingId, rest, now))) rest = 0;
+  if (l.for.kind === "deposit" && (await depositFromDemoLink(l.owner, l.for.bookingId, rest, now))) {
+    rest = 0;
+    // The deposit is in: the booking's other open links stop working.
+    for (const other of openDepositLinks(l.owner, l.for.bookingId)) other.status = "cancelled";
+  }
   if (l.for.kind === "balance") {
     const id = l.for.saleId;
     const sale = (await getLedger(owner)).sales.find((s) => s.id === id);

@@ -7,6 +7,7 @@ import { getOwnerUser } from "@/lib/session";
 import { dbSetTomorrowReminder, dbTomorrowReminderOn } from "@/lib/tomorrow-reminder-data";
 import { dbFollowUpNudgeOn, dbSetFollowUpNudge } from "@/lib/follow-up-nudge-data";
 import { dbMiddayCheckinOn, dbSetMiddayCheckin } from "@/lib/midday-checkin-data";
+import { dbMorningBriefOn, dbSetMorningBrief } from "@/lib/morning-brief-data";
 
 // New lead alerts on the owner's phone (web push). Owners only: staff never get lead alerts (rule 4),
 // and the database checks again. The demo business has no real account, so alerts are off for it.
@@ -69,6 +70,20 @@ export async function setTomorrowReminderAction(endpoint: string, on: boolean): 
   const business = await ownerBusiness();
   if (!business || typeof endpoint !== "string" || !endpoint || typeof on !== "boolean") return { ok: false };
   return { ok: await dbSetTomorrowReminder(endpoint, on) };
+}
+
+/** The morning brief at 7am, on this phone: whether it's on (with alerts on, it is by default). */
+export async function morningBriefStateAction(endpoint: string): Promise<{ on: boolean }> {
+  const business = await ownerBusiness();
+  if (!business || typeof endpoint !== "string" || !endpoint) return { on: false };
+  return { on: await dbMorningBriefOn(endpoint) };
+}
+
+/** Switch the morning brief on or off for this phone (the caller's own phone only, checked in SQL). */
+export async function setMorningBriefAction(endpoint: string, on: boolean): Promise<{ ok: boolean }> {
+  const business = await ownerBusiness();
+  if (!business || typeof endpoint !== "string" || !endpoint || typeof on !== "boolean") return { ok: false };
+  return { ok: await dbSetMorningBrief(endpoint, on) };
 }
 
 /** The 1pm check-in, on this phone: whether it's on (with alerts on, it is by default). */

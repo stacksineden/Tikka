@@ -1,3 +1,4 @@
+import { cleanZone } from "@/lib/travel";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { after, NextResponse } from "next/server";
@@ -6,7 +7,7 @@ import { noteFoundVia } from "@/lib/listing-db";
 import { dbBookTimeV2, type BookResult } from "@/lib/bookings-db";
 import { firstName, VISITOR_COOKIE } from "@/lib/claim";
 import { getBusinessBySlug, isDbId } from "@/lib/data";
-import { needsPrice } from "@/lib/page";
+import { bookableOnline } from "@/lib/page";
 import { startDepositCheckout } from "@/lib/deposit-checkout";
 import { dbHoldPayFull } from "@/lib/payment-tries";
 import { paystackMode } from "@/lib/paystack";
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
     people?: number[];
     extras?: number[];
     home?: boolean;
+    zone?: string;
     address?: string;
     area?: string;
     answers?: string;
@@ -61,7 +63,7 @@ export async function POST(request: Request) {
   if (!real && !demoAllowed) return fail("not_found", 404);
   // "Ask for price" services aren't booked online: the customer must know the price first.
   const service = found.business.services.find((s) => s.id === body.serviceId);
-  if (!service || needsPrice(service)) return fail("not_found", 404);
+  if (!service || !bookableOnline(service)) return fail("not_found", 404);
 
   const tikka = typeof body.tikka === "string" && /^[\w-]{6,80}$/.test(body.tikka) ? body.tikka : undefined;
   const name = tikka ? "" : firstName(String(body.name ?? ""));
@@ -69,7 +71,7 @@ export async function POST(request: Request) {
   const phone = tikka ? "" : (normalizeNgPhone(String(body.phone ?? "")) ?? "");
   if (!tikka && !phone) return fail("bad_phone", 400);
   const nums = (a: unknown) => (Array.isArray(a) ? a.filter((n) => Number.isInteger(n) && n >= 0 && n < 50).slice(0, 20) : undefined);
-  const choice = { option: Number.isInteger(body.option) ? body.option : undefined, people: nums(body.people), extras: nums(body.extras), home: !!body.home, qty: Number.isInteger(body.qty) && (body.qty as number) > 0 && (body.qty as number) <= 50 ? body.qty : undefined };
+  const choice = { option: Number.isInteger(body.option) ? body.option : undefined, people: nums(body.people), extras: nums(body.extras), home: !!body.home, zone: body.home ? cleanZone(body.zone) : undefined, qty: Number.isInteger(body.qty) && (body.qty as number) > 0 && (body.qty as number) <= 50 ? body.qty : undefined };
   const startsAt = new Date(body.startsAt).toISOString();
   const address = typeof body.address === "string" ? body.address.slice(0, 120) : undefined;
   const area = typeof body.area === "string" ? body.area.slice(0, 60) : undefined;

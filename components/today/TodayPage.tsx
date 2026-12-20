@@ -2,7 +2,9 @@ import { ChevronRight, Globe, MapPin, Sparkles, Ticket } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { finishSetupMissing } from "@/lib/experience";
-import { pageChecklist } from "@/lib/page";
+import { pageFuller } from "@/lib/page-fuller";
+import { fullDaysAhead } from "@/lib/full-days";
+import { FullDayCard } from "./FullDayCard";
 import { billLine, bookingBill, takenOn } from "@/lib/bill";
 import { needsChoice, priceBooking } from "@/lib/booking-price";
 import { getBookings } from "@/lib/bookings-data";
@@ -12,13 +14,17 @@ import { getClients } from "@/lib/clients-data";
 import { nameFor, namesByPhone, tikkaUseBy } from "@/lib/clients";
 import { owedList, owedOf, paidOf } from "@/lib/ledger";
 import { getDrops, getLeads, isDbId } from "@/lib/data";
+import { currentDropId } from "@/lib/follow-up";
 import { shortDate } from "@/lib/format";
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
 import type { Business, SessionUser } from "@/lib/types";
-import { TodayScreen, type TodayData } from "./TodayScreen";
+import { TodayHeader, TodayScreen, type TodayData } from "./TodayScreen";
 import { DepositsLiveCard } from "./DepositsLiveCard";
-import { FollowUpCard } from "@/components/follow-up/FollowUpCard";
-import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
+import { ThingsToDo } from "./ThingsToDo";
+import { jobs as workOutJobs } from "@/lib/jobs";
+import { getJobMarks } from "@/lib/jobs-data";
+import { getQuoteRequests } from "@/lib/quote-requests-data";
+import { siteUrl } from "@/lib/supabase/env";
 import { TransfersOnCard } from "@/components/transfers/TransfersOnCard";
 import { earlyAccessState } from "@/lib/studio-db";
 import { dbPartPaidTransfers, dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
@@ -29,6 +35,7 @@ import { PlusSaleCard } from "@/components/promo/PlusSaleCard";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
+import { SEARCH_PITCH, SPARK_PREVIEW } from "@/lib/features";
 import { dbPlusState } from "@/lib/plus-db";
 import { lastDayLabel } from "@/lib/promo";
 import { priceLabel } from "@/lib/pricing";
@@ -74,6 +81,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   }
   // A drop running now: how it's going, one tap from its results.
   const liveDrop = drops.find((x) => x.status === "live");
+  const currentDrop = currentDropId(drops);
   // Today, for that drop: who claimed, who came in, and who is booked in with their Tikka.
   const dropLeads = liveDrop ? (await getLeads(user).catch(() => [])).filter((l) => l.dropId === liveDrop.id) : [];
   // Sales with a pay link sent and not paid yet ("Pay link sent" instead of "Owes").
@@ -201,15 +209,17 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       .map((c) => ({ name: c.name, phone: c.phone! })),
   };
   const missing = finishSetupMissing(business);
-  // The same four steps as Your page's "Finish your page" (pageChecklist()); the row goes once they're done.
-  const pageSteps = pageChecklist(business);
-  // Photos first when they skipped them in setup ("I'll add them later"): they're what makes people book.
-  const pageTodo = pageSteps.filter((x) => !x.done).sort((a, b) => Number(b.id === "portfolio" && business.portfolio.length < 3) - Number(a.id === "portfolio" && business.portfolio.length < 3));
+  // The same steps as Your page's "Make your page fuller" (pageFuller()), most useful first; the row goes once they're done.
+  const pageSteps = pageFuller(business);
+  const pageTodo = pageSteps.filter((x) => !x.done);
+  // The next full day (a wedding, an event, a day's studio hire), under Your day when one is booked.
+  // Owners only: it has the customer's number and money.
+  const fullDays = user.role === "owner" ? fullDaysAhead(nearby, business.services, today, (iso) => todayKey(new Date(iso))) : null;
   const graceDay =
     business.listingGraceUntil && new Date(business.listingGraceUntil).getTime() > now.getTime()
       ? new Date(new Date(business.listingGraceUntil).getTime() - 1).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Lagos" })
       : null;
-  const listingPrompt = missing.length === 0 && isDbId(business.id) && !business.listingTermsAt;
+  const listingPrompt = SEARCH_PITCH && missing.length === 0 && isDbId(business.id) && !business.listingTermsAt;
   // Tikkas that run out today or tomorrow and aren't used: a nudge to message them or give more time.
   const ending = clients
     .filter((c) => c.openTikka?.expiresAt && tikkaUseBy(c.openTikka.expiresAt, now).soon)
@@ -242,6 +252,32 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   // Less than the deposit came in, or money to send back (15 Dec 2026).
   const partPaid = real && user.role === "owner" ? await dbPartPaidTransfers(business.id).catch(() => []) : [];
   const followUp = user.role === "owner" ? (await getFollowUp(user, business, now, clients).catch(() => null))?.items ?? [] : [];
+  // Things to do (lib/jobs.ts): one list of what to do now, owners only (it holds numbers). It takes
+  // over the cards for payments to check, Follow up and Tikkas ending; "Didn't finish paying" keeps
+  // its own card (it confirms transfers in place).
+  const todo =
+    user.role === "owner"
+      ? workOutJobs({
+          now,
+          businessName: business.name,
+          link: `${siteUrl()}/${business.slug}`,
+          payments: transfers.length + maybePaid.length + partPaid.length,
+          quoteRequests: (await getQuoteRequests(user, business).catch(() => [])).map((r) => ({ name: r.firstName, service: r.service })),
+          owed: owedList(ledger).map(({ sale, owedKobo }) => ({ saleId: sale.id, phone: sale.phone, name: who(sale.phone, sale.name), item: sale.item, owedKobo, at: sale.at, linkWaiting: linkWaiting.has(sale.id) })),
+          tomorrow: tomorrows
+            .filter((b) => b.status === "booked")
+            .map((b) => ({ bookingId: b.id, phone: b.phone, name: who(b.phone, b.firstName), service: b.service, startsAt: b.startsAt, token: b.viewToken, leftKobo: bookingBill(b, paidFor.get(b.id)).leftKobo })),
+          tikkas: clients
+            // Only the current drop's Tikkas, like Follow up (lib/follow-up.ts currentDropId()).
+            .filter((c) => c.phone && c.openTikka?.expiresAt && !c.openTikka.booked && !!currentDrop && c.openTikka.dropId === currentDrop && watParts(c.openTikka.expiresAt).day === today)
+            .map((c) => ({ key: c.key, phone: c.phone, name: c.name, reward: c.openTikka!.reward })),
+          followUps: followUp,
+          hours: business.hours,
+          tomorrowCount: tomorrows.filter((b) => b.status !== "cancelled" && b.status !== "held").length,
+          canBook: real ? !!setup?.enabled : business.services.length > 0,
+          marks: await getJobMarks(user, business).catch(() => []),
+        })
+      : [];
   const dep = setup?.deposit;
   // Take deposits: at the top until deposits work (owners only; they may have skipped it in setup).
   const depositCard =
@@ -260,18 +296,20 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     !!payState.payout &&
     !payState.transfer.hasNumber &&
     !(await earlyAccessState(business.id, "payments").catch(() => ({ dismissed: [] as string[] }))).dismissed.includes("direct_transfers");
-  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || ending.length > 0 || !!liveNotice || !!depositCard || askFee || plusEnding || plusValueShown || !!plusSale || unpaid.length > 0 || followUp.length > 0 || transfers.length > 0 || maybePaid.length > 0 || partPaid.length > 0 || directNew;
+  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || !!liveNotice || !!depositCard || askFee || plusEnding || plusValueShown || !!plusSale || unpaid.length > 0 || todo.length > 0 || (ending.length > 0 && user.role !== "owner") || directNew;
   return (
     <>
+      <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8 lg:pt-8">
+        <TodayHeader d={data} />
+      </div>
       {prompts && (
         // Setup prompts above Today, inside the same side margins.
         <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-5 sm:px-6 lg:px-8">
         {depositCard && <TakeDepositsCard card={depositCard} />}
-        {(transfers.length > 0 || maybePaid.length > 0 || partPaid.length > 0) && <CheckPaymentsCard rows={transfers} maybe={maybePaid} parts={partPaid} />}
         {directNew && <TransfersOnCard />}
         {unpaid.length > 0 && <UnpaidHolds rows={unpaid} business={business.name} />}
+        {todo.length > 0 && <ThingsToDo jobs={todo} spark={SPARK_PREVIEW} />}
         {liveNotice && <DepositsLiveCard deposit={liveNotice.deposit} />}
-        {followUp.length > 0 && <FollowUpCard names={followUp.map((x) => x.name)} />}
         {liveDrop && dropToday && (
           <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4" aria-labelledby="t-drop">
             <div className="flex items-center gap-3">
@@ -317,7 +355,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         {plusEnding && (
           <Link href="/app/plus" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
             <span className="text-body min-w-0 flex-1">
-              <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep a drop every month and your place at the top of search.
+              <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep a drop every month and your loyalty card going.
             </span>
             <span className="text-label shrink-0 text-brand">Renew</span>
           </Link>
@@ -336,11 +374,11 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           </Link>
         )}
         {missing.length === 0 && pageTodo.length > 0 && (
-          // One slim row until the four "Finish your page" steps are done.
+          // One slim row until Make your page fuller is done.
           <Link href="/app/page" className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-pill border border-line bg-surface-raised px-4 text-[15px]">
             <Globe size={18} className="shrink-0 text-brand" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">
-              <b>Finish your page</b> <span className="text-ink-muted">· {pageTodo[0].label.toLowerCase()}</span>
+              <b>Make your page fuller</b> <span className="text-ink-muted">· {pageTodo[0].title.toLowerCase()}</span>
             </span>
             <span className="text-caption shrink-0 text-ink-muted">
               {pageSteps.length - pageTodo.length} of {pageSteps.length}
@@ -348,7 +386,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
             <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
           </Link>
         )}
-        {missing.length === 0 && isDbId(business.id) && !business.listingTermsAt && (
+        {listingPrompt && (
           // Tikka's search (20261218100000_listing_journey.sql): a choice with terms. Businesses listed
           // before them have until their date; everyone else is invited once setup is done.
           <Link href="/app/settings/listing" className={`flex items-center gap-3 rounded-card border-2 px-4 py-3.5 ${graceDay ? "border-gold bg-gold-soft" : "border-line bg-surface-raised"}`}>
@@ -364,7 +402,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
             <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
           </Link>
         )}
-        {ending.length > 0 && (
+        {ending.length > 0 && user.role !== "owner" && (
           <section className="grid gap-1 rounded-card border-2 border-gold bg-gold-soft px-4 py-3" aria-label="Tikkas running out">
             <p className="flex items-center gap-2 text-[17px] font-bold">
               <Ticket size={18} aria-hidden="true" /> {ending.length === 1 ? "A Tikka runs out soon" : `${ending.length} Tikkas run out soon`}
@@ -382,7 +420,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         </div>
       )}
       <TrackOnce event={EVENTS.todayOpened} />
-      <TodayScreen d={data} />
+      <TodayScreen d={data} fullDay={fullDays?.next ? <FullDayCard w={fullDays} business={business.name} /> : undefined} />
     </>
   );
 }

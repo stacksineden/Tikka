@@ -9,16 +9,18 @@
 // It wears the page's colours (lib/sheet-theme.ts), and from a Tikka's card ("Book a time to use it",
 // ?tikka=) it opens by itself and books for that Tikka: before its use-by, no details, no deposit.
 
+import { areaExample } from "@/lib/nigeria";
 import { ArrowLeft, CalendarX, Check, ChevronLeft, ChevronRight, Info, Loader2, Lock, ShieldCheck, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { slotLabel } from "@/lib/booking";
-import { freeDays, gapAfter, openRange, PROBLEM_TEXT, watInstant, watParts, type BookingRules } from "@/lib/bookings";
+import { EVENT_AHEAD_DAYS, freeDays, gapAfter, openRange, PROBLEM_TEXT, watInstant, watParts, type BookingRules } from "@/lib/bookings";
 import { MAX_PEOPLE, priceBooking, type DepositRule } from "@/lib/booking-price";
 import type { SheetTheme } from "@/lib/sheet-theme";
-import type { ServiceItem, WorkPlace } from "@/lib/types";
+import type { ServiceItem, TravelReach, WorkPlace } from "@/lib/types";
+import { feeWords, zoneFee, zoneOptions, type TravelZone, type TravelZones } from "@/lib/travel";
 import { clampQty, countText, perText, unitRange, unitWord } from "@/lib/units";
-import { groupAnchor, needsPrice, priceText, servicesByGroup } from "@/lib/page";
+import { groupAnchor, needsPrice, priceText, QUOTE_PRICE, servicesByGroup } from "@/lib/page";
 import { noShowNotice } from "@/lib/no-show";
 
 export interface FlowBusiness {
@@ -27,6 +29,12 @@ export interface FlowBusiness {
   workPlace: WorkPlace;
   travelFee: number;
   reach: string;
+  /** The business's city: the example under the customer's area ("e.g. Lekki"), and its travel zones' words. */
+  city?: string;
+  state?: string;
+  /** Travel in zones (lib/travel.ts); absent: from travelReach. */
+  travelZones?: TravelZones;
+  travelReach?: TravelReach;
   address: string;
   rules: string[];
   deposit?: DepositRule;
@@ -100,9 +108,12 @@ export function BookingFlow({
   theme,
   tikka,
   via,
+  quotes = [],
 }: {
   business: FlowBusiness;
   services: ServiceItem[];
+  /** Services priced by quote: listed with the rest under a general Book, they open Get a quote. */
+  quotes?: ServiceItem[];
   theme: SheetTheme;
   tikka?: FlowTikka;
   /** Opened from Tikka's listing page: the booking records that Tikka found it. */
@@ -131,6 +142,7 @@ export function BookingFlow({
   const [option, setOption] = useState<number | null>(null);
   const [qty, setQty] = useState(1);
   const [home, setHome] = useState<boolean | null>(null);
+  const [zone, setZone] = useState<TravelZone>("city");
   const [area, setArea] = useState("");
   const [address, setAddress] = useState("");
   const [people, setPeople] = useState<number[]>([]);
@@ -203,7 +215,7 @@ export function BookingFlow({
       // A service without a price ("Ask for price") isn't booked online: its link asks on WhatsApp.
       if (id && !chosen && /^https?:/.test(el.getAttribute("href") ?? "")) return;
       e.preventDefault();
-      if (chosen || (!id && services.length === 1)) {
+      if (chosen || (!id && services.length === 1 && quotes.length === 0)) {
         setPicking(false);
         start(chosen ?? services[0]);
       } else {
@@ -216,11 +228,16 @@ export function BookingFlow({
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [services]);
+  }, [services, quotes]);
 
   const steps = svc ? stepsFor(svc, b, !!tikka) : [];
   const index = steps.indexOf(step);
-  const local = svc ? priceBooking(svc, { option: option ?? 0, people, extras, home: !!home, qty }, b.travelFee, tikka ? undefined : b.deposit) : null;
+  // Travel in zones: the customer says where it is; far trips are agreed with the business on WhatsApp.
+  const zones = zoneOptions({ travelFee: b.travelFee, travelReach: b.travelReach, travelZones: b.travelZones, city: b.city ?? "", state: b.state ?? "" });
+  const pickedZone = home && zones.some((z) => z.zone === zone) ? zone : "city";
+  const travel = home ? (zoneFee({ travelFee: b.travelFee, travelReach: b.travelReach, travelZones: b.travelZones }, pickedZone) ?? 0) : 0;
+  const agree = travel === "agree";
+  const local = svc ? priceBooking(svc, { option: option ?? 0, people, extras, home: !!home, zone: home ? pickedZone : undefined, qty }, travel, tikka ? undefined : b.deposit) : null;
   // A real business: the total and deposit are the server's (the same sums book_time_v2() charges).
   const typed = !tikka && phone.replace(/\D/g, "").length >= 10 ? phone : "";
   // Paying in full is offered only above the normal deposit, never with a Tikka or no-show protection.
@@ -240,7 +257,8 @@ export function BookingFlow({
   const needsEmail = !!b.live && !tikka && (server?.depositKobo ?? 0) > 0 && !transfer;
   // Paid in full because of missed bookings (capped at the business's maximum, it's "more of it now").
   const noShow = full && (b.live || !!typed) && !tikka && !!price && price.depositNaira > 0;
-  const allNow = (noShow || paysAll) && !!price && price.restNaira === 0;
+  // Paying everything now: missed bookings before, "Pay it all now", or a wedding whose deposit is the full price.
+  const allNow = !!price && price.restNaira === 0 && (noShow || paysAll || (price.depositNaira > 0 && price.depositNaira >= price.totalNaira));
   // The booking fee the customer pays on top (lib/fees.ts): only real businesses, only with the switch on.
   const fee = local && b.live && server && !tikka && server.depositKobo > 0 ? ((paysAll ? server.fullFeeKobo : server.feeKobo) ?? 0) / 100 : 0;
   const depositFee = server && !tikka ? (server.feeKobo ?? 0) / 100 : 0;
@@ -248,7 +266,7 @@ export function BookingFlow({
 
   // Ask the server for the price once the picks are made (details and review), with the number once
   // it's typed, so someone who missed bookings here sees the full price before Pay.
-  const pickKey = JSON.stringify([svc?.id, option, people, extras, home, qty, typed]);
+  const pickKey = JSON.stringify([svc?.id, option, people, extras, home, pickedZone, qty, typed]);
   useEffect(() => {
     if (!svc?.id || (step !== "details" && step !== "review")) return;
     // The demo prices in the browser: it only asks about the number.
@@ -257,7 +275,7 @@ export function BookingFlow({
     void fetch("/api/book-v2/price", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ slug: b.slug, serviceId: svc.id, option: option ?? 0, people, extras, home: !!home, qty, phone: typed || undefined }),
+      body: JSON.stringify({ slug: b.slug, serviceId: svc.id, option: option ?? 0, people, extras, home: !!home, zone: home ? pickedZone : undefined, qty, phone: typed || undefined }),
     })
       .then((r) => r.json())
       .then((d: { price: ServerPrice | null; full?: boolean }) => {
@@ -330,6 +348,7 @@ export function BookingFlow({
           extras,
           qty,
           home: !!home,
+          zone: home ? pickedZone : undefined,
           area,
           address,
           answers: [...(svc.questions ?? []).map((q, i) => (answers[i]?.trim() ? `${q} ${answers[i].trim()}` : "")), note.trim()].filter(Boolean).join(" · "),
@@ -377,12 +396,23 @@ export function BookingFlow({
   const y = monthBase.getUTCFullYear();
   const m = monthBase.getUTCMonth();
   const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const lastEventKey = watParts(new Date(today.getTime() + EVENT_AHEAD_DAYS * 86_400_000)).day;
   const firstKey = days[0]?.key ?? dayKeyOf(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
 
   return (
     <dialog ref={ref} aria-label="Book" data-theme={theme.tone} style={theme.vars as React.CSSProperties} className="sheet m-0 mt-auto h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-ink sm:mx-auto sm:max-w-[480px]">
       {tikka && !svc && <TikkaStart tikka={tikka} business={b.name} services={services} onPick={start} onClose={close} />}
-      {!tikka && !svc && picking && <ServicePick business={b.name} services={services} onPick={start} onClose={close} />}
+      {!tikka && !svc && picking && <ServicePick
+          business={b.name}
+          services={[...services, ...quotes]}
+          onPick={(s) => {
+            if (!s.quote) return start(s);
+            // A service priced by quote: close this and open Get a quote (QuoteRequestSheet).
+            close();
+            window.dispatchEvent(new CustomEvent("tikka:quote", { detail: s.name }));
+          }}
+          onClose={close}
+        />}
       {svc && price && (
         <div className="flex h-full flex-col bg-surface text-ink">
           {step !== "pay" ? (
@@ -430,13 +460,33 @@ export function BookingFlow({
                 {b.workPlace === "both" && (
                   <div className="grid gap-2.5">
                     <Opt on={home === false} onClick={() => setHome(false)} title={svc.eventDay ? "At the studio" : "At the salon"} sub={b.address} />
-                    <Opt on={home === true} onClick={() => setHome(true)} title="At my place" sub={`${b.name} comes to you, ${b.reach.toLowerCase()}`} price={b.travelFee ? `+${naira(b.travelFee)}` : undefined} />
+                    <Opt on={home === true} onClick={() => setHome(true)} title="At my place" sub={`${b.name} comes to you, ${b.reach.charAt(0).toLowerCase() + b.reach.slice(1)}`} price={zones.length === 1 && b.travelFee ? `+${naira(b.travelFee)}` : undefined} />
                   </div>
                 )}
                 {home && (
                   <div className="grid gap-3.5 rounded-card border border-line bg-surface-raised p-4">
-                    {b.workPlace === "home" && <p className="text-body text-ink-muted">{b.name} comes to you. Travel fee {naira(b.travelFee)}.</p>}
-                    <Input id="bf-area" label="Area" value={area} onChange={setArea} placeholder="e.g. Bodija" />
+                    {zones.length > 1 ? (
+                      <div className="grid gap-2">
+                        <span className="text-label">Where is it?</span>
+                        {zones.map((z) => (
+                          <Opt key={z.zone} on={pickedZone === z.zone} onClick={() => setZone(z.zone)} title={z.label} price={z.fee === "agree" ? undefined : feeWords(z.fee)} sub={z.fee === "agree" ? `Travel agreed with ${b.name}` : undefined} />
+                        ))}
+                      </div>
+                    ) : (
+                      b.workPlace === "home" && <p className="text-body text-ink-muted">{b.name} comes to you. {b.travelFee ? `Travel fee ${naira(b.travelFee)}.` : "No travel fee."}</p>
+                    )}
+                    {agree && (
+                      <p className="text-body rounded-md bg-surface-sunken px-4 py-3">
+                        Book your date now. {b.name} agrees travel{pickedZone === "abroad" ? " and stay" : ""} with you on WhatsApp after you book, and adds it to your bill. It isn&apos;t in the total.
+                      </p>
+                    )}
+                    <Input
+                      id="bf-area"
+                      label={pickedZone === "far" ? "Town and state" : pickedZone === "abroad" ? "City and country" : "Area"}
+                      value={area}
+                      onChange={setArea}
+                      placeholder={pickedZone === "far" ? "e.g. Wuse, Abuja" : pickedZone === "abroad" ? "e.g. Accra, Ghana" : areaExample(b.city ?? "") ? `e.g. ${areaExample(b.city ?? "")}` : "The area people know"}
+                    />
                     <Input id="bf-addr" label={svc.eventDay ? "Venue or home address" : "Your address"} value={address} onChange={setAddress} placeholder={svc.eventDay ? "e.g. Oriental Hotel, or 5 Admiralty Way" : "House number and street"} />
                   </div>
                 )}
@@ -562,7 +612,7 @@ export function BookingFlow({
                     <b>
                       {MONTHS[m]} {y}
                     </b>
-                    <button type="button" className="grid size-11 place-items-center disabled:opacity-30" disabled={monthOffset >= 5} onClick={() => setMonthOffset(monthOffset + 1)} aria-label="Next month">
+                    <button type="button" className="grid size-11 place-items-center disabled:opacity-30" disabled={monthOffset >= 11} onClick={() => setMonthOffset(monthOffset + 1)} aria-label="Next month">
                       <ChevronRight size={20} aria-hidden="true" />
                     </button>
                   </div>
@@ -577,7 +627,8 @@ export function BookingFlow({
                     ))}
                     {Array.from({ length: dim }, (_, i) => {
                       const key = dayKeyOf(y, m, i + 1);
-                      const past = key < firstKey || (!!tikka && key > tikka.until);
+                      // Weddings: up to a year ahead (EVENT_AHEAD_DAYS), whatever "how far ahead" says.
+                      const past = key < firstKey || key > lastEventKey || (!!tikka && key > tikka.until);
                       const isTaken = !past && taken(key);
                       return (
                         <button
@@ -679,8 +730,9 @@ export function BookingFlow({
                   {price.lines.map((l) => (
                     <Line key={l.label} label={l.label} value={naira(l.naira)} mono />
                   ))}
+                  {home && agree && <Line label="Travel" value="Agreed with you on WhatsApp" />}
                   <div className="mt-1 border-t border-line">
-                    <Line label="Total" value={naira(price.totalNaira)} mono strong />
+                    <Line label={home && agree ? "Total, before travel" : "Total"} value={naira(price.totalNaira)} mono strong />
                   </div>
                 </div>
                 {friendWelcome && (
@@ -716,7 +768,7 @@ export function BookingFlow({
                     <span className="text-caption opacity-80">{allNow ? "To pay now" : `Deposit to pay now${price.depositLabel ? ` (${price.depositLabel})` : ""}`}</span>
                     <span className="text-code-lg tracking-normal">{naira(price.depositNaira)}</span>
                     <span className="text-caption opacity-80">
-                      {allNow ? "Nothing more to pay at the appointment." : `${naira(price.restNaira)} to pay ${svc.eventDay ? "on the day" : "at the appointment"}.`} The {allNow ? "payment" : "deposit"} goes straight to {b.name}.
+                      {allNow && !(home && agree) ? "Nothing more to pay at the appointment." : allNow ? "Only the travel you agree is left to pay." : `${naira(price.restNaira)}${home && agree ? " plus travel" : ""} to pay ${svc.eventDay ? "on the day" : "at the appointment"}.`} The {allNow ? "payment" : "deposit"} goes straight to {b.name}.
                     </span>
                     {fee > 0 && (
                       <div className="mt-1.5 grid gap-1 border-t border-surface/25 pt-2.5">
@@ -732,7 +784,7 @@ export function BookingFlow({
                     )}
                   </div>
                 ) : (
-                  <p className="text-body rounded-md bg-surface-sunken px-4 py-3">No deposit: pay {naira(price.totalNaira)} on the day.</p>
+                  <p className="text-body rounded-md bg-surface-sunken px-4 py-3">No deposit: pay {naira(price.totalNaira)}{home && agree ? " plus the travel you agree" : ""} on the day.</p>
                 )}
                 {b.live && price.depositNaira > 0 && (
                   <p className="text-body flex gap-2.5 rounded-md bg-gold-soft px-4 py-3">
@@ -869,7 +921,7 @@ function hours(m: number) {
 function ServicePick({ business, services, onPick, onClose }: { business: string; services: ServiceItem[]; onPick: (s: ServiceItem) => void; onClose: () => void }) {
   // Grouped like a menu, with a row of category tabs that jump to each group (28 Nov 2026).
   const sections = servicesByGroup(services);
-  const price = (s: ServiceItem) => (needsPrice(s) ? "Ask" : priceText(s));
+  const price = (s: ServiceItem) => (s.quote ? QUOTE_PRICE : needsPrice(s) ? "Ask" : priceText(s));
   return (
     <div className="flex h-full flex-col bg-surface text-ink">
       <div className="flex justify-end border-b border-line px-2 py-2">

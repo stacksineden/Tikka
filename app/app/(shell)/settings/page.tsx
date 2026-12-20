@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import {
-  CalendarClock, Landmark, MapPin, ChevronRight, Clock, Film, Globe, Images, Wallet, ListChecks, Palette, Phone, Sparkles, Store, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+  CalendarClock, HandHeart, Landmark, MapPin, ChevronRight, Clock, Film, Globe, Images, Wallet, ListChecks, Palette, Phone, Sparkles, Store, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -13,6 +13,7 @@ import { getSessionUser } from "@/lib/session";
 import { actionMeta } from "@/lib/setup";
 import { newExperience } from "@/lib/experience";
 import { inListingGrace } from "@/lib/listing";
+import { FRIEND_PITCH, SEARCH_PITCH } from "@/lib/features";
 import { LoadingGrid } from "@/components/ui/Loading";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -70,8 +71,10 @@ async function Hub() {
     const business: Row[] = [
       { href: "/app/page", label: "Your page", meta: "Services, photos, hours and style", Icon: Globe },
       { href: "/app/bookings?edit=1", label: "Booking settings", meta: "Hours, gaps, deposit and rules", Icon: CalendarClock },
-      { href: "/app/settings/listing", label: "Your Tikka listing", meta: !b.listingTermsAt ? (inListingGrace(b.listingGraceUntil) ? "Accept the terms to stay in search" : "Not listed yet: get listed, free for now") : b.listed === false ? "Hidden from search" : "In Tikka's search · photos, pin, extras", Icon: MapPin },
+      { href: "/app/settings/listing", label: "Your Tikka listing", meta: !b.listingTermsAt ? (inListingGrace(b.listingGraceUntil) ? "Accept the terms to stay in search" : (SEARCH_PITCH ? "Not listed yet: get listed, free for now" : "Not in Tikka\u2019s search")) : b.listed === false ? "Hidden from search" : "In Tikka's search · photos, pin, extras", Icon: MapPin },
       { href: "/app/settings/get-paid", label: "Get paid", meta: "Your ID and bank account", Icon: Landmark },
+      // Frozen (lib/features.ts): out of the menus, still here for owners who use it.
+      ...(FRIEND_PITCH ? [] : [{ href: "/app/friends", label: "Bring a friend", meta: "Customers send their friends to you", Icon: HandHeart }]),
       { href: "/app/settings/profile#basics", label: "Name, tagline and location", meta: `${b.name} · ${place(b.area, b.city)}`, Icon: Store },
     ];
     const drops: Row[] = [

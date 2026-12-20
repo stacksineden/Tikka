@@ -24,6 +24,9 @@ export interface BookingRules {
   blocked: [string, string][];
 }
 
+/** A whole-day service (a wedding) can be booked this far ahead, whatever "how far ahead" says (private.event_ahead_days()). */
+export const EVENT_AHEAD_DAYS = 365;
+
 export const DEFAULT_RULES: Omit<BookingRules, "busy" | "blocked"> = { capacity: 1, noticeMinutes: 120, aheadDays: 92 };
 
 export type BookingStatus = "held" | "booked" | "arrived" | "no_show" | "cancelled";
@@ -86,6 +89,8 @@ export interface DepositSettings {
   percent?: number;
   fixedKobo?: number;
   counts: boolean;
+  /** Wedding and event days (whole-day services): this % to hold the date, 50 by default (20261231620000_event_deposit.sql). */
+  eventPercent?: number;
 }
 
 export interface BookingSetup {

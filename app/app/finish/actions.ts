@@ -4,6 +4,7 @@
 // screens use: what it does, where it works (and the travel fee), and the booking rules customers see.
 // Its page, services and photos stay as they are. Owners only; saved through saveBusiness().
 
+import { cleanZones, type TravelZones } from "@/lib/travel";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { ensureStartingPin } from "@/lib/listing-db";
@@ -12,7 +13,7 @@ import { isTrade, TRAVEL_REACHES } from "@/lib/presets";
 import { getOwnerUser } from "@/lib/session";
 import type { TravelReach, WorkPlace } from "@/lib/types";
 
-export async function finishSetupAction(input: { trades: string[]; workPlace: WorkPlace; travelFee: number; travelReach: TravelReach; rules: string[] }): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function finishSetupAction(input: { trades: string[]; workPlace: WorkPlace; travelFee: number; travelReach: TravelReach; travelZones?: TravelZones; rules: string[] }): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await getOwnerUser();
   const b = user ? await getBusiness(user) : null;
   if (!user || !b) return { ok: false, error: "Sign in again to finish setting up." };
@@ -30,6 +31,7 @@ export async function finishSetupAction(input: { trades: string[]; workPlace: Wo
       workPlace: input.workPlace,
       travelFee: travels ? fee : undefined,
       travelReach: travels ? reach : undefined,
+      ...(input.travelZones ? { travelZones: travels ? (cleanZones(input.travelZones) ?? undefined) : undefined } : {}),
       bookingRules: rules,
       // Someone who only goes to customers shows as "comes to you" on drops and the page.
       serveMode: input.workPlace === "home" ? "come_to_you" : b.serveMode === "come_to_you" ? "in_store" : b.serveMode,

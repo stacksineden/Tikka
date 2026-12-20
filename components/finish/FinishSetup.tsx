@@ -28,10 +28,13 @@ import {
   type LucideIcon,
   Shirt,
 } from "lucide-react";
+import { notListedWhatsApp } from "@/lib/studio-shared";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { finishSetupAction } from "@/app/app/finish/actions";
-import { farTripHint, presetRules, reachLabel, setupTrades, TRAVEL_REACHES, type TradeId } from "@/lib/presets";
+import { presetRules, setupTrades, type TradeId } from "@/lib/presets";
+import { TravelZonesFields } from "@/components/settings/TravelZonesFields";
+import { reachFromZones, type TravelZones } from "@/lib/travel";
 import type { TravelReach, WorkPlace } from "@/lib/types";
 
 const TRADE_ICONS: Record<TradeId, LucideIcon> = { hair: Scissors, makeup: Sparkles, nails: Hand, lashes: Eye, barber: UserRound, spa: Flower2, gele: Crown, photo: Camera, video: Video, content: Clapperboard, fashion: Shirt };
@@ -43,7 +46,7 @@ export function FinishSetup({
   initial,
 }: {
   business: { name: string; area: string; city: string; state: string };
-  initial: { trades: TradeId[]; workPlace: WorkPlace | null; travelFee: number; travelReach: TravelReach; rules: string[] };
+  initial: { trades: TradeId[]; workPlace: WorkPlace | null; travelFee: number; travelReach: TravelReach; travelZones: TravelZones; rules: string[] };
 }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("trade");
@@ -51,7 +54,7 @@ export function FinishSetup({
   const [tradeTiles] = useState(() => setupTrades(initial.trades));
   const [workPlace, setWorkPlace] = useState<WorkPlace | null>(initial.workPlace);
   const [travelFee, setTravelFee] = useState(initial.travelFee);
-  const [reach, setReach] = useState<TravelReach>(initial.travelReach);
+  const [zones, setZones] = useState<TravelZones>(initial.travelZones);
   const [rules, setRules] = useState<string[]>(initial.rules);
   const [rulesTouched, setRulesTouched] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -69,7 +72,7 @@ export function FinishSetup({
       return setStep("rules");
     }
     start(async () => {
-      const r = await finishSetupAction({ trades, workPlace: workPlace ?? "shop", travelFee, travelReach: reach, rules });
+      const r = await finishSetupAction({ trades, workPlace: workPlace ?? "shop", travelFee, travelReach: reachFromZones(zones), travelZones: zones, rules });
       if (!r.ok) return setProblem(r.error);
       router.push("/app");
       router.refresh();
@@ -125,6 +128,12 @@ export function FinishSetup({
                 );
               })}
             </div>
+            <p className="text-body text-center text-ink-muted">
+              Don&apos;t see what you do?{" "}
+              <a href={notListedWhatsApp()} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">
+                Message us on WhatsApp
+              </a>
+            </p>
           </>
         )}
 
@@ -137,40 +146,7 @@ export function FinishSetup({
               <Choice on={workPlace === "both"} onClick={() => setWorkPlace("both")} icon={Repeat} title="Both" body="Customers choose when they book" />
             </div>
             {workPlace && workPlace !== "shop" && (
-              <div className="grid gap-4 rounded-card border border-line bg-surface-raised p-4">
-                <div>
-                  <span className="text-label mb-1.5 block">How far will you go?</span>
-                  <div className="flex flex-wrap gap-2">
-                    {TRAVEL_REACHES.map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        aria-pressed={reach === r}
-                        onClick={() => setReach(r)}
-                        className={`inline-flex min-h-11 items-center rounded-pill border px-4 font-semibold ${reach === r ? "border-brand bg-brand text-on-brand" : "border-line-strong bg-surface-raised"}`}
-                      >
-                        {reachLabel(r, business)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="f-fee" className="text-label mb-1.5 block">
-                    Travel fee
-                  </label>
-                  <div className="flex h-13 items-center rounded-md border border-line-strong bg-surface-raised pl-4 focus-within:outline-2 focus-within:outline-brand">
-                    <span className="text-ink-muted">₦</span>
-                    <input
-                      id="f-fee"
-                      inputMode="numeric"
-                      className="h-full min-w-0 flex-1 bg-transparent pr-2 pl-1 text-[17px] outline-none"
-                      value={travelFee ? travelFee.toLocaleString("en-NG") : ""}
-                      onChange={(e) => setTravelFee(Number(e.target.value.replace(/\D/g, "")) || 0)}
-                    />
-                  </div>
-                  <p className="text-caption mt-1.5 text-ink-muted">Customers see it before they book.{reach === "nigeria" ? ` ${farTripHint(business.state)}` : ""}</p>
-                </div>
-              </div>
+              <TravelZonesFields id="f-travel" city={business.city} state={business.state} cityFee={travelFee} onCityFee={setTravelFee} zones={zones} onZones={setZones} />
             )}
           </>
         )}

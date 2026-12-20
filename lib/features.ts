@@ -19,3 +19,24 @@ export const CLAIM_TICKER = true;
  * being built (docs/PLAN_DEC_2026.md, Step 14); the early-access list stays readable in /admin.
  */
 export const SPARK_TEASERS = false;
+
+/**
+ * Frozen features (docs/PLAN_2027.md, Phase 1, 21 Dec 2026): they keep working for anyone using
+ * them, but Tikka stops pitching them. True brings the menu items, cards and options back.
+ * - SEARCH_PITCH: Tikka's search and marketplace in the site header, the "Get listed on Tikka" card
+ *   on Today and "Tikka listing" in the More sheet (the listing stays in Settings).
+ * - FRIEND_PITCH: Bring a friend in the menus, unless the business has it on.
+ * - MIXED_DROPS: "Mixed rewards" (Legendary, Rare, Thank-you) for new drops, copies included: they
+ *   start as One reward. Drops already saved keep their tiers.
+ */
+export const SEARCH_PITCH = false;
+export const FRIEND_PITCH = false;
+export const MIXED_DROPS = false;
+
+/**
+ * Spark, the PREVIEW (20 Dec 2026; lib/spark.ts, components/spark/): the owner's assistant as it will
+ * look, with answers worked out from the business's own data and no AI behind them yet. On only in
+ * development, never in production, until the AI provider, the database work and the lawyer's
+ * wording are in (docs/SPARK.md). NEXT_PUBLIC_SPARK_PREVIEW=off hides it locally too.
+ */
+export const SPARK_PREVIEW = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_SPARK_PREVIEW !== "off";

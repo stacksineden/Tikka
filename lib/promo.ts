@@ -14,8 +14,11 @@ export interface PlusSale {
 /** The Christmas season: the Santa hat on Tikka's logo and the sale pop-ups (10 Dec 2026 – 3 Jan 2027 WAT). */
 export const CHRISTMAS = { from: "2026-12-10T00:00:00+01:00", until: "2027-01-04T00:00:00+01:00" } as const;
 
-/** Tikka Studio's Christmas offer (honoured when Tikka quotes; enquiries in the window are marked). */
-export const STUDIO_SALE = { percent: 50, endsAt: CHRISTMAS.until } as const;
+/**
+ * Tikka Studio's Christmas offer (honoured when Tikka quotes; enquiries in the window are marked).
+ * Ends with the Christmas sale on 21 Dec 2026 (docs/PLAN_2027.md); the Santa hat stays until 4 Jan.
+ */
+export const STUDIO_SALE = { percent: 50, endsAt: "2026-12-21T00:00:00+01:00" } as const;
 
 export function inWindow(w: { from?: string; until: string }, now = new Date()): boolean {
   const t = now.getTime();

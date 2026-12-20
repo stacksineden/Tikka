@@ -41,6 +41,9 @@ export async function answerTransferAction(kind: "booking" | "link", id: string,
   if (r.kind === "not_received" || r.kind === "already") return { ok: true, kind: r.kind };
   if (r.kind === "taken") return { ok: true, kind: "taken" };
   if (r.kind === "bad_amount") return { ok: false, error: "Type the amount you got, like 6000." };
+  // One deposit per booking (20261231640000_one_deposit_link.sql): a second link is closed, never counted.
+  if (r.kind === "booking_paid") return { ok: false, error: "This booking's deposit is already paid with another link, so nothing was added. Check your bank app: if they paid twice, send the extra back." };
+  if (r.kind === "cancelled") return { ok: false, error: "This payment link was closed, so nothing was added. If it was for a booking, its deposit is already counted." };
   return { ok: false, error: "That didn't save. Try again." };
 }
 

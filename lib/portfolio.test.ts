@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectionBookingLink, collectionLine, collectionNameProblem, collectionSlug, freeUploadsLeft, planMessage, portfolioPlan, portfolioView, PORTFOLIO_FREE, PORTFOLIO_OPEN } from "./portfolio";
+import { collectionBookingLink, collectionLine, collectionNameProblem, collectionSlug, freeUploadsLeft, planMessage, portfolioPlan, portfolioView, PORTFOLIO_FREE, PORTFOLIO_OPEN, withServicePhotos } from "./portfolio";
 import type { Business, PortfolioPhoto } from "./types";
 
 const now = new Date("2026-12-10T10:00:00+01:00");
@@ -107,5 +107,22 @@ describe("free uploads, once", () => {
   it("says so in the banner", () => {
     expect(planMessage({ ...free, freeUsed: 12 }, { items: 4, collections: 0 })).toMatchObject({ tone: "free", title: "8 of your 20 free uploads left" });
     expect(planMessage({ ...free, freeUsed: 20 }, { items: 2, collections: 0 })).toMatchObject({ tone: "locked", title: "You've used your 20 free uploads" });
+  });
+});
+
+describe("withServicePhotos", () => {
+  const p = (id: string, collectionId?: string): PortfolioPhoto => ({ id, url: `https://x/${id}.webp`, thumbUrl: `https://x/${id}-t.webp`, collectionId });
+  it("own photo first, else the tied group's cover, never a random photo", () => {
+    const b = {
+      services: [
+        { id: "s1", name: "Bridal makeup", price: 150000 },
+        { id: "s2", name: "Soft glam", price: 25000, imageUrl: "https://x/own.webp" },
+        { id: "s3", name: "Gele", price: 10000 },
+      ],
+      collections: [{ id: "c1", name: "Bridal", slug: "bridal", serviceName: "Bridal makeup" }],
+      portfolio: [p("a"), p("b", "c1")],
+    };
+    const out = withServicePhotos(b.services, portfolioView(b as Pick<Business, "portfolio" | "collections" | "services">).collections);
+    expect(out.map((s) => s.imageUrl)).toEqual(["https://x/b.webp", "https://x/own.webp", undefined]);
   });
 });

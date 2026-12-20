@@ -20,7 +20,8 @@ const PROBLEM: Record<string, string> = {
 };
 
 // The demo (development only) asks Paystack for real (demoBanksAction, demoCheckAccountAction) and
-// saves nothing. If Paystack can't be reached it falls back to a short list and a pretend name.
+// saves nothing. If Paystack can't be reached it falls back to a short list, and a made-up number (or
+// no answer) gets a pretend name, so any 10 digits work as the demo says.
 const DEMO_BANKS: Bank[] = [
   { code: "044", name: "Access Bank" },
   { code: "058", name: "GTBank" },
@@ -54,7 +55,7 @@ export function PayBank({ value, onChange, demo = false }: { value: PickedBank; 
     setChecking(true);
     setError("");
     (demo
-      ? demoCheckAccountAction(bank, number).then((r) => (r.kind === "cant_check" ? ({ kind: "found", name: "ADA OKORO BEAUTY (DEMO)" } as const) : r))
+      ? demoCheckAccountAction(bank, number).then((r) => (r.kind === "cant_check" || r.kind === "not_found" ? ({ kind: "found", name: "ADA OKORO BEAUTY (DEMO)" } as const) : r))
       : checkAccountAction(bank, number))
       .then((r) => {
         if (asked.current !== key) return;

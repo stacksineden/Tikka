@@ -50,7 +50,7 @@ export function PlusValueCard({ value, priceKobo, preview = false, next }: { val
       )}
       {value.visits === 0 && (
         <div className="grid gap-2">
-          <p className="text-body text-ink-muted">Customers who come in with a Tikka from your drop, for their loyalty card reward, or through Bring a friend show here.</p>
+          <p className="text-body text-ink-muted">Customers who come in with a Tikka from your drop or for their loyalty card reward show here.</p>
           {steps.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {steps.map((s) => (

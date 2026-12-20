@@ -5,6 +5,7 @@ import { whenLabel } from "./bookings";
 import { CHECK_PAYMENTS_URL, transferAlertText, transferNudgeText } from "./transfers";
 import { dbTransferAlert } from "./transfers-db";
 import { BOOKING_ALERT_URL, bookingAlertText, DEPOSITS_LIVE_URL, depositsLiveText, depositText, LEAD_ALERT_URL, leadAlertText, PAY_ALERT_URL, payAlertText, testAlertText } from "./lead-alert";
+import { QUOTE_REQUEST_URL, requestAlertText } from "./quote-requests";
 import { adminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
 
@@ -74,6 +75,20 @@ export async function sendBookingAlert(bookingId: string): Promise<void> {
     await sendAll(a.subscriptions, { ...text, tag: `booking-${bookingId}`, url: BOOKING_ALERT_URL });
   } catch {
     // A booking never depends on its alert.
+  }
+}
+
+/** A bride asked for a quote: tell the business's owner(s). First name, service and day, never the number. Never throws. */
+export async function sendQuoteRequestAlert(requestId: string): Promise<void> {
+  try {
+    if (!setup()) return;
+    const { data } = await adminClient().rpc("quote_request_alert", { p_request: requestId });
+    const a = data as { business_name: string; first_name: string; service: string; day: string | null; subscriptions: Sub[] } | null;
+    if (!a || !a.subscriptions?.length) return;
+    const text = requestAlertText({ businessName: a.business_name, firstName: a.first_name, service: a.service, day: a.day });
+    await sendAll(a.subscriptions, { ...text, tag: `quote-request-${requestId}`, url: QUOTE_REQUEST_URL });
+  } catch {
+    // Asking never depends on its alert.
   }
 }
 

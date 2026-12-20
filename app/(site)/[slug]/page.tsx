@@ -19,6 +19,8 @@ import { PortfolioPage } from "@/components/business/styles/PortfolioPage";
 import { FilmPage } from "@/components/business/styles/FilmPage";
 import { CalendarSheet } from "@/components/business/CalendarSheet";
 import { BookingFlow } from "@/components/business/BookingFlow";
+import { QuoteRequestSheet } from "@/components/business/QuoteRequestSheet";
+import { areaExample } from "@/lib/nigeria";
 import { FriendWelcome } from "@/components/business/FriendWelcome";
 import { sheetTheme } from "@/lib/sheet-theme";
 import { reachLabel } from "@/lib/presets";
@@ -33,9 +35,9 @@ import { demoDepositRule, getBookingDeposits, getBookingRules, getTikkaForBookin
 import { paystackMode } from "@/lib/paystack";
 import { getBusinessBySlug, getBusinessReviews, getPageDrops, isDbId } from "@/lib/data";
 import { count, place } from "@/lib/format";
-import { bookingLink, bookingNumber, focalPosition, needsPrice, priceText, heroHeadline, isPageStyle, pageStyle, serviceGroups, showsLocation, visibleSections, whereLine, withGroups } from "@/lib/page";
+import { bookableOnline, bookingLink, bookingNumber, focalPosition, priceText, quoteWhatsApp, heroHeadline, isPageStyle, pageStyle, serviceGroups, showsLocation, visibleSections, whereLine, withGroups } from "@/lib/page";
 import { photoSrcSet } from "@/lib/media-path";
-import { collectionLine, portfolioView } from "@/lib/portfolio";
+import { collectionLine, portfolioView, withServicePhotos } from "@/lib/portfolio";
 import { SITE } from "@/lib/qr";
 import { formatTime } from "@/lib/setup";
 import type { Business, OpeningHours } from "@/lib/types";
@@ -179,8 +181,10 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
   const number = bookingNumber(b);
   // With bookings set up (docs/BOOKINGS.md), Book opens the calendar: only free times, and picking
   // one books it. Otherwise the WhatsApp request sheet, as before.
-  // Only priced services are booked online; "Ask for price" ones ask on WhatsApp (needsPrice()).
-  const bookable = b.services.filter((s) => s.id && !needsPrice(s));
+  // Only priced services are booked online; "Ask for price" ones ask on WhatsApp (needsPrice()), and
+  // quote services open Get a quote (bookableOnline()).
+  const bookable = b.services.filter(bookableOnline);
+  const quoteServices = b.services.filter((s) => s.quote);
   const calendar = !external && !!rules && bookable.length > 0;
   const sheet = calendar || (!external && !!number);
   const book = external ?? bookingLink(b) ?? (calendar ? "#book" : null);
@@ -189,6 +193,8 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
   const tikka = calendar && tikkaToken ? await getTikkaForBooking(tikkaToken, found.ownerId, b) : null;
   // Deposits (REVENUE_PLAN 5.4): shown on each service card and on the sheet before paying.
   const deposits = calendar ? await getBookingDeposits(found.ownerId, b, paystackMode()) : { counts: true, services: {} as Record<string, number> };
+  // Each service's link: a quote service asks on WhatsApp until the Get a quote sheet takes over.
+  const serviceLinks = b.services.map((s) => (s.quote ? (quoteWhatsApp(b, s) ?? "#quote") : (external ?? bookingLink(b, s) ?? (calendar ? "#book" : null))));
   const bookProps = { href: book ?? undefined, target: "_blank", rel: "noopener noreferrer", ...(sheet ? { "data-book": "" } : {}) };
   const call = b.actions.find((a) => a.kind === "call");
   const socials = b.actions.filter((a) => isSocial(a.kind));
@@ -211,6 +217,16 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
     <>
       {/* Counts the visit for the owner's Your page (a style preview isn't a visit). */}
       {!isPageStyle(sp.preview) && <PageViewBeacon slug={b.slug} />}
+      {quoteServices.length > 0 && (
+        <QuoteRequestSheet
+          slug={b.slug}
+          business={b.name}
+          services={quoteServices.map((s) => ({ name: s.name, people: !!s.perPerson || !!s.eventDay, description: s.description }))}
+          theme={sheetTheme(look, b.page?.galleryTone, b.brandColor, b.onBrandColor)}
+          whatsapp={number ? `https://wa.me/${number.slice(1)}` : null}
+          placeHint={areaExample(b.city) ? `e.g. ${areaExample(b.city)}, or the venue` : "The area, or the venue"}
+        />
+      )}
       {/* Bring a friend: who sent them and what they get. */}
       <FriendWelcome slug={b.slug} business={b.name} />
       {calendar && (b.trades?.length || isDbId(found.ownerId)) ? (
@@ -223,6 +239,10 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
             workPlace: b.workPlace ?? "shop",
             travelFee: b.travelFee ?? 0,
             reach: b.travelReach ? reachLabel(b.travelReach, b) : `Anywhere in ${b.city}`,
+            city: b.city,
+            state: b.state,
+            travelZones: b.travelZones,
+            travelReach: b.travelReach,
             address: b.address || place(b.area, b.city),
             rules: b.bookingRules ?? [],
             deposit: demoDepositRule(found.ownerId, b),
@@ -232,6 +252,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
             idChecked: b.idChecked,
           }}
           services={bookable}
+          quotes={quoteServices}
           theme={sheetTheme(look, b.page?.galleryTone, b.brandColor, b.onBrandColor)}
           tikka={tikka ?? undefined}
         />
@@ -259,7 +280,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
     book,
     bookProps,
     sheet,
-    serviceLinks: b.services.map((s) => external ?? bookingLink(b, s) ?? (calendar ? "#book" : null)),
+    serviceLinks,
     deposits: deposits.services,
     preview: isPageStyle(sp.preview) ? sp.preview : undefined,
   };
@@ -285,7 +306,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
           book={book}
           bookProps={bookProps}
           sheet={sheet}
-          serviceLinks={b.services.map((s) => external ?? bookingLink(b, s) ?? (calendar ? "#book" : null))}
+          serviceLinks={serviceLinks}
           deposits={deposits.services}
           preview={isPageStyle(sp.preview) ? sp.preview : undefined}
         />
@@ -432,9 +453,9 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
             <Heading id="services-h" n={n("services")} label="What we offer" title="Our services" center />
             <div className="mt-12">
               <ServicesSection
-                services={b.services}
+                services={withServicePhotos(b.services, work.collections)}
                 groups={serviceGroups(b.services)}
-                links={b.services.map((s) => external ?? bookingLink(b, s) ?? (calendar ? "#book" : null))}
+                links={serviceLinks}
                 sheet={sheet}
                 deposits={deposits.services}
                 brand={{ color: b.brandColor, on: b.onBrandColor, initials: b.initials }}

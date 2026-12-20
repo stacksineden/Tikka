@@ -21,6 +21,8 @@ end $$;
 reset role;
 
 update public.businesses set suspended = true where id = (select v from t where k = 'b');
+-- A visitor: nobody signed in (the owner's claims above would let them see their own business).
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
 set local role anon;
 do $$ begin

@@ -214,7 +214,7 @@ export function FilmPage(props: StylePageProps) {
                                 <span className="fm-scene-price">{s.price}</span>
                                 {s.linkProps && (
                                   <span className="fm-scene-book">
-                                    Book <ArrowUpRight size={15} aria-hidden="true" />
+                                    {s.action} <ArrowUpRight size={15} aria-hidden="true" />
                                     <span className="sr-only"> {s.name}</span>
                                   </span>
                                 )}

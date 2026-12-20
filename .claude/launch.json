@@ -10,6 +10,16 @@
       "port": 3000
     },
     {
+      "name": "tikka-3001",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "dev",
+        "--port",
+        "3001"
+      ],
+      "port": 3001
+    },
+    {
       "name": "page-styles",
       "runtimeExecutable": "python3",
       "runtimeArgs": [
