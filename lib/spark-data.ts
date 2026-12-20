@@ -8,9 +8,9 @@ import { watInstant, watParts } from "@/lib/bookings";
 import { getClients } from "@/lib/clients-data";
 import { nameFor, namesByPhone } from "@/lib/clients";
 import { getFollowUp } from "@/lib/follow-up-data";
-import { kindLabel } from "@/lib/follow-up";
+import { currentDropId, kindLabel } from "@/lib/follow-up";
 import { getLedger } from "@/lib/ledger-data";
-import { isDbId } from "@/lib/data";
+import { getDrops, isDbId } from "@/lib/data";
 import { depositsOf, moneyBetween, owedList, weekStart } from "@/lib/ledger";
 import { priceText } from "@/lib/page";
 import { siteUrl } from "@/lib/supabase/env";
@@ -86,12 +86,15 @@ export async function getSparkFacts(
     lastMonthStart.getTime() + (now.getTime() - monthStart.getTime()),
   );
 
-  const [bookings, ledger, clients, older] = await Promise.all([
+  const [bookings, ledger, clients, older, drops] = await Promise.all([
     getBookings(user, start, new Date(start.getTime() + 8 * DAY)),
     getLedger(user),
     getClients(user),
     getBookings(user, lastMonthStart, start),
+    getDrops(user, now).catch(() => []),
   ]);
+  // Only the current drop's unused Tikkas are worth asking about (like Follow up).
+  const currentDrop = currentDropId(drops);
   const names = namesByPhone(clients);
   const who = (phone: string | undefined, typed: string) =>
     nameFor(names, phone, typed);
@@ -135,7 +138,7 @@ export async function getSparkFacts(
       c.owedKobo > 0
     )
       continue;
-    if (c.openTikka && !c.openTikka.booked) {
+    if (c.openTikka && !c.openTikka.booked && !!currentDrop && c.openTikka.dropId === currentDrop) {
       seen.add(c.phone);
       people.push({
         name: c.name,

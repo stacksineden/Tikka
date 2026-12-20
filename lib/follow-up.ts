@@ -43,6 +43,17 @@ export function markOf(kind: string, ref: string): { kind: string; ref: string }
   return kind === "unused" ? { kind: "claimed", ref: ref.startsWith(UNUSED_REF) ? ref : `${UNUSED_REF}${ref}` } : { kind, ref };
 }
 
+/**
+ * The drop whose claimers Follow up chases: the live one, else the one that started last (sold out or
+ * ended; its Tikkas keep their own days). Drafts and drops not open yet never count.
+ */
+export function currentDropId(drops: { id: string; status: string; startsAt: string }[]): string | null {
+  const started = drops.filter((d) => d.status === "live" || d.status === "sold_out" || d.status === "ended");
+  const live = started.find((d) => d.status === "live");
+  if (live) return live.id;
+  return started.sort((a, b) => b.startsAt.localeCompare(a.startsAt))[0]?.id ?? null;
+}
+
 /** Someone sent a comeback message isn't asked again for this long. */
 export const BACK_AGAIN_DAYS = 60;
 /** How long a comeback offer lasts in the message. */
@@ -95,6 +106,12 @@ export interface FollowUpInput {
   link: string;
   /** The comeback offer in the owner's words, else the trade's default. */
   backOffer?: string | null;
+  /**
+   * The current drop (`currentDropId()`): only its claimers get the drop's rows (Claimed today,
+   * Hasn't come in yet, Runs out tomorrow). Claimers from earlier drops are followed up for their
+   * other reasons (due back, haven't been back, …), never sent a whole old list. Null: no drop yet.
+   */
+  currentDrop: string | null;
   now: Date;
 }
 
@@ -170,7 +187,8 @@ export function followUps(input: FollowUpInput): FollowUp[] {
     const phone = c.phone;
     const name = first(c.name);
     const found: Omit<FollowUp, "also" | "phone" | "clientKey" | "name">[] = [];
-    const tikkas = c.history.filter((h) => h.kind === "tikka" && h.status === "claimed" && h.claimId);
+    // Only the current drop's Tikkas (decided 20 Dec 2026: an owner sent a long list of old claimers).
+    const tikkas = c.history.filter((h) => h.kind === "tikka" && h.status === "claimed" && h.claimId && !!input.currentDrop && h.dropId === input.currentDrop);
 
     // Claimed today: thank them and get a time in the diary while it's fresh.
     for (const t of tikkas) {

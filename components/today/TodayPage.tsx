@@ -14,6 +14,7 @@ import { getClients } from "@/lib/clients-data";
 import { nameFor, namesByPhone, tikkaUseBy } from "@/lib/clients";
 import { owedList, owedOf, paidOf } from "@/lib/ledger";
 import { getDrops, getLeads, isDbId } from "@/lib/data";
+import { currentDropId } from "@/lib/follow-up";
 import { shortDate } from "@/lib/format";
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
 import type { Business, SessionUser } from "@/lib/types";
@@ -80,6 +81,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   }
   // A drop running now: how it's going, one tap from its results.
   const liveDrop = drops.find((x) => x.status === "live");
+  const currentDrop = currentDropId(drops);
   // Today, for that drop: who claimed, who came in, and who is booked in with their Tikka.
   const dropLeads = liveDrop ? (await getLeads(user).catch(() => [])).filter((l) => l.dropId === liveDrop.id) : [];
   // Sales with a pay link sent and not paid yet ("Pay link sent" instead of "Owes").
@@ -266,7 +268,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
             .filter((b) => b.status === "booked")
             .map((b) => ({ bookingId: b.id, phone: b.phone, name: who(b.phone, b.firstName), service: b.service, startsAt: b.startsAt, token: b.viewToken, leftKobo: bookingBill(b, paidFor.get(b.id)).leftKobo })),
           tikkas: clients
-            .filter((c) => c.phone && c.openTikka?.expiresAt && !c.openTikka.booked && watParts(c.openTikka.expiresAt).day === today)
+            // Only the current drop's Tikkas, like Follow up (lib/follow-up.ts currentDropId()).
+            .filter((c) => c.phone && c.openTikka?.expiresAt && !c.openTikka.booked && !!currentDrop && c.openTikka.dropId === currentDrop && watParts(c.openTikka.expiresAt).day === today)
             .map((c) => ({ key: c.key, phone: c.phone, name: c.name, reward: c.openTikka!.reward })),
           followUps: followUp,
           hours: business.hours,

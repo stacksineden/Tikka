@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Client, ClientVisit } from "./clients";
-import { cameBack, defaultBackOffer, dueGapDays, followUpNudgeText, followUps, markOf, offerWords, type FollowUpInput } from "./follow-up";
+import { cameBack, currentDropId, defaultBackOffer, dueGapDays, followUpNudgeText, followUps, markOf, offerWords, type FollowUpInput } from "./follow-up";
 
 const NOW = new Date("2026-12-13T15:00:00+01:00");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
 
 function client(name: string, phone: string, history: Partial<ClientVisit>[], extra: Partial<Client> = {}): Client {
-  const h = history.map((x) => ({ kind: "sale", title: "Soft glam", paidKobo: 0, owedKobo: 0, status: "paid", methods: [], at: daysAgo(1), ...x }) as ClientVisit).sort((a, b) => b.at.localeCompare(a.at));
+  // A Tikka comes from the current drop ("d2") unless the test says otherwise.
+  const h = history.map((x) => ({ kind: "sale", title: "Soft glam", paidKobo: 0, owedKobo: 0, status: "paid", methods: [], at: daysAgo(1), ...(x.kind === "tikka" ? { dropId: "d2" } : {}), ...x }) as ClientVisit).sort((a, b) => b.at.localeCompare(a.at));
   const came = h.filter((x) => ["came", "paid", "used"].includes(x.status));
   return { key: phone, name, phone, visits: came.length, spentKobo: 0, owedKobo: 0, noShows: 0, lastVisit: came[0]?.at, sources: [], joined: "walk_in", history: h, note: {}, ...extra } as Client;
 }
@@ -20,6 +21,7 @@ const base = (clients: Client[], more: Partial<FollowUpInput> = {}): FollowUpInp
   category: "Beauty",
   businessName: "Glow Studio",
   link: "https://usetikka.com/glow",
+  currentDrop: "d2",
   now: NOW,
   ...more,
 });
@@ -35,6 +37,24 @@ describe("offerWords", () => {
 });
 
 describe("followUps", () => {
+  it("follows up only the current drop's claimers, never a whole list from earlier drops", () => {
+    const now = client("Ada", "+2348030000001", [{ kind: "tikka", title: "Tikka: Free lashes", status: "claimed", claimId: "c1", at: daysAgo(3), expiresAt: daysAgo(-10) }]);
+    const before = client("Bola", "+2348030000002", [{ kind: "tikka", title: "Tikka: Free lashes", status: "claimed", claimId: "c2", dropId: "d1", at: daysAgo(4), expiresAt: daysAgo(-10) }]);
+    const today = client("Chi", "+2348030000003", [{ kind: "tikka", title: "Tikka: Free lashes", status: "claimed", claimId: "c3", dropId: "d1", at: daysAgo(0.1), expiresAt: daysAgo(-14) }]);
+    const tomorrow = client("Dupe", "+2348030000004", [{ kind: "tikka", title: "Tikka: Free lashes", status: "claimed", claimId: "c4", dropId: "d1", at: daysAgo(6), expiresAt: "2026-12-14T20:00:00+01:00" }]);
+    expect(followUps(base([now, before, today, tomorrow])).map((r) => [r.name, r.kind])).toEqual([["Ada", "unused"]]);
+    // No drop yet: nobody is chased for a Tikka.
+    expect(followUps(base([now], { currentDrop: null }))).toEqual([]);
+  });
+
+  it("knows the current drop: the live one, else the one that started last", () => {
+    const d = (id: string, status: string, startsAt: string) => ({ id, status, startsAt });
+    expect(currentDropId([d("a", "ended", "2026-11-01"), d("b", "live", "2026-12-01"), d("c", "scheduled", "2026-12-20")])).toBe("b");
+    expect(currentDropId([d("a", "ended", "2026-11-01"), d("b", "sold_out", "2026-12-01"), d("c", "draft", "2026-12-20")])).toBe("b");
+    expect(currentDropId([d("c", "scheduled", "2026-12-20")])).toBeNull();
+    expect(currentDropId([])).toBeNull();
+  });
+
   it("lists someone who claimed on an earlier day and hasn't come in, until it runs out", () => {
     const tola = client("Tola Ade", "+2348030000009", [{ kind: "tikka", title: "Tikka: ₦5,000 off any makeup", status: "claimed", claimId: "c7", at: daysAgo(4), expiresAt: daysAgo(-3) }]);
     const [row] = followUps(base([tola]));
