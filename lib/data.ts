@@ -61,7 +61,7 @@ import {
   type ConfirmResult,
   type DigitsResult,
 } from "./redeem";
-import { bounceBackLabel, DEFAULT_BOUNCE_BACK, LIMITS, publishWindowProblem, rewardLabel, runDaysFor, watToIso, type DraftReward, type DropDraft } from "./drop";
+import { bounceBackLabel, cardNameOf, DEFAULT_BOUNCE_BACK, LIMITS, publishWindowProblem, rewardLabel, runDaysFor, watToIso, type DraftReward, type DropDraft } from "./drop";
 import { appendCounts } from "./deck";
 import { evaluateGuarantee, guaranteeMessage, type GuaranteeClaim } from "./guarantee";
 import dropPacks from "./mock/drop_packs.json";
@@ -540,6 +540,7 @@ function toDrop(s: StoredDrop, now: Date): Drop {
     validWeekdays: d.validWeekdays,
     bounceBack: d.bounceBack?.on ? { reward: bounceBackLabel(d.bounceBack), validityDays: d.bounceBack.validityDays } : null,
     ignoredWarnings: d.ignoredWarnings,
+    cardName: d.cardName,
     publishedAt: s.publishedAt,
     tierId: s.tierId,
     tierMaxCards: s.tierMaxCards,
@@ -1874,6 +1875,7 @@ export async function demoClaim(businessSlug: string, dropSlug: string, name: st
     instruction: actionInstruction(next.reward),
     action: next.reward.type === "action" ? next.reward.action : undefined,
     terms: next.reward.terms,
+    cardName: cardNameOf(f.drop),
     code: generateCode(f.business.codePrefix),
     serial: serialLabel(next.serial, f.drop.total),
     total: f.drop.total,
@@ -1982,6 +1984,8 @@ export async function getCardImage(claimId: string): Promise<CardArt | null> {
     total: j.total,
     claimer: j.first_name,
     expiresAt: j.expires_at,
+    name: j.card_name ?? undefined,
+    brandColor: j.brand_color ?? undefined,
     businessName: j.business_name,
     codePrefix: j.code_prefix,
     where: place(j.area, j.city),

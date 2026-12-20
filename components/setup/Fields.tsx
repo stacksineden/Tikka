@@ -509,7 +509,7 @@ export function BackgroundField({
           {value.type === "color" ? "Your brand colour with Tikka's soft shapes." : "Tinted with your brand colour."}
         </p>
       )}
-      {value.type === "photo" && <p className="text-caption text-ink-muted">Photos without text work best. We crop it to the top of the card.</p>}
+      {value.type === "photo" && <p className="text-caption text-ink-muted">Photos without text work best. We crop it square for the frame on the card.</p>}
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => pick(e.target.files?.[0])} />
     </FieldShell>
   );

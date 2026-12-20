@@ -114,6 +114,8 @@ export async function dbCardImage(claimId: string): Promise<{
   total: number;
   first_name: string;
   expires_at: string;
+  card_name?: string | null;
+  brand_color?: string | null;
   business_name: string;
   code_prefix: string;
   business_slug: string;

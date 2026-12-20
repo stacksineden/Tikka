@@ -1,8 +1,11 @@
 import type { CSSProperties } from "react";
+import { bizSerif } from "@/components/business/fonts";
+import { deepen } from "@/lib/color";
 import { count } from "@/lib/format";
 import { packCountLabel, packLines, type PackItem } from "@/lib/pack";
 import type { Tier } from "@/lib/types";
 import { Spark, TearArrow, Tick } from "./glyphs";
+import { Stamp } from "./TikkaCard";
 
 export interface PackContents {
   legendary: number;
@@ -38,6 +41,7 @@ export function TikkaPack({
   meta,
   verified = false,
   nudge = false,
+  city = "",
 }: {
   businessName: string;
   initials: string;
@@ -59,14 +63,16 @@ export function TikkaPack({
   verified?: boolean;
   /** A small wiggle every few seconds until it's torn. */
   nudge?: boolean;
+  /** For the stamp's ring on the business's own wrapper. */
+  city?: string;
 }) {
   const Tag = as;
   if (items) {
     const { lines, more } = packLines(items);
     return (
       <Tag
-        className={`tk-pack tk-pack-biz${opening ? " is-opening" : ""}${empty ? " is-empty" : ""}${nudge && !opening && !empty ? " is-nudging" : ""}`}
-        style={{ "--biz": brandColor, "--on-biz": onBrandColor } as CSSProperties}
+        className={`tk-pack tk-pack-biz ${bizSerif.variable}${opening ? " is-opening" : ""}${empty ? " is-empty" : ""}${nudge && !opening && !empty ? " is-nudging" : ""}`}
+        style={{ "--biz": brandColor, "--on-biz": onBrandColor, "--biz-ink": deepen(brandColor, 4.5) } as CSSProperties}
         {...(as === "button"
           ? { type: "button" as const, onClick: onTear, "aria-label": `Tear open your Tikka from ${businessName}` }
           : { "aria-hidden": true })}
@@ -78,17 +84,9 @@ export function TikkaPack({
             TEAR HERE
           </span>
         </span>
-        <span className="tk-pack-body">
-          <span className="tk-foil" />
+        <span className="tk-pack-body tk-paper">
           <span className="tk-pack-in">
-            <span className={`tk-seal${logoUrl ? " has-logo" : ""}`}>
-              {logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="tk-seal-logo" src={logoUrl} alt="" width={64} height={64} />
-              ) : (
-                <span className="tk-seal-in">{initials}</span>
-              )}
-            </span>
+            <Stamp face={{ name: businessName, city, initials, logoUrl }} className="tk-p-stamp tk-pack-stamp" />
             <span className="tk-pack-name">{businessName}</span>
             {(meta || verified) && (
               <span className="tk-pack-meta">

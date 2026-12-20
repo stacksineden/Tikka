@@ -7,7 +7,7 @@ Read these before building anything:
 - `docs/TECH_PLAN.md` — data model, the claim function, WhatsApp flow, codes, payments, analytics.
 - `docs/BUILD_PROMPTS.md` — the milestones, in order. Build one at a time.
 - `design/BRAND.md` — the brand book: colour roles, type, the ticket shape, motion, voice.
-- `design/card-reference/` — the approved card prototype (wrapper, unwrap, hold, flip). Port its look and timings; don't redesign it.
+- `design/card-reference/` — the approved card prototype (wrapper, unwrap, hold, flip). Keep its motion and timings. The card's faces are The Print since 20 Dec 2026 (docs/REWARD_CARD.md, prototype `design/prototypes/reward-card.html`): don't redesign them either.
 - `docs/TARGET_BUSINESSES.md` — who Tikka is for, highest priority first (18 Dec 2026): bridal makeup and lash techs first; fashion and product sellers go to Tikka Studio, not Tikka.
 - `docs/PLAN_2027.md` — the founder's decisions on the 2027 plan (18 Dec 2026): Free and Tikka Plus only (no tiers), Tikka Plus ₦25,000 a month, the done-for-you setup leads, the bridal pack built in; what's still open.
 
@@ -106,7 +106,7 @@ We're building the screens before the database so the UI shows what the API need
 - Cancel a booking fully (15 Dec 2026; `supabase/migrations/20261231500000_cancel_booking_fully.sql`, test 147): `cancel_booking()` works on booked, held, came-in and no-show bookings (Calendar → More → Cancel the booking), cancels every open payment link made for it (`pay_links.booking_id` or its bill's `sale_id`) and removes its bill when nothing was paid on it; a bill with payments and a paid deposit stay recorded (the owner refunds if agreed).
 - One deposit per booking, once (20 Dec 2026, after Maril kay confirmed two ₦10,000 links for one booking; `supabase/migrations/20261231640000_one_deposit_link.sql`, test 161): `create_deposit_link()` gives back the booking's open deposit link for the same amount (`existing`) and cancels it for a new amount; once a booking's deposit is recorded by any route, its other open links are cancelled (`booking_deposit_closes_links` trigger); `answer_link_transfer()` refuses a link for a booking whose deposit came another way (`booking_paid`), and Check payments says so. The demo store mirrors it (`lib/paylinks-demo.ts`).
 - Next.js 16: `proxy.ts` replaces middleware, and `cacheComponents` is on, so session reads go inside `<Suspense>`. Read `node_modules/next/dist/docs/` before using an unfamiliar API (see AGENTS.md).
-- Card visuals live in `components/tikka/` (ported from `design/card-reference/`). A `.tk-stage` or `.tk-solo` always carries `data-theme="light"` so the night stage stays the same indigo in both themes.
+- Card visuals live in `components/tikka/` (motion ported from `design/card-reference/`; faces are The Print: paper, the business's background in a frame, its round stamp in `deepen()`ed colour, Fraunces, the card's name or tier as foil on the back, and a QR holding `counterLink()`; one reward drops name their card, `drops.card_name`, "Welcome" by default; `/dev/cards` shows them all). A `.tk-stage` or `.tk-solo` always carries `data-theme="light"` so the night stage stays the same indigo in both themes.
 
 ## Commands
 

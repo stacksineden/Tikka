@@ -516,7 +516,7 @@ export function ClaimFlow({
                   total={drop.total}
                   finish={drop.finish}
                   claimedBy={card && beat !== "opening" && !profileBeat ? card.claimer : undefined}
-                  reveal={card ? { tier: card.tier, reward: card.reward, instruction: card.instruction, terms: card.terms, code: card.code, expiry: shortDate(card.expiresAt).replace(/^\w+ /, ""), serial: card.serial, claimer: card.claimer } : undefined}
+                  reveal={card ? { tier: card.tier, name: card.cardName, reward: card.reward, instruction: card.instruction, terms: card.terms, code: card.code, expiry: shortDate(card.expiresAt).replace(/^\w+ /, ""), serial: card.serial, claimer: card.claimer, qr } : undefined}
                   className={beat === "opening" ? "tk-rising" : ""}
                 />
               </div>
@@ -544,6 +544,7 @@ export function ClaimFlow({
               meta={[face.category, place(face.area, face.city)].filter(Boolean).join(" · ")}
               verified={face.verified}
               nudge={beat === "sealed"}
+              city={face.city}
             />
           )}
           {beat === "revealed" && flippedHere && (

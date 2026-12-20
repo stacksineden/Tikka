@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { claimCookie, parseSource, VISITOR_COOKIE } from "@/lib/claim";
 import { demoClaim, getClaimStatus, posterOf, recordEvent, SHOW_DEMO_ON_MARKETPLACE } from "@/lib/data";
 import { qrSvg } from "@/lib/qr";
+import { counterLink } from "@/lib/codes";
+import { siteUrl } from "@/lib/supabase/env";
 
 // DEMO: stands in for click-to-claim on WhatsApp until M5. The real flow creates a claim
 // intent here and the card comes from claim_card() once the WhatsApp message arrives.
@@ -22,8 +24,8 @@ export async function POST(request: Request) {
   const source = parseSource(body.source);
   const posterId = source === "qr" ? await posterOf(body.business, body.posterId) : undefined;
   await recordEvent(result.dropId, "claim_completed", source, visitorId, posterId);
-  // The QR encodes the code only (TECH_PLAN §7).
-  const qr = await qrSvg(result.card.code);
+  // The QR opens the counter screen with the code checked, never used (counterLink(), rule 5).
+  const qr = await qrSvg(counterLink(result.card.code, siteUrl()));
   const res = NextResponse.json({ ok: true, card: result.card, qr, status: await getClaimStatus(result.card.token) });
   res.cookies.set(claimCookie(result.dropId), result.card.token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 60 });
   return res;

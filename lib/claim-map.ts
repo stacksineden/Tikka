@@ -14,6 +14,8 @@ export interface CardJson {
   reward: string;
   action: string | null;
   terms?: string | null;
+  /** One reward drops: the card's name (private.card_name()); null for tiered drops and next visits. */
+  card_name?: string | null;
   code: string;
   serial: number | null;
   total: number;
@@ -42,6 +44,7 @@ export function cardFrom(j: CardJson): ClaimedCard {
     instruction: j.action ? `${j.action} and show it at the counter` : undefined,
     action: j.action ?? undefined,
     terms: j.terms || undefined,
+    cardName: j.card_name || undefined,
     code: j.code,
     serial: j.serial === null ? "" : serialLabel(j.serial, j.total),
     total: j.total,
@@ -94,6 +97,7 @@ export function checkFrom(j: Record<string, unknown>): CheckResult {
         name: String(j.name ?? ""),
         reward: String(j.reward ?? ""),
         tier: TIER[(j.tier as CardJson["tier"]) ?? "common"] ?? "thank_you",
+        ...(typeof j.card_name === "string" && j.card_name ? { cardName: j.card_name } : {}),
         expiresAt: new Date(String(j.expires_at)).toISOString(),
         action: typeof j.action === "string" ? j.action : undefined,
         terms: typeof j.terms === "string" && j.terms ? j.terms : undefined,

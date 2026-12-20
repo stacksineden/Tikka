@@ -191,6 +191,23 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
     }
   }, [check]);
 
+  // Opened from a Tikka's QR (/app/redeem?c=…, counterLink()): check that code straight away. Checking
+  // never uses it (rule 5); the link is cleared so a reload doesn't check it again.
+  const fromLink = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (fromLink.current === undefined) {
+      fromLink.current = new URLSearchParams(window.location.search).get("c");
+      if (fromLink.current) window.history.replaceState(null, "", window.location.pathname);
+    }
+    const code = fromLink.current;
+    if (!code) return;
+    const t = setTimeout(() => {
+      fromLink.current = null;
+      void check(code);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [check]);
+
   // Open to the scanner (PRD B7). Stop the camera when leaving the screen.
   useEffect(() => {
     const t = setTimeout(startCamera, 0);
@@ -438,10 +455,8 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
                 <dd className="text-body-lg font-semibold text-success">{naira(paidOnline / 100)}</dd>
               </>
             )}
-            <dt className="text-label text-ink-muted">Tier</dt>
-            <dd>
-              <RarityBadge tier={view.result.tier} />
-            </dd>
+            <dt className="text-label text-ink-muted">{view.result.cardName ? "Card" : "Tier"}</dt>
+            <dd>{view.result.cardName ? <span className="text-body font-semibold">{view.result.cardName}</span> : <RarityBadge tier={view.result.tier} />}</dd>
             <dt className="text-label text-ink-muted">Expires</dt>
             <dd className="text-body">{shortDate(view.result.expiresAt)}</dd>
             {view.result.plannedVisitDate && (

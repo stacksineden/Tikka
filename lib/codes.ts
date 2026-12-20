@@ -38,11 +38,18 @@ export function generate(prefix: string, rng: Rng = cryptoRng()): string {
 
 /** Uppercase, strip spaces and dashes. Null if it can't be a code (wrong length or characters). */
 export function normalize(input: string): string | null {
-  const s = input.toUpperCase().replace(/[\s-]+/g, "");
+  // A Tikka's QR holds the counter link (counterLink()); the code is its ?c=.
+  const fromLink = /[?&]c=([^&#]+)/i.exec(input);
+  const s = (fromLink ? decodeURIComponent(fromLink[1]) : input).toUpperCase().replace(/[\s-]+/g, "");
   if (!/^[A-Z]{2}/.test(s) || s.length !== 7) return null;
   const body = s.slice(2);
   if ([...body].some((c) => !ALPHABET.includes(c))) return null;
   return `${s.slice(0, 2)}-${body}`;
+}
+
+/** What a Tikka's QR holds: the counter screen with the code checked (checking never uses it, rule 5). */
+export function counterLink(code: string, site = "https://usetikka.com"): string {
+  return `${site}/app/redeem?c=${encodeURIComponent(code)}`;
 }
 
 /** Offline check: the shape is right and the check character matches. */

@@ -109,6 +109,8 @@ export interface DropDraft {
   /** Drop-check warnings still showing at publish (set by the server). */
   ignoredWarnings: string[];
   copiedFrom?: string;
+  /** One reward drops: what the card is called ("Bridal VIP"); empty means "Welcome" (docs/REWARD_CARD.md). */
+  cardName?: string;
 }
 
 /** maxTotal is the most Tikkas in one drop without talking to Tikka (the paid level's max_cards, 1,000). */
@@ -492,6 +494,42 @@ export function toOneReward(d: DropDraft): DropDraft {
   return withThankYouFilled({ ...d, mix: "custom", rewards: keep.length ? keep : [newReward("thank_you", {})] });
 }
 
+/* ------------------------------------------------------ the card's name */
+// The Print (docs/REWARD_CARD.md, built 20 Dec 2026): a one-reward card says its name where the tier
+// used to be. Mirrors drops.card_name's check and private.card_name() (20261231650000_card_name.sql).
+
+export const CARD_NAME_MAX = 20;
+export const CARD_NAME_DEFAULT = "Welcome";
+const CARD_NAME_BANNED = /(legendary|rare|\bwin|winner|luck|jackpot|odds|\bbet\b|stake|lottery|raffle|prize)/i;
+
+/** Spaces squeezed, at most 20 characters; empty means the default. */
+export function cleanCardName(name: string | undefined): string {
+  return (name ?? "").trim().replace(/\s+/g, " ").slice(0, CARD_NAME_MAX);
+}
+
+/** What's wrong with the name, in the owner's words, or null. */
+export function cardNameProblem(name: string | undefined): string | null {
+  const n = cleanCardName(name);
+  if (!n) return null;
+  if (n.length < 2) return "Use at least 2 letters, or leave it empty for “Welcome”.";
+  if (CARD_NAME_BANNED.test(n)) return "Pick other words. The card can't use tier names or words about chance.";
+  return null;
+}
+
+/** The name the card shows: one-reward drops only (else the tier shows), the owner's or "Welcome". */
+export function cardNameOf(d: { rewards: { tier: string }[]; cardName?: string }): string | undefined {
+  if (!d.rewards.length || d.rewards.some((r) => r.tier !== "thank_you")) return undefined;
+  const n = cleanCardName(d.cardName);
+  return n && !cardNameProblem(n) ? n : CARD_NAME_DEFAULT;
+}
+
+/** Ideas under the name box, by trade. */
+export function cardNameIdeas(category: string): string[] {
+  const c = category.toLowerCase();
+  const first = /makeup|beauty|gele|bridal|lash/.test(c) ? ["Bridal VIP"] : /photo|video|studio/.test(c) ? ["Studio VIP"] : [];
+  return [...first, "Founding client", "VIP guest", "Friends & family"];
+}
+
 /** The price at which One reward is suggested: the business's middle priced service at ₦100,000 or more. */
 export const ONE_REWARD_FROM_NAIRA = 100_000;
 export function suggestOneReward(services: { price?: number | null; priceKind?: string }[]): boolean {
@@ -565,7 +603,8 @@ export function validateStep3(d: DropDraft): Errors {
 }
 
 export function validateDraft(d: DropDraft, now: Date): Errors {
-  return { ...validateStep1(d, now), ...validateStep2(d), ...validateStep3(d) };
+  const named = cardNameOf(d) ? cardNameProblem(d.cardName) : null;
+  return { ...validateStep1(d, now), ...validateStep2(d), ...validateStep3(d), ...(named ? { cardName: named } : {}) };
 }
 
 /* ------------------------------------------------------- size advice */

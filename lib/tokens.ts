@@ -9,4 +9,9 @@ export const TOKENS = {
   gold: "#F4B63F",
   rarityCommon: "#C9C4E6",
   rarityLegendary: "#FF5C8A",
+  surface: "#FAF7F2",
+  ink: "#17112F",
+  inkMuted: "#5E5873",
+  line: "#E4DDD2",
+  onGold: "#17112F",
 } as const;

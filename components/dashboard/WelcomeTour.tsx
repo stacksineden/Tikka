@@ -62,6 +62,7 @@ function TearDemo() {
             meta={`${FACE.category} · ${place(FACE.area, FACE.city)}`}
             verified={FACE.verified}
             nudge={beat === "sealed"}
+            city={FACE.city}
           />
         )}
         {beat !== "sealed" && (

@@ -72,6 +72,8 @@ The business page (`usetikka.com/[slug]`, its collection pages too) is the busin
 
 ### Shape: the ticket
 
+> **The reward card is The Print since 20 Dec 2026** (docs/REWARD_CARD.md): a numbered print on textured paper, same 5:7 shape, no notches or stub on the card itself. The ticket shape below still holds for the logo, the sealed wrapper, posters and the redeem panel.
+
 - The Tikka card is portrait, **5:7**, with `radius-card` corners. A perforation crosses it at 72% of its height, with half-circle notches of `radius-md` cut into both edges. Below the perforation is the stub.
 - The notch-and-perforation is Tikka's signature: reuse it sparingly elsewhere (the redeem panel, receipts, the WhatsApp card image), never as decoration on ordinary panels.
 - Buttons and panels use `radius-md`; inputs and badges `radius-sm`; counters, badges and the claim button on phones `radius-pill`.

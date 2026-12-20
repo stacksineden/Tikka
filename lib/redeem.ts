@@ -82,6 +82,8 @@ export type CheckResult =
       name: string;
       reward: string;
       tier: Tier;
+      /** One reward drops: the card's name ("Welcome"), shown instead of the tier. */
+      cardName?: string;
       expiresAt: string;
       action?: string;
       /** The reward's condition, so staff check it before confirming. */
@@ -204,6 +206,7 @@ export function checkClaim(claim: ClaimRecord | undefined, ownerId: string, code
     name: displayName(claim.card.claimer, claim.lastInitial),
     reward: claim.card.reward,
     tier: claim.card.tier,
+    cardName: claim.card.cardName,
     expiresAt: claim.card.expiresAt,
     action: claim.card.action,
     terms: claim.card.terms,

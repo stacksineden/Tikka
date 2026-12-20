@@ -6,6 +6,8 @@ import { claimMessageUrl } from "@/lib/claim-map";
 import { getPublicDrop, isDbId, posterOf } from "@/lib/data";
 import { openForThisVisitor } from "@/lib/launch";
 import { qrSvg } from "@/lib/qr";
+import { counterLink } from "@/lib/codes";
+import { siteUrl } from "@/lib/supabase/env";
 import { tooMany } from "@/lib/rate-limit";
 
 // Click-to-claim for drops in the database (TECH_PLAN §5). POST: the claim sheet gets its
@@ -46,8 +48,8 @@ export async function GET(request: NextRequest) {
   if (r.kind !== "ready") return NextResponse.json({ kind: r.kind }, { headers: { "Cache-Control": "no-store" } });
   // They're about to flip it here, so the WhatsApp link later opens it straight away.
   await dbRevealCard(r.card.token);
-  // The QR encodes the code only (TECH_PLAN §7).
-  const res = NextResponse.json({ kind: "ready", card: r.card, qr: await qrSvg(r.card.code), status: r.status }, { headers: { "Cache-Control": "no-store" } });
+  // The QR opens the counter screen with the code checked, never used (counterLink(), rule 5).
+  const res = NextResponse.json({ kind: "ready", card: r.card, qr: await qrSvg(counterLink(r.card.code, siteUrl())), status: r.status }, { headers: { "Cache-Control": "no-store" } });
   // Coming back to the page shows the card again.
   res.cookies.set(claimCookie(r.dropId), r.card.token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 60 });
   return res;

@@ -3,10 +3,11 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { TextInput } from "@/components/setup/Fields";
 import type { CardFace } from "@/components/tikka/TikkaCard";
-import { LIMITS, rewardFromText, rewardLabel, rewardText, splitCondition, withTerms, type DraftReward, type DropDraft, type Errors } from "@/lib/drop";
+import { cardNameOf, LIMITS, rewardFromText, rewardLabel, rewardText, splitCondition, withTerms, type DraftReward, type DropDraft, type Errors } from "@/lib/drop";
 import { count, percent } from "@/lib/format";
 import type { DropTemplate } from "@/lib/templates";
 import type { Tier } from "@/lib/types";
+import { CardNameField } from "./CardNameField";
 import { LiveCard } from "./LiveCard";
 
 export const TIER_COPY: Record<Tier, { word: string; heading: string; sub: string; share: string; placeholder: string }> = {
@@ -64,6 +65,8 @@ export function TierStep({
   onReward,
   onRemove,
   one = false,
+  category = "",
+  onCardName,
 }: {
   tier: Tier;
   draft: DropDraft;
@@ -77,6 +80,9 @@ export function TierStep({
   onRemove: (id: string) => void;
   /** One reward: everyone gets this card. */
   one?: boolean;
+  category?: string;
+  /** One reward: the card's name changes. */
+  onCardName?: (v: string) => void;
 }) {
   const copy = one ? { ...TIER_COPY[tier], heading: "Your reward", sub: "Everyone who claims gets this. Make it worth a visit: a sure reward people want brings them in." } : TIER_COPY[tier];
   const rewards = filled.rewards.filter((r) => r.tier === tier);
@@ -89,7 +95,7 @@ export function TierStep({
         <p className="text-caption mb-3 text-center font-mono uppercase tracking-[0.12em] text-on-night-muted">How customers see it</p>
         <div className="flex justify-center">
           <div className="[zoom:0.66] lg:[zoom:1]">
-            <LiveCard reward={first} face={face} total={draft.total} finish={draft.finish} prefix={face.prefix} expiry={expiry} />
+            <LiveCard reward={first} face={face} total={draft.total} finish={draft.finish} prefix={face.prefix} expiry={expiry} name={cardNameOf(draft)} />
           </div>
         </div>
       </div>
@@ -115,6 +121,7 @@ export function TierStep({
             onRemove={i > 0 ? () => onRemove(r.id) : undefined}
           />
         ))}
+        {one && onCardName && <CardNameField value={draft.cardName ?? ""} category={category} error={errors.cardName} onChange={onCardName} />}
       </div>
     </div>
   );

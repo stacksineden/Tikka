@@ -3,8 +3,11 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { deepen } from "./color";
 import { count, place } from "./format";
 import { packCountLabel, packLines } from "./pack";
+import { printWave } from "./print-wave";
+import { initialsFrom } from "./setup";
 import { TOKENS } from "./tokens";
 import type { Business, PublicDrop } from "./types";
 
@@ -28,6 +31,32 @@ function loadFonts() {
   return fonts;
 }
 
+let serifFonts: Promise<{ name: string; data: ArrayBuffer; weight: 400; style: "normal" | "italic" }[]> | undefined;
+
+/** Fraunces (The Print's serif) as TTF, upright and italic; the built-in font if offline. */
+function loadSerif() {
+  serifFonts ??= Promise.all(
+    (["normal", "italic"] as const).map(async (style) => {
+      const axis = style === "italic" ? "ital,wght@1,400" : "wght@400";
+      const css = await fetch(`https://fonts.googleapis.com/css2?family=Fraunces:${axis}`).then((r) => r.text());
+      const url = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1];
+      if (!url) throw new Error("no ttf");
+      return { name: "Fraunces", data: await fetch(url).then((r) => r.arrayBuffer()), weight: 400 as const, style };
+    }),
+  ).catch(() => []);
+  return serifFonts;
+}
+
+let inkLockup: Promise<string> | undefined;
+
+/** "Made with Tikka"'s one-colour lockup, in ink, as a data URI. */
+function loadInkLockup() {
+  inkLockup ??= readFile(join(process.cwd(), "public/brand/tikka-lockup-mono-ink.svg")).then(
+    (svg) => `data:image/svg+xml;base64,${svg.toString("base64")}`,
+  );
+  return inkLockup;
+}
+
 let wordmarkUri: Promise<string> | undefined;
 
 /** The wordmark as a data URI: the image renderer won't fetch from our own host. */
@@ -39,6 +68,16 @@ function loadWordmark() {
 }
 
 const mono = { fontFamily: "monospace", letterSpacing: 3, textTransform: "uppercase" as const };
+
+/** Two token colours mixed, t of b (0 to 1): the image renderer has no color-mix(). */
+function mix(a: string, b: string, t: number): string {
+  const rgb = (hex: string) => {
+    const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const [x, y] = [rgb(a), rgb(b)];
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(",")})`;
+}
 
 /** A colour from a hex with some transparency: the image renderer has no color-mix(). */
 function alpha(hex: string, a: number): string {
@@ -231,6 +270,10 @@ export async function dropImage(b: Business, drop: PublicDrop, layout: Layout, l
 /** What the card image shows: the card back, without the code (the image gets shared). */
 export interface CardArt {
   tier: "legendary" | "rare" | "thank_you";
+  /** One reward drops: the card's name, shown in gold instead of the tier. */
+  name?: string;
+  /** The business's colour, deepened for the border and rule. */
+  brandColor?: string;
   reward: string;
   action?: string;
   serial: string;
@@ -245,48 +288,82 @@ export interface CardArt {
   getYours?: string;
 }
 
-const TIER_COLOR = { legendary: TOKENS.rarityLegendary, rare: TOKENS.gold, thank_you: TOKENS.rarityCommon } as const;
 const TIER_NAME = { legendary: "Legendary", rare: "Rare", thank_you: "Thank-you" } as const;
 const PIPS = { thank_you: 1, rare: 2, legendary: 3 } as const;
 
-/** The revealed card (1080×1350), for the WhatsApp card message and "Share my Tikka". */
+/** The revealed card (1080×1350), for the WhatsApp card message and "Share my Tikka": The Print's
+ *  back on the night stage (docs/REWARD_CARD.md). Never the code (masked "BB-•••••") or the QR. */
 export async function cardImage(c: CardArt): Promise<ImageResponse> {
-  const [wordmark, loadedFonts] = await Promise.all([loadWordmark(), loadFonts()]);
-  const rar = TIER_COLOR[c.tier];
+  const [ink, wordmark, loadedFonts, serif] = await Promise.all([loadInkLockup(), loadWordmark(), loadFonts(), loadSerif()]);
   const s = 2;
-  const got = c.tier === "thank_you" ? "Thank you for coming through" : "You got a reward!";
+  const W = 280 * s;
+  const H = 392 * s;
+  const bizInk = deepen(c.brandColor ?? TOKENS.brand, 4.5);
   const till = new Date(c.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+  // The same foils as the card (tikka.css .tk-p-tier): a named card and Rare in gold, Legendary in
+  // rainbow, Thank-you in pearl.
+  const gold = `linear-gradient(120deg, ${mix(TOKENS.gold, TOKENS.ink, 0.45)} 0%, ${TOKENS.gold} 24%, ${mix(TOKENS.gold, TOKENS.surface, 0.65)} 42%, ${TOKENS.gold} 58%, ${mix(TOKENS.gold, TOKENS.ink, 0.4)} 100%)`;
+  const foil =
+    c.name || c.tier === "rare"
+      ? gold
+      : c.tier === "legendary"
+        ? `linear-gradient(120deg, ${TOKENS.rarityLegendary} 0%, ${TOKENS.gold} 24%, ${mix(TOKENS.rarityCommon, TOKENS.surface, 0.6)} 44%, ${TOKENS.rarityLegendary} 64%, ${TOKENS.gold} 100%)`
+        : `linear-gradient(120deg, ${mix(TOKENS.rarityCommon, TOKENS.ink, 0.45)} 0%, ${mix(TOKENS.rarityCommon, TOKENS.surface, 0.65)} 28%, ${TOKENS.surface} 44%, ${TOKENS.rarityCommon} 62%, ${mix(TOKENS.rarityCommon, TOKENS.ink, 0.3)} 100%)`;
+  const serifFamily = serif.length ? "Fraunces" : "Bricolage";
 
   const art = (
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: TOKENS.night, color: TOKENS.onNight, fontFamily: "Bricolage" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={wordmark} width={146} height={51} alt="" />
-      <div style={{ position: "relative", display: "flex", flexDirection: "column", width: 280 * s, height: 392 * s, marginTop: 56, borderRadius: 18 * s, overflow: "hidden", background: TOKENS.nightRaised }}>
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: `${18 * s}px ${18 * s}px 0` }}>
-          <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 6 * s, padding: `${4 * s}px ${10 * s}px`, borderRadius: 999, border: `${1.5 * s}px solid ${rar}`, color: rar, fontSize: 11 * s, ...mono, letterSpacing: 1.5 * s }}>
-            {Array.from({ length: PIPS[c.tier] }, (_, i) => (
-              <div key={i} style={{ width: 6 * s, height: 6 * s, borderRadius: 6 * s, background: rar }} />
-            ))}
-            {TIER_NAME[c.tier]}
+      <div style={{ position: "relative", display: "flex", width: W, height: H, marginTop: 56, borderRadius: 18 * s, overflow: "hidden", background: TOKENS.surface, color: TOKENS.ink, boxShadow: "0 40px 80px rgba(0,0,0,.45)" }}>
+        <svg width={W} height={H} viewBox="0 0 280 392" style={{ position: "absolute", left: 0, top: 0 }}>
+          {printWave().map((d, i) => (
+            <path key={i} d={d} fill="none" stroke={bizInk} strokeWidth={0.5} strokeOpacity={0.5} />
+          ))}
+        </svg>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", position: "absolute", left: 22 * s, right: 22 * s, top: 24 * s, bottom: 16 * s }}>
+          <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <div style={{ display: "flex", width: 34 * s, height: 3 * s, background: bizInk, marginBottom: 9 * s }} />
+              <div style={{ display: "flex", maxWidth: 180 * s, fontSize: 9.5 * s, fontWeight: 500, letterSpacing: 1.9 * s, textTransform: "uppercase", color: TOKENS.inkMuted, marginBottom: 11 * s }}>
+                {c.businessName} presents
+              </div>
+            </div>
+            {c.serial && <div style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", fontSize: 11 * s, ...mono, letterSpacing: 1.1 * s, color: mix(TOKENS.ink, TOKENS.surface, 0.62) }}>No. {c.serial}</div>}
           </div>
-          <svg width={76 * s} height={76 * s} viewBox="0 0 24 24" style={{ margin: `${14 * s}px auto 0` }}>
-            <path d={SPARK} fill={rar} />
-          </svg>
-          <div style={{ display: "flex", marginTop: "auto", fontSize: 25 * s, fontWeight: 800, lineHeight: 1.12, letterSpacing: -1 }}>{got}</div>
-          <div style={{ display: "flex", marginTop: 4 * s, fontSize: 12 * s, fontWeight: 500, color: TOKENS.onNightMuted }}>
-            from {c.businessName} · {c.where}
+          <div style={{ display: "flex", alignItems: "center", gap: 7 * s, height: 24 * s, padding: `0 ${11 * s}px`, borderRadius: 999, backgroundImage: foil, color: TOKENS.onGold, fontSize: 10.5 * s, fontWeight: 800, letterSpacing: 1.5 * s, textTransform: "uppercase" }}>
+            {c.name ? (
+              <svg width={11 * s} height={11 * s} viewBox="0 0 24 24">
+                <path d={SPARK} fill={TOKENS.onGold} />
+              </svg>
+            ) : (
+              <div style={{ display: "flex", gap: 3 * s }}>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} style={{ width: 5 * s, height: 5 * s, borderRadius: 5 * s, background: TOKENS.onGold, opacity: i < PIPS[c.tier] ? 1 : 0.25 }} />
+                ))}
+              </div>
+            )}
+            {c.name ?? TIER_NAME[c.tier]}
           </div>
-          <div style={{ display: "flex", marginTop: 10 * s, padding: `${10 * s}px 0 ${12 * s}px`, borderTop: `1px solid rgba(246,243,255,.18)`, fontSize: 10 * s, ...mono, letterSpacing: 1 * s }}>
-            Issued to {c.claimer}
-            {c.serial ? ` · No. ${c.serial} / ${count(c.total)}` : ""}
+          <div style={{ display: "flex", marginTop: 11 * s, fontFamily: serifFamily, fontWeight: 400, fontSize: 26 * s, lineHeight: 1.12, letterSpacing: -0.4 * s }}>{c.reward}</div>
+          {c.action && <div style={{ display: "flex", marginTop: 5 * s, fontSize: 11.5 * s, fontWeight: 500, color: TOKENS.inkMuted }}>{c.action}</div>}
+          <div style={{ display: "flex", marginTop: 8 * s, fontFamily: serifFamily, fontStyle: "italic", fontSize: 16 * s }}>for {c.claimer}</div>
+          {/* The business's stamp, where the QR sits on the real card (the image never carries it). */}
+          <div style={{ display: "flex", alignSelf: "flex-end", marginTop: "auto", marginBottom: 12 * s, width: 76 * s, height: 76 * s, borderRadius: 999, border: `${1.6 * s}px solid ${bizInk}`, alignItems: "center", justifyContent: "center", transform: "rotate(-12deg)" }}>
+            <div style={{ display: "flex", width: 52 * s, height: 52 * s, borderRadius: 999, border: `${0.8 * s}px solid ${bizInk}`, alignItems: "center", justifyContent: "center", color: bizInk, fontFamily: serifFamily, fontSize: 20 * s }}>
+              {initialsFrom(c.businessName)}
+            </div>
           </div>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", height: 392 * s * 0.28, padding: `${14 * s}px ${18 * s}px`, background: rar, color: TOKENS.night }}>
-          <div style={{ display: "flex", fontSize: 21 * s, fontWeight: 800, lineHeight: 1.14, letterSpacing: -0.8 }}>{c.reward}</div>
-          {c.action && <div style={{ display: "flex", fontSize: 11.5 * s, fontWeight: 500, marginTop: 2 * s }}>{c.action}</div>}
-          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 * s, fontSize: 13 * s, ...mono, letterSpacing: 1 * s }}>
-            <span>{c.codePrefix}-•••••</span>
-            <span>Till {till}</span>
+          <div style={{ display: "flex", flexDirection: "column", width: "100%", borderTop: `${s}px dashed ${TOKENS.line}`, paddingTop: 9 * s }}>
+            <div style={{ display: "flex", fontSize: 18 * s, ...mono, letterSpacing: 1.8 * s, color: TOKENS.ink }}>{c.codePrefix}-•••••</div>
+            <div style={{ display: "flex", fontSize: 10.5 * s, fontWeight: 500, color: TOKENS.inkMuted }}>
+              {c.where} · use by {till}
+            </div>
+          </div>
+          <div style={{ display: "flex", alignSelf: "flex-end", alignItems: "center", gap: 4 * s, marginTop: 7 * s, fontSize: 9 * s, fontWeight: 500, opacity: 0.6 }}>
+            Made with
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={ink} width={34 * s} height={10 * s} alt="" />
           </div>
         </div>
       </div>
@@ -304,7 +381,7 @@ export async function cardImage(c: CardArt): Promise<ImageResponse> {
   return new ImageResponse(art, {
     width: 1080,
     height: 1350,
-    fonts: loadedFonts,
+    fonts: [...loadedFonts, ...serif],
     // The card can change state (used, expired) but the image only shows what doesn't.
     headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" },
   });
