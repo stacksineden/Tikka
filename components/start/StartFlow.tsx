@@ -225,6 +225,8 @@ interface StartFlowProps {
   draftKey?: string;
   /** Their business already exists (they left after the services screen): pick up from what's saved. */
   resume?: SetupResume;
+  /** Setup is finished and this is its last screen ("Your page is live!", `?live=1`). */
+  live?: boolean;
 }
 
 /** referredBy: whose /join link brought them (read from the cookie on the server), shown on the name step. */
@@ -235,6 +237,7 @@ function StartFlowScreens({
   referredBy,
   draftKey,
   resume,
+  live = false,
   draft,
 }: StartFlowProps & { draft: SetupDraft | null }) {
   const r = resume;
@@ -257,7 +260,7 @@ function StartFlowScreens({
   });
   const p = pre;
   // Where they left off, else photos (or hours, if they have 3 already), else the start.
-  const [step, setStep] = useState<Step>(p?.step ?? post?.step ?? (r ? (r.photos.length >= MIN_PHOTOS ? "hours" : "photos") : "trade"));
+  const [step, setStep] = useState<Step>(live && r ? "live" : (p?.step ?? post?.step ?? (r ? (r.photos.length >= MIN_PHOTOS ? "hours" : "photos") : "trade")));
   const [pending, start] = useTransition();
   const [problem, setProblem] = useState<string>();
 
@@ -483,6 +486,12 @@ function StartFlowScreens({
             : depositMode === "off" || !forAppointments
               ? { mode: "off" as const, counts }
               : undefined;
+      // Saving finishes setup and refreshes this page; ?live=1 keeps it here for "Your page is live!".
+      if (then === "live") {
+        const u = new URL(window.location.href);
+        u.searchParams.set("live", "1");
+        window.history.replaceState(null, "", u);
+      }
       const r = await saveStartMoney({ ownerName: idName, deposit, eventPercent: forEvents ? (eventPercent ?? undefined) : undefined, rules: rules ?? [] });
       if (!r.ok) return setProblem(r.error);
       if (deposit && deposit.mode !== "off") track(EVENTS.depositsOn, { where: "setup", mode: deposit.mode });

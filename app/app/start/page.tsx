@@ -27,7 +27,11 @@ async function Start({ searchParams }: { searchParams: Promise<Record<string, st
   const b = await getBusiness(user);
   // Set up the old way, or setup already finished: the dashboard. A business still in setup (they left
   // after the services screen) picks up where it stopped, filled in from what's saved (14 Dec 2026).
-  if (b && (!b.trades?.length || (await setupFinished(b)))) redirect("/app");
+  // `?live=1`: setup was just finished on this phone. Saving the last step refreshes this page, and
+  // without it the redirect below would skip "Your page is live!" (and the ID card on it) (20 Dec 2026).
+  const live = (await searchParams).live === "1";
+  const finished = b ? !b.trades?.length || (await setupFinished(b)) : false;
+  if (b && finished && !(live && b.trades?.length)) redirect("/app");
   const booking = b ? await getBookingSetup(user).catch(() => null) : null;
   // Came through someone's /join link: show who, so they can see it's right (or change it).
   const code = real ? (await cookies()).get(REF_COOKIE)?.value : undefined;
@@ -42,6 +46,7 @@ async function Start({ searchParams }: { searchParams: Promise<Record<string, st
       ownerName={user.name}
       draftKey={`tikka.setup.${user.id}`}
       referredBy={who && code ? { code, name: who.name } : undefined}
+      live={finished && live}
       resume={
         b
           ? {
