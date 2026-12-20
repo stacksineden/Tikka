@@ -33,7 +33,7 @@ async function Start({ searchParams }: { searchParams: Promise<Record<string, st
   const code = real ? (await cookies()).get(REF_COOKIE)?.value : undefined;
   const who = code ? await dbReferralWho(code).catch(() => null) : null;
   // Paid by transfer, the bank account comes into setup (docs/DIRECT_TRANSFERS.md §12).
-  // The demo can try it either way: "Start a new business (demo, paid by bank transfer)" adds ?transfers=1.
+  // The demo always goes the transfer way (startNewDemoBusiness() adds ?transfers=1), as production does.
   const transfers = real ? await dbDirectTransfersOn() : (await searchParams).transfers === "1";
   return (
     <StartFlow
