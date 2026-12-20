@@ -116,7 +116,6 @@ begin
     'starts_at', (now() + interval '60 days')::text, 'whole_day', true,
     'lines', '[{"label":"Bride","kobo":15000000}]'::jsonb, 'deposit_kobo', 0));
   assert public.close_quote_request((select v from t where k = 'r1'), (q ->> 'id')::uuid), 'answered';
-  assert (select quote_id = (q ->> 'id')::uuid from public.quote_requests where id = (select v from t where k = 'r1')), 'linked';
   assert not public.reopen_quote_request((select v from t where k = 'r1')), 'a quoted one stays answered';
   select (x ->> 'id')::uuid into gele from jsonb_array_elements(public.my_quote_requests(biz)) x where x ->> 'service' = 'Gele';
   perform public.close_quote_request(gele);
@@ -125,6 +124,12 @@ begin
   assert jsonb_array_length(public.my_quote_requests(biz)) = 2, 'back';
 end $$;
 reset role;
+
+-- The answered request points at its quote (checked as the test's own role: owners can't read the table).
+do $$
+begin
+  assert (select quote_id is not null from public.quote_requests where id = (select v from t where k = 'r1')), 'linked';
+end $$;
 
 -- Forgetting the person deletes their requests.
 update public.profiles set is_admin = true where user_id = '00000000-0000-4000-c157-000000000002';

@@ -38,7 +38,7 @@ begin
   insert into t values ('q1', (r ->> 'id')::uuid);
   insert into tok values ('q1', r ->> 'token');
   -- The server adds up the total.
-  assert (select total_kobo from public.quotes where id = (r ->> 'id')::uuid) = 21000000, 'total ₦210,000';
+  assert (select (x ->> 'total_kobo')::int from jsonb_array_elements(public.my_quotes(biz)) x where x ->> 'id' = r ->> 'id') = 21000000, 'total ₦210,000';
   -- Changing keeps the link.
   r := public.save_quote(biz, (r ->> 'id')::uuid, base || '{"note":"Touch-up kit included"}');
   assert r ->> 'token' = (select v from tok where k = 'q1'), 'same link after a change';
