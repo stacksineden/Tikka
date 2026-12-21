@@ -6,6 +6,10 @@ import { packCountLabel, packLines, type PackItem } from "@/lib/pack";
 import type { Tier } from "@/lib/types";
 import { Spark, TearArrow, Tick } from "./glyphs";
 import { Stamp } from "./TikkaCard";
+import { rosette } from "@/lib/guilloche";
+
+/** The engraved rosette watermark in the paper wrapper, worked out once. */
+const MARK = rosette(100, 100, 92, 3, 220);
 
 export interface PackContents {
   legendary: number;
@@ -85,8 +89,15 @@ export function TikkaPack({
           </span>
         </span>
         <span className="tk-pack-body tk-paper">
+          <svg className="tk-pack-mark" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+            {MARK.map((d, i) => (
+              <path key={i} d={d} />
+            ))}
+          </svg>
           <span className="tk-pack-in">
-            <Stamp face={{ name: businessName, city, initials, logoUrl }} className="tk-p-stamp tk-pack-stamp" />
+            <span className="tk-wax">
+              <Stamp face={{ name: businessName, city, initials, logoUrl }} className="tk-p-stamp tk-pack-stamp" />
+            </span>
             <span className="tk-pack-name">{businessName}</span>
             {(meta || verified) && (
               <span className="tk-pack-meta">

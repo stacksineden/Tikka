@@ -429,7 +429,7 @@ export function ClaimFlow({
       if (card && navigator.share && navigator.canShare) {
         const res = await fetch(`/api/card-image?t=${encodeURIComponent(card.token)}`).catch(() => null);
         const blob = res?.ok ? await res.blob() : null;
-        const file = blob && new File([blob], "my-tikka.png", { type: "image/png" });
+        const file = blob && new File([blob], "my-tikka.jpg", { type: "image/jpeg" });
         if (file && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title: `Get a reward from ${face.name}`, text: `${text} ${url}` });
       }
       if (navigator.share) return await navigator.share({ title: `Get a reward from ${face.name}`, text, url });

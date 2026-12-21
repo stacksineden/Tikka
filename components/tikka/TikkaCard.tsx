@@ -2,9 +2,11 @@ import type { CSSProperties } from "react";
 import { bizSerif } from "@/components/business/fonts";
 import { deepen } from "@/lib/color";
 import { place } from "@/lib/format";
+import { smallOf } from "@/lib/media-path";
+import { rosette, waveRings } from "@/lib/guilloche";
 import { printWave } from "@/lib/print-wave";
 import type { Business, CardBackground, Finish, Tier } from "@/lib/types";
-import { Spark } from "./glyphs";
+import { Spark, Star, Tick } from "./glyphs";
 import { TIER_LABEL, TIER_VAR } from "./RarityBadge";
 import "./tikka.css";
 
@@ -22,6 +24,17 @@ export interface CardFace {
   tagline?: string;
   logoUrl?: string;
   background?: CardBackground;
+  /** Their work photos, for the front (when they chose no card photo) and the back's contact sheet:
+   *  `large` the phone copy, `thumb` the 400px one, `tone` its main colour (shown while it loads). */
+  photos?: { large: string; thumb: string; tone?: string }[];
+}
+
+/** Up to 4 of the business's work photos (never videos), in their page's order. */
+export function cardPhotos(b: Pick<Business, "portfolio">): CardFace["photos"] {
+  return (b.portfolio ?? [])
+    .filter((p) => p.kind !== "video" && p.url && p.thumbUrl)
+    .slice(0, 4)
+    .map((p) => ({ large: smallOf(p.url) ?? p.url, thumb: p.thumbUrl, tone: p.tone }));
 }
 
 export function faceFromBusiness(b: Business): CardFace {
@@ -39,6 +52,7 @@ export function faceFromBusiness(b: Business): CardFace {
     tagline: b.tagline,
     logoUrl: b.logoUrl,
     background: b.background,
+    photos: cardPhotos(b),
   };
 }
 
@@ -64,11 +78,13 @@ export function bizStyle(face: Pick<CardFace, "brandColor" | "onBrandColor">): C
 }
 
 /**
- * The reward card, "The Print" (docs/REWARD_CARD.md, built 20 Dec 2026): a numbered print from the
- * business on textured paper. The front frames the card background the business chose (photo,
- * pattern or colour) with its round stamp and its name in Fraunces; the back says what they got, the
- * code and a QR for the counter. Stateless: the parent drives motion with classes (tk-rising,
- * is-charging, is-flipped, is-revealed), unchanged from the card reference.
+ * The reward card, "The Print" (docs/REWARD_CARD.md, built 20 Dec 2026; made premium 21 Dec 2026).
+ * Front: a collector's card from the business. With a photo (their card background, else their
+ * first work photo) it runs full bleed under a gold hairline frame, with a foil seal and a slow
+ * holographic sheen; without one, an engraved guilloché rosette in their colour around their
+ * monogram. Back: a certificate on paper with a contact sheet of their work, the reward, "Reserved
+ * for", and a torn-off stub with the counter QR. Stateless: the parent drives motion with classes
+ * (tk-rising, is-charging, is-flipped, is-revealed), unchanged from the card reference.
  */
 export function TikkaCard({
   face,
@@ -87,7 +103,9 @@ export function TikkaCard({
 }) {
   // A named card glows gold; an older tiered card glows its tier's colour.
   const rarColor = reveal ? (reveal.name ? "var(--gold)" : TIER_VAR[reveal.tier]) : "var(--gold)";
-  const serial = reveal?.serial ? `No. ${reveal.serial}` : "No. ••••";
+  const no = reveal?.serial ? `Nº ${reveal.serial}` : "Nº ••••";
+  const hero = heroOf(face);
+  const sheet = (face.photos ?? []).filter((p) => p.thumb !== hero).slice(0, 3);
 
   return (
     <div className={`tk-cardwrap ${bizSerif.variable} ${className}`} style={{ ...bizStyle(face), "--tk-rar": rarColor } as CSSProperties}>
@@ -97,25 +115,47 @@ export function TikkaCard({
       <div className="tk-tilt">
         <div className="tk-shake">
           <div className="tk-inner">
-            <div className="tk-face tk-front tk-paper">
-              <CardFrame face={face} />
-              <Stamp face={face} className="tk-p-stamp" />
-              <div className="tk-p-info">
-                <div className="tk-p-name" data-len={nameLength(face.name)}>
+            <div className="tk-face tk-front tk-lux" data-kind={hero ? "photo" : "plain"}>
+              {hero ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="tk-l-photo" src={hero} alt="" />
+              ) : (
+                <Engraved face={face} />
+              )}
+              <div className="tk-l-shade" />
+              <div className="tk-l-frame" />
+              <div className="tk-l-top">
+                <span>{face.category}</span>
+                <span>
+                  {no} / {total}
+                </span>
+              </div>
+              <div className="tk-l-bottom">
+                <div className="tk-l-kicker">{claimedBy ? `For ${claimedBy}` : `Edition of ${total}`}</div>
+                <div className="tk-l-name" data-len={nameLength(face.name)}>
                   {face.name}
                 </div>
-                <div className="tk-p-meta">
-                  {face.category} · {place(face.area, face.city)}
+                <div className="tk-l-place">
+                  <span>{place(face.area, face.city)}</span>
+                  {face.rating ? (
+                    <span className="tk-l-rating">
+                      <Star />
+                      {face.rating.toFixed(1)}
+                    </span>
+                  ) : null}
+                  {face.verified && (
+                    <span className="tk-l-verified">
+                      <Tick />
+                      Verified
+                    </span>
+                  )}
                 </div>
               </div>
-              <div className="tk-p-foot">
-                <span>{claimedBy ? `For ${claimedBy}` : serial}</span>
-                <span>Edition of {total}</span>
-              </div>
-              <div className="tk-p-edge" />
+              <Seal face={face} className="tk-l-seal" />
+              <div className="tk-l-sheen" />
             </div>
 
-            <div className="tk-face tk-back tk-paper">
+            <div className="tk-face tk-back tk-paper tk-cert">
               {reveal && (
                 <>
                   <svg className="tk-p-wave" viewBox="0 0 280 392" fill="none" aria-hidden="true">
@@ -123,37 +163,49 @@ export function TikkaCard({
                       <path key={i} d={d} />
                     ))}
                   </svg>
-                  <div className="tk-p-in">
-                    <div className="tk-p-top">
-                      <div>
-                        <div className="tk-p-rule" />
-                        <div className="tk-p-pres">{face.name} presents</div>
-                      </div>
-                      <span className="tk-p-pressed">{serial}</span>
+                  <svg className="tk-c-mark" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+                    {MARK.map((d, i) => (
+                      <path key={i} d={d} />
+                    ))}
+                  </svg>
+                  {sheet.length >= 2 ? (
+                    <div className="tk-c-sheet" aria-hidden="true">
+                      {sheet.map((p) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={p.thumb} src={p.thumb} alt="" style={p.tone ? { background: p.tone } : undefined} />
+                      ))}
                     </div>
+                  ) : null}
+                  <div className="tk-c-body" data-sheet={sheet.length >= 2 ? "on" : undefined}>
+                    <div className="tk-c-top">
+                      <span className="tk-c-pres">{face.name} presents</span>
+                      <span className="tk-p-pressed">{no}</span>
+                    </div>
+                    <div className="tk-c-got">{reveal.tier === "thank_you" && !reveal.name ? "Thank you for coming through" : "You got a reward!"}</div>
                     <TierPill tier={reveal.tier} name={reveal.name} />
-                    <div className="tk-p-reward">{reveal.reward}</div>
+                    <div className="tk-c-reward" data-len={rewardLength(reveal.reward)}>
+                      {reveal.reward}
+                    </div>
                     {reveal.instruction ? (
                       <div className="tk-p-terms">{reveal.instruction}</div>
                     ) : (
                       reveal.terms && <div className="tk-p-terms">Only if: {reveal.terms}</div>
                     )}
-                    <div className="tk-p-for">for {reveal.claimer}</div>
-                    <div className="tk-p-scan">
-                      {reveal.qr && <div className="tk-p-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: reveal.qr }} />}
-                      <div>
-                        <b>{reveal.code}</b>
-                        <small>
-                          Show at the counter.
-                          <br />
-                          Use by {reveal.expiry}
-                        </small>
-                      </div>
+                    <div className="tk-c-for">
+                      <small>Reserved for</small>
+                      <span>{reveal.claimer}</span>
                     </div>
-                    <div className="tk-p-made">
-                      Made with
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/brand/tikka-lockup-mono-ink.svg" alt="Tikka" width={34} height={10} />
+                  </div>
+                  <div className="tk-c-stub">
+                    {reveal.qr && <div className="tk-p-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: reveal.qr }} />}
+                    <div className="tk-c-code">
+                      <b>{reveal.code}</b>
+                      <small>Show at the counter · use by {reveal.expiry}</small>
+                      <span className="tk-p-made">
+                        Made with
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/brand/tikka-lockup-mono-ink.svg" alt="Tikka" width={34} height={10} />
+                      </span>
                     </div>
                   </div>
                   <div className="tk-p-edge" />
@@ -163,6 +215,41 @@ export function TikkaCard({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The photo the front runs: the card background they chose, else their first work photo. */
+function heroOf(face: CardFace): string | undefined {
+  if (face.background?.type === "photo") return face.background.url;
+  if (face.background?.type === "pattern") return undefined;
+  return face.photos?.[0]?.large;
+}
+
+/** No photo: their colour, engraved like a banknote, with their monogram in the rosette. */
+function Engraved({ face }: { face: CardFace }) {
+  const pattern = face.background?.type === "pattern" ? face.background.pattern : undefined;
+  return (
+    <div className="tk-l-engraved" aria-hidden="true">
+      {pattern && <div className={`tk-pattern tk-pattern--${pattern}`} />}
+      <svg viewBox="0 0 280 392" fill="none">
+        {ROSETTE.map((d, i) => (
+          <path key={i} d={d} />
+        ))}
+        {RINGS.map((d, i) => (
+          <path key={`r${i}`} d={d} className="tk-l-ring" />
+        ))}
+      </svg>
+      <span className="tk-l-mono">{face.initials}</span>
+    </div>
+  );
+}
+
+/** The foil seal on the front: a ring with the business's name, its logo or initials inside. */
+function Seal({ face, className }: { face: CardFace; className: string }) {
+  return (
+    <div className={className} aria-hidden="true">
+      <Stamp face={face} className="tk-p-stamp tk-l-seal-in" />
     </div>
   );
 }
@@ -219,37 +306,18 @@ export function Stamp({ face, className }: { face: Pick<CardFace, "name" | "city
   );
 }
 
-/** The framed picture: the card background the business chose in card setup. */
-function CardFrame({ face }: { face: CardFace }) {
-  const background = face.background ?? { type: "color" };
-  if (background.type === "photo")
-    return (
-      <div className="tk-p-frame" aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={background.url} alt="" />
-      </div>
-    );
-  return (
-    <div className="tk-p-frame tk-p-frame--plain" aria-hidden="true">
-      {background.type === "pattern" ? (
-        <div className={`tk-pattern tk-pattern--${background.pattern}`} />
-      ) : (
-        <>
-          <div className="tk-blob" style={{ width: 190, height: 190, right: -56, top: -66, background: "color-mix(in srgb, var(--on-biz) 14%, transparent)" }} />
-          <div className="tk-blob" style={{ width: 120, height: 120, left: -38, bottom: -28, background: "rgba(0,0,0,.14)" }} />
-          <div className="tk-blob" style={{ width: 28, height: 28, right: 66, bottom: 56, background: "color-mix(in srgb, var(--on-biz) 40%, transparent)" }} />
-        </>
-      )}
-      <span className="tk-p-ini">{face.initials}</span>
-      <span className="tk-p-cat">{face.category}</span>
-    </div>
-  );
+/** A fine wavy border, like a banknote's edge, and the engraved rosettes: worked out once. */
+const WAVE = printWave();
+const ROSETTE = rosette(140, 150, 118, 3, 240);
+const RINGS = waveRings(140, 150, 40, 58, 4, 30);
+const MARK = rosette(100, 100, 92, 2, 200);
+
+/** Longer names step down in size so they stay on two lines. */
+function nameLength(name: string): "m" | "l" | undefined {
+  return name.length > 24 ? "l" : name.length > 15 ? "m" : undefined;
 }
 
-/** A fine wavy border, like a banknote's edge: worked out once. */
-const WAVE = printWave();
-
-/** Longer names step down in size so they stay on two lines beside the stamp. */
-function nameLength(name: string): "m" | "l" | undefined {
-  return name.length > 22 ? "l" : name.length > 14 ? "m" : undefined;
+/** Longer rewards step down so three lines fit above the stub. */
+function rewardLength(reward: string): "m" | "l" | undefined {
+  return reward.length > 40 ? "l" : reward.length > 26 ? "m" : undefined;
 }

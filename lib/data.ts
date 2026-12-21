@@ -33,6 +33,7 @@ import { actionInstruction, cardAt, dealtCounts, firstName, isOwnTeamVisit, seri
 import { funnel, groupViews, suggestNextSize, type FunnelStep } from "./dashboard";
 import { clockTime, place, shortDate } from "./format";
 import type { CardArt } from "./og-art";
+import { smallOf } from "./media-path";
 import { siteUrl } from "./supabase/env";
 import { notifyCode } from "./notify";
 import dropStats from "./mock/drop_stats.json";
@@ -1976,7 +1977,17 @@ export async function getCardImage(claimId: string): Promise<CardArt | null> {
   if (!j) return null;
   const tier = j.tier === "legendary" ? "legendary" : j.tier === "rare" ? "rare" : "thank_you";
   const host = siteUrl().replace(/^https?:\/\//, "");
+  // The front's photo and the back's contact sheet, as the card draws them (components/tikka/TikkaCard.tsx).
+  const biz = (await getBusinessBySlug(j.business_slug))?.business;
+  const work = (biz?.portfolio ?? []).filter((p) => p.kind !== "video" && p.url && p.thumbUrl).slice(0, 4);
+  const bg = biz?.background;
+  const photo = bg?.type === "photo" ? bg.url : bg?.type === "pattern" ? undefined : work[0] ? (smallOf(work[0].url) ?? work[0].url) : undefined;
+  const sheet = work.filter((p) => p.url !== photo && smallOf(p.url) !== photo).slice(0, 3).map((p) => p.thumbUrl);
   return {
+    photo,
+    sheet,
+    logo: biz?.logoUrl,
+    category: biz?.category,
     tier,
     reward: j.reward,
     action: j.action ?? undefined,

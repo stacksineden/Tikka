@@ -6,6 +6,7 @@ import { ImageResponse } from "next/og";
 import { deepen } from "./color";
 import { count, place } from "./format";
 import { packCountLabel, packLines } from "./pack";
+import { rosette, waveRings } from "./guilloche";
 import { printWave } from "./print-wave";
 import { initialsFrom } from "./setup";
 import { TOKENS } from "./tokens";
@@ -267,12 +268,12 @@ export async function dropImage(b: Business, drop: PublicDrop, layout: Layout, l
   });
 }
 
-/** What the card image shows: the card back, without the code (the image gets shared). */
+/** What the card image shows: the card's front and back, without the code (the image gets shared). */
 export interface CardArt {
   tier: "legendary" | "rare" | "thank_you";
   /** One reward drops: the card's name, shown in gold instead of the tier. */
   name?: string;
-  /** The business's colour, deepened for the border and rule. */
+  /** The business's colour: the engraved front without a photo, and (deepened) the back's ink. */
   brandColor?: string;
   reward: string;
   action?: string;
@@ -286,19 +287,36 @@ export interface CardArt {
   where: string;
   /** "usetikka.com/d/…" while the drop still has Tikkas, else undefined. */
   getYours?: string;
+  /** The front's photo (their card photo, else their first work photo) and up to 3 more for the
+   *  back's contact sheet; their logo for the seal. All optional: without them the front is engraved. */
+  photo?: string;
+  sheet?: string[];
+  logo?: string;
+  category?: string;
 }
 
 const TIER_NAME = { legendary: "Legendary", rare: "Rare", thank_you: "Thank-you" } as const;
 const PIPS = { thank_you: 1, rare: 2, legendary: 3 } as const;
 
-/** The revealed card (1080×1350), for the WhatsApp card message and "Share my Tikka": The Print's
- *  back on the night stage (docs/REWARD_CARD.md). Never the code (masked "BB-•••••") or the QR. */
-export async function cardImage(c: CardArt): Promise<ImageResponse> {
-  const [ink, wordmark, loadedFonts, serif] = await Promise.all([loadInkLockup(), loadWordmark(), loadFonts(), loadSerif()]);
-  const s = 2;
-  const W = 280 * s;
-  const H = 392 * s;
-  const bizInk = deepen(c.brandColor ?? TOKENS.brand, 4.5);
+/** The revealed card (1080×1350), for the WhatsApp card message and "Share my Tikka": The Print
+ *  (docs/REWARD_CARD.md), its photo front tilted behind its certificate back, on the night stage.
+ *  Never the code (masked "BB-•••••") or the QR. */
+export async function cardImage(c: CardArt): Promise<Response> {
+  const [ink, wordmark, loadedFonts, serif, photo, logo, ...sheet] = await Promise.all([
+    loadInkLockup(),
+    loadWordmark(),
+    loadFonts(),
+    loadSerif(),
+    c.photo ? toPngData(c.photo, 760) : null,
+    c.logo ? toPngData(c.logo, 160, true) : null,
+    ...(c.sheet ?? []).slice(0, 3).map((u) => toPngData(u, 300)),
+  ]);
+  const thumbs = sheet.filter((x): x is string => !!x);
+  const s = 1.6;
+  const W = Math.round(280 * s);
+  const H = Math.round(392 * s);
+  const biz = c.brandColor ?? TOKENS.brand;
+  const bizInk = deepen(biz, 4.5);
   const till = new Date(c.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
   // The same foils as the card (tikka.css .tk-p-tier): a named card and Rare in gold, Legendary in
   // rainbow, Thank-you in pearl.
@@ -310,80 +328,146 @@ export async function cardImage(c: CardArt): Promise<ImageResponse> {
         ? `linear-gradient(120deg, ${TOKENS.rarityLegendary} 0%, ${TOKENS.gold} 24%, ${mix(TOKENS.rarityCommon, TOKENS.surface, 0.6)} 44%, ${TOKENS.rarityLegendary} 64%, ${TOKENS.gold} 100%)`
         : `linear-gradient(120deg, ${mix(TOKENS.rarityCommon, TOKENS.ink, 0.45)} 0%, ${mix(TOKENS.rarityCommon, TOKENS.surface, 0.65)} 28%, ${TOKENS.surface} 44%, ${TOKENS.rarityCommon} 62%, ${mix(TOKENS.rarityCommon, TOKENS.ink, 0.3)} 100%)`;
   const serifFamily = serif.length ? "Fraunces" : "Bricolage";
+  const initials = initialsFrom(c.businessName);
+  const goldLine = alpha(TOKENS.gold, 0.75);
+  const nameSize = c.businessName.length > 24 ? 22 : c.businessName.length > 15 ? 27 : 34;
+  const rewardSize = c.reward.length > 40 ? 20 : c.reward.length > 26 ? 23 : 27;
 
-  const art = (
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: TOKENS.night, color: TOKENS.onNight, fontFamily: "Bricolage" }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={wordmark} width={146} height={51} alt="" />
-      <div style={{ position: "relative", display: "flex", width: W, height: H, marginTop: 56, borderRadius: 18 * s, overflow: "hidden", background: TOKENS.surface, color: TOKENS.ink, boxShadow: "0 40px 80px rgba(0,0,0,.45)" }}>
-        <svg width={W} height={H} viewBox="0 0 280 392" style={{ position: "absolute", left: 0, top: 0 }}>
-          {printWave().map((d, i) => (
-            <path key={i} d={d} fill="none" stroke={bizInk} strokeWidth={0.5} strokeOpacity={0.5} />
-          ))}
-        </svg>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", position: "absolute", left: 22 * s, right: 22 * s, top: 24 * s, bottom: 16 * s }}>
-          <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "flex-start" }}>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", width: 34 * s, height: 3 * s, background: bizInk, marginBottom: 9 * s }} />
-              <div style={{ display: "flex", maxWidth: 180 * s, fontSize: 9.5 * s, fontWeight: 500, letterSpacing: 1.9 * s, textTransform: "uppercase", color: TOKENS.inkMuted, marginBottom: 11 * s }}>
-                {c.businessName} presents
-              </div>
-            </div>
-            {c.serial && <div style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", fontSize: 11 * s, ...mono, letterSpacing: 1.1 * s, color: mix(TOKENS.ink, TOKENS.surface, 0.62) }}>No. {c.serial}</div>}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 7 * s, height: 24 * s, padding: `0 ${11 * s}px`, borderRadius: 999, backgroundImage: foil, color: TOKENS.onGold, fontSize: 10.5 * s, fontWeight: 800, letterSpacing: 1.5 * s, textTransform: "uppercase" }}>
-            {c.name ? (
-              <svg width={11 * s} height={11 * s} viewBox="0 0 24 24">
-                <path d={SPARK} fill={TOKENS.onGold} />
-              </svg>
-            ) : (
-              <div style={{ display: "flex", gap: 3 * s }}>
-                {[0, 1, 2].map((i) => (
-                  <div key={i} style={{ width: 5 * s, height: 5 * s, borderRadius: 5 * s, background: TOKENS.onGold, opacity: i < PIPS[c.tier] ? 1 : 0.25 }} />
-                ))}
-              </div>
-            )}
-            {c.name ?? TIER_NAME[c.tier]}
-          </div>
-          <div style={{ display: "flex", marginTop: 11 * s, fontFamily: serifFamily, fontWeight: 400, fontSize: 26 * s, lineHeight: 1.12, letterSpacing: -0.4 * s }}>{c.reward}</div>
-          {c.action && <div style={{ display: "flex", marginTop: 5 * s, fontSize: 11.5 * s, fontWeight: 500, color: TOKENS.inkMuted }}>{c.action}</div>}
-          <div style={{ display: "flex", marginTop: 8 * s, fontFamily: serifFamily, fontStyle: "italic", fontSize: 16 * s }}>for {c.claimer}</div>
-          {/* The business's stamp, where the QR sits on the real card (the image never carries it). */}
-          <div style={{ display: "flex", alignSelf: "flex-end", marginTop: "auto", marginBottom: 12 * s, width: 76 * s, height: 76 * s, borderRadius: 999, border: `${1.6 * s}px solid ${bizInk}`, alignItems: "center", justifyContent: "center", transform: "rotate(-12deg)" }}>
-            <div style={{ display: "flex", width: 52 * s, height: 52 * s, borderRadius: 999, border: `${0.8 * s}px solid ${bizInk}`, alignItems: "center", justifyContent: "center", color: bizInk, fontFamily: serifFamily, fontSize: 20 * s }}>
-              {initialsFrom(c.businessName)}
-            </div>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", width: "100%", borderTop: `${s}px dashed ${TOKENS.line}`, paddingTop: 9 * s }}>
-            <div style={{ display: "flex", fontSize: 18 * s, ...mono, letterSpacing: 1.8 * s, color: TOKENS.ink }}>{c.codePrefix}-•••••</div>
-            <div style={{ display: "flex", fontSize: 10.5 * s, fontWeight: 500, color: TOKENS.inkMuted }}>
-              {c.where} · use by {till}
-            </div>
-          </div>
-          <div style={{ display: "flex", alignSelf: "flex-end", alignItems: "center", gap: 4 * s, marginTop: 7 * s, fontSize: 9 * s, fontWeight: 500, opacity: 0.6 }}>
-            Made with
+  // The seal: a gold ring with their logo (or initials) on paper.
+  const seal = (d: number) => (
+    <div style={{ display: "flex", width: d, height: d, borderRadius: 999, padding: 3 * s, backgroundImage: `linear-gradient(135deg, ${mix(TOKENS.gold, TOKENS.ink, 0.4)}, ${TOKENS.gold} 35%, ${mix(TOKENS.gold, TOKENS.surface, 0.6)} 55%, ${TOKENS.gold} 75%, ${mix(TOKENS.gold, TOKENS.ink, 0.4)})`, boxShadow: "0 6px 16px rgba(0,0,0,.45)" }}>
+      <div style={{ display: "flex", flex: 1, borderRadius: 999, background: TOKENS.surface, alignItems: "center", justifyContent: "center", border: `${0.8 * s}px solid ${bizInk}` }}>
+        {logo ? (
+          <div style={{ display: "flex", width: d * 0.62, height: d * 0.62, borderRadius: 999, overflow: "hidden" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={ink} width={34 * s} height={10 * s} alt="" />
+            <img src={logo} width={d * 0.62} height={d * 0.62} style={{ objectFit: "cover" }} alt="" />
           </div>
-        </div>
+        ) : (
+          <div style={{ display: "flex", color: bizInk, fontFamily: serifFamily, fontSize: d * 0.32 }}>{initials}</div>
+        )}
       </div>
-      {c.getYours ? (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: 56 }}>
-          <div style={{ display: "flex", fontSize: 30, fontWeight: 500, color: TOKENS.onNightMuted }}>Every Tikka holds something. Get yours:</div>
-          <div style={{ display: "flex", marginTop: 18, padding: "16px 32px", borderRadius: 999, background: TOKENS.gold, color: TOKENS.night, fontSize: 30, fontWeight: 800 }}>{c.getYours}</div>
-        </div>
-      ) : (
-        <div style={{ display: "flex", marginTop: 64, fontSize: 30, fontWeight: 500, color: TOKENS.onNightMuted }}>Every Tikka holds something.</div>
-      )}
     </div>
   );
 
-  return new ImageResponse(art, {
-    width: 1080,
-    height: 1350,
-    fonts: [...loadedFonts, ...serif],
-    // The card can change state (used, expired) but the image only shows what doesn't.
-    headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" },
+  const front = (
+    <div style={{ position: "absolute", left: 46, top: 170, display: "flex", width: W, height: H, borderRadius: 18 * s, overflow: "hidden", background: biz, transform: "rotate(-9deg)", boxShadow: "0 40px 80px rgba(0,0,0,.5)" }}>
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photo} width={W} height={H} style={{ position: "absolute", left: 0, top: 0, objectFit: "cover" }} alt="" />
+      ) : (
+        <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <svg width={W} height={H} viewBox="0 0 280 392" style={{ position: "absolute", left: 0, top: 0 }}>
+            {rosette(140, 150, 118, 3, 240).map((d, i) => (
+              <path key={i} d={d} fill="none" stroke={alpha(TOKENS.surface, 0.3)} strokeWidth={0.45} />
+            ))}
+            {waveRings(140, 150, 40, 58, 4, 30).map((d, i) => (
+              <path key={`r${i}`} d={d} fill="none" stroke={goldLine} strokeWidth={0.6} />
+            ))}
+          </svg>
+          <div style={{ display: "flex", marginTop: -76 * s, color: TOKENS.surface, fontFamily: serifFamily, fontSize: 46 * s }}>{initials}</div>
+        </div>
+      )}
+      <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(10,6,24,.55) 0%, rgba(10,6,24,0) 22%, rgba(10,6,24,0) 46%, rgba(10,6,24,.82) 80%, rgba(10,6,24,.94) 100%)" }} />
+      <div style={{ position: "absolute", left: 10 * s, top: 10 * s, width: W - 20 * s, height: H - 20 * s, display: "flex", borderRadius: 12 * s, border: `${s}px solid ${goldLine}` }} />
+      <div style={{ position: "absolute", left: 22 * s, right: 22 * s, top: 21 * s, display: "flex", justifyContent: "space-between", fontSize: 9 * s, ...mono, letterSpacing: 2 * s, color: mix(TOKENS.gold, TOKENS.surface, 0.45) }}>
+        <div style={{ display: "flex" }}>{c.category ?? ""}</div>
+        {c.serial && <div style={{ display: "flex" }}>No. {c.serial}</div>}
+      </div>
+      <div style={{ position: "absolute", left: 22 * s, right: 22 * s, bottom: 22 * s, display: "flex", flexDirection: "column", color: TOKENS.surface }}>
+        <div style={{ display: "flex", fontSize: 8.5 * s, fontWeight: 800, letterSpacing: 2.5 * s, textTransform: "uppercase", color: TOKENS.gold }}>Edition of {count(c.total)}</div>
+        <div style={{ display: "flex", marginTop: 6 * s, marginRight: 70 * s, fontFamily: serifFamily, fontSize: nameSize * s, lineHeight: 1.02, letterSpacing: -0.6 * s }}>{c.businessName}</div>
+        <div style={{ display: "flex", marginTop: 8 * s, fontSize: 10.5 * s, fontWeight: 500, color: alpha(TOKENS.surface, 0.82) }}>{c.where}</div>
+      </div>
+      <div style={{ position: "absolute", right: 18 * s, bottom: 62 * s, display: "flex" }}>{seal(64 * s)}</div>
+    </div>
+  );
+
+  const back = (
+    <div style={{ position: "absolute", right: 46, top: 300, display: "flex", width: W, height: H, borderRadius: 18 * s, overflow: "hidden", background: TOKENS.surface, color: TOKENS.ink, transform: "rotate(4deg)", boxShadow: "0 50px 90px rgba(0,0,0,.55)" }}>
+      <svg width={W} height={H} viewBox="0 0 280 392" style={{ position: "absolute", left: 0, top: 0 }}>
+        {printWave().map((d, i) => (
+          <path key={i} d={d} fill="none" stroke={bizInk} strokeWidth={0.5} strokeOpacity={0.45} />
+        ))}
+      </svg>
+      {thumbs.length >= 2 && (
+        <div style={{ position: "absolute", left: 20 * s, right: 20 * s, top: 20 * s, height: 54 * s, display: "flex", gap: 4 * s }}>
+          {thumbs.map((t, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={i} src={t} width={Math.floor((W - 40 * s - 8 * s) / thumbs.length)} height={54 * s} style={{ objectFit: "cover", borderRadius: 3 * s }} alt="" />
+          ))}
+        </div>
+      )}
+      <div style={{ position: "absolute", left: 22 * s, right: 22 * s, top: (thumbs.length >= 2 ? 86 : 26) * s, bottom: 92 * s, display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+        <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 * s }}>
+          <div style={{ display: "flex", maxWidth: 180 * s, fontSize: 8.5 * s, fontWeight: 800, letterSpacing: 2 * s, textTransform: "uppercase", color: bizInk }}>{c.businessName} presents</div>
+          {c.serial && <div style={{ display: "flex", flexShrink: 0, fontSize: 10 * s, ...mono, letterSpacing: s, color: mix(TOKENS.ink, TOKENS.surface, 0.62) }}>No. {c.serial}</div>}
+        </div>
+        <div style={{ display: "flex", marginBottom: 8 * s, fontFamily: serifFamily, fontStyle: "italic", fontSize: 17 * s, color: bizInk }}>
+          {c.tier === "thank_you" && !c.name ? "Thank you for coming through" : "You got a reward!"}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 7 * s, height: 24 * s, padding: `0 ${11 * s}px`, borderRadius: 999, backgroundImage: foil, color: TOKENS.onGold, fontSize: 10 * s, fontWeight: 800, letterSpacing: 1.6 * s, textTransform: "uppercase" }}>
+          {c.name ? (
+            <div style={{ display: "flex", width: 6 * s, height: 6 * s, background: TOKENS.onGold, transform: "rotate(45deg)" }} />
+          ) : (
+            <div style={{ display: "flex", gap: 3 * s }}>
+              {[0, 1, 2].map((i) => (
+                <div key={i} style={{ width: 5 * s, height: 5 * s, borderRadius: 5 * s, background: TOKENS.onGold, opacity: i < PIPS[c.tier] ? 1 : 0.25 }} />
+              ))}
+            </div>
+          )}
+          {c.name ?? TIER_NAME[c.tier]}
+        </div>
+        <div style={{ display: "flex", marginTop: 9 * s, fontFamily: serifFamily, fontSize: rewardSize * s, lineHeight: 1.08, letterSpacing: -0.5 * s }}>{c.reward}</div>
+        {c.action && <div style={{ display: "flex", marginTop: 5 * s, fontSize: 10.5 * s, fontWeight: 500, color: TOKENS.inkMuted }}>{c.action}</div>}
+        <div style={{ display: "flex", alignItems: "baseline", gap: 7 * s, marginTop: "auto" }}>
+          <div style={{ display: "flex", fontSize: 8 * s, fontWeight: 800, letterSpacing: 1.8 * s, textTransform: "uppercase", color: TOKENS.inkMuted }}>Reserved for</div>
+          <div style={{ display: "flex", fontFamily: serifFamily, fontStyle: "italic", fontSize: 19 * s, borderBottom: `${s}px solid ${alpha(bizInk, 0.4)}`, padding: `0 ${6 * s}px ${s}px ${2 * s}px` }}>{c.claimer}</div>
+        </div>
+      </div>
+      {/* The stub: the business's seal where the QR sits on the real card (the image never carries it). */}
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 90 * s, display: "flex", alignItems: "center", gap: 11 * s, padding: `${10 * s}px ${22 * s}px`, background: alpha(bizInk, 0.06), borderTop: `${s}px dashed ${alpha(bizInk, 0.55)}` }}>
+        {seal(60 * s)}
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", fontSize: 18 * s, ...mono, letterSpacing: 1.8 * s }}>{c.codePrefix}-•••••</div>
+          <div style={{ display: "flex", fontSize: 10 * s, fontWeight: 500, color: TOKENS.inkMuted }}>
+            {c.where} · use by {till}
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 4 * s, marginTop: 3 * s, fontSize: 8.5 * s, fontWeight: 500, opacity: 0.55 }}>
+            Made with
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={ink} width={30 * s} height={9 * s} alt="" />
+          </div>
+        </div>
+      </div>
+      {/* The notches where the stub tears off. */}
+      <div style={{ position: "absolute", left: -9 * s, bottom: 81 * s, width: 18 * s, height: 18 * s, borderRadius: 999, background: TOKENS.night, display: "flex" }} />
+      <div style={{ position: "absolute", right: -9 * s, bottom: 81 * s, width: 18 * s, height: 18 * s, borderRadius: 999, background: TOKENS.night, display: "flex" }} />
+    </div>
+  );
+
+  const art = (
+    <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", background: TOKENS.night, backgroundImage: `radial-gradient(70% 50% at 50% 45%, ${alpha(biz, 0.35)}, transparent 70%)`, color: TOKENS.onNight, fontFamily: "Bricolage" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={wordmark} width={146} height={51} style={{ marginTop: 56 }} alt="" />
+      {front}
+      {back}
+      <div style={{ position: "absolute", left: 0, top: 1100, width: 1080, display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div style={{ display: "flex", fontSize: 30, fontWeight: 500, color: TOKENS.onNightMuted }}>{c.getYours ? "Every Tikka holds something. Get yours:" : "Every Tikka holds something."}</div>
+        {c.getYours && <div style={{ display: "flex", marginTop: 18, padding: "16px 32px", borderRadius: 999, background: TOKENS.gold, color: TOKENS.night, fontSize: 30, fontWeight: 800 }}>{c.getYours}</div>}
+      </div>
+    </div>
+  );
+
+  // Drawn as PNG, sent as JPEG: with a photo the PNG is about 1 MB, the JPEG about 200 KB.
+  const png = Buffer.from(await new ImageResponse(art, { width: 1080, height: 1350, fonts: [...loadedFonts, ...serif] }).arrayBuffer());
+  const sharp = (await import("sharp")).default;
+  const jpeg = await sharp(png).jpeg({ quality: 85, mozjpeg: true }).toBuffer();
+  return new Response(new Uint8Array(jpeg), {
+    headers: {
+      "Content-Type": "image/jpeg",
+      // The card can change state (used, expired) but the image only shows what doesn't.
+      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+    },
   });
 }
 
@@ -490,15 +574,15 @@ export async function bookingImage(
 }
 
 /** A photo as data the image renderer can draw (it fetches nothing itself and reads PNG and JPEG, not WebP). */
-async function toPngData(url: string): Promise<string | null> {
+async function toPngData(url: string, width = 1080, square = false): Promise<string | null> {
   try {
     const res = await fetch(url);
     if (!res.ok) return null;
     const buf = Buffer.from(await res.arrayBuffer());
     const type = res.headers.get("content-type") ?? "";
-    if (/png|jpe?g/.test(type)) return `data:${type};base64,${buf.toString("base64")}`;
+    if (!square && /png|jpe?g/.test(type)) return `data:${type};base64,${buf.toString("base64")}`;
     const sharp = (await import("sharp")).default;
-    const png = await sharp(buf).resize({ width: 1080, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+    const png = await sharp(buf).resize(square ? { width, height: width, fit: "cover" } : { width, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
     return `data:image/jpeg;base64,${png.toString("base64")}`;
   } catch {
     return null;
