@@ -4,7 +4,7 @@
   "section": "drops",
   "order": 1,
   "minutes": 5,
-  "summary": "A drop is a limited batch of offers behind one link, to bring in new customers. Your first one is free.",
+  "summary": "A drop is a limited batch of offers behind one link, to bring in new customers. Drops come with Tikka Plus: one every month.",
   "steps": [
     {
       "title": "Start a drop",
@@ -19,16 +19,16 @@
       "body": "Pick one of the ready-made offers for your kind of business. Or tap \"Make my own\" to write every reward yourself."
     },
     {
-      "title": "Check your three cards",
-      "body": "With a ready-made offer, you see your three cards on one screen: Legendary (very few), Rare (some) and Thank-you (everyone else). Happy with them? Tap Continue. Want different words or numbers? Tap Change under that card.\n\nA thank-you Tikka always gives something small, so nobody walks away with nothing."
+      "title": "Check your card",
+      "body": "With a ready-made offer, you see the card everyone gets: what they get and when it applies. Happy with it? Tap Continue. Want different words or a different number? Tap Change under it."
     },
     {
       "title": "Or make your own",
-      "body": "With \"Make my own\", you get one screen each for Legendary, Rare and Thank-you. Write what they get in plain words, like \"20% off any facial\" or \"Free nail art\", and see the real card change as you type. Use One more and One fewer to set how many."
+      "body": "With \"Make my own\", you write what everyone gets in plain words, like \"Free lash bath with any set\" or \"₦5,000 off bridal trial\", and see the real card change as you type. Use One more and One fewer to set how many."
     },
     {
       "title": "Add a condition if you need one",
-      "body": "Under each reward, \"When does it apply?\" adds a short condition, like \"With any paid service\" or \"Weekdays only\". Tap an idea or write your own. It shows on the card under the reward, and staff see it at the counter as \"Only if\"."
+      "body": "Under the reward, \"When does it apply?\" adds a short condition, like \"With any paid service\" or \"Weekdays only\". Tap an idea or write your own. It shows on the card under the reward, and staff see it at the counter as \"Only if\"."
     },
     {
       "title": "How many, and when",

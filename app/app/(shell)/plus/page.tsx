@@ -71,19 +71,12 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
     <div className="mx-auto grid max-w-xl grid-cols-1 gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
       <div>
         <h1 className="text-heading">Tikka Plus</h1>
-        <p className="text-body mt-1 text-ink-muted">A drop every month to bring your followers through the door. Everything you have now stays free.</p>
+        <p className="text-body mt-1 text-ink-muted">Bring your customers back, and bring in new ones. Everything you have now stays free.</p>
       </div>
 
       {value && <PlusValueCard value={value} priceKobo={state?.priceKobo} preview={demo} next={next} />}
       {/* Spark, the PREVIEW (lib/features.ts): what it did this month, with example numbers. */}
       {SPARK_PREVIEW && <SparkMonthCard />}
-
-      {/* The drop first: what it did for a real salon, and the promise (docs/PLAN_DEC_2026.md, Step 8). */}
-      <section className="grid gap-3 rounded-card bg-night p-5 text-on-night" data-theme="light">
-        <p className="text-label text-gold">One makeup artist&apos;s drop</p>
-        <p className="text-[20px] leading-snug font-bold">21 people claimed, 10 new customers came in, and they spent over ₦230,000. The gifts cost about ₦45,000.</p>
-        <p className="text-body text-on-night-muted">{guaranteeTerms(GUARANTEE_MIN)}</p>
-      </section>
 
       {typeof sp.drop === "string" && /^[0-9a-f-]{36}$/.test(sp.drop) && (
         <p role="status" className="text-body grid gap-2 rounded-md bg-gold-soft px-4 py-3">
@@ -186,11 +179,18 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
         </section>
       )}
 
+      {/* What a drop did for a real makeup artist, and the promise (docs/PLAN_DEC_2026.md, Step 8); under the plan since 21 Dec 2026. */}
+      <section className="grid gap-3 rounded-card bg-night p-5 text-on-night" data-theme="light">
+        <p className="text-label text-gold">One makeup artist&apos;s drop</p>
+        <p className="text-[20px] leading-snug font-bold">21 people claimed, 10 new customers came in, and they spent over ₦230,000. The gifts cost about ₦45,000.</p>
+        <p className="text-body text-on-night-muted">{guaranteeTerms(GUARANTEE_MIN)}</p>
+      </section>
+
       {help && (
         <a href={help} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
           <span className="text-body min-w-0 flex-1">
             <b className="block">Help from Samuel on WhatsApp</b>
-            <span className="text-caption text-ink-muted">Tikka&apos;s founder helps you plan your drop and get it in front of people.</span>
+            <span className="text-caption text-ink-muted">Tikka&apos;s founder helps you set things up and get more bookings.</span>
           </span>
         </a>
       )}
