@@ -5,7 +5,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { isDbId, memberBusinessId } from "./data";
-import { dbAddExpense, dbAddToSale, dbRemoveSale, dbSetSaleTotal, dbGetLedger, dbNoteSaleAdded, dbPayBalance, dbRecordSale, dbEditExpense, dbRemoveExpense, dbSetCustomerPhone, dbStopRegularCost, PAY_LINK_SALE } from "./ledger-db";
+import { dbAddExpense, dbAddToSale, dbAttachSale, dbRemoveSale, dbSetSaleTotal, dbGetLedger, dbNoteSaleAdded, dbPayBalance, dbRecordSale, dbEditExpense, dbRemoveExpense, dbSetCustomerPhone, dbStopRegularCost, PAY_LINK_SALE } from "./ledger-db";
 import { owedOf, type ExpenseKind, type Ledger, type PayMethod, type Sale } from "./ledger";
 import type { SessionUser } from "./types";
 
@@ -235,5 +235,29 @@ export async function addToSale(user: Pick<SessionUser, "id" | "role">, saleId: 
   if (!s) return "not_found";
   s.totalKobo = Math.min(s.totalKobo + k, 1_000_000_000);
   s.item = `${s.item} + ${label}`.slice(0, 60);
+  return "saved";
+}
+
+/**
+ * A sale saved apart from its booking goes on it (attach_sale_to_booking(), 21 Dec 2026): the database
+ * checks the same number and day. The demo store does the same with the booking's own numbers.
+ */
+export async function attachSale(
+  user: Pick<SessionUser, "id" | "role">,
+  saleId: string,
+  booking: { id: string; phone?: string; service: string; detail?: string; leftKobo: number; day: (iso: string) => string; startsAt: string },
+): Promise<string> {
+  const biz = await realBusiness(user);
+  if (biz) return realSale(saleId) && isDbId(booking.id) ? dbAttachSale(biz, saleId, booking.id) : "not_found";
+  const key = ownerKey(user);
+  const l = key ? ledgerOf(key) : null;
+  const s = l?.sales.find((x) => x.id === saleId && !x.bookingId);
+  if (!l || !s) return "not_found";
+  if (l.sales.some((x) => x.bookingId === booking.id)) return "settled";
+  if (!s.phone || s.phone !== booking.phone) return "other_person";
+  if (booking.day(s.at) !== booking.day(booking.startsAt)) return "other_day";
+  s.bookingId = booking.id;
+  s.totalKobo = Math.max(s.totalKobo, booking.leftKobo);
+  s.item = `${booking.service}${booking.detail ? `, ${booking.detail.toLowerCase()}` : ""}`.slice(0, 60);
   return "saved";
 }

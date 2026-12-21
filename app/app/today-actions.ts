@@ -5,14 +5,15 @@ import { ownerReferral } from "@/lib/loyalty-data";
 // for real accounts (docs/DB_MOVE.md step 4), and so do pay links from Today (step 6).
 
 import { revalidatePath } from "next/cache";
-import { addBooking, addToBooking, markBooking, seedDemoDay, setBookingPrice } from "@/lib/bookings-data";
+import { addBooking, addToBooking, getBookings, markBooking, seedDemoDay, setBookingPrice } from "@/lib/bookings-data";
+import { bookingBill } from "@/lib/bill";
 import { normalizeNgPhone } from "@/lib/setup";
-import { PROBLEM_TEXT, todayKey } from "@/lib/bookings";
+import { PROBLEM_TEXT, todayKey, watInstant, watParts } from "@/lib/bookings";
 import { dbCloseVisit } from "@/lib/bookings-db";
 import type { BookingChoice } from "@/lib/booking-price";
 import { phoneKey } from "@/lib/clients";
 import { getBusiness, isDbId } from "@/lib/data";
-import { addExpense, addToSale, removeSale, setSaleTotal,
+import { addExpense, addToSale, attachSale, removeSale, setSaleTotal,
   editExpense, removeExpense, getLedger, payBalance, recordSale, seedLedger } from "@/lib/ledger-data";
 import { createDemoPayLink } from "@/lib/paylinks-demo";
 import { createPayLinkAction } from "./paylink-actions";
@@ -361,4 +362,34 @@ export async function closeVisitAction(input: {
   const loyalty = await afterVisit(user, b, input.phone).catch(() => undefined);
   revalidatePath("/app", "layout");
   return { ok: true, loyalty };
+}
+
+/**
+ * "Is it for this booking?" on Today: Yes puts a payment saved apart (a payment link made as "something
+ * else") on the customer's booking, so it's one visit and one bill (21 Dec 2026). Owners only.
+ */
+export async function attachSaleAction(saleId: string, bookingId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await getOwnerUser();
+  if (!user) return { ok: false, error: "That didn't work. Try again." };
+  const now = new Date();
+  const start = new Date(watInstant(todayKey(now), 0));
+  const bookings = await getBookings(user, new Date(start.getTime() - 2 * 86_400_000), new Date(start.getTime() + 2 * 86_400_000));
+  const b = bookings.find((x) => x.id === String(bookingId));
+  if (!b) return { ok: false, error: "That booking isn't there any more." };
+  const r = await attachSale(user, String(saleId), {
+    id: b.id,
+    phone: b.phone,
+    service: b.service,
+    detail: b.detail,
+    leftKobo: bookingBill(b).leftKobo,
+    startsAt: b.startsAt,
+    day: (iso) => watParts(iso).day,
+  });
+  if (r === "saved") return done();
+  const why: Record<string, string> = {
+    settled: "That booking is already marked paid.",
+    other_person: "That payment is from another number.",
+    other_day: "That payment was on another day.",
+  };
+  return { ok: false, error: why[r] ?? "That didn't work. Try again." };
 }
