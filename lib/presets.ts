@@ -34,7 +34,7 @@ export const TRADES: Trade[] = [
   { id: "video", name: "Videography", icon: "video", noun: "videography", examples: "Weddings, events, music videos" },
   { id: "content", name: "Studio hire", icon: "clapperboard", noun: "studio", examples: "Hire my studio, product shoots, reels" },
   // Decided 18 Dec 2026: Tikka's bookings don't fit order-based fashion work (ready-by dates,
-  // fittings, group orders), so new businesses can't pick it; online stores are a Tikka Studio offer.
+  // fittings, group orders), so new businesses can't pick it; online stores are Tikka Stores (lib/stores.ts).
   // Fashion businesses that already picked it keep it, with its services and category.
   { id: "fashion", name: "Fashion", icon: "shirt", noun: "fashion", examples: "Sewing, alterations, fittings", inSetup: false },
 ];

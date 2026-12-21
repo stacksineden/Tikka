@@ -4,6 +4,7 @@ import { Logo } from "./Logo";
 import { SiteMenu } from "./SiteMenu";
 import { WithHat } from "@/components/site/SantaHat";
 import { SEARCH_PITCH } from "@/lib/features";
+import { storesLink } from "@/lib/stores";
 
 // Search and the marketplace are frozen (lib/features.ts): still in the footer, not in the header.
 const NAV = [
@@ -12,7 +13,7 @@ const NAV = [
   { href: "/#pricing", label: "Pricing" },
   { href: "/#faq", label: "FAQs" },
   ...(SEARCH_PITCH ? [{ href: "/drops", label: "Offers" }] : []),
-  { href: "/studio", label: "Studio" },
+  { href: storesLink("tikka-header"), label: "Stores" },
 ];
 
 /** Sits on the night stage at the top of the landing page. */
@@ -73,7 +74,7 @@ export function SiteFooter() {
           <ul className="text-body mt-3 grid gap-2 text-ink-muted">
             <li><Link className="hover:text-ink" href="/find">Find a business</Link></li>
             <li><Link className="hover:text-ink" href="/drops">Offers near you</Link></li>
-            <li><Link className="hover:text-ink" href="/studio">Studio</Link></li>
+            <li><a className="hover:text-ink" href={storesLink("tikka-footer")}>Tikka Stores</a></li>
             <li><Link className="hover:text-ink" href="/#faq">FAQs</Link></li>
             <li><Link className="hover:text-ink" href="/privacy">Privacy policy</Link></li>
             <li><Link className="hover:text-ink" href="/terms">Terms</Link></li>

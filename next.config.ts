@@ -9,7 +9,13 @@ const nextConfig: NextConfig = {
   devIndicators: { position: "top-right" },
   // The business page lives at usetikka.com/[slug]; the old /b/[slug] address keeps working.
   async redirects() {
-    return [{ source: "/b/:slug", destination: "/:slug", permanent: true }];
+    return [
+      { source: "/b/:slug", destination: "/:slug", permanent: true },
+      // Tikka Stores replaced Tikka Studio for visitors (21 Dec 2026, lib/stores.ts). Not permanent, so
+      // the Studio pages can come back.
+      { source: "/studio", destination: "https://stores.usetikka.com/?ref=tikka-studio", permanent: false },
+      { source: "/studio/:path*", destination: "https://stores.usetikka.com/?ref=tikka-studio", permanent: false },
+    ];
   },
   partialPrefetching: true,
   turbopack: {
