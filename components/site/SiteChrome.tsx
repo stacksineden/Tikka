@@ -56,7 +56,7 @@ export function SiteFooter() {
         <div className="max-w-xs">
           <Logo />
           <p className="text-body mt-4 text-ink-muted">
-            Book what makes you look and feel good: salons, barbers, spas, makeup artists, photographers and content studios anywhere in Nigeria. Made in Nigeria.
+            Your booking page, with a business manager behind it. For makeup artists, lash techs and beauty businesses anywhere in Nigeria. Made in Nigeria.
           </p>
         </div>
         <div>
@@ -72,8 +72,8 @@ export function SiteFooter() {
         <div>
           <h2 className="text-label text-ink">Tikka</h2>
           <ul className="text-body mt-3 grid gap-2 text-ink-muted">
-            <li><Link className="hover:text-ink" href="/find">Find a business</Link></li>
-            <li><Link className="hover:text-ink" href="/drops">Offers near you</Link></li>
+            {SEARCH_PITCH && <li><Link className="hover:text-ink" href="/find">Find a business</Link></li>}
+            {SEARCH_PITCH && <li><Link className="hover:text-ink" href="/drops">Offers near you</Link></li>}
             <li><a className="hover:text-ink" href={storesLink("tikka-footer")}>Tikka Stores</a></li>
             <li><Link className="hover:text-ink" href="/#faq">FAQs</Link></li>
             <li><Link className="hover:text-ink" href="/privacy">Privacy policy</Link></li>

@@ -1,8 +1,7 @@
-import { CalendarCheck, Car, Check, Clock3, Globe, Layers, QrCode, ReceiptText, Smartphone, Users, UserX, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarCheck, Car, Check, Clock3, Globe, Layers, ListChecks, MessageCircle, ReceiptText, ShieldCheck, Smartphone, Sparkles, Sunrise, Users, UserX, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Tick } from "@/components/tikka/glyphs";
 import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./FeatureVisuals";
-import { DropVideo, WatchDropLink } from "./DropVideo";
 import { HeroDemo } from "./HeroDemo";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
 import { PLUS_FEATURES, SETUP_PRICE_KOBO } from "@/lib/plus";
@@ -31,14 +30,14 @@ export function BizHero({ transfers = false }: { transfers?: boolean }) {
       <div className="max-w-xl">
         {/* Phones get the short version of everything above the demo (one look, then the phone). */}
         <Eyebrow onNight>
-          <span className="sm:hidden">Beauty and photo businesses</span>
-          <span className="hidden sm:inline">For hair, makeup, nails, lashes and photographers across Nigeria</span>
+          <span className="sm:hidden">Makeup, lashes and beauty</span>
+          <span className="hidden sm:inline">For makeup artists, lash techs and beauty businesses across Nigeria</span>
         </Eyebrow>
         <h1 className="mt-3 text-[34px] leading-[38px] sm:mt-4 font-extrabold tracking-[-0.03em] text-on-night sm:text-display-xl sm:leading-[58px] sm:tracking-[-0.025em]">
-          Turn the people who watch your posts into customers
+          Your booking page, with a business manager behind it
         </h1>
         <p className="text-body-lg mt-4 max-w-lg text-on-night-muted sm:mt-5">
-          Drops bring your followers through the door. A free booking page with deposits keeps them coming.<span className="hidden sm:inline"> All from your phone.</span>
+          Customers see your work and prices, pick a time and pay the deposit straight into your account.<span className="hidden sm:inline"> Every morning, Tikka tells you who&apos;s coming, who owes you and who to message.</span>
         </p>
         <p className="mt-4 inline-flex items-center gap-2 rounded-pill bg-night-raised px-3.5 py-2 text-[15px] font-extrabold whitespace-nowrap text-on-night ring-1 ring-on-night-muted/30 sm:mt-5 sm:text-lg">
           <Tick className="size-5 shrink-0 text-gold" />
@@ -52,7 +51,6 @@ export function BizHero({ transfers = false }: { transfers?: boolean }) {
             See how it works
           </a>
         </div>
-        <WatchDropLink />
         <ul className="text-label mt-8 hidden flex-wrap gap-x-5 gap-y-2 text-on-night-muted sm:flex">
           {["Free website and bookings", pay.heroTick, "Customers need no app"].map((t) => (
             <li key={t} className="flex items-center gap-1.5">
@@ -231,37 +229,44 @@ export function BizFeatures({ transfers = false }: { transfers?: boolean }) {
   );
 }
 
-/* ---------------------------------------------------------------- Drops */
+/* ---------------------------------------------------------------- The business manager */
 
-export function BizDrops() {
+/**
+ * The business manager behind the page (docs/PLAN_2027.md, docs/PHASE_2.md positioning, 21 Dec 2026):
+ * what Tikka does for the owner each day. Replaced the drops band: drops are part of Tikka Plus now.
+ */
+export function BizManager({ transfers = false }: { transfers?: boolean }) {
+  const items: { t: string; d: string; I: LucideIcon }[] = [
+    { t: "Things to do, every morning", d: "Who to remind about tomorrow, who still owes you, who to message today. One button each, and the message is written for you.", I: ListChecks },
+    { t: "Your day at 7am", d: "A note on your phone: how many are coming, who's first, and what's still owed.", I: Sunrise },
+    transfers
+      ? { t: "No more fake alerts", d: "When a customer says they've paid, you check your bank app balance and tap Got it. Screenshots don't book anyone.", I: ShieldCheck }
+      : { t: "Payments you can trust", d: "Deposits and payment links are confirmed before a booking is held. Screenshots don't book anyone.", I: ShieldCheck },
+    { t: "People who owe you", d: "Every balance in one list, with a reminder you send from your own WhatsApp.", I: Wallet },
+    { t: "Follow up", d: "Who's due back, who hasn't come in for a while, who to ask for a review. Each one a tap to WhatsApp.", I: MessageCircle },
+  ];
   return (
-    <section id="drops" className="stage scroll-mt-6 bg-night px-5 py-14 text-on-night sm:px-6 sm:py-20">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
-        <div>
-          <Eyebrow onNight>Drops</Eyebrow>
-          <h2 className="mt-3 text-heading text-on-night sm:text-display-lg">Bring in new customers with a drop</h2>
-          <p className="text-body-lg mt-4 max-w-xl text-on-night-muted">
-            A drop is a limited batch of gifts from you, for a few days: a few big ones, some good ones, and a small thank-you for everyone else. People open one on your link and show it at your counter. You get every claimer&apos;s number, and you see what the drop brought in, in naira.
-          </p>
-          <p className="mt-5 max-w-xl rounded-card bg-night-raised p-4 text-on-night ring-1 ring-on-night-muted/30">
-            <span className="text-label block text-gold">One makeup artist&apos;s drop</span>
-            <span className="text-body-lg mt-1 block font-bold">21 people claimed, 10 new customers came in, and they spent over ₦230,000. The gifts cost about ₦45,000.</span>
-          </p>
-          <ul className="mt-6 grid gap-2.5">
-            {[
-              { t: "Ready-made offers for your trade, so you don't start from nothing", I: Layers },
-              { t: "One link for your bio and status, and a QR poster for your counter", I: QrCode },
-              { t: "Listed under Offers on Tikka, for people near you", I: Globe },
-            ].map(({ t, I }) => (
-              <li key={t} className="text-body flex items-start gap-3 text-on-night">
-                <I size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
-                {t}
-              </li>
-            ))}
-          </ul>
-        </div>
-        {/* The makeup artist's drop above, as a video (public/landing/maril-kay-drop.mp4). */}
-        <DropVideo />
+    <section id="manager" className="stage scroll-mt-6 bg-night px-5 py-14 text-on-night sm:px-6 sm:py-20">
+      <div className="mx-auto max-w-6xl">
+        <Eyebrow onNight>Behind your page</Eyebrow>
+        <h2 className="mt-3 max-w-2xl text-heading text-on-night sm:text-display-lg">A business manager that works with you every day</h2>
+        <p className="text-body-lg mt-4 max-w-2xl text-on-night-muted">
+          Your page takes the bookings and the deposits. Tikka keeps track of the rest: who&apos;s coming, who&apos;s paid, who owes you and who to bring back. All from your phone.
+        </p>
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map(({ t, d, I }) => (
+            <li key={t} className="rounded-card bg-night-raised p-5 ring-1 ring-on-night-muted/25">
+              <I size={22} className="text-gold" aria-hidden="true" />
+              <h3 className="text-title mt-3 text-on-night">{t}</h3>
+              <p className="text-body mt-1.5 text-on-night-muted">{d}</p>
+            </li>
+          ))}
+          <li className="rounded-card border border-dashed border-on-night-muted/40 p-5">
+            <Sparkles size={22} className="text-on-night-muted" aria-hidden="true" />
+            <h3 className="text-title mt-3 text-on-night">Spark, your assistant · coming soon</h3>
+            <p className="text-body mt-1.5 text-on-night-muted">Ask in plain words and it finds these for you, writes the messages and fills your empty slots. Part of Tikka Plus.</p>
+          </li>
+        </ul>
       </div>
     </section>
   );
@@ -329,7 +334,7 @@ export function BizPricing({ tiers, plusKobo, quarterKobo = null, sale, transfer
             <div className="flex flex-col rounded-card border-2 border-brand bg-surface-raised p-6">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-title">Tikka Plus</h3>
-                <span className="rounded-pill bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand">More customers</span>
+                <span className="rounded-pill bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand">Grow your business</span>
               </div>
               {(() => {
                 const usual = (
@@ -358,7 +363,7 @@ export function BizPricing({ tiers, plusKobo, quarterKobo = null, sale, transfer
                   </SaleOnly>
                 );
               })()}
-              <p className="text-body mt-5 font-semibold">Everything in Free, and we help bring you more customers:</p>
+              <p className="text-body mt-5 font-semibold">Everything in Free, and more to bring customers back:</p>
               <ul className="mt-3 grid flex-1 gap-3">
                 {PLUS_FEATURES.map((f) => (
                   <Line key={f}>{f}</Line>
@@ -407,11 +412,10 @@ export function BizPricing({ tiers, plusKobo, quarterKobo = null, sale, transfer
 
 /* ---------------------------------------------------------------- FAQs and final call */
 
-export function BizFaq({ tiers, plusKobo, quarterKobo = null, transfers = false }: { tiers: DropTier[]; plusKobo: number | null; quarterKobo?: number | null; transfers?: boolean }) {
-  const drop = paidTier(tiers);
+export function BizFaq({ plusKobo, quarterKobo = null, transfers = false }: { tiers?: DropTier[]; plusKobo: number | null; quarterKobo?: number | null; transfers?: boolean }) {
   const pay = payWords(transfers);
   const faqs: [string, string][] = [
-    ["Do my customers need an app?", "No. They book on your page and get a booking pass. Drop offers arrive in WhatsApp."],
+    ["Do my customers need an app?", "No. They book on your page and get a booking pass on their phone. No app, no account."],
     ["How do I get paid?", pay.faqHow],
     ["Do I pay anything when customers pay me online?", pay.faqFee],
     ["Who refunds a deposit?", "Tikka doesn't refund payments. If you agree a refund with a customer, send it from your bank. Your booking rules say what happens when someone cancels."],
@@ -422,7 +426,7 @@ export function BizFaq({ tiers, plusKobo, quarterKobo = null, transfers = false 
     ["Can people in other cities book me?", "Yes. Tikka is for businesses anywhere in Nigeria, and anyone with your link can book you."],
     [
       "What does it cost?",
-      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""} if you want more customers.` : ""}${drop ? " Each month of Plus includes a drop." : ""}`,
+      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""} if you want to bring customers back and grow: a loyalty card, Bring them back, more photos and a drop every month.` : ""}`,
     ],
     [
       "Can you set it up for me?",

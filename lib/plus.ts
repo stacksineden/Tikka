@@ -21,13 +21,13 @@ export function plusDaysLeft(until: string | undefined, now = new Date()): numbe
  * search still come with Plus but aren't pitched (frozen 17 Dec 2026, docs/PLAN_2027.md).
  */
 export const PLUS_FEATURES = [
-  "A drop every month to bring in new customers, with the results in naira",
-  "If a drop brings fewer than 5 customers, your next one is free",
   "A loyalty card on their phone: visits fill it, and rewards bring them back",
   "Bring them back: who hasn't come in lately, this month's birthdays, and who claimed but never came, each one tap to WhatsApp",
+  "A drop every month to bring in new customers, with the results in naira. If one brings fewer than 5 customers, your next one is free",
   "Room for 60 new photos and videos of your work every month",
   "No \u201cMade with Tikka\u201d on your page, and your own web address if you want one",
   "Help from Tikka's founder on WhatsApp",
+  "Spark, your assistant, as soon as it's ready",
 ] as const;
 
 /** The done-for-you setup (docs/PLAN_2027.md): ₦25,000 once, sold on WhatsApp through a Paystack

@@ -1,4 +1,4 @@
-import { BizDrops, BizFaq, BizFeatures, BizFinal, BizHero, BizPricing, BizProblem, BizSteps } from "@/components/landing/ForBusinesses";
+import { BizFaq, BizFeatures, BizFinal, BizHero, BizManager, BizPricing, BizProblem, BizSteps } from "@/components/landing/ForBusinesses";
 import { LiveTotals } from "@/components/landing/LiveTotals";
 import { StudioStrip } from "@/components/landing/StudioAndSpark";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
@@ -16,7 +16,7 @@ import { Suspense } from "react";
 
 // Starts with the brand and says the country, so a search for "Tikka Nigeria" or "usetikka" finds it.
 export const BUSINESS_TITLE = "Tikka · Free booking page and deposits for businesses in Nigeria";
-export const BUSINESS_DESCRIPTION = "Drops that bring your followers through the door, and a free booking page with deposits that stop no-shows. For hair, makeup, nails, lashes and photographers across Nigeria.";
+export const BUSINESS_DESCRIPTION = "A free booking page where customers pick a time and pay the deposit straight to your account, with a business manager behind it. For makeup artists, lash techs and beauty businesses across Nigeria.";
 
 export async function BusinessLanding() {
   const [tiers, prices, sale, transfers] = await Promise.all([
@@ -40,9 +40,9 @@ export async function BusinessLanding() {
           </Suspense>
         </div>
         <BizProblem />
-        <BizDrops />
         <BizSteps />
         <BizFeatures transfers={transfers} />
+        <BizManager transfers={transfers} />
         <BizPricing tiers={tiers} plusKobo={plusKobo} quarterKobo={quarterKobo} sale={sale} transfers={transfers} />
         <BizFaq tiers={tiers} plusKobo={plusKobo} quarterKobo={quarterKobo} transfers={transfers} />
         <StudioStrip />
