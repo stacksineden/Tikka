@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { depositLinkAction } from "@/app/app/bookings-actions";
 import { createPayLinkAction, takesTransfersAction } from "@/app/app/paylink-actions";
+import { payLinkTodayAction } from "@/app/app/today-actions";
 import { Sheet } from "@/components/today/Sheet";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { payReasonNote, phoneKey, type PayReason } from "@/lib/clients";
@@ -67,6 +68,8 @@ export function PayLinkSheet({
   const [phone, setPhone] = useState("");
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
+  // "Is this for Lois's 11:00 booking?": their booking today with money left (createPayLinkAction asks).
+  const [forBooking, setForBooking] = useState<{ bookingId: string; name: string; service: string; time: string; leftKobo: number } | null>(null);
   const [pending, start] = useTransition();
   const oneName = useOneName(customer ? [] : customers, name, phone, setName);
   const first = (customer?.name ?? name).trim().split(/\s+/)[0] ?? "";
@@ -85,11 +88,12 @@ export function PayLinkSheet({
     setError("");
     setName("");
     setPhone("");
+    setForBooking(null);
     if (choose) setReason(null);
     else pick(reasons[0] ?? { kind: "other" });
   }
 
-  function create() {
+  function create(notForBooking = false) {
     if (!reason) return;
     setError("");
     start(async () => {
@@ -101,13 +105,35 @@ export function PayLinkSheet({
         phone: customer?.phone ?? phone,
         saleId: reason.kind === "balance" ? reason.saleId : undefined,
         claimId: reason.kind === "tikka" ? reason.claimId : undefined,
+        notForBooking,
       });
+      if (r.kind === "open_booking" && "booking" in r) {
+        setForBooking(r.booking);
+        return;
+      }
       if (r.kind !== "created" || !("url" in r)) {
         setError(r.kind === "too_big" ? `For now, one payment can be up to ${naira(r.maxKobo ?? maxKobo)}.` : (PROBLEM[r.kind] ?? "That didn't work. Try again."));
         return;
       }
       setUrl(r.url);
       if ("note" in r && typeof r.note === "string" && r.note) setNote(r.note);
+      router.refresh();
+    });
+  }
+
+  /** Yes, it's for their booking: the link goes on it, like Take ₦X → Send payment link on Today. */
+  function createForBooking() {
+    if (!forBooking) return;
+    setError("");
+    start(async () => {
+      const r = await payLinkTodayAction({
+        booking: { bookingId: forBooking.bookingId, name: customer?.name ?? name, item: forBooking.service, totalNaira: Math.round(forBooking.leftKobo / 100), phone: customer?.phone ?? phoneKey(phone) ?? undefined },
+        linkNaira: amount,
+        note,
+      });
+      if (!r.ok) return setError(r.error);
+      setForBooking(null);
+      setUrl(r.url);
       router.refresh();
     });
   }
@@ -124,6 +150,26 @@ export function PayLinkSheet({
         <Sheet title={title} onClose={() => setOpen(false)}>
           {url ? (
             <PayLinkReady url={url} message={message} amountKobo={amount * 100} note={note} first={first} phone={customer?.phone ?? (phoneKey(phone) ?? undefined)} after={reason?.kind === "deposit" ? "When they pay, it shows as the deposit on their booking." : undefined} />
+          ) : forBooking ? (
+            <div className="grid gap-3">
+              <p className="text-title">
+                Is this for {forBooking.name}&apos;s {forBooking.time} booking?
+              </p>
+              <p className="text-body text-ink-muted">
+                {forBooking.service} today · {naira(forBooking.leftKobo)} left to pay. If it is, the payment goes on that booking, so it isn&apos;t counted as a separate visit.
+              </p>
+              <button type="button" className="btn btn-lg rounded-pill" disabled={pending} onClick={createForBooking}>
+                {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CalendarCheck aria-hidden="true" />} Yes, it&apos;s for that booking
+              </button>
+              <button type="button" className="btn btn-secondary btn-lg rounded-pill" disabled={pending} onClick={() => (setForBooking(null), create(true))}>
+                No, it&apos;s for something else
+              </button>
+              {error && (
+                <p role="alert" className="text-caption text-danger">
+                  {error}
+                </p>
+              )}
+            </div>
           ) : !reason ? (
             <div className="grid gap-2">
               <p className="text-body text-ink-muted">What&apos;s it for?</p>

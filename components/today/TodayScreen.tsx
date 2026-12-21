@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { addToBookingAction, addToSaleAction, hereNowAction, payBalanceAction, payLinkTodayAction, sampleDayAction } from "@/app/app/today-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import { StayFresh } from "@/components/payments/StayFresh";
@@ -85,7 +85,8 @@ export interface TodayData {
   appts: TodayAppt[];
   /** Came in on an earlier day and never finished (no bill yet): time is their day ("15 Dec"). */
   earlier?: TodayAppt[];
-  walkIns: { id: string; at: string; time: string; name: string; item: string; paidKobo: number; method: PayMethod; owedKobo: number; linkKobo?: number; phone?: string }[];
+  /** forBooking: their booking today still shows money left, so this payment may be for it (lib/bill.ts openBookingFor()). */
+  walkIns: { id: string; at: string; time: string; name: string; item: string; paidKobo: number; method: PayMethod; owedKobo: number; linkKobo?: number; phone?: string; forBooking?: string }[];
   tomorrow: { count: number; first?: string };
   /** linkKobo: a pay link for this much is out and not paid yet. */
   owed: { saleId: string; name: string; item: string; owedKobo: number; totalKobo: number; paidKobo: number; phone?: string; since: string; linkKobo?: number }[];
@@ -183,7 +184,17 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
       router.refresh();
     });
 
-  const items = dayItems(d);
+  // Payments the owner said aren't for the booking ("No, it's something else"): kept on this phone.
+  const apartSaved = useSyncExternalStore(noSubscribe, () => localStorage.getItem(APART_KEY) ?? "[]", () => "[]");
+  const [apartNow, setApartNow] = useState<string[]>([]);
+  const apart = new Set([...readIds(apartSaved), ...apartNow]);
+  const keepApart = (saleId: string) => {
+    setApartNow((a) => [...a, saleId]);
+    try {
+      localStorage.setItem(APART_KEY, JSON.stringify([...apart, saleId].slice(-50)));
+    } catch {}
+  };
+  const items = dayItems(d, apart);
   const earlierItems = apptItems(d.earlier ?? []);
   const leftToday = items.reduce((n, x) => n + (x.state === "left" || x.state === "coming" ? x.leftKobo : 0), 0);
   const owingToday = items.filter((x) => (x.state === "left" || x.state === "coming") && x.leftKobo > 0);
@@ -280,6 +291,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
               }}
               onDone={said}
               onFinished={doneWith(x)}
+              onKeepApart={keepApart}
               nextVisit={x.state === "done" ? nextVisitHref(x) : undefined}
             />
           ))}
@@ -385,7 +397,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
 
       {open?.kind === "close" && <CloseVisitSheet x={open.x} onClose={() => setOpen(null)} onDone={(m) => (setOpen(null), said(m))} />}
       {open?.kind === "take" && <TakeSheet x={open.x} businessName={d.businessName} payLinks={d.payLinks} rewards={open.x.phone && open.x.bookingId && !open.x.saleId ? d.rewards[open.x.phone] : undefined} onClose={() => setOpen(null)} onDone={doneWith(open.x)} />}
-      {open?.kind === "add" && <AddSheet x={open.x} services={d.services.map((s) => ({ label: s.label, naira: s.naira }))} onClose={() => setOpen(null)} onDone={(m) => said(m)} />}
+      {open?.kind === "add" && <AddSheet x={open.x} services={d.services.map((s) => ({ label: s.label, naira: s.naira }))} onClose={() => setOpen(null)} onDone={(m) => said(m)} onTake={open.x.state === "left" || open.x.state === "noprice" ? () => setOpen({ kind: "take", x: open.x }) : undefined} />}
       {open?.kind === "end" && <EndOfDaySheet d={d} items={items} onTake={(x) => setOpen({ kind: "take", x })} onSpent={(k) => setOpen({ kind: "expense", expense: k })} onClose={() => setOpen(null)} />}
       {open?.kind === "remind" && (
         <RemindSheet
@@ -410,11 +422,27 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
 }
 
 const first = (name: string) => name.trim().split(/\s+/)[0] || name;
+const APART_KEY = "tikka.today.apart";
+const noSubscribe = () => () => undefined;
+function readIds(raw: string): string[] {
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
 
 /** Everyone today as one list (bookings and walk-ins), each in one plain state, in time order. */
-function dayItems(d: TodayData): DayItem[] {
+function dayItems(d: TodayData, apart: Set<string> = new Set()): DayItem[] {
   const out = apptItems(d.appts);
   for (const w of d.walkIns) {
+    // A payment that may be for their booking sits on that booking's card, not as a second visit.
+    const owner = w.forBooking && !apart.has(w.id) ? out.find((x) => x.bookingId === w.forBooking && !x.stray) : undefined;
+    if (owner) {
+      owner.stray = { saleId: w.id, kobo: w.paidKobo, method: w.method, item: w.item };
+      continue;
+    }
     const left = Math.max(0, w.owedKobo);
     out.push({ key: w.id, kind: "walkin", at: w.at, time: w.time, name: w.name, phone: w.phone, what: w.item, saleId: w.id, linkKobo: w.linkKobo, state: left > 0 ? "left" : "done", totalKobo: w.paidKobo + left, paidKobo: w.paidKobo, leftKobo: left, depositKobo: 0, depositCounts: true });
   }

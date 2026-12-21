@@ -8,9 +8,10 @@
 import { Banknote, CalendarPlus, Car, Check, CircleCheck, Gift, Link2, Loader2, MapPin, Plus, Send, Smartphone, Star, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { reviewAskMessage } from "@/lib/bookings";
+import { looksLikePayment } from "@/lib/bill";
 import { whatsappLink } from "@/lib/booking";
 import { useState, useTransition } from "react";
-import { addToBookingAction, addToSaleAction, arrivedAction, paidAction, payBalanceAction, payLinkTodayAction, removeSaleAction, setSaleTotalAction } from "@/app/app/today-actions";
+import { addToBookingAction, addToSaleAction, arrivedAction, attachSaleAction, paidAction, payBalanceAction, payLinkTodayAction, removeSaleAction, setSaleTotalAction } from "@/app/app/today-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import type { PayMethod } from "@/lib/ledger";
@@ -59,6 +60,8 @@ export interface DayItem {
   earlier?: boolean;
   /** How what's paid so far came in: "by payment link on 22 Nov". */
   paidNote?: string;
+  /** Paid today but saved apart from this booking (a payment link made as "something else"): Today asks if it's for it. */
+  stray?: { saleId: string; kobo: number; method: PayMethod; item: string };
 }
 
 const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
@@ -66,6 +69,7 @@ const BTN = "inline-flex min-h-11 items-center gap-1.5 rounded-pill border px-4 
 const MAIN = `${BTN} border-brand bg-brand text-on-brand`;
 const SECOND = `${BTN} border-line bg-surface text-ink`;
 const first = (name: string) => name.trim().split(/\s+/)[0] || name;
+const HOW: Partial<Record<PayMethod, string>> = { cash: "in cash", transfer: "by transfer", card: "by card", pay_link: "by payment link" };
 
 /** The status line, in owners' words. */
 export function stateLine(x: DayItem): string {
@@ -101,6 +105,7 @@ export function DayRow({
   onRemind,
   onDone,
   onFinished,
+  onKeepApart,
   nextVisit,
 }: {
   x: DayItem;
@@ -113,6 +118,8 @@ export function DayRow({
   onDone: (message: string) => void;
   /** After Finish: Today offers "Book their next visit". */
   onFinished?: (message: string) => void;
+  /** "No, it's something else" on a payment saved apart: it shows as its own visit again. */
+  onKeepApart?: (saleId: string) => void;
   /** Done, with a number and nothing booked later: "Book next visit" (Add a booking, suggested day). */
   nextVisit?: string;
 }) {
@@ -140,6 +147,13 @@ export function DayRow({
       if (!x.bookingId) return;
       const r = await paidAction({ bookingId: x.bookingId, name: x.name, item: x.what, totalNaira: 0, paidNaira: 0, method: "cash", phone: x.phone });
       (onFinished ?? onDone)(r.ok ? `${first(x.name)} is done. Paid in full.${r.loyalty ? ` ${r.loyalty}` : ""}` : "That didn't work. Try again.");
+    });
+  const attach = () =>
+    start(async () => {
+      if (!x.stray || !x.bookingId) return;
+      const r = await attachSaleAction(x.stray.saleId, x.bookingId);
+      const rest = Math.max(0, x.leftKobo - x.stray.kobo);
+      onDone(r.ok ? `Done. ${first(x.name)}'s ${naira(x.stray.kobo)} is on this booking.${rest > 0 ? ` ${naira(rest)} still to pay.` : " Paid in full."}` : r.error);
     });
   return (
     <div className="grid gap-2.5 rounded-card border border-line bg-surface-raised px-4 py-3.5">
@@ -177,6 +191,22 @@ export function DayRow({
           ) : null}
         </div>
       </div>
+      {x.stray && (
+        <div className="grid gap-2 rounded-md bg-gold-soft px-3.5 py-3">
+          <p className="text-body">
+            <b>{first(x.name)} also paid {naira(x.stray.kobo)} today</b> {HOW[x.stray.method] ?? ""}
+            {x.stray.item ? ` (“${x.stray.item}”)` : ""}, saved apart from this booking. Is it for this booking?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={MAIN} disabled={pending} onClick={attach}>
+              {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} Yes, put it on this booking
+            </button>
+            <button type="button" className={SECOND} disabled={pending} onClick={() => onKeepApart?.(x.stray!.saleId)}>
+              No, it&apos;s something else
+            </button>
+          </div>
+        </div>
+      )}
       {x.earlier && (
         <div className="flex flex-wrap gap-2">
           <button type="button" className={MAIN} onClick={onTake}>
@@ -184,7 +214,8 @@ export function DayRow({
           </button>
         </div>
       )}
-      {x.state !== "noshow" && !x.earlier && (
+      {/* A payment saved apart is answered first, so it isn't taken twice. */}
+      {x.state !== "noshow" && !x.earlier && !x.stray && (
         <div className="flex flex-wrap gap-2">
           {x.state === "coming" && (
             <button type="button" className={MAIN} disabled={pending} onClick={here}>
@@ -508,17 +539,33 @@ export type BillTarget = Pick<DayItem, "name" | "saleId" | "bookingId" | "leftKo
  * on past bookings (Calendar's More, a customer's visits), so two extra photos after the shoot go on
  * the same job: "Paid in full" becomes "₦2,000 left to pay" and they show under People who owe you.
  */
-export function AddSheet({ x, services, onClose, onDone }: { x: BillTarget; services: { label: string; naira: number }[]; onClose: () => void; onDone: (message: string, addedKobo: number, what: string) => void }) {
+export function AddSheet({
+  x,
+  services,
+  onClose,
+  onDone,
+  onTake,
+}: {
+  x: BillTarget;
+  services: { label: string; naira: number }[];
+  onClose: () => void;
+  onDone: (message: string, addedKobo: number, what: string) => void;
+  /** "Recording money they paid?": opens Take payment for this bill instead (Today). */
+  onTake?: () => void;
+}) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [other, setOther] = useState(false);
   const [label, setLabel] = useState("");
   const [price, setPrice] = useState(0);
+  // "Balance ₦10,000" typed here put the price up (Maril kay, 21 Dec 2026): payment words stop first.
+  const [payWords, setPayWords] = useState(false);
   const name = first(x.name);
-  const add = (what: string, naira0: number) =>
+  const add = (what: string, naira0: number, extraSure = false) =>
     start(async () => {
       setError("");
       if (!what.trim() || !(naira0 > 0)) return setError("Say what it is and how much.");
+      if (!extraSure && looksLikePayment(what)) return setPayWords(true);
       const r = x.saleId ? await addToSaleAction(x.saleId, what, naira0) : x.bookingId ? await addToBookingAction(x.bookingId, what, naira0) : { ok: false as const, error: "That didn't work." };
       if (!r.ok) return setError(r.error);
       onDone(`${what} added. ${name} now has ${naira((x.leftKobo + naira0 * 100))} left to pay.`, naira0 * 100, what.trim());
@@ -526,7 +573,27 @@ export function AddSheet({ x, services, onClose, onDone }: { x: BillTarget; serv
   return (
     <Sheet title={`Add to ${name}'s bill`} onClose={onClose}>
       <p className="text-caption text-ink-muted">Something extra they asked for. It goes on the same bill{x.state === "paidfull" || x.state === "done" ? `, so they'll have it left to pay` : ""}.</p>
-      {other ? (
+      {payWords ? (
+        <div className="grid gap-3 rounded-card border border-gold bg-gold-soft p-4">
+          <b className="text-title">Recording money {name} paid?</b>
+          <p className="text-body">
+            Don&apos;t add it here: Add to bill is for something extra they had, and it makes the bill bigger.
+            {x.leftKobo > 0 ? ` To record what they paid, take it from the ${naira(x.leftKobo)} they have left.` : " To record what they paid, use Take payment."}
+          </p>
+          {onTake ? (
+            <button type="button" className="btn btn-lg w-full rounded-pill" onClick={onTake}>
+              <Banknote aria-hidden="true" /> {x.leftKobo > 0 ? `Take ${naira(x.leftKobo)} instead` : "Take payment instead"}
+            </button>
+          ) : (
+            <button type="button" className="btn btn-lg w-full rounded-pill" onClick={onClose}>
+              OK, I&apos;ll use Take payment
+            </button>
+          )}
+          <button type="button" className="text-label justify-self-start text-ink-muted underline underline-offset-4" disabled={pending} onClick={() => (setPayWords(false), add(label, price, true))}>
+            No, it&apos;s something extra they had
+          </button>
+        </div>
+      ) : other ? (
         <div className="grid gap-2.5">
           <label className="grid gap-1.5">
             <span className="text-label">What is it?</span>

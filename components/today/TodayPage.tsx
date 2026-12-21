@@ -5,7 +5,7 @@ import { finishSetupMissing } from "@/lib/experience";
 import { pageFuller } from "@/lib/page-fuller";
 import { fullDaysAhead } from "@/lib/full-days";
 import { FullDayCard } from "./FullDayCard";
-import { billLine, bookingBill, takenOn } from "@/lib/bill";
+import { billLine, bookingBill, openBookingFor, takenOn } from "@/lib/bill";
 import { needsChoice, priceBooking } from "@/lib/booking-price";
 import { getBookings } from "@/lib/bookings-data";
 import { dayLabel, timeLabel, todayKey, watInstant, watParts } from "@/lib/bookings";
@@ -167,7 +167,20 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       })),
     walkIns: ledger.sales
       .filter((s) => !s.bookingId && isToday(s.at))
-      .map((s) => ({ id: s.id, at: s.at, time: timeLabel(s.at), name: who(s.phone, s.name), item: s.item, paidKobo: paidOf(s), method: s.payments[0]?.method ?? "cash", owedKobo: s.totalKobo - paidOf(s), linkKobo: linkWaiting.get(s.id), phone: s.phone })),
+      .map((s) => ({
+        id: s.id,
+        at: s.at,
+        time: timeLabel(s.at),
+        name: who(s.phone, s.name),
+        item: s.item,
+        paidKobo: paidOf(s),
+        method: s.payments[0]?.method ?? "cash",
+        owedKobo: s.totalKobo - paidOf(s),
+        linkKobo: linkWaiting.get(s.id),
+        phone: s.phone,
+        // Paid today by someone whose booking today still shows money left: Today asks if it's for it.
+        forBooking: paidOf(s) > 0 ? openBookingFor(s.phone, todays, (id) => paidFor.has(id), isToday)?.bookingId : undefined,
+      })),
     tomorrow: { count: tomorrows.length, first: tomorrows[0] ? `${timeLabel(tomorrows[0].startsAt)}, ${who(tomorrows[0].phone, tomorrows[0].firstName)} · ${tomorrows[0].service}` : undefined },
     owed: owedList(ledger).map(({ sale, owedKobo }) => ({ saleId: sale.id, name: who(sale.phone, sale.name), item: sale.item, owedKobo, totalKobo: sale.totalKobo, paidKobo: paidOf(sale), phone: sale.phone, since: dayLabel(sale.at), linkKobo: linkWaiting.get(sale.id) })),
     // Options, per hour, per item, per person: one row, then "which one / how many" on New sale.

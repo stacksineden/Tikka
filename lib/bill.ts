@@ -93,3 +93,46 @@ export function paidUpByDeposit(b: { priceKobo?: number | null; depositPaidKobo?
   const price = b.priceKobo ?? 0;
   return price > 0 && b.depositCounts !== false && (b.depositPaidKobo ?? 0) >= price;
 }
+
+/* ------------------------------------------------- a payment that belongs to a booking (21 Dec 2026) */
+
+// Maril kay, 21 Dec 2026: Lois had a booking with ₦10,000 left; the owner typed "Balance" into Add to
+// bill (the price went up) and sent a new payment link (a second "walk-in" row). These keep a balance
+// on its booking: Add to bill spots payment words, a new payment link asks about today's open booking,
+// and Today offers to put a stray same-day sale on that booking.
+
+/** Words that mean "they paid", not "they had something extra": Add to bill sends these to Take payment. */
+const PAYMENT_WORDS = /\b(bal|bala|balac|balan|balanc|balance|bal\.|deposit|deposits|paid|payment|payments|pay|transfer|cash|remaining|rest)\b/i;
+
+export function looksLikePayment(text: string): boolean {
+  return PAYMENT_WORDS.test(text.trim());
+}
+
+/** A booking that's still open for money: what a payment for this person today belongs to. */
+export interface OpenBooking {
+  bookingId: string;
+  name: string;
+  service: string;
+  startsAt: string;
+  leftKobo: number;
+}
+
+/**
+ * Their booking on this day (WAT), booked or here, not marked paid yet, with money left on its price.
+ * The earliest if there are two. `hasSale` says a booking was marked paid already.
+ */
+export function openBookingFor(
+  phone: string | undefined,
+  bookings: { id: string; phone?: string; firstName: string; service: string; startsAt: string; status: string; priceKobo?: number | null; depositPaidKobo?: number | null; depositCounts?: boolean | null }[],
+  hasSale: (bookingId: string) => boolean,
+  sameDay: (iso: string) => boolean,
+): OpenBooking | null {
+  if (!phone) return null;
+  const open = bookings
+    .filter((b) => b.phone === phone && (b.status === "booked" || b.status === "arrived") && sameDay(b.startsAt) && !hasSale(b.id))
+    .map((b) => ({ b, bill: bookingBill(b) }))
+    .filter(({ bill }) => bill.totalKobo !== null && bill.leftKobo > 0)
+    .sort((x, y) => x.b.startsAt.localeCompare(y.b.startsAt));
+  const hit = open[0];
+  return hit ? { bookingId: hit.b.id, name: hit.b.firstName, service: hit.b.service, startsAt: hit.b.startsAt, leftKobo: hit.bill.leftKobo } : null;
+}

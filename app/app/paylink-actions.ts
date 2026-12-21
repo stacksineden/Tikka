@@ -9,6 +9,11 @@ import { paystackMode } from "@/lib/paystack";
 import { phoneKey } from "@/lib/clients";
 import { cancelDemoPayLink, createDemoPayLink, isDemoToken, payDemoLink } from "@/lib/paylinks-demo";
 import { getOwnerUser, getSessionUser } from "@/lib/session";
+import type { SessionUser } from "@/lib/types";
+import { openBookingFor, type OpenBooking } from "@/lib/bill";
+import { getBookings } from "@/lib/bookings-data";
+import { timeLabel, todayKey, watInstant, watParts } from "@/lib/bookings";
+import { getLedger } from "@/lib/ledger-data";
 import { siteUrl } from "@/lib/supabase/env";
 import { dbPayoutState } from "@/lib/payouts-db";
 import { trackAction } from "@/lib/analytics-server";
@@ -17,11 +22,34 @@ import { EVENTS } from "@/lib/analytics";
 // Pay links from the dashboard (REVENUE_PLAN 5.3). Owners only; the database checks again that
 // payments are open, the account matches this Paystack key, and the amount is within the maximum.
 
-export type CreateResult = { kind: "created"; url: string } | { kind: string; maxKobo?: number };
+export type CreateResult =
+  | { kind: "created"; url: string }
+  /** Their booking today still has money left: ask "Is this for that booking?" before making a separate link. */
+  | { kind: "open_booking"; booking: OpenBooking & { time: string } }
+  | { kind: string; maxKobo?: number };
 
-export async function createPayLinkAction(input: { naira: number; note: string; name: string; claimId?: string; phone?: string; saleId?: string }): Promise<CreateResult> {
+/**
+ * A payment link for someone with a booking today that isn't marked paid and has money left belongs on
+ * that booking (Maril kay, 21 Dec 2026: a "Balance" link became a second walk-in). Owners only.
+ */
+async function openBookingToday(user: SessionUser, phone: string | undefined): Promise<(OpenBooking & { time: string }) | null> {
+  if (!phone) return null;
+  const now = new Date();
+  const today = todayKey(now);
+  const start = new Date(watInstant(today, 0));
+  const [bookings, ledger] = await Promise.all([getBookings(user, start, new Date(start.getTime() + 86_400_000)), getLedger(user)]);
+  const settled = new Set(ledger.sales.filter((x) => x.bookingId).map((x) => x.bookingId!));
+  const hit = openBookingFor(phone, bookings, (id) => settled.has(id), (iso) => watParts(iso).day === today);
+  return hit ? { ...hit, time: timeLabel(hit.startsAt) } : null;
+}
+
+export async function createPayLinkAction(input: { naira: number; note: string; name: string; claimId?: string; phone?: string; saleId?: string; notForBooking?: boolean }): Promise<CreateResult> {
   const user = await getOwnerUser();
   const b = user ? await getBusiness(user) : null;
+  if (user && b && !input.saleId && !input.claimId && !input.notForBooking) {
+    const open = await openBookingToday(user, phoneKey(input.phone) ?? undefined).catch(() => null);
+    if (open) return { kind: "open_booking", booking: open };
+  }
   // NEW DIRECTION (demo businesses): the in-memory pay links, paid by pretending on the pay page.
   if (user && b && !isDbId(b.id)) {
     const phone = phoneKey(input.phone) ?? undefined;

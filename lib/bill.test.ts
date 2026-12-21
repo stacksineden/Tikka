@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billLine, bookingBill, paidUpByDeposit, takenOn } from "./bill";
+import { billLine, bookingBill, looksLikePayment, openBookingFor, paidUpByDeposit, takenOn } from "./bill";
 
 describe("a booking's bill", () => {
   it("before the visit: price and deposit", () => {
@@ -60,5 +60,29 @@ describe("paid up before the visit (Arrived finishes it)", () => {
     expect(paidUpByDeposit({ priceKobo: 1000000, depositPaidKobo: 500000 })).toBe(false);
     expect(paidUpByDeposit({ priceKobo: null, depositPaidKobo: 500000 })).toBe(false);
     expect(paidUpByDeposit({ priceKobo: 500000, depositPaidKobo: 500000, depositCounts: false })).toBe(false);
+  });
+});
+
+describe("a payment that belongs to a booking (21 Dec 2026)", () => {
+  it("Add to bill spots payment words, not services", () => {
+    for (const t of ["Balance", "balance", "Balac", "Bal", "Deposit", "Paid 10k", "Payment", "Transfer", "Cash", "the rest"]) expect(looksLikePayment(t), t).toBe(true);
+    for (const t of ["Lashes", "Balayage", "2 extra photos", "Gele tying"]) expect(looksLikePayment(t), t).toBe(false);
+  });
+
+  const lois = { id: "bk1", phone: "+2348160000543", firstName: "Lois", service: "Soft glam makeup", startsAt: "2026-12-21T10:00:00Z", status: "arrived", priceKobo: 2_000_000, depositPaidKobo: 1_000_000, depositCounts: true };
+  const today = (iso: string) => iso.startsWith("2026-12-21");
+
+  it("finds their booking today with money left", () => {
+    expect(openBookingFor("+2348160000543", [lois], () => false, today)).toEqual({ bookingId: "bk1", name: "Lois", service: "Soft glam makeup", startsAt: lois.startsAt, leftKobo: 1_000_000 });
+  });
+
+  it("not once it's marked paid, nothing's left, it's another number, another day or cancelled", () => {
+    expect(openBookingFor(lois.phone, [lois], () => true, today)).toBeNull();
+    expect(openBookingFor(lois.phone, [{ ...lois, depositPaidKobo: 2_000_000 }], () => false, today)).toBeNull();
+    expect(openBookingFor("+2348160000999", [lois], () => false, today)).toBeNull();
+    expect(openBookingFor(lois.phone, [{ ...lois, startsAt: "2026-12-22T10:00:00Z" }], () => false, today)).toBeNull();
+    expect(openBookingFor(lois.phone, [{ ...lois, status: "cancelled" }], () => false, today)).toBeNull();
+    expect(openBookingFor(lois.phone, [{ ...lois, priceKobo: null }], () => false, today)).toBeNull();
+    expect(openBookingFor(undefined, [lois], () => false, today)).toBeNull();
   });
 });

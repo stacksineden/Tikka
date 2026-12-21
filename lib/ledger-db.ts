@@ -185,6 +185,13 @@ export async function dbRemoveSale(businessId: string, saleId: string): Promise<
   return error || !data ? "error" : String(data);
 }
 
+/** attach_sale_to_booking(): 'saved', or 'not_found', 'settled', 'other_person', 'other_day'. */
+export async function dbAttachSale(businessId: string, saleId: string, bookingId: string): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("attach_sale_to_booking", { p_business: businessId, p_sale: saleId, p_booking: bookingId });
+  return error || !data ? "error" : String(data);
+}
+
 /** add_to_sale(): 'saved', or 'bad_item', 'bad_amount', 'not_found'. */
 export async function dbAddToSale(businessId: string, saleId: string, item: string, kobo: number): Promise<string> {
   const sb = await createClient();
