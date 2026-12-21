@@ -16,8 +16,8 @@ Agreed 18 Dec 2026, from the 2027 revenue plan ("Tikka: full plan to real revenu
 
 ## Not Tikka's
 
-- **Fashion** (tailors, designers, aso ebi): their work runs on orders, not appointments. Offered Tikka Studio stores instead; existing ones (Elegance by Gracie's) keep working. Setup no longer offers the Fashion trade (`inSetup: false`, `setupTrades()` in `lib/presets.ts`).
-- **Product sellers** (hair products, skincare, ready-to-wear): Tikka Studio stores. Tikka doesn't sell products online; "Products on the page" is off Tikka's plan.
+- **Fashion** (tailors, designers, aso ebi): their work runs on orders, not appointments. Offered Tikka Stores instead (stores.usetikka.com, 21 Dec 2026); existing ones (Elegance by Gracie's) keep working. Setup no longer offers the Fashion trade (`inSetup: false`, `setupTrades()` in `lib/presets.ts`).
+- **Product sellers** (hair products, skincare, ready-to-wear): Tikka Stores (stores.usetikka.com). A beauty business that also sells products can use both: Tikka for appointments, Stores for the products. Tikka doesn't sell products online; "Products on the page" is off Tikka's plan.
 - **Not now:** large salons with many staff, tutors, clinics, restaurants.
 - **Separate, gated:** short-let operators ("Tikka Stays"), interviews only.
 

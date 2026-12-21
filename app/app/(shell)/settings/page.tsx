@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import {
-  CalendarClock, HandHeart, Landmark, MapPin, ChevronRight, Clock, Film, Globe, Images, Wallet, ListChecks, Palette, Phone, Sparkles, Store, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+  CalendarClock, HandHeart, Landmark, MapPin, ChevronRight, Clock, Film, Globe, Images, Wallet, ListChecks, Palette, Phone, Store, CircleHelp, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -91,7 +91,7 @@ async function Hub() {
         {group("Your business", business)}
         {group("Drops", drops)}
         {group("Your account", you)}
-        {group("Help", [{ href: "/studio", label: "Get help from Tikka Studio", meta: "We build websites, WhatsApp follow-up and ads, and run drops for you", Icon: Sparkles }])}
+        {group("Help", [{ href: "/help", label: "Help", meta: "Guides for every screen, and how to reach us", Icon: CircleHelp }])}
       </div>
     );
   }
@@ -116,7 +116,7 @@ async function Hub() {
 
       {group("Your card", card)}
       {group("Your account", account)}
-      {group("Help", [{ href: "/studio", label: "Get help from Tikka Studio", meta: "We build websites, WhatsApp follow-up and ads, and run drops for you", Icon: Sparkles }])}
+      {group("Help", [{ href: "/help", label: "Help", meta: "Guides for every screen, and how to reach us", Icon: CircleHelp }])}
     </div>
   );
 }

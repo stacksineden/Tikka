@@ -1,6 +1,5 @@
 "use client";
 
-import { StudioNudge } from "@/components/studio/StudioNudge";
 import { Check, Copy, Download, ImageOff, Share2 } from "lucide-react";
 import { useState } from "react";
 import { EVENTS, track } from "@/lib/analytics";
@@ -104,7 +103,6 @@ export function SharePage({ slug, name, compact = false }: { slug: string; name:
           )}
         </div>
       </div>
-      <StudioNudge offer="ads" />
     </section>
   );
 }

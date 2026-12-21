@@ -5,7 +5,6 @@
 
 import { TravelZonesFields } from "@/components/settings/TravelZonesFields";
 import { reachFromZones, startZones, type TravelZones } from "@/lib/travel";
-import { StudioNudge } from "@/components/studio/StudioNudge";
 import {
   ArmchairIcon,
   ArrowLeft,
@@ -43,6 +42,7 @@ import {
   Shirt,
 } from "lucide-react";
 import { notListedWhatsApp } from "@/lib/studio-shared";
+import { storesLink } from "@/lib/stores";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { addPhoto, savePortfolio } from "@/app/app/actions";
@@ -862,6 +862,12 @@ function StartFlowScreens({
               })}
             </div>
             <p className="text-body text-center text-ink-muted">
+              Sell clothes, wigs or other products?{" "}
+              <a href={storesLink("tikka-setup")} className="inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">
+                Tikka Stores builds your online store
+              </a>
+            </p>
+            <p className="text-body text-center text-ink-muted">
               Don&apos;t see what you do?{" "}
               <a href={notListedWhatsApp()} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">
                 Message us on WhatsApp
@@ -988,7 +994,6 @@ function StartFlowScreens({
               <span className="text-label">Do you have a logo?</span>
               <Choice on={hasLogo === true} onClick={() => setHasLogo(true)} icon={ImagePlus} title="Yes, I have a logo" body="Add it and it shows on your page and cards" />
               <Choice on={hasLogo === false} onClick={() => setHasLogo(false)} icon={Type} title="Not yet" body={`Your initials show instead (${initialsFrom(name) || "AB"}). Add a logo any time.`} />
-              {hasLogo === false && <StudioNudge offer="logo" />}
               {hasLogo && (
                 <div className="flex items-center gap-3 rounded-card border border-line bg-surface-raised p-3">
                   <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-pill text-xl font-extrabold" style={{ background: brandColor, color: checkBrandColor(brandColor).on }}>

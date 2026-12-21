@@ -7,6 +7,7 @@ import { HeroDemo } from "./HeroDemo";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
 import { PLUS_FEATURES, SETUP_PRICE_KOBO } from "@/lib/plus";
 import { setupWhatsApp } from "@/lib/studio-shared";
+import { storesLink } from "@/lib/stores";
 import { lastDayLabel, type PlusSale } from "@/lib/promo";
 import { SaleOnly } from "@/components/promo/SaleOnly";
 import { FEE_HEADLINE, FEE_HOW, TIKKA_FEE_LINE } from "@/lib/fees";
@@ -388,9 +389,15 @@ export function BizPricing({ tiers, plusKobo, quarterKobo = null, sale, transfer
           </li>
           <li>
             Want your own web address, like yourbusiness.com?{" "}
-            <Link href="/studio/contact" className="font-semibold text-brand underline underline-offset-4">
-              Talk to us
-            </Link>
+            <a href={setupWhatsApp()} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline underline-offset-4">
+              Message us on WhatsApp
+            </a>
+          </li>
+          <li>
+            Selling products, not appointments?{" "}
+            <a href={storesLink("tikka-pricing")} className="font-semibold text-brand underline underline-offset-4">
+              See Tikka Stores
+            </a>
           </li>
         </ul>
       </div>

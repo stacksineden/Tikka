@@ -29,6 +29,7 @@ import {
   Shirt,
 } from "lucide-react";
 import { notListedWhatsApp } from "@/lib/studio-shared";
+import { storesLink } from "@/lib/stores";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { finishSetupAction } from "@/app/app/finish/actions";
@@ -128,6 +129,12 @@ export function FinishSetup({
                 );
               })}
             </div>
+            <p className="text-body text-center text-ink-muted">
+              Sell clothes, wigs or other products?{" "}
+              <a href={storesLink("tikka-setup")} className="inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">
+                Tikka Stores builds your online store
+              </a>
+            </p>
             <p className="text-body text-center text-ink-muted">
               Don&apos;t see what you do?{" "}
               <a href={notListedWhatsApp()} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">

@@ -9,13 +9,11 @@ export const TIKKA_PROFILES: string[] = [];
 
 export type SitemapEntry = { url: string; changeFrequency?: "daily" | "weekly" | "monthly" | "yearly"; priority?: number };
 
-/** Tikka's own public pages. Not /business (its canonical is /) or /search (noindex). */
+/** Tikka's own public pages. Not /business (its canonical is /), /search (noindex) or /studio (it sends
+ *  people to Tikka Stores since 21 Dec 2026, lib/stores.ts). */
 export const STATIC_PATHS: { path: string; changeFrequency: SitemapEntry["changeFrequency"]; priority: number }[] = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/find", changeFrequency: "daily", priority: 0.8 },
-  { path: "/studio", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/studio/work", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/studio/contact", changeFrequency: "yearly", priority: 0.4 },
   { path: "/help", changeFrequency: "monthly", priority: 0.5 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.2 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.2 },

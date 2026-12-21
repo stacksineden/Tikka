@@ -245,7 +245,7 @@ export function setupWhatsApp(number = STUDIO_WA_DEFAULT): string {
   return `https://wa.me/${number.replace(/\D/g, "")}?text=${encodeURIComponent("Hi Tikka, I'd like you to set up my business for me.")}`;
 }
 
-/** Setup's "Don't see what you do?": the founders decide case by case (product sellers go to Tikka Studio). */
+/** Setup's "Don't see what you do?": the founders decide case by case (product sellers go to Tikka Stores). */
 export function notListedWhatsApp(number = STUDIO_WA_DEFAULT): string {
   return `https://wa.me/${number.replace(/\D/g, "")}?text=${encodeURIComponent("Hi Tikka, I'd like to set up my business but I don't see what I do on the list.")}`;
 }
