@@ -20,7 +20,7 @@ const SPARK = "M12 2c.6 4.6 2.4 7.6 10 10-7.6 2.4-9.4 5.4-10 10-.6-4.6-2.4-7.6-1
 let fonts: Promise<{ name: string; data: ArrayBuffer; weight: 500 | 800; style: "normal" }[]> | undefined;
 
 /** Bricolage Grotesque from Google Fonts as TTF; falls back to the built-in font if offline. */
-function loadFonts() {
+export function loadFonts() {
   fonts ??= Promise.all(
     ([500, 800] as const).map(async (weight) => {
       const css = await fetch(`https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@${weight}`).then((r) => r.text());
@@ -35,7 +35,7 @@ function loadFonts() {
 let serifFonts: Promise<{ name: string; data: ArrayBuffer; weight: 400; style: "normal" | "italic" }[]> | undefined;
 
 /** Fraunces (The Print's serif) as TTF, upright and italic; the built-in font if offline. */
-function loadSerif() {
+export function loadSerif() {
   serifFonts ??= Promise.all(
     (["normal", "italic"] as const).map(async (style) => {
       const axis = style === "italic" ? "ital,wght@1,400" : "wght@400";
@@ -71,7 +71,7 @@ function loadWordmark() {
 const mono = { fontFamily: "monospace", letterSpacing: 3, textTransform: "uppercase" as const };
 
 /** Two token colours mixed, t of b (0 to 1): the image renderer has no color-mix(). */
-function mix(a: string, b: string, t: number): string {
+export function mix(a: string, b: string, t: number): string {
   const rgb = (hex: string) => {
     const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -81,7 +81,7 @@ function mix(a: string, b: string, t: number): string {
 }
 
 /** A colour from a hex with some transparency: the image renderer has no color-mix(). */
-function alpha(hex: string, a: number): string {
+export function alpha(hex: string, a: number): string {
   const h = hex.replace("#", "");
   const n = parseInt(h.length === 3 ? [...h].map((c) => c + c).join("") : h.slice(0, 6), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;

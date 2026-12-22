@@ -1,35 +1,7 @@
 "use client";
 
 import { SparkButton } from "@/components/spark/SparkButton";
-import {
-  Banknote,
-  CalendarDays,
-  CalendarHeart,
-  CircleHelp,
-  Globe,
-  QrCode,
-  ShieldCheck,
-  Wallet,
-  House,
-  CalendarCog,
-  Layers,
-  LogOut,
-  Menu,
-  HandHeart,
-  MessageCircleHeart,
-  MessageSquareText,
-  ScanLine,
-  Settings,
-  Sun,
-  Users,
-  UsersRound,
-  X,
-  type LucideIcon,
-  MapPin,
-  FileText,
-  Sparkles,
-  Stamp,
-} from "lucide-react";
+import { Banknote, CalendarCog, CalendarDays, CalendarHeart, CircleHelp, FileText, Globe, HandHeart, House, Images, Layers, LogOut, MapPin, Menu, MessageCircleHeart, MessageSquareText, QrCode, ScanLine, Settings, ShieldCheck, Sparkles, Stamp, Sun, Users, UsersRound, Wallet, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -74,6 +46,7 @@ export const NAV_NEW_GROUPS: NavGroup[] = [
     title: "Get more customers",
     items: [
       { href: "/app/follow-up", label: "Follow up", Icon: MessageCircleHeart },
+      { href: "/app/posts", label: "Ready posts", Icon: Images },
       { href: "/app/quotes", label: "Quotes", Icon: FileText },
       { href: "/app/drops", label: "Drops", Icon: Layers },
       { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
