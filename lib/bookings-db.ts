@@ -703,6 +703,13 @@ export async function dbSetBookingPrice(businessId: string, bookingId: string, k
   return error || !data ? "error" : String(data);
 }
 
+/** set_booking_people(): a group at an agreed price each ("4 people × ₦20,000"). */
+export async function dbSetBookingPeople(businessId: string, bookingId: string, people: number, eachKobo: number): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_booking_people", { p_business: businessId, p_booking: bookingId, p_people: people, p_each_kobo: eachKobo });
+  return error || !data ? "error" : String(data);
+}
+
 /** add_booking_travel(): the travel agreed on WhatsApp for a far trip, added to its bill. */
 export async function dbAddBookingTravel(businessId: string, bookingId: string, kobo: number): Promise<string> {
   const sb = await createClient();

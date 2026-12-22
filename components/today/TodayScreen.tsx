@@ -2,6 +2,8 @@
 
 // NEW DIRECTION, stage 2 (docs/OWNER_JOURNEYS.md journeys 4 and 5): the owner's day on one screen.
 
+import { PeopleField } from "@/components/bookings/PeopleField";
+import { groupSum } from "@/lib/group";
 import { useOneName } from "@/components/clients/OneName";
 import {
   CalendarDays,
@@ -597,8 +599,10 @@ function BookSheet({ services, customers, friendThanks, owed, upcoming, business
   const [sentBy, setSentBy] = useState<{ name: string; phone: string } | null>(null);
   const [askName, setAskName] = useState(true);
   const [paid, setPaid] = useState(0);
+  // The price, each when it's a group: total × people is the bill.
   const [total, setTotal] = useState(0);
   const [newTotal, setNewTotal] = useState(false);
+  const [people, setPeople] = useState(1);
   const [method, setMethod] = useState<PayMethod | "later">("cash");
   const [pending, start] = useTransition();
   const [link, setLink] = useState<{ url: string; kobo: number } | null>(null);
@@ -894,10 +898,15 @@ function BookSheet({ services, customers, friendThanks, owed, upcoming, business
     );
   }
   // A new visit, here now: one booking marked Arrived, with how they paid.
+  // A group at an agreed price each (aso-ebi glam): one booking, "4 × ₦20,000 = ₦80,000". Services
+  // priced per person already asked how many in their choices.
+  const asksPeople = !services.find((x) => x.id && x.id === svc.id)?.item?.perPerson;
+  const group = asksPeople ? people : 1;
+  const whole = total * group;
   return (
     <Sheet title="How are they paying?" onClose={onClose}>
       <p className="text-body text-ink-muted">
-        {name.trim()} · {svc.label} · {nn(total)}{" "}
+        {name.trim()} · {svc.label} · {group > 1 ? groupSum(group, total * 100) : nn(total)}{" "}
         {!newTotal && (
           <button type="button" className="text-label min-h-11 text-brand underline underline-offset-4" onClick={() => setNewTotal(true)}>
             Different price?
@@ -907,20 +916,21 @@ function BookSheet({ services, customers, friendThanks, owed, upcoming, business
       {newTotal && (
         <div>
           <label htmlFor="s-total" className="text-label mb-1.5 block">
-            The price you agreed
+            {group > 1 ? "The price you agreed, each" : "The price you agreed"}
           </label>
-          <NairaInput id="s-total" value={total} onChange={(n) => (setTotal(n), setPaid(n))} label="Agreed price" />
+          <NairaInput id="s-total" value={total} onChange={(n) => (setTotal(n), setPaid(n * group))} label="Agreed price" />
         </div>
       )}
+      {asksPeople && <PeopleField people={people} onChange={(n) => (setPeople(n), setPaid(total * n))} eachKobo={total * 100} />}
       {payChips}
       {method !== "later" && <NairaInput id="s-paid" value={paid} onChange={setPaid} label={method === "pay_link" ? "Payment link for" : "Amount paid"} />}
       <p className="text-caption text-ink-muted">
         {method === "later"
-          ? `${first} shows on Your day with ${nn(total)} to pay.`
+          ? `${first} shows on Your day with ${nn(whole)} to pay.`
           : method === "pay_link"
-            ? `They pay on their phone. It shows on Your day until they do${paid < total ? `, and ${nn(total - paid)} stays to pay after` : ""}.`
-            : paid < total
-              ? `${nn(total - paid)} will stay to pay on Your day.`
+            ? `They pay on their phone. It shows on Your day until they do${paid < whole ? `, and ${nn(whole - paid)} stays to pay after` : ""}.`
+            : paid < whole
+              ? `${nn(whole - paid)} will stay to pay on Your day.`
               : "Paid in full."}
       </p>
       <button
@@ -931,7 +941,7 @@ function BookSheet({ services, customers, friendThanks, owed, upcoming, business
           start(async () => {
             setError("");
             const pay = method === "later" ? ({ how: "later" } as const) : method === "pay_link" ? ({ how: "link", linkNaira: paid } as const) : ({ how: method, paidNaira: paid } as const);
-            const r = await hereNowAction({ serviceId: svc.id, choice: svc.choice, other: svc.id ? undefined : { label: svc.label, naira: total }, item: svc.label, totalNaira: total, name: name.trim(), phone, pay, sentBy: sentBy && !picked ? sentBy.phone : undefined });
+            const r = await hereNowAction({ serviceId: svc.id, choice: svc.choice, other: svc.id ? undefined : { label: svc.label, naira: total }, item: svc.label, totalNaira: total, people: group, name: name.trim(), phone, pay, sentBy: sentBy && !picked ? sentBy.phone : undefined });
             if (!r.ok) return setError(r.error);
             if (r.url) {
               setLink({ url: r.url, kobo: paid * 100 });
@@ -941,8 +951,8 @@ function BookSheet({ services, customers, friendThanks, owed, upcoming, business
             const m = method;
             onDone(
               m === "later" || !(paid > 0)
-                ? `Saved. ${first} is here for ${svc.label}. ${nn(total)} to pay.`
-                : `Saved. ${first} paid ${nn(Math.min(paid, total))} by ${METHOD_LABEL[m as PayMethod].toLowerCase()}.${paid >= total ? " Paid in full." : ` ${nn(total - paid)} left to pay.`}`,
+                ? `Saved. ${first} is here for ${svc.label}${group > 1 ? `, ${group} people` : ""}. ${nn(whole)} to pay.`
+                : `Saved. ${first} paid ${nn(Math.min(paid, whole))} by ${METHOD_LABEL[m as PayMethod].toLowerCase()}.${paid >= whole ? " Paid in full." : ` ${nn(whole - paid)} left to pay.`}`,
             );
           })
         }
