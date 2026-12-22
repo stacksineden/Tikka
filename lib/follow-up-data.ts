@@ -9,6 +9,8 @@ import type { Client } from "./clients";
 import { getBusiness, getDrops, isDbId } from "./data";
 import { cameBack, currentDropId, followUps, type FollowUp, type FollowUpMark, type NextVisitTikka } from "./follow-up";
 import { getLoyalty, loyaltyLive, waitingRewards } from "./loyalty-data";
+import { AFTERCARE_MAX, readyTips } from "./aftercare";
+import { plusUnlocked } from "./plus";
 import { createClient } from "./supabase/server";
 import { siteUrl } from "./supabase/env";
 import type { Business, SessionUser } from "./types";
@@ -19,15 +21,18 @@ interface Extra {
   marks: FollowUpMark[];
   nextVisits: NextVisitTikka[];
   backOffer: string | null;
-  /** Days by service id. */
+  /** Days by service name (lowercase): kept by name so page saves don't wipe them (20261231720000_rebook_by_name.sql). */
   rebook: Record<string, number>;
+  /** The owner's own aftercare tips by service name (lowercase); "" is off for that service. */
+  aftercare: Record<string, string>;
 }
 
 type DemoStore = Extra;
 const demo: Map<string, DemoStore> = ((globalThis as { __tikkaFollowUp?: Map<string, DemoStore> }).__tikkaFollowUp ??= new Map());
 const demoOf = (id: string) => {
   let s = demo.get(id);
-  if (!s) demo.set(id, (s = { marks: [], nextVisits: [], backOffer: null, rebook: {} }));
+  if (!s) demo.set(id, (s = { marks: [], nextVisits: [], backOffer: null, rebook: {}, aftercare: {} }));
+  s.aftercare ??= {};
   return s;
 };
 
@@ -35,18 +40,20 @@ async function extra(user: Owner, b: Business): Promise<Extra> {
   if (!isDbId(b.id)) return demoOf(user.id);
   const sb = await createClient();
   const { data, error } = await sb.rpc("follow_up_data", { p_business: b.id });
-  if (error || !data) return { marks: [], nextVisits: [], backOffer: null, rebook: {} };
+  if (error || !data) return { marks: [], nextVisits: [], backOffer: null, rebook: {}, aftercare: {} };
   const d = data as {
     marks: { phone: string; kind: string; ref: string; skipped: boolean; at: string }[];
     next_visits: { claim_id: string; phone: string; first_name: string; title: string; issued_at: string; expires_at: string; token: string; booked: boolean }[];
     back_offer: string | null;
     rebook: Record<string, number>;
+    aftercare?: Record<string, string>;
   };
   return {
     marks: d.marks,
     nextVisits: d.next_visits.map((n) => ({ claimId: n.claim_id, phone: n.phone, name: n.first_name, title: n.title, issuedAt: n.issued_at, expiresAt: n.expires_at, token: n.token, booked: n.booked })),
     backOffer: d.back_offer,
     rebook: d.rebook ?? {},
+    aftercare: d.aftercare ?? {},
   };
 }
 
@@ -58,10 +65,12 @@ export interface FollowUpPage {
   services: { id: string; name: string; days: number | null }[];
   /** The loyalty card is live: "card" rows send it. */
   loyaltyOn: boolean;
+  /** Aftercare tips per service (Tikka Plus): the owner's own (null: ready-made) and Tikka's ready-made. */
+  aftercare: { name: string; own: string | null; ready: string[] }[];
 }
 
 export async function getFollowUp(user: Owner, b: Business, now = new Date(), clientsIn?: Client[]): Promise<FollowUpPage> {
-  const empty: FollowUpPage = { items: [], cameBack: { sent: 0, came: 0 }, backOffer: null, services: [], loyaltyOn: false };
+  const empty: FollowUpPage = { items: [], cameBack: { sent: 0, came: 0 }, backOffer: null, services: [], loyaltyOn: false, aftercare: [] };
   if (user.role !== "owner") return empty;
   const [clients, x, loyalty, drops] = await Promise.all([
     clientsIn ? Promise.resolve(clientsIn) : getClients(user),
@@ -80,8 +89,8 @@ export async function getFollowUp(user: Owner, b: Business, now = new Date(), cl
     loyaltyIn = { friends, sent: live ? loyalty.sent : undefined };
   }
   const services = b.services.filter((s) => s.id);
-  const rebook: Record<string, number> = {};
-  for (const s of services) if (x.rebook[s.id!] !== undefined) rebook[s.name.trim().toLowerCase()] = x.rebook[s.id!];
+  const key = (name: string) => name.trim().toLowerCase();
+  const rebook = x.rebook;
   const items = followUps({
     clients,
     marks: x.marks,
@@ -93,14 +102,20 @@ export async function getFollowUp(user: Owner, b: Business, now = new Date(), cl
     link: `${siteUrl()}/${b.slug}`,
     backOffer: x.backOffer,
     currentDrop: currentDropId(drops),
+    aftercare: plusUnlocked(b) ? { own: x.aftercare } : null,
     now,
   });
   return {
     items,
     cameBack: cameBack(clients, x.marks, now),
     backOffer: x.backOffer,
-    services: services.map((s) => ({ id: s.id!, name: s.name, days: x.rebook[s.id!] ?? null })),
+    services: services.map((s) => ({ id: s.id!, name: s.name, days: x.rebook[key(s.name)] ?? null })),
     loyaltyOn: live,
+    aftercare: [...new Map(b.services.filter((s) => s.name.trim() && !s.quote).map((s) => [s.name.trim().toLowerCase(), s.name.trim()])).values()].map((name) => ({
+      name,
+      own: x.aftercare[name.toLowerCase()] ?? null,
+      ready: readyTips(name),
+    })),
   };
 }
 
@@ -147,12 +162,36 @@ export async function saveRebookDays(user: Owner, serviceId: string, days: numbe
   if (!biz) return false;
   if (days !== null && (!Number.isInteger(days) || days < 0 || days > 365)) return false;
   if (!isDbId(biz)) {
+    const b = await getBusiness(user);
+    const name = b?.services.find((x) => x.id === serviceId)?.name.trim().toLowerCase();
+    if (!name) return false;
     const s = demoOf(user.id);
-    if (days === null) delete s.rebook[serviceId];
-    else s.rebook[serviceId] = days;
+    if (days === null) delete s.rebook[name];
+    else s.rebook[name] = days;
     return true;
   }
   const sb = await createClient();
   const { data, error } = await sb.rpc("set_rebook_days", { p_business: biz, p_service: serviceId, p_days: days });
   return !error && data === true;
+}
+
+/** The owner's own aftercare tips for a service; null goes back to the ready-made ones, "" turns them off. */
+export async function saveAftercare(user: Owner, service: string, tips: string | null): Promise<"saved" | "needs_plus" | "bad"> {
+  if (user.role !== "owner") return "bad";
+  const b = await getBusiness(user);
+  if (!b) return "bad";
+  const name = service.trim();
+  const t = tips === null ? null : tips.replace(/\r/g, "").trim();
+  if (!b.services.some((s) => s.name.trim().toLowerCase() === name.toLowerCase()) || (t !== null && t.length > AFTERCARE_MAX)) return "bad";
+  if (!isDbId(b.id)) {
+    const s = demoOf(user.id);
+    if (t === null) delete s.aftercare[name.toLowerCase()];
+    else s.aftercare[name.toLowerCase()] = t;
+    return "saved";
+  }
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_aftercare", { p_business: b.id, p_service: name, p_tips: t });
+  if (error) return "bad";
+  const kind = (data as { kind?: string } | null)?.kind;
+  return kind === "saved" ? "saved" : kind === "needs_plus" ? "needs_plus" : "bad";
 }

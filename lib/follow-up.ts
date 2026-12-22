@@ -8,15 +8,17 @@ import { BRING_BACK_DAYS } from "./bring-back";
 import type { Client } from "./clients";
 import { clientStage, REVIEW_ASK_DAYS } from "./client-stages";
 import { shortDate } from "./format";
+import { aftercareMessage, tipsFor } from "./aftercare";
 import { nextVisitGapDays } from "./next-visit";
 import { templateCategory, type TemplateCategory } from "./templates";
 
-export type FollowUpKind = "claimed" | "expiring" | "unused" | "friend" | "next_visit" | "review" | "due" | "card" | "back";
+export type FollowUpKind = "claimed" | "expiring" | "aftercare" | "unused" | "friend" | "next_visit" | "review" | "due" | "card" | "back";
 
 /** Most pressing first: one row per person shows the first that fits. */
 export const FOLLOW_UP_KINDS: { id: FollowUpKind; label: string }[] = [
   { id: "claimed", label: "Claimed today" },
   { id: "expiring", label: "Runs out tomorrow" },
+  { id: "aftercare", label: "Aftercare" },
   { id: "unused", label: "Hasn't come in yet" },
   { id: "friend", label: "Sent you a friend" },
   { id: "next_visit", label: "Next-visit reward waiting" },
@@ -112,8 +114,16 @@ export interface FollowUpInput {
    * other reasons (due back, haven't been back, …), never sent a whole old list. Null: no drop yet.
    */
   currentDrop: string | null;
+  /**
+   * Aftercare and rebook (Tikka Plus, lib/aftercare.ts): the owner's own tips by service name
+   * (lowercase). Null: off (no Tikka Plus), so no aftercare rows.
+   */
+  aftercare?: { own: Record<string, string> } | null;
   now: Date;
 }
+
+/** Aftercare goes the morning after a visit; if it's missed, it still fits the day after. */
+export const AFTERCARE_DAYS = 2;
 
 export interface FollowUp {
   /** One per person: their number. */
@@ -235,6 +245,26 @@ export function followUps(input: FollowUpInput): FollowUp[] {
           why: `${n.title} · until ${shortDate(n.expiresAt)}`,
           message: `Hi ${name}! It's ${biz}. Just reminding you, you still have ${offerWords(n.title)} with us, any time until ${shortDate(n.expiresAt)}. Shall I book you in?${book(`?tikka=${encodeURIComponent(n.token)}`)}`,
         });
+    }
+    // Aftercare: a visit 1 or 2 days ago (a booking or a sale, not a past visit the owner added),
+    // that service's tips, and when they're due back unless something is booked already.
+    if (input.aftercare) {
+      const v = visits(c).find((h) => h.kind === "booking" || h.kind === "sale");
+      const vDay = v ? dayOf(v.at) : null;
+      const ago = vDay ? daysBetween(vDay, today) : 0;
+      if (v && vDay && ago >= 1 && ago <= AFTERCARE_DAYS && !isMarked(phone, "aftercare", vDay)) {
+        const title = v.title.replace(/^Tikka: /, "");
+        const tips = tipsFor(title, input.aftercare.own);
+        if (tips.length) {
+          const gap = c.next ? 0 : dueGapDays(c, title, input.rebook, input.category);
+          found.push({
+            kind: "aftercare",
+            ref: vDay,
+            why: `${title} · ${ago === 1 ? "yesterday" : shortDate(v.at)}`,
+            message: aftercareMessage({ name, business: biz, service: title, tips, when: ago === 1 ? "yesterday" : "the other day", due: gap > 0 ? shortDate(`${addDays(vDay, gap)}T12:00:00+01:00`) : null, link }),
+          });
+        }
+      }
     }
     // A friend they sent came in: their thank-you is waiting.
     for (const f of input.loyalty?.friends[phone] ?? []) {
