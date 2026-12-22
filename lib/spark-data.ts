@@ -1,6 +1,6 @@
 import "server-only";
 
-// What Spark knows (the PREVIEW, 20 Dec 2026; lib/spark.ts): the business's own facts, read through
+// What Spark knows (lib/spark.ts): the business's own facts, read through
 // the same loaders Today uses. Owners only: it holds customers' numbers (rule 4).
 import { bookingBill } from "@/lib/bill";
 import { getBookings } from "@/lib/bookings-data";
@@ -14,6 +14,9 @@ import { getDrops, isDbId } from "@/lib/data";
 import { depositsOf, moneyBetween, owedList, weekStart } from "@/lib/ledger";
 import { priceText } from "@/lib/page";
 import { siteUrl } from "@/lib/supabase/env";
+import { place } from "@/lib/format";
+import { assistantName } from "@/lib/assistant-name";
+import { getSavedReplies } from "@/lib/spark-replies-data";
 import type { SparkFacts, SparkPerson } from "@/lib/spark";
 import type { Business, SessionUser } from "@/lib/types";
 
@@ -101,9 +104,10 @@ export async function getSparkFacts(
   const paidFor = new Map(
     ledger.sales.filter((s) => s.bookingId).map((s) => [s.bookingId!, s]),
   );
-  const followUp = await getFollowUp(user, business, now, clients).catch(
-    () => null,
-  );
+  const [followUp, saved] = await Promise.all([
+    getFollowUp(user, business, now, clients).catch(() => null),
+    getSavedReplies(business.id).catch(() => []),
+  ]);
 
   // Who to ask for a free time: Follow up's people, then open Tikkas and regulars not back lately.
   const people: SparkPerson[] = [];
@@ -203,6 +207,7 @@ export async function getSparkFacts(
         status: b.status,
         leftKobo: bookingBill(b, paidFor.get(b.id)).leftKobo,
         token: b.viewToken,
+        saleId: paidFor.get(b.id)?.id,
       })),
     owed: owedList(ledger)
       .filter(({ sale }) => watParts(sale.at).day < today)
@@ -212,9 +217,14 @@ export async function getSparkFacts(
         item: sale.item,
         owedKobo,
         at: sale.at,
+        saleId: sale.id,
       })),
     people,
     examplePeople,
+    place: place(business.area, business.city),
+    assistant: assistantName(business),
+    goesToCustomers: business.workPlace === "home" || business.workPlace === "both",
+    saved,
     money: {
       monthInKobo: month.inKobo,
       monthSpentKobo: month.spentKobo,

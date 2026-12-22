@@ -17,7 +17,7 @@ import { SparkButton } from "@/components/spark/SparkButton";
 const SHOWN = 3;
 const MAX_MESSAGE = 700;
 
-export function ThingsToDo({ jobs, spark = false, plus = true }: { jobs: Job[]; spark?: boolean; plus?: boolean }) {
+export function ThingsToDo({ jobs, spark = false, plus = true, assistant = "Spark" }: { jobs: Job[]; spark?: boolean; plus?: boolean; assistant?: string }) {
   const [gone, setGone] = useState<string[]>([]);
   const [all, setAll] = useState(false);
   const [undo, setUndo] = useState<{ job: Job; skipped: boolean } | null>(null);
@@ -62,21 +62,20 @@ export function ThingsToDo({ jobs, spark = false, plus = true }: { jobs: Job[]; 
           <p className="text-caption text-ink-muted">{list.length === 0 ? "Nice work. New ones show up here." : "Tap Send. WhatsApp opens with the message written for you."}</p>
         </div>
       </div>
-      {/* Spark (docs/SPARK.md) plugs in here: same jobs, its words and actions. The PREVIEW (SPARK_PREVIEW)
-          shows how; otherwise only a line until it's built. */}
+      {/* Spark (lib/spark.ts): with Tikka Plus, "{name} found these" and Ask {name} (the assistant's own name); without, one line. */}
       {spark ? (
         <div className="flex items-center gap-3 rounded-md bg-brand-soft px-3 py-2.5">
           <Sparkles size={18} className="shrink-0 text-brand" aria-hidden="true" />
           <p className="text-caption min-w-0 flex-1 text-ink">
-            <b>Spark found these</b> and wrote the messages. It can fill your empty times too.
+            <b>{assistant} found these</b> and wrote the messages, and can fill your empty times too.
           </p>
-          <SparkButton kind="inline" ask="Fill my empty slots" />
+          <SparkButton kind="inline" ask="Fill my empty slots" name={assistant} />
         </div>
       ) : (
       <p className="text-caption flex items-start gap-2 rounded-md bg-surface-sunken px-3 py-2 text-ink-muted">
         <Sparkles size={16} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
         <span>
-          <b className="text-ink">Spark, your assistant in Tikka Plus</b> · coming soon. It will find these for you and write the messages.
+          <b className="text-ink">Spark, your assistant in Tikka Plus</b>, finds every job each day and writes the messages.
         </span>
       </p>
       )}

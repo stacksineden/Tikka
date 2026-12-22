@@ -40,3 +40,11 @@ export const MIXED_DROPS = false;
  * wording are in (docs/SPARK.md). NEXT_PUBLIC_SPARK_PREVIEW=off hides it locally too.
  */
 export const SPARK_PREVIEW = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_SPARK_PREVIEW !== "off";
+
+/**
+ * Spark without AI (22 Dec 2026, Tikka Plus phase 2, docs/PLUS_PHASES.md): the assistant for owners of
+ * new-setup businesses, everywhere. With Tikka Plus it answers and its Approve really saves; without,
+ * it shows what it would do. The preview's examples (made-up people, "This month with Spark") stay
+ * development only. NEXT_PUBLIC_SPARK=off hides it.
+ */
+export const SPARK_ON = process.env.NEXT_PUBLIC_SPARK !== "off";

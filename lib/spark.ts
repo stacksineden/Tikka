@@ -1,10 +1,10 @@
-// Spark, the owner's assistant (docs/SPARK.md, the 17 Dec 2026 build plan): the PREVIEW (20 Dec 2026).
-// No AI yet: Spark's answers are worked out here from the business's own facts (lib/spark-data.ts)
-// and written in plain words, so the founder can see how it feels before the API key, the database
-// work and the lawyer's wording. When the real Spark comes, the AI writes the words; what it may do
-// stays the same:
+// Spark, the owner's assistant (docs/SPARK.md, the 17 Dec 2026 build plan): the preview of 20 Dec 2026,
+// made real without AI on 22 Dec 2026 (Tikka Plus phase 2). Spark's answers are worked out here from
+// the business's own facts (lib/spark-data.ts) and written in plain words. When the AI comes, it
+// writes the words; what it may do stays the same:
 //   - it never messages anyone without the owner's tap (every message opens their own WhatsApp);
-//   - it never changes anything without the owner's Approve (here: nothing changes at all);
+//   - it never changes anything without the owner's Approve (an approve card carries its `act`, which
+//     app/app/spark-actions.ts checks and runs through the same functions as Today and Calendar);
 //   - it never confirms a payment or promises a discount the owner didn't set;
 //   - owners only (rule 4: staff never see numbers).
 // Pure: no database, no clock of its own (facts.now).
@@ -24,7 +24,16 @@ export interface SparkBooking {
   leftKobo: number;
   /** Its pass, for "Still good for you?". */
   token?: string;
+  /** Its bill once it's marked paid (a payment goes onto it). */
+  saleId?: string;
 }
+
+/** What an approve card does once the owner taps Approve. The server checks every part again. */
+export type SparkAct =
+  | { kind: "pay_sale"; saleId: string; kobo: number; method: "cash" | "transfer" | "card" }
+  | { kind: "pay_booking"; bookingId: string; kobo: number; method: "cash" | "transfer" | "card" }
+  | { kind: "move"; bookingId: string; startsAt: string; force: boolean }
+  | { kind: "block"; startsAt: string; endsAt: string; note: string };
 
 export interface SparkPerson {
   name: string;
@@ -55,6 +64,7 @@ export interface SparkFacts {
     item: string;
     owedKobo: number;
     at: string;
+    saleId?: string;
   }[];
   /** People worth asking to fill a free time (Follow up's list, open Tikkas, not back). */
   people: SparkPerson[];
@@ -66,6 +76,20 @@ export interface SparkFacts {
   };
   /** The demo has few past customers, so `people` holds made-up ones: say so. */
   examplePeople?: boolean;
+  /** The assistant's name (lib/assistant-name.ts), for the words it leaves behind, like a block's note. */
+  assistant?: string;
+  /** Where the business is ("Lekki, Lagos"), and whether it goes to customers, for the saved answers. */
+  place?: string;
+  goesToCustomers?: boolean;
+  /** The owner's own saved answers (20261231690000_spark_replies.sql). */
+  saved?: SavedReply[];
+}
+
+/** An answer the owner keeps for what customers ask most. */
+export interface SavedReply {
+  id: string;
+  title: string;
+  body: string;
 }
 
 /** A line of a list card: a person and the message Spark wrote for them. */
@@ -101,8 +125,21 @@ export type SparkCard =
       lines: string[];
       approve: string;
       done: string;
+      /** What Approve does (none: only a preview of it). */
+      act?: SparkAct;
+      /** After it's done: a message to the customer from the owner's WhatsApp. */
+      tell?: { phone?: string; text: string };
     }
-  | { kind: "draft"; title: string; text: string; phone?: string }
+  | {
+      kind: "draft";
+      title: string;
+      text: string;
+      phone?: string;
+      /** A saved answer: save the owner's version (no id: a ready one; id: their own, which can also be removed). */
+      saved?: { id?: string };
+    }
+  /** Without Tikka Plus: what Spark would do, and the way to get it. */
+  | { kind: "plus"; title: string; lines: string[] }
   | {
       kind: "gap";
       title: string;
@@ -122,6 +159,7 @@ export const SPARK_ASKS = [
   "What's my day like?",
   "Who owes me?",
   "Fill my empty slots",
+  "Saved answers",
   "Reply for me",
   "How much did I make this month?",
   "Remind tomorrow's customers",
@@ -225,6 +263,45 @@ export function slotMessage(
 }
 
 /** The morning brief at the top of Spark: what today holds, in one breath, and what Spark found. */
+/**
+ * Without Tikka Plus (docs/PLUS_PHASES.md): Spark says what it found in counts, never names or
+ * numbers, and what it would do with Tikka Plus. `asked`: what the owner typed or tapped.
+ */
+export function sparkLocked(f: SparkFacts, asked?: string): SparkReply {
+  const today = dayKey(f.now);
+  const todays = f.bookings.filter((b) => dayKey(b.startsAt) === today && b.status !== "cancelled").length;
+  const owedTotal = f.owed.reduce((n, o) => n + o.owedKobo, 0);
+  const gaps = emptyStretches(f);
+  const people = f.examplePeople ? 0 : f.people.length;
+  const found = [
+    todays ? `${todays === 1 ? "1 appointment" : `${todays} appointments`} today` : "",
+    f.owed.length ? `${naira(owedTotal)} owed to you from earlier days` : "",
+    gaps.length ? `${gaps.length === 1 ? "1 empty stretch" : `${gaps.length} empty stretches`} in the next 3 days` : "",
+    people ? `${people === 1 ? "1 customer" : `${people} customers`} worth a message` : "",
+  ].filter(Boolean);
+  return {
+    text: asked
+      ? "I can do that with Tikka Plus. Here's what I'd find for you every day:"
+      : found.length
+        ? `I looked at your business: ${found.join(", ")}.`
+        : "I'll find who to message, who owes you and your empty times, every day.",
+    cards: [
+      {
+        kind: "plus",
+        title: "Your assistant comes with Tikka Plus",
+        lines: [
+          "Your day each morning, and who to remind for tomorrow",
+          "Who owes you, with a reminder written for each",
+          "People to fill your empty times, with the message ready",
+          "Replies to customers with your real prices and free times",
+          "\"Bisi paid 5k cash\", \"Move Tola to 3pm\": done when you approve",
+        ],
+      },
+    ],
+    next: [],
+  };
+}
+
 export function sparkBrief(f: SparkFacts): SparkReply {
   const now = new Date(f.now);
   const today = dayKey(now);
@@ -250,7 +327,7 @@ export function sparkBrief(f: SparkFacts): SparkReply {
     gaps.length ? "Fill my empty slots" : "",
     f.owed.length ? "Who owes me?" : "",
     "What's my day like?",
-    "Reply for me",
+    "Saved answers",
   ].filter(Boolean);
   return { text: `${hello} ${parts.join(" ")}`, cards: [], next };
 }
@@ -398,7 +475,6 @@ export function fillSlots(f: SparkFacts): SparkReply {
     text: [
       `${gaps.length === 1 ? "1 empty stretch" : `${gaps.length} empty stretches`} in the next 3 days.`,
       asked ? `I picked ${asked} people to ask.` : "",
-      "Bookings from these messages count as Spark's, so you can see what it filled.",
       f.examplePeople ? "(Demo: these people are examples.)" : "",
     ]
       .filter(Boolean)
@@ -484,7 +560,7 @@ export function recordPayment(text: string, f: SparkFacts): SparkReply | null {
   return {
     text:
       how === "transfer"
-        ? `Check your bank app first: Spark can't see your bank, so only you can say it came in.`
+        ? `Check your bank app first: I can't see your bank, so only you can say it came in.`
         : `Here's what I'll save. Nothing changes until you approve.`,
     cards: [
       {
@@ -505,6 +581,13 @@ export function recordPayment(text: string, f: SparkFacts): SparkReply | null {
         ].filter(Boolean),
         approve: "Approve",
         done: `Saved. ${first(name)} paid ${naira(kobo)} by ${how}.${after ? ` ${naira(after)} still left.` : after === 0 ? " Paid in full." : ""}`,
+        act: owes?.saleId
+          ? { kind: "pay_sale", saleId: owes.saleId, kobo, method: how }
+          : booking?.saleId
+            ? { kind: "pay_sale", saleId: booking.saleId, kobo, method: how }
+            : booking
+              ? { kind: "pay_booking", bookingId: booking.id, kobo, method: how }
+              : undefined,
       },
     ],
     next: ["Who owes me?", "What's my day like?"],
@@ -538,7 +621,7 @@ export function moveBooking(text: string, f: SparkFacts): SparkReply | null {
   return {
     text: clash
       ? `${first(clash.name)} is booked then (${shortTime(watParts(clash.startsAt).minute)}). Still move ${first(b.name)}?`
-      : `Here's the change. ${first(b.name)} gets told from your WhatsApp after you approve.`,
+      : `Here's the change. After you approve, tell ${first(b.name)} from your WhatsApp.`,
     cards: [
       {
         kind: "approve",
@@ -547,13 +630,26 @@ export function moveBooking(text: string, f: SparkFacts): SparkReply | null {
           `From ${capital(dayName(dayKey(b.startsAt), today))} ${shortTime(watParts(b.startsAt).minute)}`,
           `To ${capital(dayName(day, today))} ${shortTime(minute)}`,
         ],
-        approve: "Approve and tell them",
+        approve: "Approve",
         done: `Moved. ${first(b.name)} is now ${dayName(day, today)} at ${shortTime(minute)}.`,
+        act: { kind: "move", bookingId: b.id, startsAt: new Date(start).toISOString(), force: !!clash },
+        tell: {
+          phone: b.phone,
+          text: `Hi ${first(b.name)}, I've moved your ${b.service} to ${dayName(day, today)} at ${shortTime(minute)}. Is that still good for you?`,
+        },
       },
     ],
     next: ["What's my day like?"],
   };
 }
+
+/** The minutes of the day each part covers (WAT). */
+const PART_MINUTES: Record<string, [number, number]> = {
+  morning: [0, 12 * 60],
+  afternoon: [12 * 60, 17 * 60],
+  evening: [17 * 60, 24 * 60],
+  "the whole day": [0, 24 * 60],
+};
 
 /** "Block Friday afternoon" / "I'm off tomorrow" */
 export function blockTime(text: string, f: SparkFacts): SparkReply | null {
@@ -602,6 +698,12 @@ export function blockTime(text: string, f: SparkFacts): SparkReply | null {
         ],
         approve: "Approve",
         done: `Blocked. Nobody can book ${dayName(day, today)}${part === "the whole day" ? "" : ` ${part}`}.`,
+        act: {
+          kind: "block",
+          startsAt: new Date(watInstant(day, PART_MINUTES[part][0])).toISOString(),
+          endsAt: new Date(watInstant(day, PART_MINUTES[part][1])).toISOString(),
+          note: `Blocked with ${f.assistant ?? "Spark"}`,
+        },
       },
     ],
     next: ["What's my day like?"],
@@ -700,6 +802,61 @@ export function replyFor(dm: string, f: SparkFacts): SparkReply {
   };
 }
 
+// ------------------------------------------------------------------ Saved answers
+
+const hoursWords = (m: number) => (m >= 60 ? `${Math.round((m / 60) * 2) / 2} hours`.replace(".5 hours", "½ hours").replace(/^1 hours$/, "1 hour") : `${m} minutes`);
+
+/**
+ * Saved answers (no AI): ready replies for what customers ask most, written from the business's own
+ * prices, free times and place, then the owner's own. Each can be changed, copied, sent or saved.
+ */
+export function savedAnswers(f: SparkFacts): SparkReply {
+  const today = dayKey(f.now);
+  const ready: { title: string; text: string }[] = [];
+  if (f.services.length) {
+    const list = f.services.slice(0, 8).map((s) => `• ${s.name}: ${s.price}${s.minutes ? ` (${hoursWords(s.minutes)})` : ""}`);
+    ready.push({
+      title: "Your prices",
+      text: ["Hi! Thank you for asking 😊 Here are my prices:", ...list, f.services.length > 8 ? `See everything here: ${f.link}` : `You can book here: ${f.link}`].join("\n"),
+    });
+  }
+  const days = [...new Set(emptyStretches(f, 7, 60).map((g) => g.day))].slice(0, 3);
+  const free = days
+    .map((d) => {
+      const times = freeTimesOn(f, d);
+      return times.length ? `• ${capital(dayName(d, today))}: ${times.map(shortTime).join(", ")}` : "";
+    })
+    .filter(Boolean);
+  ready.push({
+    title: "Free times this week",
+    text: free.length
+      ? ["Hi! These are my free times this week:", ...free, `Pick one and hold it here: ${f.link}`].join("\n")
+      : `Hi! This week is fully booked, but you can pick a time next week here: ${f.link}`,
+  });
+  ready.push({
+    title: "How to book",
+    text: `Hi! You can book here: ${f.link}\nPick your service and a free time. If there's a deposit, you'll see it before you pay, and the rest is paid on the day.`,
+  });
+  if (f.place)
+    ready.push({
+      title: f.goesToCustomers ? "Where you work" : "Where you are",
+      text: f.goesToCustomers
+        ? `Hi! I'm in ${f.place}, and I also come to you. When you book, pick where it is and you'll see the travel fee before you pay: ${f.link}`
+        : `Hi! I'm in ${f.place}. You'll get the address when you book: ${f.link}`,
+    });
+  const own = f.saved ?? [];
+  return {
+    text: own.length
+      ? "Your answers and ready ones, with your real prices and free times. Change anything, then copy it or send it."
+      : "Ready answers with your real prices and free times. Change one and tap Save to keep your version.",
+    cards: [
+      ...own.map((r): SparkCard => ({ kind: "draft", title: r.title, text: r.body.replaceAll("{link}", f.link), saved: { id: r.id } })),
+      ...ready.map((r): SparkCard => ({ kind: "draft", title: r.title, text: r.text, saved: {} })),
+    ],
+    next: ["Reply for me", "What's my day like?"],
+  };
+}
+
 // ------------------------------------------------------------------ one question in, one answer out
 
 /** Spark's answer to whatever the owner typed or tapped. `replying`: the last thing asked was "Reply for me". */
@@ -717,6 +874,7 @@ export function sparkAnswer(
       next: [],
     };
   }
+  if (/saved answer|my answers|answers/i.test(q)) return savedAnswers(f);
   const done = recordPayment(q, f) ?? moveBooking(q, f) ?? blockTime(q, f);
   if (done) return done;
   if (/owe|owing|debt|balance/i.test(q)) return whoOwes(f);
