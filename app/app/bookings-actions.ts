@@ -4,7 +4,8 @@ import { ownerReferral } from "@/lib/loyalty-data";
 import { revalidatePath } from "next/cache";
 import { LENGTHS, todayKey, watInstant } from "@/lib/bookings";
 import { cleanChoice, type BookingChoice } from "@/lib/booking-price";
-import { addBooking, demoBookingFor, depositLinkOptions, addBookingTravel, setBookingPrice, setPaidInFull, payLinkDeposit, recordBookingDeposit, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
+import { addBooking, demoBookingFor, depositLinkOptions, addBookingTravel, setBookingPeople, setBookingPrice, setPaidInFull, payLinkDeposit, recordBookingDeposit, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
+import { cleanPeople } from "@/lib/group";
 import { getSessionUser } from "@/lib/session";
 import { dbSaveDepositSettings } from "@/lib/bookings-db";
 import { getBusiness, isDbId } from "@/lib/data";
@@ -110,6 +111,8 @@ export async function addBookingAction(input: {
   other?: { label: string; naira: number };
   /** "Did a customer send them?": that customer's number (loyalty's thank-you for friends). */
   sentBy?: string;
+  /** How many people, at the agreed price each (priceNaira, or Something else's price): one booking for the group. */
+  people?: number;
 }): Promise<Act> {
   const u = await user();
   if (!isIso(input.startsAt) || typeof input.serviceId !== "string") return { kind: "bad_time" };
@@ -128,7 +131,12 @@ export async function addBookingAction(input: {
   const r = await addBooking(u, { serviceId: input.serviceId || null, startsAt: new Date(input.startsAt).toISOString(), firstName: name, phone, force: input.force === true, claimId: input.claimId, choice: cleanChoice(input.choice), other });
   // The agreed price first, so a deposit and "paid in full" work from it.
   const price = Math.round(Number(input.priceNaira));
-  if (r.kind === "booked" && typeof r.id === "string" && Number.isFinite(price) && price >= 0 && price <= 10_000_000 && input.priceNaira != null) {
+  const people = cleanPeople(input.people);
+  const each = input.priceNaira != null ? price : other ? Math.round(other.priceKobo / 100) : NaN;
+  if (r.kind === "booked" && typeof r.id === "string" && people > 1 && Number.isFinite(each) && each >= 0 && each * people <= 10_000_000) {
+    // A group: "4 people × ₦20,000" on the booking, priced at the agreed price times the people.
+    await setBookingPeople(u, r.id, people, each * 100);
+  } else if (r.kind === "booked" && typeof r.id === "string" && Number.isFinite(price) && price >= 0 && price <= 10_000_000 && input.priceNaira != null) {
     await setBookingPrice(u, r.id, price * 100);
   }
   if (r.kind === "booked" && deposit > 0 && typeof r.id === "string") {

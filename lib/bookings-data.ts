@@ -3,6 +3,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { connection } from "next/server";
+import { withGroupWords } from "./group";
 import {
   DEFAULT_MINUTES,
   DEFAULT_RULES,
@@ -27,7 +28,7 @@ import {
   dbAddBooking,
   dbDepositLinkOptions,
   dbSetPaidInFull,
-  dbAddBookingTravel, dbSetBookingPrice,
+  dbAddBookingTravel, dbSetBookingPeople, dbSetBookingPrice,
   dbAddToBooking,
   dbPayLinkDeposit,
   type DepositLinkOption,
@@ -874,6 +875,21 @@ export async function setBookingPrice(user: Pick<SessionUser, "id" | "role" | "b
   if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
   b.priceKobo = Math.max(kobo, b.depositPaidKobo ?? 0);
   b.priceKind = "fixed";
+  return "saved";
+}
+
+/** How many people: one booking for a group at an agreed price each (set_booking_people()). Owners only. */
+export async function setBookingPeople(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, id: string, people: number, eachKobo: number): Promise<string> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return String(r.err!.kind);
+  const { w, d } = r;
+  if (!d) return dbSetBookingPeople(w.key, id, people, eachKobo);
+  const b = d.bookings.find((x) => x.id === id);
+  if (!b) return "not_found";
+  if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
+  b.priceKobo = Math.max(people * eachKobo, b.depositPaidKobo ?? 0);
+  b.priceKind = "fixed";
+  b.detail = withGroupWords(b.detail, people, eachKobo);
   return "saved";
 }
 

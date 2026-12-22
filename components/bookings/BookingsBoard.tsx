@@ -59,6 +59,7 @@ import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/to
 import type { ServiceItem } from "@/lib/types";
 import { useOneName, type KnownCustomer } from "@/components/clients/OneName";
 import { WhoSentThem } from "@/components/loyalty/WhoSentThem";
+import { PeopleField } from "./PeopleField";
 
 export interface BoardService {
   id: string;
@@ -787,7 +788,7 @@ function AddForm({
   pending: boolean;
   error: string;
   payLinks: boolean;
-  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; claimId?: string; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number; other?: { label: string; naira: number }; sentBy?: string }) => void;
+  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; claimId?: string; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number; other?: { label: string; naira: number }; sentBy?: string; people?: number }) => void;
 }) {
   const [sentBy, setSentBy] = useState<KnownCustomer | null>(null);
   const [serviceId, setServiceId] = useState(services[0]?.id ?? OTHER);
@@ -795,6 +796,8 @@ function AddForm({
   const [otherLabel, setOtherLabel] = useState("");
   const [choice, setChoice] = useState<BookingChoice>({});
   const [agreed, setAgreed] = useState<number | null>(null);
+  // How many people, at the agreed price each (a group as one booking); services priced per person ask in their choices.
+  const [people, setPeople] = useState(1);
   const [at, setAt] = useState<string | null>(null);
   const [force, setForce] = useState(false);
   const [name, setName] = useState(prefill?.name ?? "");
@@ -820,12 +823,14 @@ function AddForm({
   const listPrice = svc?.item && !needsPrice(svc.item) ? (asks ? priceBooking(asks, choice, 0, undefined).totalNaira : (svc.item.price ?? 0)) : null;
   const price = agreed ?? listPrice ?? 0;
   const otherOk = !isOther || (otherLabel.trim().length >= 2 && agreed != null && agreed > 0);
+  const asksPeople = !tikka && !svc?.item?.perPerson;
+  const group = asksPeople && people > 1 ? people : 1;
   return (
     <form
       className="mt-4 grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (at && depositOk && otherOk && !oneName.waiting) onSubmit({ serviceId: isOther ? "" : serviceId, startsAt: at, name, phone, force, ...(isOther ? { other: { label: otherLabel.trim(), naira: price } } : {}), ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(agreed != null || (listPrice != null && !tikka) ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}), ...(sentBy && !tikka ? { sentBy: sentBy.phone } : {}) });
+        if (at && depositOk && otherOk && !oneName.waiting) onSubmit({ serviceId: isOther ? "" : serviceId, startsAt: at, name, phone, force, ...(isOther ? { other: { label: otherLabel.trim(), naira: price } } : {}), ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(agreed != null || (listPrice != null && !tikka) ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}), ...(sentBy && !tikka ? { sentBy: sentBy.phone } : {}), ...(group > 1 ? { people: group } : {}) });
       }}
     >
       {prefill?.tikka && (
@@ -841,7 +846,7 @@ function AddForm({
       )}
       <label className="grid gap-1">
         <span className="text-label">Service</span>
-        <select className="input" value={serviceId} onChange={(e) => (setServiceId(e.target.value), setChoice({}), setAgreed(null), setAt(null))}>
+        <select className="input" value={serviceId} onChange={(e) => (setServiceId(e.target.value), setChoice({}), setAgreed(null), setPeople(1), setAt(null))}>
           {services.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name} · {s.item && !needsPrice(s.item) ? priceText(s.item) : lengthLabel(s.minutes)}
@@ -859,7 +864,7 @@ function AddForm({
       {asks && <ChoicePicker service={asks} choice={choice} onChange={(c) => (setChoice(c), setAgreed(null))} />}
       <div className="grid gap-1.5">
         <label htmlFor="bk-price" className="text-label">
-          Agreed price
+          {group > 1 ? "Agreed price, each" : "Agreed price"}
         </label>
         <NairaInput id="bk-price" value={price} onChange={(n) => setAgreed(n)} label="Agreed price" />
         <span className="text-caption text-ink-muted">
@@ -867,9 +872,10 @@ function AddForm({
             ? agreed == null
               ? `Their Tikka (${tikka.reward}) comes off this when you save. Change it only if you agreed a different final price.`
               : "The final price they'll pay: their Tikka won't come off it again."
-            : `${listPrice != null && agreed != null && agreed !== listPrice ? `Your price list says ${naira(listPrice)}. ` : ""}What you agreed with them. Their booking pass shows it, with any deposit taken off.`}
+            : `${listPrice != null && agreed != null && agreed !== listPrice ? `Your price list says ${naira(listPrice)}. ` : ""}What you agreed with them${group > 1 ? " for each person" : ""}. Their booking pass shows it, with any deposit taken off.`}
         </span>
       </div>
+      {asksPeople && <PeopleField people={people} onChange={setPeople} eachKobo={price * 100} />}
       <ForceToggle force={force} setForce={(v) => (setForce(v), setAt(null))} />
       <TimePicker key={`${serviceId}-${force}`} rules={rules} minutes={minutes} force={force} onPick={setAt} startDay={prefill?.startDay} />
       <label className="grid gap-1">

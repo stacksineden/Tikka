@@ -5,7 +5,8 @@ import { ownerReferral } from "@/lib/loyalty-data";
 // for real accounts (docs/DB_MOVE.md step 4), and so do pay links from Today (step 6).
 
 import { revalidatePath } from "next/cache";
-import { addBooking, addToBooking, getBookings, markBooking, seedDemoDay, setBookingPrice } from "@/lib/bookings-data";
+import { addBooking, addToBooking, getBookings, markBooking, seedDemoDay, setBookingPeople, setBookingPrice } from "@/lib/bookings-data";
+import { cleanPeople, groupWords } from "@/lib/group";
 import { bookingBill } from "@/lib/bill";
 import { normalizeNgPhone } from "@/lib/setup";
 import { PROBLEM_TEXT, todayKey, watInstant, watParts } from "@/lib/bookings";
@@ -273,21 +274,26 @@ export async function hereNowAction(input: {
   pay: { how: "cash" | "transfer" | "card"; paidNaira: number } | { how: "link"; linkNaira: number } | { how: "later" };
   /** "Did a customer send them?": that customer's number (loyalty's thank-you for friends). */
   sentBy?: string;
+  /** How many people: totalNaira is then the agreed price each, and one booking holds the group. */
+  people?: number;
 }): Promise<{ ok: true; url?: string } | { ok: false; error: string }> {
   const user = await getOwnerUser();
   if (!user) return { ok: false, error: "That didn't work. Try again." };
+  const people = cleanPeople(input.people);
   const name = String(input.name ?? "").trim().slice(0, 30);
   const phone = normalizeNgPhone(String(input.phone ?? ""));
   if (name.length < 2 || !phone) return { ok: false, error: "Add their name and WhatsApp number first." };
-  const total = Math.round(Number(input.totalNaira));
+  const each = Math.round(Number(input.totalNaira));
+  const total = each * people;
   if (!Number.isFinite(total) || total < 0 || total > 10_000_000) return { ok: false, error: "Check the price." };
-  const item = String(input.item ?? "").trim().slice(0, 80) || "Visit";
+  const what = String(input.item ?? "").trim().slice(0, 80) || "Visit";
+  const item = people > 1 ? `${what}, ${groupWords(people, each * 100)}`.slice(0, 80) : what;
   const serviceId = typeof input.serviceId === "string" && input.serviceId ? input.serviceId : null;
   let other: { name: string; priceKobo: number } | undefined;
   if (!serviceId) {
     const label = String(input.other?.label ?? "").trim().slice(0, 60);
     if (label.length < 2) return { ok: false, error: "Say what it is." };
-    other = { name: label, priceKobo: total * 100 };
+    other = { name: label, priceKobo: each * 100 };
   }
   const pay = input.pay;
   if (!pay || !["cash", "transfer", "card", "link", "later"].includes(pay.how)) return { ok: false, error: "Pick how they paid." };
@@ -295,7 +301,8 @@ export async function hereNowAction(input: {
   const r = await addBooking(user, { serviceId, startsAt: new Date().toISOString(), firstName: name, phone, force: true, choice: serviceId ? input.choice : undefined, other });
   if (r.kind !== "booked" || typeof r.id !== "string") return { ok: false, error: PROBLEM_TEXT[r.kind] ?? "That didn't work. Try again." };
   const bookingId = r.id;
-  if (serviceId) await setBookingPrice(user, bookingId, total * 100);
+  if (people > 1) await setBookingPeople(user, bookingId, people, each * 100);
+  else if (serviceId) await setBookingPrice(user, bookingId, total * 100);
   await markBooking(user, bookingId, "arrived");
   trackAction(user, EVENTS.theyreHere, { walkIn: true });
   // A new customer another customer sent: that customer's thank-you once this one pays (checked again in SQL).
