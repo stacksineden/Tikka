@@ -3,11 +3,12 @@ import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/components/site/LegalPage";
 
 // PRD C1. Cleared by Tikka's lawyer on 10 Nov 2026 (including rewards that differ from Tikka to
-// Tikka), to be updated as Tikka grows. The guarantee's conditions follow lib/guarantee.ts; the
+// Tikka), to be updated as Tikka grows. Tikka Plus's wording of 22 Dec 2026 (unlimited drops, the Tikka
+// Plus guarantee) went live first and was sent for review after (docs/LEGAL_DRAFT_PLUS_2027.md); the
 // refund and liability wording is interim. scripts/check-legal.ts refuses a production build if a
 // blank or the placeholder marker comes back.
 const DRAFT = false;
-const UPDATED = "21 December 2026";
+const UPDATED = "22 December 2026";
 const CONTACT = "hello@usetikka.com";
 
 export const metadata: Metadata = {
@@ -127,9 +128,13 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>
-          Drops come with Tikka Plus: ₦25,000 for 30 days with one drop, or ₦65,000 for 90 days with three drops you can use any time while Plus lasts. Another
-          drop while Plus lasts costs a set price. Prices are shown before you pay, in naira (₦). Plus never renews by itself;
-          drops that come with it that you haven&apos;t used end when it ends.
+          Drops come with Tikka Plus: ₦25,000 for 30 days, or ₦65,000 for 90 days. While Tikka Plus lasts you can run as many drops as you like, one live at a
+          time and one scheduled to start after it. Prices are shown before you pay, in naira (₦). Tikka Plus never renews by itself. When it ends, a drop already
+          live runs to its end date, and new drops wait until you have Tikka Plus again.
+        </li>
+        <li>
+          What&apos;s in Tikka Plus is listed on the Tikka Plus page and can change as Tikka grows. If we take something out of Tikka Plus while you have it, it stays
+          until the days you paid for end.
         </li>
         <li>
           These prices apply from 21 December 2026. If you bought Tikka Plus before then, the days you paid for stay as they are; your next purchase is at the
@@ -141,10 +146,17 @@ const sections: LegalSection[] = [
           everything. You check what we set up and remain responsible for your prices, rules and details. Once we&apos;ve started work, the setup isn&apos;t
           refunded.
         </li>
-        <li>Payments go through Paystack. A drop goes live once its payment is confirmed.</li>
+        <li>
+          Your own web address (like yourbusiness.com) comes with the 3-month plan. We set it up by hand; you pay for the address itself if it costs money to
+          register. Your usetikka.com link keeps working.
+        </li>
+        <li>Payments go through Paystack.</li>
         <li>Single drops and season packs aren&apos;t sold any more, including to founding members. Drops and packs already paid for still work.</li>
         <li>
-          The guarantee: if a drop brings fewer than 5 customers who come in and use their Tikka, your next drop is free. It applies once per business, to drops you paid for or that came with Tikka Plus (not free, pack or gifted drops), and only if your drop was shared in at least 3 places (for example your link, your WhatsApp status and a QR poster) and was made from a ready-made offer or with none of the drop check&apos;s warnings skipped. We check once the drop has ended and every claimed Tikka is used or past its date.
+          The Tikka Plus guarantee: if Tikka Plus doesn&apos;t bring in or save you ₦25,000 in your first month, message us within 14 days of that month ending
+          and we&apos;ll look at it with you. If it didn&apos;t, your next month is free. It applies once per business, to your first paid month, and we decide from
+          what&apos;s recorded in Tikka (bookings, payments, drops, loyalty rewards and follow-ups) and what you show us. The drop guarantee (a free next drop
+          when a drop brought fewer than 5 customers) ended on 22 December 2026, when drops became unlimited with Tikka Plus.
         </li>
         <li>Refunds: if you paid for a drop and never published it, ask us within 7 days of paying and we&apos;ll refund it. Once a drop is published, it isn&apos;t refunded, including if you end it early.</li>
       </ul>

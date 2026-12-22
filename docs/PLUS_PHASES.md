@@ -22,8 +22,8 @@ Off the list: "Featured in search" (search is frozen), "No Made with Tikka" on i
 
 | Phase | What | Status |
 |---|---|---|
-| 1 | The Free and Plus line; unlimited drops; the guarantee; the pitch; terms; icon shortcuts; Your year on Tikka | **Built 22 Dec 2026**, not pushed |
-| 2 | Spark without AI (brief, full list, empty slots, saved answers, the month's money); status calendar; ready posts and before-and-after; aftercare and rebook; the full business report (Plus) | Next |
+| 1 | The Free and Plus line; unlimited drops; the guarantee; the pitch; terms; icon shortcuts; Your year on Tikka | **Live 22 Dec 2026** (main 211184a) |
+| 2 | Spark without AI (brief, full list, empty slots, saved answers, the month's money); status calendar; ready posts and before-and-after; aftercare and rebook; the full business report (Plus) | **Next** |
 | 3 | Vendor circle (invites to vendors not on Tikka); prepaid packages; quotes with instalments | |
 | 4 | Business statement; best days and insights | |
 | 5 | The team: unlimited staff, staff calendars, team pay | |
@@ -40,4 +40,20 @@ Off the list: "Featured in search" (search is frozen), "No Made with Tikka" on i
 - [x] Your year on Tikka (`/app/year`, `lib/year.ts`; Today's card 15 Dec – 31 Jan; menus)
 - [x] Tests (DB 009, 014, 038, 068, 109 updated; 017 fails on the test copy before and after, unrelated), typecheck, lint; checked at 375px with the demo
 
+Terms: the lawyer reviews after (his way: implement, then send the list of changes). The terms were updated on 22 Dec 2026 and docs/LEGAL_DRAFT_PLUS_2027.md is the list to send him.
+
 Still open: "No Made with Tikka" is still on for every Plus month in code (`hasPlus()`), not only the 3-month plan: switching it would take it off Maril kay's monthly page, so it waits for the founder. Database push by the founder: `supabase db push --linked`.
+
+## Phase 2 plan, in order
+
+Each step goes live on its own once checked. Spark's preview already does most of step 1 without AI (`lib/spark.ts`, development only).
+
+1. **Spark, for real, without AI** (Tikka Plus). The preview becomes the real thing for owners with Tikka Plus in production. Free owners see what Spark would do and a Tikka Plus button.
+   - It opens with the brief, then the chips: What's my day like, Who owes me, Remind tomorrow's customers, Fill my empty slots, the month's money.
+   - "Bisi paid 5k cash", "Move Tola to 3pm" and "Block Friday afternoon" really happen after **Approve**, through the same server actions as Today and Calendar.
+   - **Saved answers** replace "Reply for me": ready replies for the questions customers ask most (price, how long, free times, deposit, where you are), filled in with their real prices and free times, plus the owner's own saved replies. Copy and paste into WhatsApp. Rules, no AI.
+   - The made-up example people and the "Example" numbers go.
+2. **Aftercare and rebook** (Tikka Plus). After a visit, the next morning: aftercare tips for that service in the owner's words (ready-made per trade, changeable), with when to come back and the booking link. It goes from the owner's WhatsApp through Things to do and Follow up, one tap each.
+3. **Ready posts and before-and-after** (Tikka Plus). Pictures ready for WhatsApp status and Instagram, in the business's colours: a service with its price, "Free this week" times, a review, and a before-and-after from two of their photos. Tap to save or share. Builds on "Tell your customers" (`bookingImage()`).
+4. **Status calendar** (Tikka Plus). One status idea a day for the week (Monday free times, Wednesday a review, Friday a before-and-after, weekend "book for next week"), each with its picture from step 3 and the words. In the morning brief and Things to do: "Today's status is ready".
+5. **The full business report** (Plus-only to be confirmed). Month by month: money in and kept, bookings, new and returning customers, no-shows, best services, best days, and what Tikka Plus brought in. Something to send to an accountant or a bank.
