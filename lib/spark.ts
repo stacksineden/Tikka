@@ -804,7 +804,7 @@ export function replyFor(dm: string, f: SparkFacts): SparkReply {
 
 // ------------------------------------------------------------------ Saved answers
 
-const hoursWords = (m: number) => (m >= 60 ? `${Math.round((m / 60) * 2) / 2} hours`.replace(".5 hours", "½ hours").replace(/^1 hours$/, "1 hour") : `${m} minutes`);
+export const hoursWords = (m: number) => (m >= 60 ? `${Math.round((m / 60) * 2) / 2} hours`.replace(".5 hours", "½ hours").replace(/^1 hours$/, "1 hour") : `${m} minutes`);
 
 /**
  * Saved answers (no AI): ready replies for what customers ask most, written from the business's own
@@ -896,4 +896,25 @@ export function sparkAnswer(
       "Block Friday afternoon",
     ],
   };
+}
+
+/** Free start times this week for a ready post ("Free this week"): up to 3 days, up to 3 times each. */
+export function freeWeek(f: Pick<SparkFacts, "hours" | "bookings" | "now">): { day: string; times: string[] }[] {
+  const today = dayKey(f.now);
+  const days = [...new Set(emptyStretches(f, 7, 60).map((g) => g.day))].slice(0, 3);
+  return days
+    .map((d) => {
+      const name = dayName(d, today);
+      const times = emptyStretches(f, 7, 60)
+        .filter((g) => g.day === d)
+        .flatMap((g) => {
+          const out: number[] = [];
+          for (let t = Math.ceil(g.from / 60) * 60; t + 60 <= g.to; t += 120) out.push(t);
+          return out;
+        })
+        .slice(0, 3)
+        .map(shortTime);
+      return { day: name === "today" || name === "tomorrow" ? capital(name) : capital(name).slice(0, 3), times };
+    })
+    .filter((d) => d.times.length);
 }

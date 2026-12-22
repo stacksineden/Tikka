@@ -36,6 +36,7 @@ export function plusDaysLeft(until: string | undefined, now = new Date()): numbe
 export const PLUS_FEATURES = [
   "Spark's full list every day: everyone worth a message, with the messages written, and Send all",
   "Follow up: aftercare tips the morning after a visit, who's due back, who hasn't been in for a while, and who to ask for a review",
+  "Ready posts for your WhatsApp status and Instagram: your services and prices, free times this week, reviews and before and afters, in your own colours",
   "A loyalty card and Bring a friend, so customers come back and bring others",
   "As many drops as you like to bring in new customers, one at a time, with the results in naira",
   "Money as a business manager: what you really kept, how it compares, the report for your accountant, and alerts at 8pm and on Sunday",
