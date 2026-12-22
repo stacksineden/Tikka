@@ -51,6 +51,7 @@ async function FollowUp() {
         backOffer={page.backOffer}
         defaultOffer={defaultBackOffer(b.category)}
         services={page.services.map((s) => ({ ...s, guess: nextVisitGapDays(s.name, b.category) }))}
+        aftercare={page.aftercare}
       />
     </div>
   );

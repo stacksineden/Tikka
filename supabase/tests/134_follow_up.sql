@@ -72,7 +72,7 @@ begin
   assert public.set_back_offer(biz, ''), 'cleared';
   assert public.follow_up_data(biz) -> 'back_offer' = 'null'::jsonb, 'back to the default';
   assert public.set_rebook_days(biz, (select v from t where k = 'svc'), 21), 'gap saved';
-  assert (public.follow_up_data(biz) -> 'rebook' ->> (select v from t where k = 'svc')::text)::int = 21, 'gap read back';
+  assert (public.follow_up_data(biz) -> 'rebook' ->> 'soft glam')::int = 21, 'gap read back, by the service name';
   assert not public.set_rebook_days(biz, (select v from t where k = 'svc'), 400), 'a year at most';
   assert public.set_rebook_days(biz, (select v from t where k = 'svc'), null), 'gap cleared';
   assert public.follow_up_data(biz) -> 'rebook' = '{}'::jsonb, 'back to the guess';

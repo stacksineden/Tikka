@@ -3,7 +3,8 @@
 import { Check, ChevronDown, MessageCircle, Send, X } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { markFollowUpAction, saveBackOfferAction, saveRebookDaysAction } from "@/app/app/follow-up-actions";
+import { markFollowUpAction, saveAftercareAction, saveBackOfferAction, saveRebookDaysAction } from "@/app/app/follow-up-actions";
+import { AFTERCARE_MAX, splitTips } from "@/lib/aftercare";
 import { SendCard } from "@/components/loyalty/SendCard";
 import { Sheet } from "@/components/today/Sheet";
 import { FOLLOW_UP_KINDS, kindLabel, type FollowUp, type FollowUpKind } from "@/lib/follow-up";
@@ -17,6 +18,7 @@ import { waLink } from "@/lib/leads";
 const WHY: Record<FollowUpKind, string> = {
   claimed: "Thank them today, while it's fresh, and get a time in your diary.",
   expiring: "Their reward runs out tomorrow. A reminder brings most of them in.",
+  aftercare: "They came in yesterday. Tips for their service, and when to book the next one, while they still remember how good it felt.",
   unused: "They got your offer but haven't come in or booked yet. A friendly reminder brings them in before it runs out.",
   friend: "A friend they sent came in. Tell them their thank-you is waiting.",
   next_visit: "Their next-visit reward is waiting and they haven't booked yet.",
@@ -45,12 +47,14 @@ export function FollowUpScreen({
   backOffer,
   defaultOffer,
   services,
+  aftercare = [],
 }: {
   items: FollowUp[];
   cameBack: { sent: number; came: number };
   backOffer: string | null;
   defaultOffer: string;
   services: { id: string; name: string; days: number | null; guess: number }[];
+  aftercare?: { name: string; own: string | null; ready: string[] }[];
 }) {
   const [items, setItems] = useState(initial);
   const [undo, setUndo] = useState<FollowUp | null>(null);
@@ -119,6 +123,7 @@ export function FollowUpScreen({
         </section>
       ))}
 
+      <AftercareTips services={aftercare} />
       <DueBack services={services} />
 
       {undo && (
@@ -359,5 +364,84 @@ function DueBack({ services }: { services: { id: string; name: string; days: num
         ))}
       </ul>
     </details>
+  );
+}
+
+/** "Aftercare tips": what goes the morning after a visit, per service, in the owner's own words. */
+function AftercareTips({ services }: { services: { name: string; own: string | null; ready: string[] }[] }) {
+  if (!services.length) return null;
+  return (
+    <details className="rounded-card border border-line bg-surface-raised p-4">
+      <summary className="text-label min-h-11 cursor-pointer content-center">Aftercare tips</summary>
+      <p className="text-caption mt-1 text-ink-muted">
+        The morning after a visit, Aftercare shows up here with these tips, when they&apos;re due back and your booking link. Write them the way you&apos;d say them.
+      </p>
+      <ul className="mt-3 grid gap-3">
+        {services.map((s) => (
+          <AftercareRow key={s.name} s={s} />
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function AftercareRow({ s }: { s: { name: string; own: string | null; ready: string[] } }) {
+  const [own, setOwn] = useState(s.own);
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(own ?? s.ready.join("\n"));
+  const [note, setNote] = useState("");
+  const [pending, start] = useTransition();
+  const tips = own === null ? s.ready : splitTips(own);
+  const save = (v: string | null) =>
+    start(async () => {
+      setNote("");
+      const r = await saveAftercareAction(s.name, v).catch(() => ({ ok: false, error: "That didn't save. Try again." }));
+      if (!r.ok) return setNote(r.error ?? "That didn't save.");
+      setOwn(v);
+      if (v === null) setText(s.ready.join("\n"));
+      setOpen(false);
+    });
+  return (
+    <li className="grid gap-2 rounded-md border border-line p-3">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-body font-semibold">{s.name}</p>
+          <p className="text-caption text-ink-muted">
+            {tips.length ? `${own === null ? "Tikka's tips" : "Your tips"}: ${tips.slice(0, 2).join(" · ")}${tips.length > 2 ? " …" : ""}` : own === "" ? "No aftercare for this" : "No tips yet: write your own to send aftercare"}
+          </p>
+        </div>
+        <button type="button" className="text-label min-h-11 shrink-0 px-2 text-brand" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          {open ? "Close" : "Change"}
+        </button>
+      </div>
+      {open && (
+        <div className="grid gap-2">
+          <label htmlFor={`care-${s.name}`} className="text-caption text-ink-muted">
+            One tip per line
+          </label>
+          <textarea id={`care-${s.name}`} className="input min-h-32" value={text} maxLength={AFTERCARE_MAX} onChange={(e) => setText(e.target.value)} />
+          <button type="button" className="btn btn-primary min-h-12" disabled={pending || !text.trim()} onClick={() => save(text)}>
+            Save my tips
+          </button>
+          <div className="flex flex-wrap gap-x-4">
+            {own !== null && s.ready.length > 0 && (
+              <button type="button" className="text-label min-h-11 text-ink-muted underline underline-offset-4" disabled={pending} onClick={() => save(null)}>
+                Use Tikka&apos;s tips
+              </button>
+            )}
+            {own !== "" && (
+              <button type="button" className="text-label min-h-11 text-ink-muted underline underline-offset-4" disabled={pending} onClick={() => save("")}>
+                No aftercare for this
+              </button>
+            )}
+          </div>
+          {note && (
+            <p role="alert" className="text-caption text-danger">
+              {note}
+            </p>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
