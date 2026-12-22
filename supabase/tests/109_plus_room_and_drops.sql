@@ -180,7 +180,7 @@ begin
 end $$;
 reset role;
 
--- Plus: the month's drop goes first, then the extra drop price.
+-- Plus: the month's drop goes first, then every other drop is included (20261231680000_unlimited_drops.sql).
 update public.businesses set plus_until = now() + interval '30 days' where id = (select v from t where k = 'biz');
 insert into public.drop_vouchers (business_id, tier_id, source, expires_at) values ((select v from t where k = 'biz'), 'medium', 'plus', now() + interval '30 days');
 set local role authenticated;
@@ -196,15 +196,16 @@ begin
   perform public.end_drop_early((select v from t where k = 'second'));
 
   q := public.quote_drop(biz, 900);
-  assert q ->> 'kind' = 'paid' and (q ->> 'amount_kobo')::int = 500000 and (q ->> 'plus_extra')::boolean, 'another drop: ₦5,000: ' || q::text;
+  assert q ->> 'kind' = 'voucher' and (q ->> 'plus_included')::boolean, 'another drop is included: ' || q::text;
   d := public.save_drop_draft(biz, null, pg_temp.draft('third', 40, interval '0'));
   q := public.publish_drop(d);
-  assert q ->> 'kind' = 'payment' and (q ->> 'amount_kobo')::int = 500000, 'pay ₦5,000: ' || q::text;
+  assert q ->> 'kind' = 'published' and q ->> 'source' = 'plus', 'published with Plus: ' || q::text;
+  assert (select v.source = 'plus' and v.used_by_drop_id = d and v.expires_at = b.plus_until from public.drop_vouchers v join public.businesses b on b.id = v.business_id where v.used_by_drop_id = d), 'its own Plus voucher, ending with Plus';
+  perform public.end_drop_early(d);
 end $$;
 reset role;
 
--- Since 20261231120000_drops_with_plus.sql a founding member is like everyone: Plus's extra drop
--- price, and no season packs.
+-- A founding member is like everyone: drops included with Plus, and no season packs.
 update public.business_private set founding_member = true where business_id = (select v from t where k = 'biz');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-c109-000000000001","role":"authenticated"}', true);
@@ -212,7 +213,7 @@ do $$
 declare
   biz uuid := (select v from t where k = 'biz');
 begin
-  assert (public.quote_drop(biz, 40) ->> 'amount_kobo')::int = 500000 and (public.quote_drop(biz, 40) ->> 'plus_extra')::boolean, 'founding members pay the Plus extra price';
+  assert (public.quote_drop(biz, 40) ->> 'plus_included')::boolean, 'founding members: included with Plus';
   begin
     perform public.buy_pack(biz, 'medium3');
     assert false, 'a pack for a founding member';

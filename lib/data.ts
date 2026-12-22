@@ -703,6 +703,13 @@ export async function publishWithVoucher(user: Pick<SessionUser, "id">, draft: D
   return id;
 }
 
+/** DEMO: a drop included with Tikka Plus (as many as they like); the database makes its voucher. */
+export async function publishIncluded(user: Pick<SessionUser, "id">, draft: DropDraft, tier: DropTier, now: Date): Promise<string> {
+  const id = await saveDropDraft(user, draft);
+  await publishStored(user, id, tier, { paidWith: "voucher" }, now);
+  return id;
+}
+
 /* ------------------------------------------------------------- payments */
 
 // DEMO STORE for payments (drops, upgrades, season packs), per account. Paystack completes them.

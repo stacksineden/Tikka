@@ -77,7 +77,7 @@ function BirthdayPitch({ count }: { count: number }) {
       <h2 className="text-[19px] font-bold">Birthdays this month</h2>
       <p className="text-body">{count > 0 ? `${count} of your customers have a birthday this month.` : "Add birthdays on a customer's page and Tikka reminds you each month."}</p>
       <p className="text-body text-ink-muted">
-        See who and message them in one tap with Tikka Plus: the birthday list, the loyalty card, featured first in search, room for more photos and a drop every month.
+        See who and message them in one tap with Tikka Plus: the birthday list, Spark&apos;s full list every day, Follow up, the loyalty card and as many drops as you like.
       </p>
       <Link href="/app/plus" className="inline-flex min-h-12 items-center justify-center gap-2 justify-self-start rounded-pill bg-ink px-5 font-bold text-surface">
         <Sparkles size={18} aria-hidden="true" /> Get Tikka Plus

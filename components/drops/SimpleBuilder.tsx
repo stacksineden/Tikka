@@ -473,12 +473,12 @@ function Builder({
                 </p>
                 <p className="text-caption text-ink-muted">
                   {count(draft.total)} Tikkas{quote.kind === "paid" && !quote.plusExtra && business.foundingMember && quote.tier.foundingPriceKobo < quote.tier.priceKobo ? " · founding member price" : ""}
-                  {quote.kind === "paid" && quote.plusExtra ? " · your Plus drop this month is used" : ""}
+                  {quote.kind === "included" ? " · run as many drops as you like, one at a time" : ""}
                 </p>
                 {quote.kind === "plus" && (
                   <p className="text-body mt-1">
-                    Tikka Plus{quote.plusKobo ? ` is ${priceLabel(quote.plusKobo)} a month` : ""} and includes a drop every month, room for 60 new photos and a place at the top of search.
-                    We&apos;ll save this drop: once you have Plus, publish it free.
+                    Tikka Plus{quote.plusKobo ? ` is ${priceLabel(quote.plusKobo)} a month` : ""} and includes as many drops as you like, your loyalty card and Spark&apos;s full list every morning.
+                    We&apos;ll save this drop: once you have Tikka Plus, publish it.
                   </p>
                 )}
                 {guaranteeLine(quote) && <p className="text-body mt-1">{guaranteeLine(quote)}</p>}
@@ -907,7 +907,7 @@ function StepWhen({
         {q && q.kind !== "contact" && (
           <p className="text-body flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-card border border-line bg-surface-raised p-3">
             <span className="font-semibold">{quoteLine(q)}</span>
-            <span className="text-caption text-ink-muted">{q.kind === "voucher" ? "Any size up to 1,000" : q.kind === "plus" ? "Your drop is included every month" : "The same price for any size"}</span>
+            <span className="text-caption text-ink-muted">{q.kind === "voucher" ? "Any size up to 1,000" : q.kind === "plus" || q.kind === "included" ? "As many drops as you like with Tikka Plus" : "The same price for any size"}</span>
           </p>
         )}
         {draft.total >= LIMITS.minTotal && !errors.total && (

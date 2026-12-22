@@ -49,13 +49,13 @@ describe("quoteDrop", () => {
     expect(guaranteeLine(q)).toBeNull();
   });
 
-  it("charges Plus members the extra drop price, the same for 40 Tikkas or 900", () => {
+  it("includes every drop for Plus members, as many as they like (22 Dec 2026)", () => {
     const plusCtx = { active: true, monthKobo: 1_000_000, extraKobo: 500_000 };
-    for (const n of [40, 300, 900, 1000]) expect(quoteDrop(TIERS, { ...usedUp, plus: plusCtx }, n)).toMatchObject({ kind: "paid", amountKobo: 500_000, plusExtra: true });
+    for (const n of [40, 300, 900, 1000]) expect(quoteDrop(TIERS, { ...usedUp, plus: plusCtx }, n)).toMatchObject({ kind: "included" });
     const q = quoteDrop(TIERS, { ...usedUp, plus: plusCtx }, 600);
-    expect(quoteLine(q)).toBe("Another drop this month · ₦5,000");
-    expect(publishLabel(q)).toBe("Pay ₦5,000 and publish");
-    expect(guaranteeLine(q)).toBe("If this drop brings fewer than 10 customers, your next one is free.");
+    expect(quoteLine(q)).toBe("Included with Tikka Plus");
+    expect(publishLabel(q)).toBe("Publish");
+    expect(guaranteeLine(q)).toBeNull();
   });
 
   it("covers a drop with the month's Plus drop before charging", () => {

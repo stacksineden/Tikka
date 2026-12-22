@@ -1,13 +1,15 @@
-import { Eye } from "lucide-react";
+import { ChevronRight, Eye } from "lucide-react";
+import Link from "next/link";
 import { SOURCE_LABEL, weekLine, type PageVisitStats } from "@/lib/page-visits";
 
 // Your page: how many people opened the page (20261227110000_page_visits.sql). A headline number, a
 // 14-day bar strip (one series, the brand hue; each bar says its day and count on hover and to screen
 // readers) and the top places visitors came from. One visit per visitor per day; the team doesn't count.
+// Free shows the week's number; the 14 days and where they came from are Tikka Plus (docs/PLUS_PHASES.md).
 
 const dayName = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
-export function PageVisits({ stats, slug }: { stats: PageVisitStats; slug: string }) {
+export function PageVisits({ stats, slug, plus = true }: { stats: PageVisitStats; slug: string; plus?: boolean }) {
   const max = Math.max(1, ...stats.days.map((d) => d.visits));
   const top = stats.sources.filter((s) => s.visits > 0).slice(0, 3);
   const empty = stats.total === 0;
@@ -34,7 +36,16 @@ export function PageVisits({ stats, slug }: { stats: PageVisitStats; slug: strin
         </dl>
       </div>
 
-      {!empty && (
+      {!empty && !plus && (
+        <Link href="/app/plus" className="text-caption mt-3 flex min-h-11 items-center justify-between gap-2 rounded-md bg-brand-soft px-3 py-2 text-ink">
+          <span>
+            <b>See where they came from</b> (Instagram, WhatsApp, Google) and every day for 2 weeks, with Tikka Plus.
+          </span>
+          <ChevronRight size={16} className="shrink-0 text-ink-muted" aria-hidden="true" />
+        </Link>
+      )}
+
+      {!empty && plus && (
         <>
           <ol className="mt-4 flex h-16 items-end gap-[2px]" aria-label="Visits each day, last 14 days">
             {stats.days.map((d) => (
@@ -57,7 +68,7 @@ export function PageVisits({ stats, slug }: { stats: PageVisitStats; slug: strin
         </>
       )}
 
-      {top.length > 0 && (
+      {plus && top.length > 0 && (
         <p className="text-caption mt-3 text-ink-muted">
           From: {top.map((s) => `${SOURCE_LABEL[s.source]} ${s.visits}`).join(" · ")}
         </p>

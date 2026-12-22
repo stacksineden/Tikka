@@ -55,6 +55,7 @@ import {
   inviteStaff,
   publishProblem,
   publishWithVoucher,
+  publishIncluded,
   quoteForBusiness,
   removeStaff,
   reportReview,
@@ -324,7 +325,12 @@ export async function publishDrop(draft: DropDraft): Promise<PublishResult> {
       throw e;
     }
   }
-  if (quote.kind === "plus") return { ok: false, errors: { form: "Drops run with Tikka Plus. Get Plus, then publish this drop free." } };
+  if (quote.kind === "plus") return { ok: false, errors: { form: "Drops run with Tikka Plus. Get Tikka Plus, then publish this drop." } };
+  if (quote.kind === "included") {
+    const id = await publishIncluded(user, filled, quote.tier, now);
+    revalidatePath("/app", "layout");
+    return { ok: true, id, published: true };
+  }
   if (quote.kind === "voucher") {
     const id = await publishWithVoucher(user, filled, quote.voucher, now);
     revalidatePath("/app", "layout");

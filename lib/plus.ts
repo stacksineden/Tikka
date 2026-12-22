@@ -10,6 +10,19 @@ export function hasPlus(b: Pick<Business, "plusUntil">, now = new Date()): boole
   return !!b.plusUntil && new Date(b.plusUntil).getTime() > now.getTime();
 }
 
+/** The Tikka Plus guarantee (docs/PLUS_PHASES.md, 22 Dec 2026). Tikka admin honours it by hand with a gifted month. */
+export const PLUS_GUARANTEE =
+  "The Tikka Plus guarantee: if Tikka Plus doesn't bring in or save you \u20a625,000 in your first month, your next month is free. Message us and we'll look at it with you.";
+
+/**
+ * What Tikka Plus unlocks (docs/PLUS_PHASES.md): Spark's full list, Follow up, Money's business
+ * manager, more than 1 staff member, page-visit sources. Demo businesses (ids that aren't uuids) show
+ * everything.
+ */
+export function plusUnlocked(b: Pick<Business, "id" | "plusUntil">, now = new Date()): boolean {
+  return !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.id) || hasPlus(b, now);
+}
+
 /** Days left, rounded up (for "Plus ends in 3 days"). */
 export function plusDaysLeft(until: string | undefined, now = new Date()): number {
   if (!until) return 0;
@@ -21,13 +34,15 @@ export function plusDaysLeft(until: string | undefined, now = new Date()): numbe
  * search still come with Plus but aren't pitched (frozen 17 Dec 2026, docs/PLAN_2027.md).
  */
 export const PLUS_FEATURES = [
-  "A loyalty card on their phone: visits fill it, and rewards bring them back",
-  "Bring them back: who hasn't come in lately, this month's birthdays, and who claimed but never came, each one tap to WhatsApp",
-  "A drop every month to bring in new customers, with the results in naira. If one brings fewer than 5 customers, your next one is free",
+  "Spark's full list every day: everyone worth a message, with the messages written, and Send all",
+  "Follow up: who's due back, who hasn't been in for a while, and who to ask for a review",
+  "A loyalty card and Bring a friend, so customers come back and bring others",
+  "As many drops as you like to bring in new customers, one at a time, with the results in naira",
+  "Money as a business manager: what you really kept, how it compares, the report for your accountant, and alerts at 8pm and on Sunday",
+  "Your whole team, and where your page visitors come from",
   "Room for 60 new photos and videos of your work every month",
-  "No \u201cMade with Tikka\u201d on your page, and your own web address if you want one",
+  "On the 3-month plan: your own web address, with no \u201cMade with Tikka\u201d",
   "Help from Tikka's founder on WhatsApp",
-  "Spark, your assistant, as soon as it's ready",
 ] as const;
 
 /** The done-for-you setup (docs/PLAN_2027.md): ₦25,000 once, sold on WhatsApp through a Paystack

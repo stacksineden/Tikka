@@ -57,7 +57,7 @@ async function Friends() {
               Each customer who&apos;s come in gets their own link to share. A friend who&apos;s new to you gets {welcomeWords(defaults.welcome, "their")}, and when they come in and pay, your customer gets {rewardWords(defaults.thanks)}.
             </p>
             <p className="text-body text-ink-muted">
-              Tikka Plus also gives you a drop every month, the loyalty card, Bring them back, room for more photos and the top of search.
+              Tikka Plus also gives you Spark&apos;s full list every day, Follow up, the loyalty card, as many drops as you like, Money as a business manager and room for more photos.
             </p>
             <Link href="/app/plus" className="btn bg-gold text-on-gold min-h-12 rounded-pill">
               See Tikka Plus

@@ -90,6 +90,7 @@ const INVITE_ERRORS: Record<string, string> = {
   own_email: "That's your own email.",
   already_staff: "They're already on your team.",
   too_many: "You can have up to 20 staff.",
+  needs_plus: "Your free plan has room for 1 staff member. Get Tikka Plus to add your whole team.",
 };
 
 export async function dbInviteStaff(businessId: string, email: string): Promise<{ ok: true; token: string; email: string } | { ok: false; error: string }> {

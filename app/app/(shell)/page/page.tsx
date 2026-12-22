@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { plusUnlocked } from "@/lib/plus";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -38,7 +39,7 @@ async function Editor() {
         </Link>
       </div>
       {b.idChecked && <IdCheckedNote slug={b.slug} link={false} />}
-      {visits && <PageVisits stats={visits} slug={b.slug} />}
+      {visits && <PageVisits stats={visits} slug={b.slug} plus={plusUnlocked(b)} />}
       <PageFuller steps={pageFuller(b)} />
       <SharePage slug={b.slug} name={b.name} />
       <PageEditor key={b.slug} business={b} plan={plan} bookingsOn={!!setup?.enabled} />

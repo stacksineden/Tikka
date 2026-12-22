@@ -1,5 +1,6 @@
 import { type NextRequest } from "next/server";
 import { getBusiness } from "@/lib/data";
+import { plusUnlocked } from "@/lib/plus";
 import { loadMoney } from "@/lib/money-data";
 import { isPeriod, reportCsv } from "@/lib/money-report";
 import { getSessionUser } from "@/lib/session";
@@ -11,6 +12,7 @@ export async function GET(request: NextRequest) {
   const p = request.nextUrl.searchParams.get("p");
   const period = isPeriod(p) ? p : "week";
   const [b, { report }] = await Promise.all([getBusiness(user), loadMoney(user, period, new Date())]);
+  if (b && !plusUnlocked(b)) return new Response("The money report is part of Tikka Plus.", { status: 403 });
   const from = report.range.from.toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
   return new Response(reportCsv(report, b?.name ?? "Your business"), {
     headers: {

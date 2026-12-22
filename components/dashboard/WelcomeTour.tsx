@@ -149,7 +149,7 @@ function CostDemo({ from }: { from: string }) {
       </div>
       <div className="rounded-md bg-on-night p-5 text-night">
         <div className="text-serial font-mono uppercase opacity-70">After that</div>
-        <p className="text-body-lg mt-2 font-semibold">Drops come with Tikka Plus{from ? `, ${from} a month` : ""}: a drop every month.</p>
+        <p className="text-body-lg mt-2 font-semibold">Drops come with Tikka Plus{from ? `, ${from} a month` : ""}: as many as you like, one at a time.</p>
         <p className="text-body mt-1 opacity-75">Every person who claims is yours to follow up.</p>
       </div>
     </div>

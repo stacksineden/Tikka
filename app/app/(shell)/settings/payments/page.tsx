@@ -82,7 +82,7 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
             </ul>
           ) : (
             <p className="text-body mt-1 text-ink-muted">
-              None right now. Each month of Tikka Plus includes a drop.
+              None right now. With Tikka Plus you can run as many drops as you like.
             </p>
           )}
         </div>

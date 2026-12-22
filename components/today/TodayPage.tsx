@@ -1,4 +1,4 @@
-import { ChevronRight, Globe, MapPin, Sparkles, Ticket } from "lucide-react";
+import { CalendarHeart, ChevronRight, Globe, MapPin, Sparkles, Ticket } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { finishSetupMissing } from "@/lib/experience";
@@ -21,6 +21,7 @@ import type { Business, SessionUser } from "@/lib/types";
 import { TodayHeader, TodayScreen, type TodayData } from "./TodayScreen";
 import { DepositsLiveCard } from "./DepositsLiveCard";
 import { ThingsToDo } from "./ThingsToDo";
+import { reviewYear, yearCardSeason } from "@/lib/year";
 import { jobs as workOutJobs } from "@/lib/jobs";
 import { getJobMarks } from "@/lib/jobs-data";
 import { getQuoteRequests } from "@/lib/quote-requests-data";
@@ -249,6 +250,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   // Tikka Plus ends within 3 days: a reminder with a way to renew.
   const plusLeft = business.plusUntil && new Date(business.plusUntil).getTime() > now.getTime() ? plusDaysLeft(business.plusUntil, now) : 0;
   const plusEnding = plusLeft > 0 && plusLeft <= 3;
+  // Your year on Tikka (free, lib/year.ts): from 15 December to the end of January, owners only.
+  const yearCard = user.role === "owner" && yearCardSeason(now);
   // What Tikka Plus brought in this month (lib/plus-value.ts): one line, owners of real businesses with Plus on.
   const plusValue = real && plusLeft > 0 && user.role === "owner" ? await getPlusValue(user, business, { clients, loyalty, now }).catch(() => null) : null;
   const plusValueShown = !!plusValue && plusValue.visits > 0;
@@ -309,7 +312,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     !!payState.payout &&
     !payState.transfer.hasNumber &&
     !(await earlyAccessState(business.id, "payments").catch(() => ({ dismissed: [] as string[] }))).dismissed.includes("direct_transfers");
-  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || !!liveNotice || !!depositCard || askFee || plusEnding || plusValueShown || !!plusSale || unpaid.length > 0 || todo.length > 0 || (ending.length > 0 && user.role !== "owner") || directNew;
+  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || yearCard || !!liveNotice || !!depositCard || askFee || plusEnding || plusValueShown || !!plusSale || unpaid.length > 0 || todo.length > 0 || (ending.length > 0 && user.role !== "owner") || directNew;
   return (
     <>
       <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8 lg:pt-8">
@@ -321,7 +324,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         {depositCard && <TakeDepositsCard card={depositCard} />}
         {directNew && <TransfersOnCard />}
         {unpaid.length > 0 && <UnpaidHolds rows={unpaid} business={business.name} />}
-        {todo.length > 0 && <ThingsToDo jobs={todo} spark={SPARK_PREVIEW} />}
+        {todo.length > 0 && <ThingsToDo jobs={todo} spark={SPARK_PREVIEW} plus={!real || plusLeft > 0} />}
         {liveNotice && <DepositsLiveCard deposit={liveNotice.deposit} />}
         {liveDrop && dropToday && (
           <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4" aria-labelledby="t-drop">
@@ -368,9 +371,18 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         {plusEnding && (
           <Link href="/app/plus" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
             <span className="text-body min-w-0 flex-1">
-              <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep a drop every month and your loyalty card going.
+              <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep Spark&apos;s full list, your drops and your loyalty card going.
             </span>
             <span className="text-label shrink-0 text-brand">Renew</span>
+          </Link>
+        )}
+        {yearCard && (
+          <Link href="/app/year" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+            <CalendarHeart size={20} className="shrink-0 text-brand" aria-hidden="true" />
+            <span className="text-body min-w-0 flex-1">
+              <b>Your {reviewYear(now)} on Tikka is ready.</b> Your customers, your busiest month and what you booked most.
+            </span>
+            <span className="text-label shrink-0 text-brand">See it</span>
           </Link>
         )}
         {missing.length > 0 && (

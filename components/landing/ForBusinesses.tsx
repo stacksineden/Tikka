@@ -4,7 +4,7 @@ import { Tick } from "@/components/tikka/glyphs";
 import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./FeatureVisuals";
 import { HeroDemo } from "./HeroDemo";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
-import { PLUS_FEATURES, SETUP_PRICE_KOBO } from "@/lib/plus";
+import { PLUS_FEATURES, PLUS_GUARANTEE, SETUP_PRICE_KOBO } from "@/lib/plus";
 import { setupWhatsApp } from "@/lib/studio-shared";
 import { storesLink } from "@/lib/stores";
 import { lastDayLabel, type PlusSale } from "@/lib/promo";
@@ -285,8 +285,9 @@ export function BizPricing({ tiers, plusKobo, quarterKobo = null, sale, transfer
     "Your own website, with your prices and photos",
     "Customers book a time with you online",
     "No-show protection: deposits, clear rules, and anyone who\u2019s missed before pays in full",
-    "See who\u2019s coming each day, and what you made each week",
-    "Keep all your customers in one list",
+    "See who\u2019s coming each day, who owes you, and what came in",
+    "Keep all your customers in one list, with your top 3 things to do each day",
+    "You and 1 staff member",
   ];
   const Line = ({ children }: { children: React.ReactNode }) => (
     <li className="text-body flex items-start gap-2.5">
@@ -363,14 +364,15 @@ export function BizPricing({ tiers, plusKobo, quarterKobo = null, sale, transfer
                   </SaleOnly>
                 );
               })()}
-              <p className="text-body mt-5 font-semibold">Everything in Free, and more to bring customers back:</p>
+              <p className="text-body mt-5 font-semibold">Everything in Free, and Spark does the work of bringing customers back:</p>
               <ul className="mt-3 grid flex-1 gap-3">
                 {PLUS_FEATURES.map((f) => (
                   <Line key={f}>{f}</Line>
                 ))}
               </ul>
-              <Link href="/app/plus" className="btn btn-lg mt-6 rounded-pill">
-                Get Plus
+              <p className="text-caption mt-5 rounded-md bg-brand-soft px-3 py-2.5 text-ink">{PLUS_GUARANTEE}</p>
+              <Link href="/app/plus" className="btn btn-lg mt-4 rounded-pill">
+                Get Tikka Plus
               </Link>
             </div>
           )}
@@ -379,7 +381,7 @@ export function BizPricing({ tiers, plusKobo, quarterKobo = null, sale, transfer
           <li>{payWords(transfers).pricingLine}</li>
           {drop && (
             <li>
-              Want new customers? Every month of Tikka Plus includes a drop.{" "}
+              Want new customers? Run as many drops as you like with Tikka Plus.{" "}
               <Link href="/sign-up" className="font-semibold text-brand underline underline-offset-4">
                 Create your account
               </Link>
@@ -393,7 +395,7 @@ export function BizPricing({ tiers, plusKobo, quarterKobo = null, sale, transfer
             </a>
           </li>
           <li>
-            Want your own web address, like yourbusiness.com?{" "}
+            Want your own web address, like yourbusiness.com? It comes with 3 months of Tikka Plus.{" "}
             <a href={setupWhatsApp()} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline underline-offset-4">
               Message us on WhatsApp
             </a>
@@ -426,14 +428,14 @@ export function BizFaq({ plusKobo, quarterKobo = null, transfers = false }: { ti
     ["Can people in other cities book me?", "Yes. Tikka is for businesses anywhere in Nigeria, and anyone with your link can book you."],
     [
       "What does it cost?",
-      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""} if you want to bring customers back and grow: a loyalty card, Bring them back, more photos and a drop every month.` : ""}`,
+      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""} if you want Spark to bring customers back: Spark's full list every day, Follow up, a loyalty card, as many drops as you like, Money as a business manager, your whole team and 60 new photos a month.` : ""}`,
     ],
     [
       "Can you set it up for me?",
       `Yes. Send us your price list, photos, hours, past customers' names and numbers, ID and bank details, and we set up your page, services, booking rules and deposits within 2 working days. It's ${priceLabel(SETUP_PRICE_KOBO)} once, and your first month of Tikka Plus is included.`,
     ],
-    ["What happens if I stop Tikka Plus?", "Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. The monthly drop stops, the loyalty card stops adding stamps (rewards already waiting still work), \u201cMade with Tikka\u201d comes back, and adding new photos needs Tikka Plus again. The free page comes with 20 photo uploads, once."],
-    ["Can I use my own web address?", "Yes. Talk to us and we\u2019ll set it up for you, like yourbusiness.com. Your usetikka.com link keeps working too."],
+    ["What happens if I stop Tikka Plus?", "Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. New drops wait for Tikka Plus, the loyalty card stops adding stamps (rewards already waiting still work), Today shows your top 3 jobs, \u201cMade with Tikka\u201d comes back, and adding new photos needs Tikka Plus again. The free page comes with 20 photo uploads, once."],
+    ["Can I use my own web address?", "Yes, with 3 months of Tikka Plus. We\u2019ll set it up for you, like yourbusiness.com, with no \u201cMade with Tikka\u201d. Your usetikka.com link keeps working too."],
   ];
   return (
     <section id="faq" className="scroll-mt-6 bg-surface px-5 py-14 sm:px-6 sm:py-20">
