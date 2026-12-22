@@ -151,3 +151,16 @@ describe("quote requests on Things to do", () => {
     expect(j.detail).toBe("Bridal makeup");
   });
 });
+
+describe("today's status (Tikka Plus)", () => {
+  const now = new Date("2026-12-23T08:00:00+01:00");
+  const base = { now, businessName: "Glow", link: "x", payments: 0, owed: [], tomorrow: [], tikkas: [], followUps: [], tomorrowCount: 0, canBook: true, marks: [] };
+  it("is a job once a day, and takes the place of 'nothing booked tomorrow'", () => {
+    const list = jobs({ ...base, status: { title: "Ada's review" } });
+    expect(list.map((j) => [j.kind, j.title])).toEqual([["status", "Today's status is ready"]]);
+    expect(list[0].href).toBe("/app/posts#today");
+    expect(jobs({ ...base, status: { title: "x" }, marks: [{ kind: "status", ref: "2026-12-23", skipped: false, at: now.toISOString() }] })).toEqual([]);
+    expect(jobs({ ...base, status: null }).map((j) => j.kind)).toEqual(["quiet"]);
+    expect(jobsSummary(list)).toBe("1 status to post");
+  });
+});

@@ -27,7 +27,7 @@ export type ReadyPost =
   | { kind: "service"; service: string; price: string; detail: string; photo: string }
   | { kind: "free"; days: { day: string; times: string[] }[]; photo?: string }
   | { kind: "review"; text: string; who: string; service: string; photo?: string }
-  | { kind: "before_after"; service: string; price: string; before: string; after: string };
+  | { kind: "before_after"; service: string; price: string; before: string | Buffer; after: string | Buffer };
 
 let monoFont: Promise<{ name: string; data: ArrayBuffer; weight: 400; style: "normal" }[]> | undefined;
 
@@ -48,17 +48,22 @@ interface Photo {
   tone: string;
 }
 
-/** A photo (a public path or a URL) as JPEG data the renderer can draw, with its main colour. */
-async function photoData(src: string, width: number, grey = false): Promise<Photo | null> {
+/**
+ * A photo (a public path, a URL, or a photo sent from the owner's phone for this picture only) as
+ * JPEG data the renderer can draw, with its main colour. Phone photos are turned the right way up.
+ */
+async function photoData(src: string | Buffer, width: number, grey = false): Promise<Photo | null> {
   try {
-    const buf = src.startsWith("/")
+    const buf = Buffer.isBuffer(src)
+      ? src
+      : src.startsWith("/")
       ? await readFile(join(process.cwd(), "public", src))
       : await fetch(src).then(async (r): Promise<Buffer> => {
           if (!r.ok) throw new Error(String(r.status));
           return Buffer.from(await r.arrayBuffer());
         });
     const sharp = (await import("sharp")).default;
-    let img = sharp(buf).resize({ width, withoutEnlargement: true });
+    let img = sharp(buf).rotate().resize({ width, withoutEnlargement: true });
     if (grey) img = img.modulate({ saturation: 0.35, brightness: 0.94 }).blur(1.2);
     const jpg = await img.jpeg({ quality: 84 }).toBuffer();
     const { dominant } = await sharp(buf).stats();
@@ -440,7 +445,7 @@ const DRAW: Record<PageStyle, Draw> = { beauty: editorial, luxe, soft, photograp
 /** The picture, as JPEG (a PNG status picture is about 2 MB). `preview`: about 360px wide. */
 export async function readyPostImage(p: ReadyPost, b: PostBusiness, layout: PostLayout, opts: { preview?: boolean; download?: string } = {}): Promise<Response> {
   const tall = layout === "status";
-  const srcs = p.kind === "before_after" ? [p.before, p.after] : p.photo ? [p.photo] : [];
+  const srcs: (string | Buffer)[] = p.kind === "before_after" ? [p.before, p.after] : p.photo ? [p.photo] : [];
   const [fonts, serif, mono, ...photos] = await Promise.all([
     loadFonts(),
     loadSerif(),

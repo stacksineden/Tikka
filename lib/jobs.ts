@@ -11,7 +11,7 @@ import { timeLabel, watParts } from "./bookings";
 import type { FollowUp } from "./follow-up";
 import type { OpeningHours } from "./types";
 
-export type JobKind = "payments" | "quotes" | "owed" | "tomorrow" | "tikka" | "follow_up" | "quiet";
+export type JobKind = "payments" | "quotes" | "owed" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet";
 
 /** A job's "done" as recorded: job_marks for the kinds new here, follow_up_marks for Follow up's. */
 export interface JobMark {
@@ -66,6 +66,8 @@ export interface JobsInput {
   /** Bookings are on and the page can take them. */
   canBook: boolean;
   marks: JobMark[];
+  /** Today's status idea (Tikka Plus, lib/status-calendar.ts): what the picture is. None without Plus. */
+  status?: { title: string } | null;
 }
 
 /** A reminder about a balance comes back this many days after it was sent or skipped. */
@@ -201,8 +203,21 @@ export function jobs(input: JobsInput): Job[] {
     });
   }
 
-  // 6. Nothing booked tomorrow on a day they open: share the page while there's time.
-  if (input.canBook && input.tomorrowCount === 0 && openOn(input.hours, tomorrow) && !mark("quiet", tomorrow))
+  // 6. Today's status (Tikka Plus): the picture and words are ready on Ready posts.
+  if (input.status && !mark("status", today))
+    out.push({
+      id: `status:${today}`,
+      kind: "status",
+      title: "Today's status is ready",
+      detail: `${input.status.title} · post it on your WhatsApp status`,
+      href: "/app/posts#today",
+      action: "Share",
+      mark: { via: "job", kind: "status", ref: today },
+    });
+
+  // 7. Nothing booked tomorrow on a day they open: share the page while there's time (today's status
+  // already does that for Tikka Plus).
+  if (!input.status && input.canBook && input.tomorrowCount === 0 && openOn(input.hours, tomorrow) && !mark("quiet", tomorrow))
     out.push({
       id: `quiet:${tomorrow}`,
       kind: "quiet",
@@ -225,6 +240,7 @@ export function jobsSummary(list: Job[]): string {
     [n(["quotes"]), "quote to send", "quotes to send"],
     [n(["owed", "tomorrow"]), "reminder", "reminders"],
     [n(["tikka", "follow_up"]), "message", "messages"],
+    [n(["status"]), "status to post", "statuses to post"],
     [n(["quiet"]), "free day to fill", "free days to fill"],
   ] as const;
   const words = parts.filter(([c]) => c > 0).map(([c, one, many]) => `${c} ${c === 1 ? one : many}`);

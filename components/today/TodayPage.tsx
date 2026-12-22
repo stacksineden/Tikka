@@ -24,6 +24,8 @@ import { ThingsToDo } from "./ThingsToDo";
 import { reviewYear, yearCardSeason } from "@/lib/year";
 import { jobs as workOutJobs } from "@/lib/jobs";
 import { getJobMarks } from "@/lib/jobs-data";
+import { statusToday } from "@/lib/status-calendar";
+import { statusInput } from "@/lib/status-calendar-data";
 import { getQuoteRequests } from "@/lib/quote-requests-data";
 import { siteUrl } from "@/lib/supabase/env";
 import { TransfersOnCard } from "@/components/transfers/TransfersOnCard";
@@ -293,6 +295,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           tomorrowCount: tomorrows.filter((b) => b.status !== "cancelled" && b.status !== "held").length,
           canBook: real ? !!setup?.enabled : business.services.length > 0,
           marks: await getJobMarks(user, business).catch(() => []),
+          // Today's status idea (Tikka Plus): only its title here, so no free times are read.
+          status: !real || plusLeft > 0 ? { title: statusToday(await statusInput(user, business, now)).title } : null,
         })
       : [];
   const dep = setup?.deposit;
