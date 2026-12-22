@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALPHABET, generate, isWellFormed, normalize } from "./codes";
+import { ALPHABET, counterLink, generate, isWellFormed, normalize } from "./codes";
 import { seededRng } from "./deck";
 
 const rng = seededRng(7);
@@ -20,6 +20,14 @@ describe("codes", () => {
     expect(normalize("GS-7X4Q")).toBeNull();
     expect(normalize("GS-7X4Q0")).toBeNull(); // 0 is not in the alphabet
     expect(normalize("G5-7X4QP")).toBeNull();
+  });
+
+  it("reads the code out of a Tikka's QR link", () => {
+    const c = sample[0];
+    expect(counterLink(c)).toBe(`https://usetikka.com/app/redeem?c=${c}`);
+    expect(normalize(counterLink(c))).toBe(c);
+    expect(isWellFormed(counterLink(c))).toBe(true);
+    expect(normalize("https://usetikka.com/app/redeem?c=nope")).toBeNull();
   });
 
   it("catches every single-character typo in the body", () => {

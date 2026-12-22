@@ -16,6 +16,8 @@ import { compareLine, type Earner, type MoneyReport, type Period } from "@/lib/m
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
 import type { SessionUser } from "@/lib/types";
 import { KeptLine } from "./KeptLine";
+import { PlusGate } from "@/components/plus/PlusGate";
+import { plusUnlocked } from "@/lib/plus";
 
 // Money, kept simple for owners who aren't tech-savvy (18 Dec 2026, replacing MoneyWeek): what you
 // kept, big; one line showing it go up and down through the period (like a share price), with the
@@ -45,13 +47,14 @@ export async function MoneyScreen({ user, period, top }: { user: SessionUser; pe
       businessName={b?.name ?? ""}
       unpaid={unpaid}
       real={isDbId(user.id)}
+      plus={!b || plusUnlocked(b)}
     />
   );
 }
 
 /** The screen itself, from data already loaded (also drawn with sample data in development). */
 export function MoneyView({
-  r, period, today, top, owed, regular, links, limit, businessName, unpaid, real, href = "/app/money",
+  r, period, today, top, owed, regular, links, limit, businessName, unpaid, real, href = "/app/money", plus = true,
 }: {
   r: MoneyReport;
   period: Period;
@@ -66,6 +69,8 @@ export function MoneyView({
   real: boolean;
   /** Where the period switch points (the development preview passes its own page). */
   href?: string;
+  /** Tikka Plus (docs/PLUS_PHASES.md): what they kept, the line, comparisons, the report and alerts. */
+  plus?: boolean;
 }) {
   const waiting = links.filter((l) => l.status === "open");
   const owedKobo = owed.reduce((n, o) => n + o.owedKobo, 0);
@@ -79,6 +84,7 @@ export function MoneyView({
       {top}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="grid gap-5">
+          {plus ? (
           <section aria-labelledby="m-kept" className="overflow-hidden rounded-card border border-line bg-surface-raised">
             <div className="grid gap-1 px-4 pt-4 sm:px-5 sm:pt-5">
               <h2 id="m-kept" className="text-label text-ink-muted">
@@ -106,6 +112,20 @@ export function MoneyView({
               </div>
             </div>
           </section>
+          ) : (
+            <section aria-label="This week" className="overflow-hidden rounded-card border border-line bg-surface-raised">
+              <div className="grid grid-cols-2">
+                <div className="p-4 sm:px-5">
+                  <span className="text-caption block text-ink-muted">Money in {r.range.phrase}</span>
+                  <b className="text-code block text-[22px] text-success">{naira(r.inKobo)}</b>
+                </div>
+                <div className="border-l border-line p-4 sm:px-5">
+                  <span className="text-caption block text-ink-muted">Spent {r.range.phrase}</span>
+                  <b className="text-code block text-[22px]">{naira(r.spentKobo)}</b>
+                </div>
+              </div>
+            </section>
+          )}
           {unpaid > 0 && period !== "last-month" && (
             <Link href="/app" className="flex items-start gap-3 rounded-md bg-gold-soft px-4 py-3.5">
               <CircleAlert size={22} className="shrink-0 text-gold-text" aria-hidden="true" />
@@ -148,7 +168,18 @@ export function MoneyView({
               <PayLinksOff why={limit.why} />
             )}
           </section>
-          <More r={r} regular={regular} period={period} periodWords={periodWords} real={real} />
+          {plus ? (
+            <More r={r} regular={regular} period={period} periodWords={periodWords} real={real} />
+          ) : (
+            <PlusGate
+              title="See what you really kept"
+              lines={[
+                "What you kept after spending, and how it compares with before",
+                "This week, this month and last month, with your best services and customers",
+                "The report for Excel or your accountant, and money alerts at 8pm and on Sunday",
+              ]}
+            />
+          )}
         </aside>
       </div>
     </div>

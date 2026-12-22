@@ -1,5 +1,6 @@
 "use client";
 
+import { cardPhotos } from "@/components/tikka/TikkaCard";
 import { Check, ChevronRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -177,7 +178,8 @@ function Section({ id, title, children }: { id?: string; title: string; children
 export function CardLookEditor({ business }: { business: Business }) {
   const root = useRef<HTMLDivElement>(null);
   const e = useEditor(business, root);
-  const face = draftToFace(e.draft);
+  // The card's front uses their work photos when no card photo is picked (cardPhotos()).
+  const face = { ...draftToFace(e.draft), photos: cardPhotos(business) };
   return (
     <div ref={root} className="grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
       <div className="-mx-4 lg:hidden">

@@ -1,5 +1,5 @@
 // Browser-only image and video helpers for card setup (TECH_PLAN §14: logo 256px WebP,
-// background 1200×600 WebP, video ≤30 s and ≤20 MB with a poster frame captured here).
+// background 1080×1080 WebP (The Print's square frame; 1200×600 before 20 Dec 2026), video ≤30 s and ≤20 MB with a poster frame captured here).
 
 import { SMALL_SUFFIX, XS_SUFFIX } from "./media-path";
 import { parseExif, toneHex } from "./photo-meta";
@@ -59,11 +59,14 @@ export async function prepareLogo(file: File): Promise<string> {
   return cropTo(img, 256, 256, true);
 }
 
+/** The card's framed photo (The Print, docs/REWARD_CARD.md): square, 1080px, centre-cropped. Older
+ *  backgrounds are 1200×600; the frame centre-crops them on screen. */
 export async function prepareCover(file: File): Promise<string> {
   if (!file.type.startsWith("image/")) throw new Error("Choose a photo (JPG, PNG or WebP).");
   const img = await loadImage(file);
-  if (img.naturalWidth < 600) throw new Error("Use a photo at least 600px wide.");
-  return cropTo(img, 1200, 600);
+  if (Math.min(img.naturalWidth, img.naturalHeight) < 600) throw new Error("Use a photo at least 600px on its shorter side.");
+  const side = Math.min(1080, img.naturalWidth, img.naturalHeight);
+  return cropTo(img, side, side);
 }
 
 export interface VideoInfo {

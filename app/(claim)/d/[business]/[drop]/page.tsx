@@ -11,6 +11,8 @@ import { claimCookie, claimProfile, parseSource, VISITOR_COOKIE } from "@/lib/cl
 import { getBrowserClaim, getBusinessBySlug, getBusinessReviews, getPublicDrop, posterOf, recordEvent } from "@/lib/data";
 import { count, place } from "@/lib/format";
 import { qrSvg } from "@/lib/qr";
+import { counterLink } from "@/lib/codes";
+import { siteUrl } from "@/lib/supabase/env";
 import { getSessionUser } from "@/lib/session";
 
 // The claim page (PRD A1). Server-rendered: the sealed wrapper is in the first HTML, before
@@ -67,7 +69,7 @@ async function Claim({ params, searchParams }: PageProps<"/d/[business]/[drop]">
       drop={drop}
       source={source}
       posterId={posterId}
-      claimed={card ? { ...card, qr: await qrSvg(card.card.code) } : undefined}
+      claimed={card ? { ...card, qr: await qrSvg(counterLink(card.card.code, siteUrl())) } : undefined}
       claimMode={claimMode()}
       turnstileSiteKey={claimMode() === "page" ? turnstileSiteKey() : undefined}
       booking={rules ? {} : undefined}

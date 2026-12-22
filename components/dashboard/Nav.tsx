@@ -4,6 +4,7 @@ import { SparkButton } from "@/components/spark/SparkButton";
 import {
   Banknote,
   CalendarDays,
+  CalendarHeart,
   CircleHelp,
   Globe,
   QrCode,
@@ -47,6 +48,7 @@ export const NAV: Item[] = [
   { href: "/app/page", label: "Your page", Icon: Globe },
   { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
   { href: "/app/redeem", label: "Redeem", Icon: ScanLine },
+  { href: "/app/year", label: "Your year", Icon: CalendarHeart },
   { href: "/app/settings", label: "Settings", Icon: Settings },
   { href: "/help", label: "Help", Icon: CircleHelp },
 ];
@@ -97,6 +99,7 @@ export const NAV_NEW_GROUPS: NavGroup[] = [
     title: "Account",
     items: [
       { href: "/app/plus", label: "Tikka Plus", Icon: Sparkles },
+      { href: "/app/year", label: "Your year on Tikka", Icon: CalendarHeart },
       { href: "/app/settings", label: "Settings", Icon: Settings },
       { href: "/help", label: "Help", Icon: CircleHelp },
     ],

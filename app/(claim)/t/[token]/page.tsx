@@ -8,6 +8,8 @@ import { getBookingRules, getTikkaForBooking } from "@/lib/bookings-data";
 import { whenLabel } from "@/lib/bookings";
 import { getBusinessReviews, getCardBusinessName, getCardPage } from "@/lib/data";
 import { qrSvg } from "@/lib/qr";
+import { counterLink } from "@/lib/codes";
+import { siteUrl } from "@/lib/supabase/env";
 import { getComeBack } from "@/lib/come-back";
 
 // A claimer's card (PRD A2), linked from the WhatsApp message. The token is the only key:
@@ -40,7 +42,7 @@ async function Card({ params }: PageProps<"/t/[token]">) {
       reviews={reviews.slice(0, 20).map((r) => ({ name: r.name, text: r.text, rating: r.rating, fromBooking: r.fromBooking }))}
       drop={page.drop}
       source="wa"
-      claimed={{ card: page.card, status: page.status, qr: await qrSvg(page.card.code) }}
+      claimed={{ card: page.card, status: page.status, qr: await qrSvg(counterLink(page.card.code, siteUrl())) }}
       comeBack={comeBack}
       booking={tikka ? { booked: tikka.booking ? { when: whenLabel(tikka.booking.startsAt), token: tikka.booking.token } : undefined } : undefined}
     />

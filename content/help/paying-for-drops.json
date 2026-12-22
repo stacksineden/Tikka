@@ -1,10 +1,10 @@
 {
   "slug": "paying-for-drops",
-  "title": "Paying for drops",
+  "title": "Drops with Tikka Plus",
   "section": "drops",
   "order": 6,
   "minutes": 2,
-  "summary": "Drops come with Tikka Plus: one every month, or 3 with the 3-month plan, and more that month for less.",
+  "summary": "Drops come with Tikka Plus: as many as you like, one at a time.",
   "app": {
     "href": "/app/plus",
     "label": "Open Tikka Plus"
@@ -12,24 +12,24 @@
   "steps": [
     {
       "title": "Free to run your business",
-      "body": "Your page, bookings, Today and Money, your customer list, business cards and your team are free, always."
+      "body": "Your page, bookings, Today, who owes you, your customer list, business cards and posters, and you with 1 staff member are free, always."
     },
     {
       "title": "Drops come with Tikka Plus",
-      "body": "Tikka Plus is ₦25,000 a month with one drop, or ₦65,000 for 3 months with 3 drops you can run any time in those 3 months. Any size up to 1,000 Tikkas. The publish button says \"Publish free\". Plus also gives you the loyalty card and room for 60 new photos a month."
+      "body": "Tikka Plus is ₦25,000 a month, or ₦65,000 for 3 months. Run as many drops as you like while it lasts: one live at a time, and one scheduled to start after it. Any size up to 1,000 Tikkas. The publish button says \"Publish\"."
     },
     {
-      "title": "Another drop the same month",
-      "body": "Already used this month's drop? Another one costs less with Plus. You see the price on the publish button before you pay, like \"Pay ₦5,000 and publish\". Adding more Tikkas to a running drop is free, up to 1,000."
+      "title": "Back to back",
+      "body": "When one drop ends, the next can start the same day. Adding more Tikkas to a running drop is free, up to 1,000."
     },
     {
       "title": "Pay by card or bank transfer",
-      "body": "Tikka uses Paystack, so you can pay by card or bank transfer. Plus never renews by itself. Tikka never sees your card number."
+      "body": "Tikka uses Paystack, so you can pay for Tikka Plus by card or bank transfer. It never renews by itself. Tikka never sees your card number."
     }
   ],
   "tips": [
-    "No Plus yet? Make your drop anyway: Tikka saves it, and once you have Plus you publish it free.",
-    "Season packs you already bought still work: their drops publish free until they run out."
+    "No Tikka Plus yet? Make your drop anyway: Tikka saves it, and once you have Tikka Plus you publish it.",
+    "Season packs you already bought still work until they run out."
   ],
   "published": true
 }

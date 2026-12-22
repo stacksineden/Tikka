@@ -130,21 +130,21 @@ begin
   d := public.save_drop_draft(biz, null, (select j from drafts where k = 'overlap'));
   assert public.publish_drop(d) ->> 'problem' = 'overlaps_live', 'not before the live one ends';
 
-  -- The next drop: the free one is used, so it's paid.
+  -- The next drop. Since 20261231680000_unlimited_drops.sql a drop with Plus is never paid for, so the
+  -- payment below (a drop payment from before) is made by hand to keep Paystack's path tested.
   d := public.save_drop_draft(biz, null, (select j from drafts where k = 'next'));
   insert into t values ('next', d);
-  q := public.publish_drop(d);
-  assert q ->> 'kind' = 'payment' and (q ->> 'amount_kobo')::int = 1000000 and q ->> 'tier' = 'medium', 'pay for the next one: ' || q::text;
-  assert (select status = 'draft' and payment_status = 'pending' from public.drops where id = d), 'still a draft until paid';
-  q2 := public.publish_drop(d);
-  assert q2 ->> 'payment_id' = q ->> 'payment_id', 'tapping Pay again reuses the payment';
-  insert into refs values ('next', q ->> 'reference');
   begin
-    perform public.complete_payment(q ->> 'reference', 1000000);
-    raise exception 'an owner completed their own payment';
+    perform public.complete_payment('tk_next', 1000000);
+    raise exception 'an owner completed a payment';
   exception when insufficient_privilege then null;
   end;
 end $$;
+reset role;
+insert into public.payments (business_id, kind, drop_id, to_tier, amount_kobo, paystack_reference)
+values ((select v from t where k = 'biz'), 'drop', (select v from t where k = 'next'), 'medium', 1000000, 'tk_next');
+update public.drops set payment_status = 'pending', tier_id = 'medium' where id = (select v from t where k = 'next');
+insert into refs values ('next', 'tk_next');
 
 -- ------------------------------------------------------------ Paystack
 reset role;
@@ -162,10 +162,10 @@ begin
   assert public.complete_payment((select ref from refs where k = 'next'), 1000000) ->> 'kind' = 'already', 'a failed payment stays failed';
 end $$;
 
-set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a900-000000000001","role":"authenticated"}', true);
-insert into refs select 'next2', public.publish_drop((select v from t where k = 'next')) ->> 'reference';
-reset role;
+insert into public.payments (business_id, kind, drop_id, to_tier, amount_kobo, paystack_reference)
+values ((select v from t where k = 'biz'), 'drop', (select v from t where k = 'next'), 'medium', 1000000, 'tk_next2');
+update public.drops set payment_status = 'pending' where id = (select v from t where k = 'next');
+insert into refs values ('next2', 'tk_next2');
 do $$
 declare
   d uuid := (select v from t where k = 'next');
@@ -222,7 +222,7 @@ begin
   -- Packs aren't sold since 20261231120000_drops_with_plus.sql: a month of Plus instead.
   q := public.buy_plus(biz);
   -- The full price, or the Christmas sale's first month while it runs (20261231260000_christmas_sale.sql).
-  assert (q ->> 'amount_kobo')::int = 1000000 or ((q ->> 'amount_kobo')::int = 500000 and now() < '2027-01-03 23:00+00'), 'Plus''s price: ' || q::text;
+  assert (q ->> 'amount_kobo')::int = (select price_kobo from public.plus_prices where id = 'monthly') or (q ->> 'sale')::boolean, 'Plus''s price: ' || q::text;
   insert into refs values ('pack', q ->> 'reference');
 
   assert public.extend_drop((select v from t where k = 'next'), (select starts_at + interval '31 days' from public.drops where id = (select v from t where k = 'next'))) ->> 'problem' = 'too_long', '30 days at most';
@@ -303,29 +303,11 @@ begin
   from public.leads l where l.phone = '+2348700000001';
   insert into public.events (drop_id, business_id, type, source) values (w, biz, 'view', 'wa'), (w, biz, 'view', 'ig'), (w, biz, 'view', 'qr');
 
-  -- Time passes: the free drop that ended early is over.
+  -- The drop guarantee ended with unlimited drops (20261231680000_unlimited_drops.sql): nothing new is earned.
   update public.drops set starts_at = now() - interval '5 days', ends_at = now() - interval '1 hour' where id = (select v from t where k = 'first');
-  assert public.evaluate_due_guarantees() = 1, 'one earned';
-  assert (select count(*) from public.drop_vouchers where business_id = biz and source = 'guarantee' and tier_id = 'medium') = 1, 'a free drop (from an old Small one)';
-  assert (select guarantee_used from public.business_private where business_id = biz), 'used for this business';
-  assert (select guarantee_checked_at = now() from public.drops where id = g), 'checked once';
-  assert (select guarantee_checked_at is null from public.drops where id = w), 'not while a Tikka can still be used';
-  assert (select guarantee_checked_at = now() from public.drops where id = (select v from t where k = 'first')), 'the free drop was checked too';
-
-  -- Once per business: the waiting drop, when it's due, earns nothing.
   update public.claims set expires_at = now() - interval '1 minute' where drop_id = w;
-  assert public.evaluate_due_guarantees() = 0, 'never twice';
-  assert (select guarantee_checked_at = now() from public.drops where id = w), 'checked when due';
-
-  -- Each condition on its own, with the guarantee unused.
-  update public.business_private set guarantee_used = false where business_id = biz;
-  insert into public.drops (business_id, slug, title, total_cards, starts_at, ends_at, status, paid_with, tier_id, tier_max_cards, ignored_warnings)
-  values (biz, 'warned', 'Warned', 100, now() - interval '20 days', now() - interval '1 day', 'published', 'payment', 'small', 300, '{no_bounce_back}') returning id into g2;
-  insert into public.events (drop_id, business_id, type, source) values (g2, biz, 'view', 'wa'), (g2, biz, 'view', 'ig'), (g2, biz, 'view', 'qr');
-  insert into public.drops (business_id, slug, title, total_cards, starts_at, ends_at, status, paid_with, tier_id, tier_max_cards)
-  values (biz, 'fewsources', 'Few', 100, now() - interval '20 days', now() - interval '1 day', 'published', 'payment', 'small', 300);
-  insert into public.events (drop_id, business_id, type, source) select id, biz, 'view', 'wa' from public.drops where slug = 'fewsources';
-  assert public.evaluate_due_guarantees() = 0, 'ignored warnings without a template, or views from one place: no';
+  assert public.evaluate_due_guarantees() = 0, 'no guarantee any more';
+  assert (select count(*) from public.drop_vouchers where business_id = biz and source = 'guarantee') = 0, 'no free drop given';
 end $$;
 
 rollback;

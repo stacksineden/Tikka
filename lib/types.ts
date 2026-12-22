@@ -314,6 +314,8 @@ export interface Drop {
   /** Typed-in claims need the WhatsApp check at the counter (page-claim mode). On unless turned off. */
   counterCheck?: boolean;
   ignoredWarnings?: string[];
+  /** One reward drops: the card's name as the owner set it (empty: "Welcome"; cardNameOf() in lib/drop.ts). */
+  cardName?: string;
   /** Marketplace ranking (drop_activity): claims in the last hour and the last 24 hours. */
   claimsLastHour?: number;
   claims24h?: number;
@@ -352,6 +354,8 @@ export interface ClaimedCard {
   action?: string;
   /** The reward's condition, printed under it: "When you book makeup at ₦20,000". */
   terms?: string;
+  /** One reward drops: the card's name ("Welcome", "Bridal VIP"), shown where the tier was. */
+  cardName?: string;
   code: string;
   serial: string;
   total: number;

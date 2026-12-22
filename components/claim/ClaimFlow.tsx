@@ -429,7 +429,7 @@ export function ClaimFlow({
       if (card && navigator.share && navigator.canShare) {
         const res = await fetch(`/api/card-image?t=${encodeURIComponent(card.token)}`).catch(() => null);
         const blob = res?.ok ? await res.blob() : null;
-        const file = blob && new File([blob], "my-tikka.png", { type: "image/png" });
+        const file = blob && new File([blob], "my-tikka.jpg", { type: "image/jpeg" });
         if (file && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title: `Get a reward from ${face.name}`, text: `${text} ${url}` });
       }
       if (navigator.share) return await navigator.share({ title: `Get a reward from ${face.name}`, text, url });
@@ -516,7 +516,7 @@ export function ClaimFlow({
                   total={drop.total}
                   finish={drop.finish}
                   claimedBy={card && beat !== "opening" && !profileBeat ? card.claimer : undefined}
-                  reveal={card ? { tier: card.tier, reward: card.reward, instruction: card.instruction, terms: card.terms, code: card.code, expiry: shortDate(card.expiresAt).replace(/^\w+ /, ""), serial: card.serial, claimer: card.claimer } : undefined}
+                  reveal={card ? { tier: card.tier, name: card.cardName, reward: card.reward, instruction: card.instruction, terms: card.terms, code: card.code, expiry: shortDate(card.expiresAt).replace(/^\w+ /, ""), serial: card.serial, claimer: card.claimer, qr } : undefined}
                   className={beat === "opening" ? "tk-rising" : ""}
                 />
               </div>
@@ -544,6 +544,7 @@ export function ClaimFlow({
               meta={[face.category, place(face.area, face.city)].filter(Boolean).join(" · ")}
               verified={face.verified}
               nudge={beat === "sealed"}
+              city={face.city}
             />
           )}
           {beat === "revealed" && flippedHere && (

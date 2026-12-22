@@ -14,6 +14,7 @@ export function LiveCard({
   prefix,
   expiry,
   zoom = 1,
+  name,
 }: {
   reward: DraftReward;
   face: CardFace;
@@ -23,6 +24,8 @@ export function LiveCard({
   /** "30 Nov" */
   expiry: string;
   zoom?: number;
+  /** One reward drops: the card's name (cardNameOf()). */
+  name?: string;
 }) {
   const label = rewardLabel(r);
   const shown = r.what.trim() || r.value ? label : "What they get…";
@@ -37,6 +40,7 @@ export function LiveCard({
       finish={finish}
       reveal={{
         tier: r.tier,
+        name,
         reward: shown,
         terms: r.terms.trim() || undefined,
         instruction: action,

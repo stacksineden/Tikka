@@ -77,7 +77,7 @@ async function Invite() {
           {[
             ["They sign up with your link", "Within 30 days of opening it, on the same phone. Or they type your code when they set up."],
             ["They get going", "Their page has 3 photos and prices, bookings are on, their link is in their Instagram or WhatsApp bio, and a customer books them."],
-            ["You get a month free", "30 days of Tikka Plus with that month's drop, added by itself the next morning."],
+            ["You get a month free", "30 days of Tikka Plus, added by itself the next morning."],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-3">
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft font-mono text-label text-brand">{i + 1}</span>

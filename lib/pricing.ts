@@ -90,7 +90,9 @@ export interface QuoteContext {
 export type DropQuote =
   /** Covered by one of the business's drops-without-paying (free first drop, season pack, earned, gifted). */
   | { kind: "voucher"; tier: DropTier; voucher: Voucher }
-  /** A paid tier: founding members at their price, Plus members at the extra drop price (`plusExtra`). */
+  /** As many as you like with Tikka Plus (20261231680000_unlimited_drops.sql): the server makes its voucher. */
+  | { kind: "included"; tier: DropTier }
+  /** A paid tier (old drop payments only: nothing is quoted at a price since unlimited drops). */
   | { kind: "paid"; tier: DropTier; amountKobo: number; freeMax?: number; plusExtra?: boolean }
   /** No drop to use and no Plus: drops run with Tikka Plus. */
   | { kind: "plus"; tier: DropTier; plusKobo: number | null }
@@ -99,9 +101,9 @@ export type DropQuote =
 
 /**
  * Mirrors quote(): use an unused drop-without-paying that fits (the month's Plus drop, a pack already
- * bought, earned, gifted, a free first drop given before 5 Dec 2026); otherwise Plus members pay the
- * extra drop price and anyone else, founding members included, is told to get Tikka Plus. Over the
- * largest tier, talk to us.
+ * bought, earned, gifted, a free first drop given before 5 Dec 2026); otherwise it's included for Plus
+ * members (as many drops as they like) and anyone else, founding members included, is told to get
+ * Tikka Plus. Over the largest tier, talk to us.
  */
 export function quoteDrop(tiers: DropTier[], ctx: QuoteContext, total: number): DropQuote {
   const paid = paidTiers(tiers);
@@ -110,10 +112,7 @@ export function quoteDrop(tiers: DropTier[], ctx: QuoteContext, total: number): 
   const voucher = pickVoucher(ctx.vouchers, tiers, total, ctx.now);
   if (voucher) return { kind: "voucher", tier: tiers.find((t) => t.id === voucher.tierId)!, voucher };
   const tier = paid.find((t) => total <= t.maxCards)!;
-  const free = tiers.find((t) => t.id === FREE_TIER_ID);
-  const freeLeft = ctx.vouchers.some((v) => v.source === "signup" && !v.usedByDropId);
-  const freeMax = freeLeft && free ? free.maxCards : undefined;
-  if (ctx.plus?.active && ctx.plus.extraKobo) return { kind: "paid", tier, amountKobo: ctx.plus.extraKobo, freeMax, plusExtra: true };
+  if (ctx.plus?.active) return { kind: "included", tier };
   return { kind: "plus", tier, plusKobo: ctx.plus?.monthKobo ?? null };
 }
 
@@ -122,6 +121,7 @@ export function quoteLine(q: DropQuote): string {
   if (q.kind === "contact") return `For more than ${count(q.maxSelfServe)} Tikkas in one drop, talk to us`;
   if (q.kind === "voucher") return coveredBy(q.voucher);
   if (q.kind === "plus") return "Drops run with Tikka Plus";
+  if (q.kind === "included") return "Included with Tikka Plus";
   return q.plusExtra ? `Another drop this month · ${priceLabel(q.amountKobo)}` : `${q.tier.label} · ${priceLabel(q.amountKobo)}`;
 }
 
@@ -148,13 +148,14 @@ export function publishLabel(q: DropQuote): string {
   if (q.kind === "voucher") return q.voucher.source === "pack" ? "Publish with your season pack" : "Publish free";
   if (q.kind === "paid") return `Pay ${priceLabel(q.amountKobo)} and publish`;
   if (q.kind === "plus") return "Get Tikka Plus to publish";
+  if (q.kind === "included") return "Publish";
   return "Talk to us";
 }
 
-/** "If this drop brings fewer than 10 customers, your next one is free." Paid drops only. */
+/** The drop guarantee ended with unlimited drops (22 Dec 2026): no line any more. Kept for old callers. */
 export function guaranteeLine(q: DropQuote): string | null {
-  if (q.kind !== "paid" || !q.tier.guaranteeMinRedemptions) return null;
-  return `If this drop brings fewer than ${count(q.tier.guaranteeMinRedemptions)} customers, your next one is free.`;
+  void q;
+  return null;
 }
 
 export type AddQuote = { kind: "free" } | { kind: "contact"; maxSelfServe: number };

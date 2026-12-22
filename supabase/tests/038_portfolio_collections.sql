@@ -88,9 +88,13 @@ declare
 begin
   d := public.save_drop_draft(biz, null, pg_temp.draft('paid', 250, 10));
   insert into t values ('paid', d);
-  create temp table ref on commit drop as select public.publish_drop(d) ->> 'reference' as r;
 end $$;
 reset role;
+-- A drop payment from before unlimited drops (20261231680000_unlimited_drops.sql), made by hand.
+insert into public.payments (business_id, kind, drop_id, to_tier, amount_kobo, paystack_reference)
+values ((select v from t where k = 'biz'), 'drop', (select v from t where k = 'paid'), 'medium', 1000000, 'tk_paid038');
+update public.drops set payment_status = 'pending', tier_id = 'medium' where id = (select v from t where k = 'paid');
+create temp table ref on commit drop as select 'tk_paid038'::text as r;
 update public.businesses set plus_until = null where id = (select v from t where k = 'biz');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-b700-000000000001","role":"authenticated"}', true);

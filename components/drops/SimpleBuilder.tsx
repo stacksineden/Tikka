@@ -16,6 +16,8 @@ import {
   draftFromTemplate,
   dropItems,
   flowFor,
+  cardNameOf,
+  cardNameProblem,
   isOneReward,
   suggestOneReward,
   toOneReward,
@@ -55,6 +57,7 @@ import type { Business, Tier } from "@/lib/types";
 import type { Voucher } from "@/lib/vouchers";
 import { faceFromBusiness } from "@/components/tikka/TikkaCard";
 import { SparkCard } from "@/components/spark/SparkTeaser";
+import { CardNameField } from "./CardNameField";
 import { LiveCard } from "./LiveCard";
 import { MIXED_DROPS } from "@/lib/features";
 
@@ -257,8 +260,10 @@ function Builder({
   function errorsFor(s: Screen): Errors {
     const now = new Date();
     if (s === "offer") return picked ? {} : { offer: "Pick an offer, or make your own." };
-    if (s === "legendary" || s === "rare" || s === "thank_you") return tierErrors(validateStep2(filled), draft, s);
-    if (s === "cards") return validateStep2(filled);
+    const named = cardNameProblem(draft.cardName);
+    const nameErr: Errors = one && named ? { cardName: named } : {};
+    if (s === "legendary" || s === "rare" || s === "thank_you") return { ...tierErrors(validateStep2(filled), draft, s), ...(s === "thank_you" ? nameErr : {}) };
+    if (s === "cards") return { ...validateStep2(filled), ...nameErr };
     if (s === "when") {
       const rest = validateStep3(draft);
       delete rest.bounceBack;
@@ -276,6 +281,7 @@ function Builder({
       return own ? { s: tier, changing: false } : { s: tier, changing: true };
     }
     if (keys.some((k) => WHEN_KEYS.includes(k))) return { s: "when", changing: false };
+    if (keys.includes("cardName")) return own ? { s: "thank_you", changing: false } : { s: "cards", changing: false };
     return { s: "review", changing: false };
   }
 
@@ -397,7 +403,17 @@ function Builder({
               title={one ? "Your card" : "Your three cards"}
               body={one ? "Everyone who claims gets this. Happy? Continue. Want different words? Tap Change." : "All filled in from the offer you picked. Happy? Continue. Want different words or numbers? Tap Change."}
             >
-              <StepCards filled={filled} draft={draft} errors={errors} face={face} expiry={expiry} one={one} onChange={(t) => show(t, true)} />
+              <StepCards
+                filled={filled}
+                draft={draft}
+                errors={errors}
+                face={face}
+                expiry={expiry}
+                one={one}
+                onChange={(t) => show(t, true)}
+                category={business.category}
+                onCardName={(v) => patch({ cardName: v })}
+              />
             </Heading>
           )}
           {isTier && (
@@ -411,6 +427,8 @@ function Builder({
               expiry={expiry}
               onReward={setReward}
               one={one}
+              category={business.category}
+              onCardName={(v) => patch({ cardName: v })}
               onRemove={(id) => update(withThankYouFilled({ ...draft, mix: "custom", rewards: draft.rewards.filter((x) => x.id !== id) }), [id])}
             />
           )}
@@ -455,12 +473,12 @@ function Builder({
                 </p>
                 <p className="text-caption text-ink-muted">
                   {count(draft.total)} Tikkas{quote.kind === "paid" && !quote.plusExtra && business.foundingMember && quote.tier.foundingPriceKobo < quote.tier.priceKobo ? " · founding member price" : ""}
-                  {quote.kind === "paid" && quote.plusExtra ? " · your Plus drop this month is used" : ""}
+                  {quote.kind === "included" ? " · run as many drops as you like, one at a time" : ""}
                 </p>
                 {quote.kind === "plus" && (
                   <p className="text-body mt-1">
-                    Tikka Plus{quote.plusKobo ? ` is ${priceLabel(quote.plusKobo)} a month` : ""} and includes a drop every month, room for 60 new photos and a place at the top of search.
-                    We&apos;ll save this drop: once you have Plus, publish it free.
+                    Tikka Plus{quote.plusKobo ? ` is ${priceLabel(quote.plusKobo)} a month` : ""} and includes as many drops as you like, your loyalty card and Spark&apos;s full list every morning.
+                    We&apos;ll save this drop: once you have Tikka Plus, publish it.
                   </p>
                 )}
                 {guaranteeLine(quote) && <p className="text-body mt-1">{guaranteeLine(quote)}</p>}
@@ -677,6 +695,8 @@ function StepCards({
   expiry,
   one = false,
   onChange,
+  category,
+  onCardName,
 }: {
   draft: DropDraft;
   filled: DropDraft;
@@ -685,6 +705,8 @@ function StepCards({
   expiry: string;
   one?: boolean;
   onChange: (t: Tier) => void;
+  category: string;
+  onCardName: (v: string) => void;
 }) {
   return (
     <div className="grid gap-3 lg:grid-cols-3">
@@ -702,7 +724,7 @@ function StepCards({
         return (
           <div key={tier} className="flex items-center gap-4 overflow-hidden rounded-card bg-night p-3 text-on-night lg:flex-col lg:items-stretch lg:p-4" data-theme="light">
             <div className="shrink-0 [zoom:0.52] lg:self-center lg:[zoom:0.8]">
-              <LiveCard reward={first} face={face} total={draft.total} finish={draft.finish} prefix={face.prefix} expiry={expiry} />
+              <LiveCard reward={first} face={face} total={draft.total} finish={draft.finish} prefix={face.prefix} expiry={expiry} name={one ? cardNameOf(draft) : undefined} />
             </div>
             <div className="grid min-w-0 gap-1">
               <span className="text-title text-[17px]">{one ? "Everyone gets" : TIER_COPY[tier].word}</span>
@@ -726,6 +748,11 @@ function StepCards({
           </div>
         );
       })}
+      {one && (
+        <div className="rounded-card border border-line bg-surface-raised p-4 lg:col-span-3">
+          <CardNameField value={draft.cardName ?? ""} category={category} error={errors.cardName} onChange={onCardName} />
+        </div>
+      )}
     </div>
   );
 }
@@ -880,7 +907,7 @@ function StepWhen({
         {q && q.kind !== "contact" && (
           <p className="text-body flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-card border border-line bg-surface-raised p-3">
             <span className="font-semibold">{quoteLine(q)}</span>
-            <span className="text-caption text-ink-muted">{q.kind === "voucher" ? "Any size up to 1,000" : q.kind === "plus" ? "Your drop is included every month" : "The same price for any size"}</span>
+            <span className="text-caption text-ink-muted">{q.kind === "voucher" ? "Any size up to 1,000" : q.kind === "plus" || q.kind === "included" ? "As many drops as you like with Tikka Plus" : "The same price for any size"}</span>
           </p>
         )}
         {draft.total >= LIMITS.minTotal && !errors.total && (
@@ -1161,7 +1188,7 @@ function StepReview({
         {shown.map((r) => (
           <div key={r.id} className="grid shrink-0 gap-2">
             <div className="[zoom:0.6]">
-              <LiveCard reward={r} face={face} total={draft.total} finish={draft.finish} prefix={face.prefix} expiry={expiry} />
+              <LiveCard reward={r} face={face} total={draft.total} finish={draft.finish} prefix={face.prefix} expiry={expiry} name={cardNameOf(draft)} />
             </div>
             <span className="text-caption font-semibold tabular-nums text-on-night">
               {count(r.count)} {TIER_COPY[r.tier].word}

@@ -26,7 +26,9 @@ export async function proxy(request: NextRequest) {
   const { response, userId } = await updateSession(request);
   if (!userId) {
     const url = new URL("/sign-in", request.url);
-    url.searchParams.set("next", request.nextUrl.pathname);
+    // A Tikka's QR opens the counter screen with its code (/app/redeem?c=…): keep it through sign-in.
+    const keep = request.nextUrl.pathname === "/app/redeem" && request.nextUrl.searchParams.get("c");
+    url.searchParams.set("next", keep ? `/app/redeem?c=${encodeURIComponent(keep)}` : request.nextUrl.pathname);
     return NextResponse.redirect(url);
   }
   return staffToRedeem(request, request.cookies.has("tikka_staff")) ?? response;

@@ -34,7 +34,18 @@ begin
   assert r ->> 'token' <> first, 'inviting again makes a new link';
   assert (select count(*) from public.business_invites where business_id = biz and accepted_at is null) = 1, 'and replaces the old one';
   insert into t values ('tok', r ->> 'token'), ('old', first);
-  perform public.invite_staff(biz, 'someone14@test.tikka');
+  -- Free: 1 staff member (an open invite counts); more is Tikka Plus (20261231680000_unlimited_drops.sql).
+  assert public.invite_staff(biz, 'someone14@test.tikka') ->> 'kind' = 'needs_plus', 'free: one staff member';
+end $$;
+reset role;
+update public.businesses set plus_until = now() + interval '30 days' where id = (select v::uuid from t where k = 'biz');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-af00-000000000001","role":"authenticated"}', true);
+do $$
+declare
+  biz uuid := (select v::uuid from t where k = 'biz');
+begin
+  assert public.invite_staff(biz, 'someone14@test.tikka') ->> 'kind' = 'invited', 'Tikka Plus: the whole team';
   insert into t select 'tok2', token from public.business_invites where email = 'someone14@test.tikka';
 end $$;
 

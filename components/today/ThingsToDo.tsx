@@ -12,17 +12,21 @@ import { SparkButton } from "@/components/spark/SparkButton";
 // tech-savvy: one button per job ("Send" opens their WhatsApp with the message written, and the job
 // leaves the list), three jobs at first, and everything else (changing the message, "Already done")
 // behind a tap on the job. Undo brings a job back. Owners only.
+// Free shows the 3 most pressing jobs of the day; every job is Tikka Plus (docs/PLUS_PHASES.md).
 
 const SHOWN = 3;
 const MAX_MESSAGE = 700;
 
-export function ThingsToDo({ jobs, spark = false }: { jobs: Job[]; spark?: boolean }) {
+export function ThingsToDo({ jobs, spark = false, plus = true }: { jobs: Job[]; spark?: boolean; plus?: boolean }) {
   const [gone, setGone] = useState<string[]>([]);
   const [all, setAll] = useState(false);
   const [undo, setUndo] = useState<{ job: Job; skipped: boolean } | null>(null);
   const [, start] = useTransition();
   if (jobs.length === 0) return null;
-  const list = jobs.filter((j) => !gone.includes(j.id));
+  // Free: today's 3 most pressing; the rest wait behind Tikka Plus.
+  const mine = plus ? jobs : jobs.slice(0, SHOWN);
+  const locked = jobs.length - mine.length;
+  const list = mine.filter((j) => !gone.includes(j.id));
 
   const record = (job: Job, skipped: boolean) => {
     if (!job.mark) return;
@@ -95,6 +99,15 @@ export function ThingsToDo({ jobs, spark = false }: { jobs: Job[]; spark?: boole
         <button type="button" onClick={() => setAll((x) => !x)} className="btn btn-secondary min-h-12 rounded-pill">
           {all ? "Show less" : `See ${more} more`}
         </button>
+      )}
+      {locked > 0 && (
+        <Link href="/app/plus" className="flex min-h-14 items-center gap-3 rounded-md border border-line bg-brand-soft px-3 py-2.5">
+          <Sparkles size={18} className="shrink-0 text-brand" aria-hidden="true" />
+          <span className="text-body min-w-0 flex-1">
+            <b>Spark found {locked === 1 ? "1 more job" : `${locked} more jobs`} for you today.</b> See them all, with the messages written, on Tikka Plus.
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
+        </Link>
       )}
     </section>
   );

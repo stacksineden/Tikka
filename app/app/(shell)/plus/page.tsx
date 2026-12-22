@@ -18,8 +18,7 @@ import { siteUrl } from "@/lib/supabase/env";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { getBusiness, isDbId } from "@/lib/data";
 import { shortDate } from "@/lib/format";
-import { PLUS_FEATURES, plusDaysLeft } from "@/lib/plus";
-import { guaranteeTerms } from "@/lib/guarantee";
+import { PLUS_FEATURES, PLUS_GUARANTEE, plusDaysLeft } from "@/lib/plus";
 import { dbPlusState } from "@/lib/plus-db";
 import { priceLabel } from "@/lib/pricing";
 import { lastDayLabel } from "@/lib/promo";
@@ -36,8 +35,6 @@ import { EVENTS } from "@/lib/analytics";
 
 export const metadata: Metadata = { title: "Tikka Plus" };
 
-/** The guarantee's line (drop_tiers.guarantee_min_redemptions, 5 since 5 Dec 2026). */
-const GUARANTEE_MIN = 5;
 
 /** Tikka's WhatsApp for Plus members' help (NEXT_PUBLIC_TIKKA_WHATSAPP), or none. */
 function founderWhatsApp(): string | null {
@@ -81,8 +78,8 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
       {typeof sp.drop === "string" && /^[0-9a-f-]{36}$/.test(sp.drop) && (
         <p role="status" className="text-body grid gap-2 rounded-md bg-gold-soft px-4 py-3">
           <span>
-            <b>Your drop is saved.</b> Drops run with Tikka Plus, and each month of Plus includes one.{" "}
-            {on ? "Your drop for this month is ready:" : "Get Plus below, then publish it free."}
+            <b>Your drop is saved.</b> Drops run with Tikka Plus: as many as you like, one at a time.{" "}
+            {on ? "Publish it now:" : "Get Tikka Plus below, then publish it."}
           </span>
           {on && (
             <Link href={`/app/drops/new?draft=${sp.drop}&step=review`} className="btn btn-secondary min-h-11 justify-self-start text-label">
@@ -138,15 +135,15 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
         ) : price ? (
           <>
             {quarter && (
-              <BuyPlus plan="quarter" label={`${on ? "Add 3 months" : "3 months"} · ${quarter.label} · ${quarter.drops} drops`} />
+              <BuyPlus plan="quarter" label={`${on ? "Add 3 months" : "3 months"} · ${quarter.label} · with your own web address`} />
             )}
             <BuyPlus
               plan="monthly"
               secondary={!!quarter && !sale}
-              label={sale ? `${on ? "Add a month" : "1 month"} · ${sale.price} (Christmas price) · 1 drop` : `${on ? "Add a month" : "1 month"} · ${price} · 1 drop`}
+              label={sale ? `${on ? "Add a month" : "1 month"} · ${sale.price} (Christmas price)` : `${on ? "Add a month" : "1 month"} · ${price}`}
             />
             <p className="text-caption -mt-2 text-ink-muted">
-              Pay by card or bank transfer.{on ? " It adds on from when your Plus ends." : ""} Drops can be run any time while Plus lasts. Nothing is charged again unless you pay again.
+              Pay by card or bank transfer.{on ? " It adds on from when your Plus ends." : ""} Run as many drops as you like while Plus lasts. Nothing is charged again unless you pay again.
             </p>
           </>
         ) : (
@@ -154,12 +151,12 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
         )}
       </section>
 
-      {on && state?.dropLeft && (
+      {on && (
         <Link href="/app/drops/new" className="flex items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3.5">
           <Layers size={20} className="shrink-0 text-brand" aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <b className="block">{state.dropsLeft > 1 ? `${state.dropsLeft} drops ready` : "Your drop is ready"}</b>
-            <span className="text-caption text-ink-muted">Use it before {shortDate(state.until!)}. Make it now →</span>
+            <b className="block">Run a drop</b>
+            <span className="text-caption text-ink-muted">As many as you like while Tikka Plus lasts, one at a time. Make one now →</span>
           </span>
         </Link>
       )}
@@ -169,7 +166,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
           <div>
             <h2 className="text-title">Get Tikka Plus free: invite a business</h2>
             <p className="text-body mt-1 text-ink-muted">
-              Share your link with another business owner. When they sign up and start getting bookings on Tikka, you get a free month of Tikka Plus, with its drop. No limit.
+              Share your link with another business owner. When they sign up and start getting bookings on Tikka, you get a free month of Tikka Plus. No limit.
             </p>
           </div>
           <InviteLink url={`${siteUrl()}/join/${invite.code}`} joined={invite.joined} rewarded={invite.rewarded} />
@@ -183,7 +180,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
       <section className="grid gap-3 rounded-card bg-night p-5 text-on-night" data-theme="light">
         <p className="text-label text-gold">One makeup artist&apos;s drop</p>
         <p className="text-[20px] leading-snug font-bold">21 people claimed, 10 new customers came in, and they spent over ₦230,000. The gifts cost about ₦45,000.</p>
-        <p className="text-body text-on-night-muted">{guaranteeTerms(GUARANTEE_MIN)}</p>
+        <p className="text-body text-on-night-muted">{PLUS_GUARANTEE}</p>
       </section>
 
       {help && (
@@ -198,15 +195,18 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
       <section className="grid gap-2 rounded-card border border-line bg-surface-raised p-5">
         <h2 className="text-title">If you stop</h2>
         <p className="text-body text-ink-muted">
-          Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. The monthly drop stops, the loyalty card stops adding stamps,
-          &ldquo;Made with Tikka&rdquo; comes back, and adding new photos needs Tikka Plus again (the free 20 uploads are once).
+          Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. New drops wait for Tikka Plus, the loyalty card stops adding
+          stamps (rewards already waiting still work), Today shows your top 3 jobs, &ldquo;Made with Tikka&rdquo; comes back, and adding new photos needs Tikka Plus again.
         </p>
       </section>
 
       <section id="domain" className="grid scroll-mt-20 gap-3 rounded-card border border-line bg-surface-raised p-5">
         <div>
           <h2 className="text-title">Your own web address</h2>
-          <p className="text-body mt-1 text-ink-muted">Want yourbusiness.com instead of usetikka.com/yourname? We&apos;ll set it up for you. Your usetikka.com link keeps working too.</p>
+          <p className="text-body mt-1 text-ink-muted">
+            Comes with the 3-month plan. Want yourbusiness.com instead of usetikka.com/yourname? We&apos;ll set it up for you, with no &ldquo;Made with Tikka&rdquo;. Your
+            usetikka.com link keeps working too.
+          </p>
         </div>
         {demo ? <p className="text-caption text-ink-muted">Not in the demo.</p> : <AskDomain sent={state?.domain ? { domain: state.domain.domain } : undefined} />}
       </section>

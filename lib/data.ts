@@ -33,6 +33,7 @@ import { actionInstruction, cardAt, dealtCounts, firstName, isOwnTeamVisit, seri
 import { funnel, groupViews, suggestNextSize, type FunnelStep } from "./dashboard";
 import { clockTime, place, shortDate } from "./format";
 import type { CardArt } from "./og-art";
+import { smallOf } from "./media-path";
 import { siteUrl } from "./supabase/env";
 import { notifyCode } from "./notify";
 import dropStats from "./mock/drop_stats.json";
@@ -61,7 +62,7 @@ import {
   type ConfirmResult,
   type DigitsResult,
 } from "./redeem";
-import { bounceBackLabel, DEFAULT_BOUNCE_BACK, LIMITS, publishWindowProblem, rewardLabel, runDaysFor, watToIso, type DraftReward, type DropDraft } from "./drop";
+import { bounceBackLabel, cardNameOf, DEFAULT_BOUNCE_BACK, LIMITS, publishWindowProblem, rewardLabel, runDaysFor, watToIso, type DraftReward, type DropDraft } from "./drop";
 import { appendCounts } from "./deck";
 import { evaluateGuarantee, guaranteeMessage, type GuaranteeClaim } from "./guarantee";
 import dropPacks from "./mock/drop_packs.json";
@@ -540,6 +541,7 @@ function toDrop(s: StoredDrop, now: Date): Drop {
     validWeekdays: d.validWeekdays,
     bounceBack: d.bounceBack?.on ? { reward: bounceBackLabel(d.bounceBack), validityDays: d.bounceBack.validityDays } : null,
     ignoredWarnings: d.ignoredWarnings,
+    cardName: d.cardName,
     publishedAt: s.publishedAt,
     tierId: s.tierId,
     tierMaxCards: s.tierMaxCards,
@@ -698,6 +700,13 @@ export async function publishWithVoucher(user: Pick<SessionUser, "id">, draft: D
   const id = await saveDropDraft(user, draft);
   spendVoucher(user.id, voucher.id, id, now);
   await publishStored(user, id, tier, { paidWith: "voucher", voucherId: voucher.id }, now);
+  return id;
+}
+
+/** DEMO: a drop included with Tikka Plus (as many as they like); the database makes its voucher. */
+export async function publishIncluded(user: Pick<SessionUser, "id">, draft: DropDraft, tier: DropTier, now: Date): Promise<string> {
+  const id = await saveDropDraft(user, draft);
+  await publishStored(user, id, tier, { paidWith: "voucher" }, now);
   return id;
 }
 
@@ -1874,6 +1883,7 @@ export async function demoClaim(businessSlug: string, dropSlug: string, name: st
     instruction: actionInstruction(next.reward),
     action: next.reward.type === "action" ? next.reward.action : undefined,
     terms: next.reward.terms,
+    cardName: cardNameOf(f.drop),
     code: generateCode(f.business.codePrefix),
     serial: serialLabel(next.serial, f.drop.total),
     total: f.drop.total,
@@ -1974,7 +1984,17 @@ export async function getCardImage(claimId: string): Promise<CardArt | null> {
   if (!j) return null;
   const tier = j.tier === "legendary" ? "legendary" : j.tier === "rare" ? "rare" : "thank_you";
   const host = siteUrl().replace(/^https?:\/\//, "");
+  // The front's photo and the back's contact sheet, as the card draws them (components/tikka/TikkaCard.tsx).
+  const biz = (await getBusinessBySlug(j.business_slug))?.business;
+  const work = (biz?.portfolio ?? []).filter((p) => p.kind !== "video" && p.url && p.thumbUrl).slice(0, 4);
+  const bg = biz?.background;
+  const photo = bg?.type === "photo" ? bg.url : bg?.type === "pattern" ? undefined : work[0] ? (smallOf(work[0].url) ?? work[0].url) : undefined;
+  const sheet = work.filter((p) => p.url !== photo && smallOf(p.url) !== photo).slice(0, 3).map((p) => p.thumbUrl);
   return {
+    photo,
+    sheet,
+    logo: biz?.logoUrl,
+    category: biz?.category,
     tier,
     reward: j.reward,
     action: j.action ?? undefined,
@@ -1982,6 +2002,8 @@ export async function getCardImage(claimId: string): Promise<CardArt | null> {
     total: j.total,
     claimer: j.first_name,
     expiresAt: j.expires_at,
+    name: j.card_name ?? undefined,
+    brandColor: j.brand_color ?? undefined,
     businessName: j.business_name,
     codePrefix: j.code_prefix,
     where: place(j.area, j.city),

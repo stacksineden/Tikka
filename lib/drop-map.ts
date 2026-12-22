@@ -3,7 +3,7 @@
 // own copy rides along in drops.builder so a draft reopens exactly as it was left. Pure, so the
 // mapping is pinned by tests.
 
-import { bandFor, bounceBackLabel, LIMITS, rewardLabel, watToIso, type DraftReward, type DropDraft } from "./drop";
+import { bandFor, bounceBackLabel, cardNameOf, cardNameProblem, cleanCardName, LIMITS, rewardLabel, watToIso, type DraftReward, type DropDraft } from "./drop";
 import type { Drop, DropStatus, RewardType, Tier } from "./types";
 
 type DbTier = "legendary" | "rare" | "common";
@@ -38,6 +38,7 @@ export interface DropRow {
   /** The WhatsApp check at the counter for typed-in claims (page-claim mode). */
   counter_check?: boolean;
   ignored_warnings: string[];
+  card_name?: string | null;
   status: "draft" | "published" | "ended_early" | "hidden";
   published_at: string | null;
   show_in_marketplace: boolean;
@@ -130,6 +131,7 @@ export function draftTo(d: DropDraft, now: Date, slug: string) {
     ignored_warnings: d.ignoredWarnings,
     copied_from: d.copiedFrom && UUID.test(d.copiedFrom) ? d.copiedFrom : null,
     rewards: d.rewards.map(rewardTo),
+    card_name: cardNameOf(d) && cleanCardName(d.cardName) && !cardNameProblem(d.cardName) ? cleanCardName(d.cardName) : null,
     builder: d,
   };
 }
@@ -170,6 +172,7 @@ export function dropFrom(row: DropRow, counts: DropCounts, now: Date, pendingPay
     bounceBack: row.bounce_back ? { reward: row.bounce_back.title, validityDays: row.bounce_back.validity_days ?? 30 } : null,
     counterCheck: row.counter_check !== false,
     ignoredWarnings: row.ignored_warnings,
+    cardName: row.card_name ?? undefined,
     publishedAt: row.published_at ?? undefined,
     tierId: row.tier_id ?? undefined,
     tierMaxCards: row.tier_max_cards ?? undefined,

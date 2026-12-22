@@ -41,6 +41,13 @@ begin
 end $$;
 reset role;
 
+-- Money alerts are Tikka Plus since 20261231680000_unlimited_drops.sql.
+set local role service_role;
+do $$ begin
+  assert not exists (select 1 from jsonb_array_elements(public.money_alert_data()) x where x ->> 'business_id' = (select v from t where k = 'biz')::text), 'no Tikka Plus: left out';
+end $$;
+reset role;
+update public.businesses set plus_until = now() + interval '30 days' where id in ((select v from t where k = 'biz'), (select v from t where k = 'quiet'));
 set local role service_role;
 insert into res select 'data', public.money_alert_data();
 reset role;

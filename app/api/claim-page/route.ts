@@ -7,6 +7,8 @@ import { getPublicDrop, isDbId, posterOf } from "@/lib/data";
 import { openForThisVisitor } from "@/lib/launch";
 import { sendLeadAlert } from "@/lib/push";
 import { qrSvg } from "@/lib/qr";
+import { counterLink } from "@/lib/codes";
+import { siteUrl } from "@/lib/supabase/env";
 import { clientIp, tooMany } from "@/lib/rate-limit";
 import { normalizeNgPhone } from "@/lib/setup";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -79,7 +81,7 @@ export async function POST(request: Request) {
   const card = await dbCardByViewToken(viewToken);
   if (!card) return fail("invalid");
   await dbRevealCard(viewToken);
-  const res = NextResponse.json({ ok: true, card: card.card, qr: await qrSvg(card.card.code), status: card.status }, { headers: noStore });
+  const res = NextResponse.json({ ok: true, card: card.card, qr: await qrSvg(counterLink(card.card.code, siteUrl())), status: card.status }, { headers: noStore });
   // Coming back to the page shows the card again.
   res.cookies.set(claimCookie(card.dropId), viewToken, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 60 });
   return res;
