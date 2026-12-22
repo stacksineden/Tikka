@@ -49,10 +49,35 @@ function waHref(phone: string | undefined, text: string): string {
   return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
 }
 
+/** The typing bubble stays a moment even when the answer is quick, so it reads like someone texting back. */
+const typingPause = () => new Promise((r) => setTimeout(r, 700));
+
+/** "…is typing", like WhatsApp: three dots in a bubble while the assistant answers. */
+function Typing({ name }: { name: string }) {
+  return (
+    <div className="flex items-end gap-2.5" role="status" aria-live="polite">
+      <span className="grid size-7 shrink-0 place-items-center rounded-pill bg-brand-soft text-brand">
+        <Sparkles size={14} aria-hidden="true" />
+      </span>
+      <span className="sr-only">{name} is typing</span>
+      <span className="spark-typing inline-flex items-center gap-1 rounded-[18px] rounded-bl-md bg-surface-raised px-4 py-3.5" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+    </div>
+  );
+}
+
 // A sheet on phones (dialog.sheet in globals.css), a panel on the right from the lg width up.
 const PANEL_CSS = `@media (min-width:64rem){dialog.sheet.spark-panel{inset:0 0 0 auto;height:100dvh}dialog.sheet.spark-panel[open]>div{animation:spark-in 240ms var(--ease-out)}}
 @keyframes spark-in{from{transform:translateX(100%)}to{transform:none}}
-@media (prefers-reduced-motion:reduce){dialog.sheet.spark-panel[open]>div{animation:none}}`;
+@media (prefers-reduced-motion:reduce){dialog.sheet.spark-panel[open]>div{animation:none}}
+.spark-typing i{display:block;width:8px;height:8px;border-radius:999px;background:var(--ink-muted);opacity:.4;animation:spark-dot 1.2s infinite ease-in-out}
+.spark-typing i:nth-child(2){animation-delay:.15s}.spark-typing i:nth-child(3){animation-delay:.3s}
+@keyframes spark-dot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.spark-typing i{animation:spark-fade 1.2s infinite ease-in-out;transform:none}}
+@keyframes spark-fade{0%,100%{opacity:.35}50%{opacity:.9}}`;
 
 export function SparkPanel({ name: given = DEFAULT_ASSISTANT }: { name?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -76,7 +101,7 @@ export function SparkPanel({ name: given = DEFAULT_ASSISTANT }: { name?: string 
     setText("");
     setFailed(false);
     start(async () => {
-      const r = await sparkAskAction(question, wasReplying).catch(() => null);
+      const [r] = await Promise.all([sparkAskAction(question, wasReplying).catch(() => null), typingPause()]);
       if (!r) return setFailed(true);
       setReplying(/^reply for me/i.test(question) && !wasReplying);
       setTurns((t) => [...t, { from: "spark", reply: r }]);
@@ -102,7 +127,7 @@ export function SparkPanel({ name: given = DEFAULT_ASSISTANT }: { name?: string 
     if (!open && d.open) d.close();
     if (open && turns.length === 0 && !pending && !failed) {
       start(async () => {
-        const r = await sparkStartAction().catch(() => null);
+        const [r] = await Promise.all([sparkStartAction().catch(() => null), typingPause()]);
         if (r) setTurns([{ from: "spark", reply: r }]);
         else setFailed(true);
       });
@@ -189,16 +214,7 @@ export function SparkPanel({ name: given = DEFAULT_ASSISTANT }: { name?: string 
                   <SparkTurn key={i} reply={t.reply} />
                 ),
               )}
-              {pending && (
-                <p className="text-caption flex items-center gap-2 text-ink-muted">
-                  <Loader2
-                    size={16}
-                    className="animate-spin"
-                    aria-hidden="true"
-                  />{" "}
-                  {name} is looking…
-                </p>
-              )}
+              {pending && <Typing name={name} />}
               {failed && (
                 <p
                   role="alert"
