@@ -128,8 +128,10 @@ export interface AccountSummary {
   newDirection?: boolean;
   /** On Tikka Plus until then (only while it lasts): the Plus badge by the business's name. */
   plusUntil?: string;
-  /** Spark, the PREVIEW (lib/features.ts SPARK_PREVIEW): owners of new-setup businesses, development only. */
+  /** Spark (lib/features.ts SPARK_ON): owners of new-setup businesses. */
   spark?: boolean;
+  /** The assistant's name (lib/assistant-name.ts): Spark unless the owner named it. */
+  assistantName?: string;
 }
 
 /** "Plus" by the business's name while Tikka Plus lasts, like a plan badge; it opens the Plus page. */
@@ -234,7 +236,7 @@ export function MobileHeader({ account, staff = false }: { account: AccountSumma
         </span>
       </Link>
       <PlusBadge account={account} />
-      {account?.spark && !staff && <SparkButton kind="header" />}
+      {account?.spark && !staff && <SparkButton kind="header" name={account.assistantName} />}
       {staff && (
         <form action={signOut}>
           <button type="submit" className="text-label inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-ink-muted">

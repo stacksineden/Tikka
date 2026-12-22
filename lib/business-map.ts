@@ -57,6 +57,8 @@ export interface BusinessRow {
   plus_until?: string | null;
   /** Added by 20261231170000_id_checked.sql: the owner's ID is approved (nothing else about it). */
   id_checked?: boolean;
+  /** Added by 20261231700000_assistant_name.sql: the assistant's own name, null for Spark. */
+  assistant_name?: string | null;
   languages?: string[] | null;
 }
 
@@ -379,6 +381,7 @@ export function businessFrom(
     listingGraceUntil: b.listing_grace_until ?? undefined,
     plusUntil: b.plus_until ?? undefined,
     idChecked: b.id_checked === true,
+    assistantName: b.assistant_name ?? undefined,
     languages: b.languages ?? undefined,
   };
 }

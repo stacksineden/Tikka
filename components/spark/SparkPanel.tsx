@@ -1,9 +1,10 @@
 "use client";
 
-// Spark, the PREVIEW (lib/spark.ts): one chat for the owner, reachable from every dashboard screen
-// (the Spark buttons send "tikka:spark"). A sheet on phones, a panel on the right on wide screens.
-// Every message opens the owner's own WhatsApp; every change is a card to approve; in the preview
-// approving changes nothing, and it says so.
+// Spark (lib/spark.ts): one chat for the owner, reachable from every dashboard screen (the Spark
+// buttons send "tikka:spark"). A sheet on phones, a panel on the right on wide screens. Every message
+// opens the owner's own WhatsApp; every change is a card to approve, saved by sparkApproveAction().
+// Without Tikka Plus it shows what Spark would do. The example card ("This month with Spark") is
+// development only (SPARK_PREVIEW).
 import {
   ArrowUp,
   Check,
@@ -11,19 +12,24 @@ import {
   Copy,
   Loader2,
   MessageCircle,
+  Pencil,
   Send,
   Sparkles,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { sparkAskAction, sparkStartAction } from "@/app/app/spark-actions";
+import { sparkApproveAction, sparkAskAction, sparkNameAction, sparkRemoveReplyAction, sparkSaveReplyAction, sparkStartAction } from "@/app/app/spark-actions";
+import { DEFAULT_ASSISTANT, NAME_IDEAS, NAME_MAX } from "@/lib/assistant-name";
+import { SPARK_PREVIEW } from "@/lib/features";
 import type { SparkCard, SparkReply, SparkRow } from "@/lib/spark";
 
 type Turn =
   { from: "owner"; text: string } | { from: "spark"; reply: SparkReply };
 
 export const SPARK_EVENT = "tikka:spark";
+/** This phone has seen the "give me a name" card (named, or kept Spark). */
+const NAMED_KEY = "tikka.spark.named";
 
 /** Opens Spark from anywhere, optionally asking something straight away. */
 export function openSpark(ask?: string) {
@@ -48,8 +54,12 @@ const PANEL_CSS = `@media (min-width:64rem){dialog.sheet.spark-panel{inset:0 0 0
 @keyframes spark-in{from{transform:translateX(100%)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){dialog.sheet.spark-panel[open]>div{animation:none}}`;
 
-export function SparkPanel() {
+export function SparkPanel({ name: given = DEFAULT_ASSISTANT }: { name?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [renamed, setName] = useState<string | null>(null);
+  const name = renamed ?? given;
+  const [naming, setNaming] = useState(false);
+  const [askName, setAskName] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -76,6 +86,8 @@ export function SparkPanel() {
   useEffect(() => {
     const onOpen = (e: Event) => {
       setOpen(true);
+      // Ask once for a name, the first time an unnamed assistant opens on this phone.
+      if (name === DEFAULT_ASSISTANT && !localStorage.getItem(NAMED_KEY)) setAskName(true);
       const q = (e as CustomEvent<{ ask?: string }>).detail?.ask;
       if (q) setTimeout(() => ask(q), 0);
     };
@@ -115,7 +127,7 @@ export function SparkPanel() {
         onClick={(e) => {
           if (e.target === e.currentTarget) setOpen(false);
         }}
-        aria-label="Spark"
+        aria-label={name}
         className="sheet spark-panel m-0 h-[92dvh] max-h-none w-full max-w-none bg-transparent p-0 lg:w-[440px]"
       >
         <div className="flex h-full flex-col overflow-hidden rounded-t-[24px] bg-surface text-ink lg:rounded-none lg:border-l lg:border-line">
@@ -124,11 +136,17 @@ export function SparkPanel() {
               <Sparkles size={20} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[17px] leading-tight font-bold">
-                Spark{" "}
-                <span className="text-caption ml-1 rounded-pill bg-gold-soft px-2 py-0.5 align-middle font-semibold text-ink">
-                  Preview
-                </span>
+              <h2 className="flex items-center gap-1 text-[17px] leading-tight font-bold">
+                <span className="truncate">{name}</span>
+                <button
+                  type="button"
+                  onClick={() => setNaming((v) => !v)}
+                  className="grid size-9 shrink-0 place-items-center rounded-pill text-ink-muted"
+                  aria-label={`Change ${name}'s name`}
+                  aria-expanded={naming}
+                >
+                  <Pencil size={15} aria-hidden="true" />
+                </button>
               </h2>
               <p className="text-caption text-ink-muted">
                 Your assistant in Tikka Plus. Nothing goes out without your tap.
@@ -138,7 +156,7 @@ export function SparkPanel() {
               type="button"
               onClick={() => setOpen(false)}
               className="grid size-11 shrink-0 place-items-center rounded-pill bg-surface-sunken text-ink-muted"
-              aria-label="Close Spark"
+              aria-label={`Close ${name}`}
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -146,7 +164,19 @@ export function SparkPanel() {
 
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
             <div className="grid gap-4">
-              <MonthCard />
+              {(naming || askName) && (
+                <NameCard
+                  name={name}
+                  first={askName && !naming}
+                  onDone={(n) => {
+                    localStorage.setItem(NAMED_KEY, "1");
+                    if (n) setName(n);
+                    setNaming(false);
+                    setAskName(false);
+                  }}
+                />
+              )}
+              {SPARK_PREVIEW && <MonthCard />}
               {turns.map((t, i) =>
                 t.from === "owner" ? (
                   <p
@@ -166,7 +196,7 @@ export function SparkPanel() {
                     className="animate-spin"
                     aria-hidden="true"
                   />{" "}
-                  Spark is looking…
+                  {name} is looking…
                 </p>
               )}
               {failed && (
@@ -174,7 +204,7 @@ export function SparkPanel() {
                   role="alert"
                   className="text-body rounded-md bg-danger-soft px-4 py-3 text-danger"
                 >
-                  Spark couldn&apos;t answer just now. Try again.
+                  {name} couldn&apos;t answer just now. Try again.
                 </p>
               )}
               <div ref={end} />
@@ -204,7 +234,7 @@ export function SparkPanel() {
               }}
             >
               <label htmlFor="spark-ask" className="sr-only">
-                {replying ? "Paste the customer's message" : "Ask Spark"}
+                {replying ? "Paste the customer's message" : `Ask ${name}`}
               </label>
               <textarea
                 id="spark-ask"
@@ -220,7 +250,9 @@ export function SparkPanel() {
                 placeholder={
                   replying
                     ? "Paste their message here…"
-                    : "Ask Spark, or tell it what to do…"
+                    : name.length > 10
+                      ? `Ask ${name}…`
+                      : `Ask ${name}, or say what to do…`
                 }
                 className="min-h-12 flex-1 resize-none rounded-md border border-line-strong bg-surface px-4 py-3 text-[16px] leading-[22px]"
               />
@@ -228,7 +260,7 @@ export function SparkPanel() {
                 type="submit"
                 disabled={!text.trim() || pending}
                 className="btn grid size-12 shrink-0 place-items-center rounded-pill p-0"
-                aria-label="Send to Spark"
+                aria-label={`Send to ${name}`}
               >
                 <ArrowUp size={20} aria-hidden="true" />
               </button>
@@ -369,6 +401,23 @@ function Card({ c }: { c: SparkCard }) {
       );
     case "approve":
       return <ApproveCard c={c} />;
+    case "plus":
+      return (
+        <section className="grid gap-3 rounded-card border-2 border-brand/40 bg-surface-raised p-4">
+          <h3 className="text-[17px] font-bold">{c.title}</h3>
+          <ul className="text-body grid gap-1.5">
+            {c.lines.map((l) => (
+              <li key={l} className="flex gap-2">
+                <Check size={18} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
+                <span>{l}</span>
+              </li>
+            ))}
+          </ul>
+          <Link href="/app/plus" className="btn min-h-12 rounded-pill">
+            See Tikka Plus
+          </Link>
+        </section>
+      );
     case "draft":
       return <DraftCard c={c} />;
   }
@@ -477,6 +526,16 @@ function StatusIdea({ text }: { text: string }) {
 
 function ApproveCard({ c }: { c: Extract<SparkCard, { kind: "approve" }> }) {
   const [state, setState] = useState<"ask" | "done" | "no">("ask");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const approve = () =>
+    start(async () => {
+      setError("");
+      if (!c.act) return setError("Do this one on Today or Calendar.");
+      const r = await sparkApproveAction(c.act).catch(() => ({ ok: false as const, error: "That didn't save. Try again." }));
+      if (r.ok) setState("done");
+      else setError(r.error);
+    });
   return (
     <section className="grid gap-3 rounded-card border-2 border-brand/40 bg-surface-raised p-4">
       <div>
@@ -488,32 +547,32 @@ function ApproveCard({ c }: { c: Extract<SparkCard, { kind: "approve" }> }) {
         </ul>
       </div>
       {state === "ask" ? (
-        <div className="grid grid-cols-[1.4fr_1fr] gap-2">
-          <button
-            type="button"
-            className="btn min-h-12 rounded-pill"
-            onClick={() => setState("done")}
-          >
-            <Check size={18} aria-hidden="true" /> {c.approve}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary min-h-12 rounded-pill"
-            onClick={() => setState("no")}
-          >
-            Not that
-          </button>
-        </div>
+        <>
+          <div className="grid grid-cols-[1.4fr_1fr] gap-2">
+            <button type="button" className="btn min-h-12 rounded-pill" onClick={approve} disabled={pending}>
+              {pending ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Check size={18} aria-hidden="true" />} {c.approve}
+            </button>
+            <button type="button" className="btn btn-secondary min-h-12 rounded-pill" onClick={() => setState("no")} disabled={pending}>
+              Not that
+            </button>
+          </div>
+          {error && (
+            <p role="alert" className="text-caption rounded-md bg-danger-soft px-3 py-2 text-danger">
+              {error}
+            </p>
+          )}
+        </>
       ) : state === "done" ? (
-        <p
-          role="status"
-          className="text-body rounded-md bg-success-soft px-3 py-2.5 text-success"
-        >
-          {c.done}
-          <span className="text-caption mt-0.5 block text-ink-muted">
-            Preview: nothing was changed.
-          </span>
-        </p>
+        <div className="grid gap-2">
+          <p role="status" className="text-body rounded-md bg-success-soft px-3 py-2.5 text-success">
+            {c.done}
+          </p>
+          {c.tell && (
+            <a href={waHref(c.tell.phone, c.tell.text)} target="_blank" rel="noreferrer" className="btn btn-secondary min-h-12 rounded-pill">
+              <Send size={18} aria-hidden="true" /> Tell them on WhatsApp
+            </a>
+          )}
+        </div>
       ) : (
         <p role="status" className="text-body text-ink-muted">
           OK, nothing changed. Tell me what you meant.
@@ -526,11 +585,32 @@ function ApproveCard({ c }: { c: Extract<SparkCard, { kind: "approve" }> }) {
 function DraftCard({ c }: { c: Extract<SparkCard, { kind: "draft" }> }) {
   const [msg, setMsg] = useState(c.text);
   const [copied, setCopied] = useState(false);
+  const [id, setId] = useState(c.saved?.id);
+  const [note, setNote] = useState("");
+  const [gone, setGone] = useState(false);
+  const [pending, start] = useTransition();
+  if (gone) return <p className="text-caption px-1 text-ink-muted">Removed &ldquo;{c.title}&rdquo;.</p>;
+  const save = () =>
+    start(async () => {
+      setNote("");
+      const r = await sparkSaveReplyAction(id ?? null, c.title, msg).catch(() => ({ ok: false as const, error: "That didn't save. Try again." }));
+      if (r.ok) {
+        setId(r.id);
+        setNote("Saved. It's in your answers now.");
+      } else setNote(r.error);
+    });
+  const remove = () =>
+    start(async () => {
+      if (!id) return;
+      const r = await sparkRemoveReplyAction(id).catch(() => ({ ok: false }));
+      if (r.ok) setGone(true);
+    });
+  const changed = msg.trim() !== c.text.trim();
   return (
     <section className="grid gap-2 rounded-card border border-line bg-surface-raised p-3">
       <h3 className="text-label px-1">{c.title}</h3>
       <textarea
-        aria-label="Your reply"
+        aria-label={c.title}
         value={msg}
         onChange={(e) => setMsg(e.target.value)}
         rows={Math.min(
@@ -553,22 +633,99 @@ function DraftCard({ c }: { c: Extract<SparkCard, { kind: "draft" }> }) {
             setCopied(true);
           }}
         >
-          {copied ? (
-            <Check size={18} aria-hidden="true" />
-          ) : (
-            <Copy size={18} aria-hidden="true" />
-          )}{" "}
-          {copied ? "Copied" : "Copy"}
+          {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />} {copied ? "Copied" : "Copy"}
         </button>
-        <a
-          href={waHref(c.phone, msg)}
-          target="_blank"
-          rel="noreferrer"
-          className="btn min-h-12 rounded-pill"
-        >
+        <a href={waHref(c.phone, msg)} target="_blank" rel="noreferrer" className="btn min-h-12 rounded-pill">
           <Send size={18} aria-hidden="true" /> WhatsApp
         </a>
       </div>
+      {c.saved && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1">
+          {(changed || !id) && (
+            <button type="button" onClick={save} disabled={pending} className="text-label min-h-11 text-brand underline underline-offset-4">
+              {id ? "Save changes" : "Save my version"}
+            </button>
+          )}
+          {id && (
+            <button type="button" onClick={remove} disabled={pending} className="text-label min-h-11 text-ink-muted underline underline-offset-4">
+              Remove
+            </button>
+          )}
+          {note && (
+            <span role="status" className="text-caption text-ink-muted">
+              {note}
+            </span>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Name the assistant: the first time it opens, and from the pencil by its name. */
+function NameCard({ name, first, onDone }: { name: string; first: boolean; onDone: (name?: string) => void }) {
+  const [text, setText] = useState(name === DEFAULT_ASSISTANT ? "" : name);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const save = (value: string) =>
+    start(async () => {
+      setError("");
+      const r = await sparkNameAction(value).catch(() => ({ ok: false as const, error: "That didn't save. Try again." }));
+      if (r.ok) onDone(r.name);
+      else setError(r.error);
+    });
+  return (
+    <section className="grid gap-3 rounded-card border-2 border-brand/40 bg-surface-raised p-4">
+      <div>
+        <h3 className="text-[17px] font-bold">{first ? "Give your assistant a name" : `Change ${name}'s name`}</h3>
+        <p className="text-body mt-1 text-ink-muted">
+          {first ? "I'm Spark, your assistant. Call me anything you like, so I feel like yours." : "Any name you like. It shows everywhere your assistant does."}
+        </p>
+      </div>
+      <form
+        className="grid gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save(text);
+        }}
+      >
+        <label htmlFor="spark-name" className="text-label">
+          Type a name
+        </label>
+        <input
+          id="spark-name"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={NAME_MAX}
+          autoComplete="off"
+          placeholder="Any name you like"
+          className="min-h-12 rounded-md border border-line-strong bg-surface px-4 text-[16px]"
+        />
+        <p className="text-caption mt-1 text-ink-muted">Or tap an idea:</p>
+        <div className="flex flex-wrap gap-2">
+          {NAME_IDEAS.map((n) => (
+            <button key={n} type="button" onClick={() => setText(n)} className="text-label inline-flex min-h-11 items-center rounded-pill border border-line-strong bg-surface px-4">
+              {n}
+            </button>
+          ))}
+        </div>
+        {error && (
+          <p role="alert" className="text-caption rounded-md bg-danger-soft px-3 py-2 text-danger">
+            {error}
+          </p>
+        )}
+        <button type="submit" className="btn min-h-12 rounded-pill" disabled={pending || !text.trim()}>
+          {pending ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Check size={18} aria-hidden="true" />} Save the name
+        </button>
+        <button
+          type="button"
+          className="text-label min-h-11 text-ink-muted underline underline-offset-4"
+          disabled={pending}
+          onClick={() => (name !== DEFAULT_ASSISTANT && !first ? save("") : onDone())}
+        >
+          {first ? "Keep Spark" : name !== DEFAULT_ASSISTANT ? "Go back to Spark" : "Keep Spark"}
+        </button>
+      </form>
     </section>
   );
 }

@@ -6,6 +6,8 @@ import {
   moveBooking,
   recordPayment,
   replyFor,
+  savedAnswers,
+  sparkLocked,
   sparkAnswer,
   sparkBrief,
   whoOwes,
@@ -178,5 +180,46 @@ describe("Reply for me", () => {
     expect(sparkAnswer("something odd", facts()).text).toContain(
       "can't do that one yet",
     );
+  });
+});
+
+describe("Spark for real (22 Dec 2026)", () => {
+  it("an approved payment goes onto the right bill", () => {
+    const owes = recordPayment("Bisi paid 5k cash", facts({ owed: [{ ...facts().owed[0], saleId: "s1" }] }))!;
+    expect(owes.cards[0]).toMatchObject({ kind: "approve", act: { kind: "pay_sale", saleId: "s1", kobo: 500_000, method: "cash" } });
+    const booked = recordPayment("Ada paid 6000 transfer", facts())!;
+    expect(booked.cards[0]).toMatchObject({ act: { kind: "pay_booking", bookingId: "b1", kobo: 600_000, method: "transfer" } });
+  });
+
+  it("a move carries the new time and a message to tell them", () => {
+    const r = moveBooking("Move Tola to 3pm", facts())!;
+    const c = r.cards[0] as Extract<(typeof r.cards)[number], { kind: "approve" }>;
+    expect(c.act).toMatchObject({ kind: "move", bookingId: "b2", startsAt: new Date(at("2026-12-18", "15:00")).toISOString() });
+    expect(c.tell?.text).toContain("3pm");
+  });
+
+  it("blocking an afternoon covers 12pm to 5pm", () => {
+    const r = sparkAnswer("Block Friday afternoon", facts());
+    const c = r.cards[0] as Extract<(typeof r.cards)[number], { kind: "approve" }>;
+    expect(c.act).toEqual({ kind: "block", startsAt: at("2026-12-18", "12:00"), endsAt: at("2026-12-18", "17:00"), note: "Blocked with Spark" });
+  });
+
+  it("saved answers use their prices, free times, place, and their own answers first", () => {
+    const r = savedAnswers(facts({ place: "Lekki, Lagos", saved: [{ id: "r1", title: "Home service", body: "Yes! Book here: {link}" }] }));
+    const drafts = r.cards.filter((c) => c.kind === "draft") as Extract<(typeof r.cards)[number], { kind: "draft" }>[];
+    expect(drafts[0]).toMatchObject({ title: "Home service", text: "Yes! Book here: usetikka.com/toyin", saved: { id: "r1" } });
+    expect(drafts.find((d) => d.title === "Your prices")?.text).toContain("Knotless braids: ₦25,000 (4 hours)");
+    expect(drafts.find((d) => d.title === "Free times this week")?.text).toContain("• Tomorrow: 1pm, 3pm, 5pm");
+    expect(drafts.find((d) => d.title === "Where you are")?.text).toContain("Lekki, Lagos");
+    expect(sparkAnswer("Saved answers", facts()).cards.length).toBeGreaterThan(2);
+  });
+
+  it("without Tikka Plus: counts only, never a name or number", () => {
+    const r = sparkLocked(facts());
+    expect(r.text).toContain("1 appointment today");
+    expect(r.text).toContain("₦10,000 owed");
+    expect(r.text).not.toMatch(/Ada|Bisi|Kemi|Ngozi/);
+    expect(JSON.stringify(r)).not.toContain("0803");
+    expect(r.cards[0].kind).toBe("plus");
   });
 });

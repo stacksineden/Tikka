@@ -8,7 +8,8 @@ import { getBusiness, getDrops, getVouchers } from "@/lib/data";
 import { dropsReady } from "@/lib/vouchers";
 import { getSessionUser } from "@/lib/session";
 import { newExperience } from "@/lib/experience";
-import { SPARK_PREVIEW } from "@/lib/features";
+import { SPARK_ON } from "@/lib/features";
+import { assistantName } from "@/lib/assistant-name";
 import { SparkButton } from "@/components/spark/SparkButton";
 import { SparkPanel } from "@/components/spark/SparkPanel";
 
@@ -34,21 +35,22 @@ async function getAccount(): Promise<AccountSummary | null> {
     staff,
     newDirection: newExperience(b),
     plusUntil: hasPlus(b) ? b.plusUntil : undefined,
-    spark: SPARK_PREVIEW && owner && newExperience(b),
+    spark: SPARK_ON && owner && newExperience(b),
+    assistantName: assistantName(b),
   };
 }
 
-/** Spark, the PREVIEW: the panel (once) and, on wide screens, "Ask Spark" under the logo. */
+/** Spark: the panel (once) and, on wide screens, "Ask Spark" under the logo. */
 async function SparkMount({ side = false }: { side?: boolean }) {
-  if (!SPARK_PREVIEW) return null;
+  if (!SPARK_ON) return null;
   const account = await getAccount();
   if (!account?.spark) return null;
   return side ? (
     <div className="mt-5">
-      <SparkButton kind="side" />
+      <SparkButton kind="side" name={account.assistantName} />
     </div>
   ) : (
-    <SparkPanel />
+    <SparkPanel name={account.assistantName} />
   );
 }
 
