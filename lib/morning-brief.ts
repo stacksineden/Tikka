@@ -22,6 +22,8 @@ export interface BriefInput {
   owedKobo: number;
   /** Transfers customers say they sent, waiting for the owner to check. */
   toCheck: number;
+  /** Tikka Plus: today's status picture and words are ready (lib/status-calendar.ts). */
+  status?: boolean;
 }
 
 /** The hour (WAT) it goes: 07:00, before the first customer. */
@@ -44,14 +46,15 @@ export function morningBriefText(a: BriefInput): { title: string; body: string; 
   const list = [...a.today].sort((x, y) => x.startsAt.localeCompare(y.startsAt));
   const parts: string[] = [];
 
-  if (!list.length) parts.push("Nothing booked today yet. Share your page on your WhatsApp status to fill the day.");
+  if (!list.length) parts.push(a.status ? "Nothing booked today yet." : "Nothing booked today yet. Share your page on your WhatsApp status to fill the day.");
   else if (list.length === 1) parts.push(`1 appointment today: ${what(list[0])} at ${timeLabel(list[0].startsAt)}.`);
   else parts.push(`${list.length} appointments today. First: ${what(list[0])} at ${timeLabel(list[0].startsAt)}.`);
 
   // Money waiting on the owner comes before money owed to them: a customer may be waiting for a yes.
   if (a.toCheck > 0) parts.push(a.toCheck === 1 ? "1 payment to check." : `${a.toCheck} payments to check.`);
   if (a.owedCount > 0 && a.owedKobo > 0) parts.push(a.owedCount === 1 ? `1 person owes you ${naira(a.owedKobo / 100)}.` : `${a.owedCount} people owe you ${naira(a.owedKobo / 100)}.`);
-  if (a.toCheck > 0 || a.owedCount > 0 || list.length > 0) parts.push("Tap to see what to do.");
+  if (a.status) parts.push("Today's status is ready to post.");
+  if (a.toCheck > 0 || a.owedCount > 0 || list.length > 0 || a.status) parts.push("Tap to see what to do.");
 
   return {
     title: `Good morning · ${a.businessName}`,

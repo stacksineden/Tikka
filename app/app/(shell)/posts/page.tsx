@@ -5,7 +5,10 @@ import { Suspense } from "react";
 import { PlusGate } from "@/components/plus/PlusGate";
 import { ReadyPosts } from "@/components/posts/ReadyPosts";
 import { LoadingGrid } from "@/components/ui/Loading";
-import { getBusiness, getBusinessReviews } from "@/lib/data";
+import { getBusiness, getBusinessReviews, leadsNow } from "@/lib/data";
+import { watParts } from "@/lib/bookings";
+import { statusWeek } from "@/lib/status-calendar";
+import { statusInput } from "@/lib/status-calendar-data";
 import { plusUnlocked } from "@/lib/plus";
 import { postReviews, postServices, quoteText, reviewerName, workPhotos } from "@/lib/ready-posts";
 import { getOwnerUser } from "@/lib/session";
@@ -37,7 +40,13 @@ async function Posts() {
       </div>
     );
   }
-  const reviews = postReviews(await getBusinessReviews(user.id, { ownerView: true }).catch(() => []));
+  const now = await leadsNow(user);
+  const [reviews, plan] = await Promise.all([
+    getBusinessReviews(user.id, { ownerView: true })
+      .catch(() => [])
+      .then(postReviews),
+    statusInput(user, b, now, { free: true }),
+  ]);
   return (
     <div className="mx-auto grid max-w-3xl gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
       <ReadyPosts
@@ -46,6 +55,8 @@ async function Posts() {
         services={postServices(b).flatMap((s) => (s.id ? [{ id: s.id, name: s.name }] : []))}
         reviews={reviews.map((r) => ({ id: r.id, line: `${reviewerName(r)}: ${quoteText(r.text ?? "").slice(0, 50)}` }))}
         photos={workPhotos(b).map((p) => ({ id: p.id, thumb: p.thumbUrl || p.url }))}
+        week={statusWeek(plan)}
+        today={watParts(now).day}
       />
     </div>
   );

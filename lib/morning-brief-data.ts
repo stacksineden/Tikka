@@ -7,6 +7,7 @@ import "server-only";
 // Sending needs the VAPID keys; without them nothing goes.
 
 import webpush from "web-push";
+import { plusUnlocked } from "./plus";
 import { watInstant } from "./bookings";
 import { getBookings } from "./bookings-data";
 import { getBusiness } from "./data";
@@ -47,7 +48,7 @@ export async function morningBriefFor(user: Pick<SessionUser, "id" | "role">, no
     .filter((x) => (x.status === "booked" || x.status === "arrived") && new Date(x.startsAt) >= from && new Date(x.startsAt) < to)
     .map((x) => ({ firstName: x.firstName, service: x.service, startsAt: x.startsAt }));
   const owed = owedList(ledger).filter((o) => new Date(o.sale.at) < from);
-  return morningBriefText({ businessName: b.name, day, today, owedCount: owed.length, owedKobo: owed.reduce((n, o) => n + o.owedKobo, 0), toCheck: 0 });
+  return morningBriefText({ businessName: b.name, day, today, owedCount: owed.length, owedKobo: owed.reduce((n, o) => n + o.owedKobo, 0), toCheck: 0, status: plusUnlocked(b) });
 }
 
 /**
@@ -63,6 +64,10 @@ export async function sendMorningBriefs({ again = false, now = new Date() }: { a
   try {
     const admin = adminClient();
     const { data } = await admin.rpc("morning_briefs", { p_again: again });
+    // Tikka Plus businesses get "Today's status is ready" (the status calendar).
+    const ids = ((data ?? []) as Row[]).map((r) => r.business_id);
+    const { data: plusRows } = ids.length ? await admin.from("businesses").select("id, plus_until").in("id", ids) : { data: [] };
+    const plus = new Set(((plusRows ?? []) as { id: string; plus_until: string | null }[]).filter((x) => x.plus_until && new Date(x.plus_until) > now).map((x) => x.id));
     for (const r of (data ?? []) as Row[]) {
       if (!r.subscriptions?.length) continue;
       const day = String(r.day).slice(0, 10);
@@ -73,6 +78,7 @@ export async function sendMorningBriefs({ again = false, now = new Date() }: { a
         owedCount: Number(r.owed_count) || 0,
         owedKobo: Number(r.owed_kobo) || 0,
         toCheck: Number(r.to_check) || 0,
+        status: plus.has(r.business_id),
       });
       // Recorded before it goes: a second call the same day sends nothing.
       if (!again) {

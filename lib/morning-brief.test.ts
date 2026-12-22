@@ -42,3 +42,10 @@ describe("briefDue", () => {
     expect(briefDue(new Date("2026-12-19T17:00:00Z"))).toBe(false);
   });
 });
+
+describe("the morning brief with Tikka Plus", () => {
+  it("says today's status is ready", () => {
+    const a = morningBriefText({ businessName: "Glow", day: "2026-12-23", today: [], owedCount: 0, owedKobo: 0, toCheck: 0, status: true });
+    expect(a.body).toBe("Nothing booked today yet. Today's status is ready to post. Tap to see what to do.");
+  });
+});
