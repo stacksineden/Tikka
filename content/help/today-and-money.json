@@ -33,6 +33,10 @@
     {
       "title": "Money",
       "body": "Money shows this week: what came in, what you spent and what you kept, and where each number came from. Add regular costs like rent once and they're counted for you."
+    },
+    {
+      "title": "Your month",
+      "body": "Open More, then Monthly report. It says how many customers came in and how many were new. With Tikka Plus you see the whole month: what you kept, your best services and days, who came back, and a PDF for your accountant."
     }
   ],
   "tips": [

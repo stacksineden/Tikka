@@ -11,7 +11,7 @@ import { timeLabel, watParts } from "./bookings";
 import type { FollowUp } from "./follow-up";
 import type { OpeningHours } from "./types";
 
-export type JobKind = "payments" | "quotes" | "started" | "owed" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet" | "setup";
+export type JobKind = "payments" | "quotes" | "started" | "owed" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet" | "setup" | "report";
 
 /** A job's "done" as recorded: job_marks for the kinds new here, follow_up_marks for Follow up's. */
 export interface JobMark {
@@ -74,6 +74,8 @@ export interface JobsInput {
   status?: { title: string } | null;
   /** Setup jobs the assistant can do with them (Tikka Plus, lib/spark-setup.ts), and its name. */
   setup?: { count: number; first: string; assistant: string; ask: string } | null;
+  /** Last month's report while it's news (lib/month-report.ts): its month and its one real line. */
+  report?: { month: string; name: string; line: string; full: boolean } | null;
 }
 
 /** A reminder about a balance comes back this many days after it was sent or skipped. */
@@ -248,7 +250,20 @@ export function jobs(input: JobsInput): Job[] {
       mark: { via: "job", kind: "quiet", ref: tomorrow },
     });
 
-  // 8. Quick things to set up, in the assistant's chat: last, and once a week at most.
+  // 8. Last month's report, in the first days of the month (Free gets its one line).
+  if (input.report && !mark("report", input.report.month))
+    out.push({
+      id: `report:${input.report.month}`,
+      kind: "report",
+      title: input.report.full ? `Your ${input.report.name} report is ready` : `Your ${input.report.name} in numbers`,
+      detail: input.report.line,
+      href: `/app/report?m=${input.report.month}`,
+      action: "See it",
+      free: true,
+      mark: { via: "job", kind: "report", ref: input.report.month },
+    });
+
+  // 9. Quick things to set up, in the assistant's chat: last, and once a week at most.
   const week = `week:${weekOf(today)}`;
   if (input.setup && input.setup.count > 0 && !mark("setup", week))
     out.push({
@@ -281,6 +296,7 @@ export function jobsSummary(list: Job[]): string {
     [n(["started", "tikka", "follow_up"]), "message", "messages"],
     [n(["status"]), "status to post", "statuses to post"],
     [n(["quiet"]), "free day to fill", "free days to fill"],
+    [n(["report"]), "report to see", "reports to see"],
     [n(["setup"]), "thing to set up", "things to set up"],
   ] as const;
   const words = parts.filter(([c]) => c > 0).map(([c, one, many]) => `${c} ${c === 1 ? one : many}`);

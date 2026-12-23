@@ -11,7 +11,7 @@ import type { Business, SessionUser } from "./types";
 
 type Owner = Pick<SessionUser, "id" | "role">;
 
-export const JOB_MARK_KINDS = ["owed", "tomorrow", "quiet", "status", "setup"] as const;
+export const JOB_MARK_KINDS = ["owed", "tomorrow", "quiet", "status", "setup", "report"] as const;
 export type JobMarkKind = (typeof JOB_MARK_KINDS)[number];
 
 const demo: Map<string, JobMark[]> = ((globalThis as { __tikkaJobs?: Map<string, JobMark[]> }).__tikkaJobs ??= new Map());
