@@ -41,6 +41,7 @@ export const PLUS_FEATURES = [
   "Prepaid packages: customers pay once for many visits, before they come, and buy them on your page",
   "As many drops as you like to bring in new customers, one at a time, with the results in naira",
   "Money as a business manager: what you really kept, how it compares, the report for your accountant, and alerts at 8pm and on Sunday",
+  "A business statement: up to 12 months of what you earned, on one page you can give a bank or a lender",
   "Your whole team, and where your page visitors come from",
   "Room for 60 new photos and videos of your work every month",
   "On the 3-month plan: your own web address, with no \u201cMade with Tikka\u201d",

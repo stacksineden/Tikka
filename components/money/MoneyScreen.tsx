@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Bell, ChartColumn, ChevronDown, ChevronRight, CircleAlert, Download, Moon } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Bell, ChartColumn, ChevronDown, ChevronRight, CircleAlert, Download, Landmark, Moon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { StayFresh } from "@/components/payments/StayFresh";
@@ -44,7 +44,7 @@ export async function MoneyScreen({ user, period, top }: { user: SessionUser; pe
       today={today}
       top={top}
       owed={owedList(ledger)}
-      regular={ledger.regular}
+      regular={ledger.regular.filter((x) => !x.until)}
       links={links}
       limit={limit}
       businessName={b?.name ?? ""}
@@ -159,6 +159,14 @@ export function MoneyView({
             <span className="min-w-0 flex-1">
               <b className="block">Monthly report</b>
               <span className="text-caption block text-ink-muted">Your month in plain words, and a PDF for your accountant.</span>
+            </span>
+            <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
+          </Link>
+          <Link href="/app/statement" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+            <Landmark size={20} className="shrink-0 text-brand" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <b className="block">Business statement</b>
+              <span className="text-caption block text-ink-muted">Show a bank or a lender what you earn.</span>
             </span>
             <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
           </Link>
