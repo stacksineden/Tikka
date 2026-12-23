@@ -18,7 +18,7 @@ Tola's wedding is on 14 March. The quote is ₦500,000.
 
 ## How it works
 
-1. **The owner, on the quote form.** Under the deposit: "How will they pay the rest?" **On the day** (as now) or **In parts before the day**. In parts suggests the dates and amounts; the owner can change them, up to 4 payments after the deposit, and they must add up to the total.
+1. **The owner, on the quote form.** Under the deposit: "How will they pay the rest?" **On the day** (as now) or **In instalments**. In parts suggests the dates and amounts; the owner can change them, up to 4 payments after the deposit, and they must add up to the total.
 2. **The bride, on her quote and booking pass.** She sees every payment, its date, and what's paid. She pays the next one the same way as the deposit, and can pay early.
 3. **The owner confirms** transfers on Check payments, as now, or records one paid by cash or transfer.
 4. **Calendar, Today and Money** show the true total, paid and left. Each payment counts on the day it came in, and has its own receipt.

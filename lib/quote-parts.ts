@@ -43,6 +43,15 @@ export function canSplit(totalKobo: number, depositKobo: number, day: string, to
   return depositKobo > 0 && totalKobo - depositKobo >= PART_LIMITS.minKobo && !!day && daysBetween(today, day) >= 2;
 }
 
+/** Why parts can't be picked yet, in the owner's words; null when they can. */
+export function splitNeeds(totalKobo: number, depositKobo: number, day: string, today: string): string | null {
+  if (!day) return "For instalments, pick the day first (under When?).";
+  if (totalKobo <= 0) return "For instalments, add your prices first.";
+  if (daysBetween(today, day) < 2) return "The day is too close for instalments.";
+  if (depositKobo <= 0) return "For instalments, add a deposit first: it's the first payment.";
+  return totalKobo - depositKobo < PART_LIMITS.minKobo ? "What's left after the deposit is too small to split." : null;
+}
+
 /** The most parts that fit: at least ₦1,000 and a day each, never more than 4. */
 export function maxParts(totalKobo: number, depositKobo: number, day: string, today: string): number {
   if (!canSplit(totalKobo, depositKobo, day, today)) return 0;
