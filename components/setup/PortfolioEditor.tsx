@@ -730,7 +730,7 @@ function Sheet({ title, onClose, footer, children }: { title: string; onClose: (
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-        <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto overscroll-contain px-4 py-4">{children}</div>
+        <div className="grid min-h-0 flex-1 auto-rows-max content-start gap-5 overflow-y-auto overscroll-contain px-4 py-4">{children}</div>
         {footer && <div className="grid shrink-0 gap-2 border-t border-line px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
     </dialog>

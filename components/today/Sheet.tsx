@@ -34,7 +34,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       aria-label={title}
       className="sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 sm:mx-auto sm:max-w-[480px]"
     >
-      <div className="grid max-h-[88dvh] gap-4 overflow-y-auto rounded-t-[24px] bg-surface px-4 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] text-ink">
+      <div className="grid max-h-[88dvh] auto-rows-max gap-4 overflow-y-auto rounded-t-[24px] bg-surface px-4 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] text-ink">
         <div className="mx-auto h-1 w-10 rounded-pill bg-line-strong/40" aria-hidden="true" />
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-title">{title}</h2>

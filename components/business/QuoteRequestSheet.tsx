@@ -122,7 +122,7 @@ export function QuoteRequestSheet({
           </button>
         </div>
 
-        <div className="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto px-4 pt-5 pb-6">
+        <div className="grid flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto px-4 pt-5 pb-6">
           {sent && svc ? (
             <div className="grid gap-4 pt-6 text-center">
               <span className="mx-auto grid size-16 place-items-center rounded-pill bg-(--bf-acc) text-(--bf-on-acc)">
