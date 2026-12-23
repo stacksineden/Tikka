@@ -26,7 +26,7 @@ Off the list: "Featured in search" (search is frozen), "No Made with Tikka" on i
 | 2 | Spark without AI (brief, full list, empty slots, saved answers, the month's money); status calendar; ready posts and before-and-after; aftercare and rebook; the full business report (Plus) | **Next** |
 | 3 | Vendor circle (invites to vendors not on Tikka; plan in docs/VENDOR_CIRCLE.md, waiting for approval); quotes with instalments (built 23 Dec 2026, docs/INSTALMENTS.md: paying in parts free, reminders Tikka Plus; the circle waits for what bridal artists tell the founder); prepaid packages (docs/PACKAGES.md: built 23 Dec 2026: make, sell, buy on the business page, use a visit, book online with one, reminders, counted in What Tikka Plus brought in) | |
 | 4 | Business statement (built 23 Dec 2026: `/app/statement`, `lib/statement.ts`, PDF; stopped regular costs keep their past, `20261231810000_stopped_costs.sql`, test 177); best days (built 23 Dec 2026: `/app/best-days`, `lib/best-days.ts`, no database change) | |
-| 5 | The team: unlimited staff, staff calendars, team pay | Unlimited staff and **staff calendars built 23 Dec 2026** (docs/STAFF_CALENDARS.md, `20261231820000_staff_calendars.sql`, test 178); team pay is next |
+| 5 | The team: unlimited staff, staff calendars, team pay | Unlimited staff and **staff calendars built 23 Dec 2026** (docs/STAFF_CALENDARS.md, `20261231820000_staff_calendars.sql`, test 178); **team pay built 23 Dec 2026** (docs/TEAM_PAY.md, `20261231830000_team_pay.sql`, test 179). Phase 5 done |
 | Waiting | Reminders by SMS (sender name, CAC); transfers confirmed (Mono, Moniepoint?); Spark with AI; web address set up automatically; peak prices, waitlist filled by itself, supplies reminder, Google Maps listing | |
 
 ## Phase 1 checklist

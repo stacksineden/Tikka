@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { cancelInviteAction } from "@/app/app/actions";
@@ -43,6 +44,11 @@ async function Team() {
             </h2>
             <p className="text-body mt-1 text-ink-muted">Add their names, then say who&apos;s doing each booking on Today or Calendar.</p>
             <PeopleEditor people={people} signIns={team.staff.map((m) => ({ userId: m.userId, name: m.name }))} me={{ userId: user.id, name: myName.length >= 2 ? myName : "Me" }} locked={locked} />
+            {people.length > 0 && (
+              <Link href="/app/team-pay" className="text-label mt-3 inline-flex min-h-11 items-center text-brand underline underline-offset-4">
+                What each person has earned
+              </Link>
+            )}
           </section>
         )}
       </div>

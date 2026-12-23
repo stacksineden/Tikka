@@ -118,6 +118,14 @@ export async function addExpense(user: Pick<SessionUser, "id" | "role">, input: 
   return true;
 }
 
+/** The demo's team pay (lib/team-pay-data.ts): the spending just added is this person's pay. Its id, to undo it. */
+export function tagExpense(user: Pick<SessionUser, "id" | "role">, payTo: string): string | undefined {
+  const key = ownerKey(user);
+  const e = key ? ledgerOf(key).expenses.at(-1) : undefined;
+  if (e) e.payTo = payTo;
+  return e?.id;
+}
+
 /** Take back something spent, or stop counting a regular cost (a mistake, or a change of mind). */
 export async function removeExpense(user: Pick<SessionUser, "id" | "role">, kind: "once" | "regular", expenseId: string, now = new Date()): Promise<boolean> {
   const biz = await realBusiness(user);

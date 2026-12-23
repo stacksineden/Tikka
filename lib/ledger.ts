@@ -43,6 +43,8 @@ export interface Expense {
   at: string;
   kind: ExpenseKind;
   kobo: number;
+  /** Team pay: whose pay it was (lib/team-pay.ts). */
+  payTo?: string;
 }
 
 /** A cost the owner adds once and Tikka counts: every week (on the weekday it started) or every month (on its day). */
@@ -243,7 +245,7 @@ export function moneyByDay(ledger: Ledger, deposits: DepositIn[], from: Date, to
         entries.push({ kind: "in", label: d.name, sub: `${d.part ? "Part payment" : "Deposit"} · ${d.item} · ${how}`, kobo: d.kobo, at: d.at });
       }
     for (const e of ledger.expenses)
-      if (inside(e.at)) entries.push({ kind: "out", label: e.kind, sub: "Added by you", kobo: e.kobo, at: e.at, expense: { id: e.id, kind: "once", what: e.kind } });
+      if (inside(e.at)) entries.push({ kind: "out", label: e.kind, sub: e.payTo ? `${e.payTo}'s pay` : "Added by you", kobo: e.kobo, at: e.at, expense: { id: e.id, kind: "once", what: e.kind } });
     for (const r of ledger.regular)
       for (const at of regularDates(r, a, b))
         entries.push({ kind: "out", label: r.kind, sub: r.every === "week" ? "Every week" : "Every month", kobo: r.kobo, at: at.toISOString(), ...(r.until ? {} : { expense: { id: r.id, kind: "regular" as const, what: r.kind } }) });

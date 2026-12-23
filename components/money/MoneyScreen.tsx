@@ -1,4 +1,4 @@
-import { CalendarRange, ArrowDownRight, ArrowUpRight, Bell, ChartColumn, ChevronDown, ChevronRight, CircleAlert, Download, Landmark, Moon } from "lucide-react";
+import { CalendarRange, ArrowDownRight, ArrowUpRight, Bell, ChartColumn, ChevronDown, ChevronRight, CircleAlert, Download, HandCoins, Landmark, Moon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { StayFresh } from "@/components/payments/StayFresh";
@@ -175,6 +175,14 @@ export function MoneyView({
             <span className="min-w-0 flex-1">
               <b className="block">Business statement</b>
               <span className="text-caption block text-ink-muted">Show a bank or a lender what you earn.</span>
+            </span>
+            <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
+          </Link>
+          <Link href="/app/team-pay" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+            <HandCoins size={20} className="shrink-0 text-brand" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <b className="block">Team pay</b>
+              <span className="text-caption block text-ink-muted">What each person has earned, and who you&apos;ve paid.</span>
             </span>
             <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
           </Link>
