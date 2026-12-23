@@ -219,6 +219,7 @@ export function LuxePage(props: StylePageProps) {
                 </div>
               ))}
             </ServiceTabs>
+            {props.packages}
             {d.rules.length > 0 && (
               <div className="lx-rules" data-reveal="">
                 <p className="lx-eyebrow">Before you book</p>

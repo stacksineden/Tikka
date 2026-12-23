@@ -1,4 +1,4 @@
-import { ChevronDown, HandHeart, Layers, MessageCircle, Stamp, TrendingUp } from "lucide-react";
+import { ChevronDown, HandHeart, Layers, MessageCircle, Stamp, TicketCheck, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { shortDate } from "@/lib/format";
 import { groupLine, headline, timesLine, type PlusValue, type PlusValueKind, type PlusValueRow } from "@/lib/plus-value";
@@ -7,7 +7,7 @@ import { priceLabel } from "@/lib/pricing";
 // "What Tikka Plus brought you this month" (lib/plus-value.ts): the full card on the Tikka Plus
 // page, and one line on Today. Owners only.
 
-const ICONS: Record<PlusValueKind, typeof Layers> = { friend: HandHeart, drop: Layers, loyalty: Stamp, follow_up: MessageCircle };
+const ICONS: Record<PlusValueKind, typeof Layers> = { friend: HandHeart, drop: Layers, loyalty: Stamp, package: TicketCheck, follow_up: MessageCircle };
 
 /** What to set up when nothing has come in yet, each one only if it isn't running. */
 export interface PlusNext {
@@ -30,7 +30,7 @@ export function PlusValueRows({ rows }: { rows: PlusValueRow[] }) {
             <span className="min-w-0">
               <span className="text-body block font-bold">{r.name}</span>
               <span className="text-caption block">{r.how}</span>
-              <span className="text-caption block text-ink-muted">Came in {shortDate(r.at)}</span>
+              <span className="text-caption block text-ink-muted">{r.kind === "package" ? "Paid" : "Came in"} {shortDate(r.at)}</span>
             </span>
             {r.spentKobo > 0 ? <span className="shrink-0 font-mono">{priceLabel(r.spentKobo)}</span> : <span className="text-caption shrink-0 text-ink-muted">No amount added</span>}
           </li>
@@ -75,7 +75,7 @@ export function PlusValueCard({ value, priceKobo, preview = false, next }: { val
       <PlusValueRows rows={value.rows} />
       {value.visits === 0 && (
         <div className="grid gap-2">
-          <p className="text-body text-ink-muted">Customers who come in with a Tikka from your drop, for their loyalty card reward, through a friend or after a Follow up message show here.</p>
+          <p className="text-body text-ink-muted">Customers who come in with a Tikka from your drop, for their loyalty card reward, through a friend or after a Follow up message show here, and packages you sell.</p>
           {steps.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {steps.map((s) => (
@@ -88,7 +88,7 @@ export function PlusValueCard({ value, priceKobo, preview = false, next }: { val
         </div>
       )}
       <p className="text-caption text-ink-muted">
-        Counts the money you recorded when they paid, each visit once. Follow up counts when they come in and pay within 30 days of your message. Regular visits aren&apos;t counted.
+        Counts the money you recorded when they paid, each visit once, and a package on the day it&apos;s paid for. Follow up counts when they come in and pay within 30 days of your message. Regular visits aren&apos;t counted.
       </p>
     </section>
   );

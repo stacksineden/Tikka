@@ -33,6 +33,20 @@ Ada is a bridal makeup artist. Her circle is Bisi (gele), Chi (nails) and Dami (
 7. **Tola pays the deposit to Ada**, and the date goes on everyone's calendar.
 8. **Ada pays each person and taps "I've paid Bisi".** Bisi taps **Got it**. Everyone can see where they stand, without asking.
 
+## Extra hands from the same trade
+
+The founder's second use (23 Dec 2026): the job is too big for one team. A barber is asked to cut 20 heads for an event and his team can do 8.
+
+It's the same flow, with one addition: **how many**.
+
+1. He adds barbers he trusts to his circle, like any other vendor.
+2. On the job he says he needs 12 more haircuts and taps **Ask who's free**.
+3. Each one answers with how many they can take and their price: "6 haircuts, ₦30,000".
+4. Tikka shows "18 of 20 covered" until it's full, so he knows when to stop asking.
+5. The customer gets one quote and pays him, and he settles with each person, as above.
+
+So the circle isn't only for weddings: any trade, any job with a quote. The words on screen can't assume a bride or a makeup artist.
+
 ## The rules
 
 ### Money
@@ -99,7 +113,7 @@ One person can be in many circles with the same account. If they close their acc
 
 Each step works on its own and is approved before the next.
 
-1. **The circle and asking for prices.** Your circle inside Quotes (no new menu), the vendor's link, the answers coming back to Ada, and an alert when someone answers.
+1. **The circle and asking for prices** (different trades, or extra hands from the same one, with how many each can take). Your circle inside Quotes (no new menu), the vendor's link, the answers coming back to Ada, and an alert when someone answers.
 2. **The team quote.** One price for the bride, the team shown on her quote, and the deposit paid the usual way.
 3. **Dates and who's been paid.** The job on everyone's calendar, "I've paid Bisi" and Got it, and Ada's Money showing only what's hers.
 4. **Spark helps.** "Dami hasn't answered", "You still owe Bisi ₦75,000" and "Tola's wedding is in 3 days, remind the team", in Things to do with the messages written.

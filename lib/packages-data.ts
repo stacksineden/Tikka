@@ -13,9 +13,10 @@ import { demoBookingByToken, getBookingRules, getBookings, markBooking } from ".
 import { getBusiness, getBusinessBySlug, isDbId } from "./data";
 import { getLedger, markDemoSale, recordSale, removeDemoSale } from "./ledger-data";
 import type { PayMethod } from "./ledger";
-import { coveredBookings, dueAfterVisit, eachToday, lastDayFrom, packageProblem, packageTitle, visitsLeft, type PackageBook, type PackageInput, type PackageOffer, type SoldPackage } from "./packages";
+import { coveredBookings, dueAfterVisit, eachToday, lastDayFrom, packageProblem, packageTitle, visitsLeft, type PackageBook, type PackageInput, type PackageOffer, type PageOffer, type SoldPackage } from "./packages";
 import { cancelDemoPayLink, createDemoPayLink, DEMO_MAX_KOBO, demoPayLinks } from "./paylinks-demo";
 import { bookableOnline } from "./page";
+import { hasPlus } from "./plus";
 import { paystackMode } from "./paystack";
 import { demoAllowed } from "./session";
 import { adminClient } from "./supabase/admin";
@@ -67,7 +68,7 @@ function soldFrom(r: Row): SoldPackage {
   return {
     id: String(r.id), token: String(r.token), phone: String(r.phone), name: String(r.name), service: String(r.service), option: (r.option as string | null) ?? undefined,
     visits: Number(r.visits), priceKobo: Number(r.price_kobo), eachKobo: Number(r.each_kobo), months: Number(r.months), createdAt: String(r.created_at),
-    startedAt: dayOrUndefined(r.started_at), lastDay: dayOrUndefined(r.last_day), byHand: r.by_hand === true, cancelled: r.cancelled === true, saysPaid: r.says_paid === true,
+    startedAt: dayOrUndefined(r.started_at), lastDay: dayOrUndefined(r.last_day), byHand: r.by_hand === true, cancelled: r.cancelled === true, saysPaid: r.says_paid === true, boughtOnline: r.bought_online === true,
     uses: ((r.uses as Row[] | null) ?? []).map((u) => ({ id: String(u.id), day: String(u.day), missed: u.missed === true, bookingId: dayOrUndefined(u.booking_id) })),
   };
 }
@@ -89,7 +90,7 @@ export const getPackages = cache(async (user: Owner, b: Pick<Business, "id" | "s
   return {
     offers: r.offers.map((o) => ({
       id: String(o.id), service: String(o.service), option: (o.option as string | null) ?? undefined, visits: Number(o.visits), priceKobo: Number(o.price_kobo), months: Number(o.months),
-      eachKobo: o.each_kobo == null ? null : Number(o.each_kobo),
+      eachKobo: o.each_kobo == null ? null : Number(o.each_kobo), onPage: o.on_page !== false,
     })),
     sold: r.sold.map(soldFrom),
   };
@@ -121,7 +122,7 @@ export async function savePackage(user: Owner, b: Business, id: string | null, p
     return { kind: "saved", id };
   }
   if (d.offers.length >= 20) return { kind: "too_many" };
-  const o = { id: newId(), ...p };
+  const o = { id: newId(), onPage: true, ...p };
   d.offers.push(o);
   return { kind: "saved", id: o.id };
 }
@@ -140,6 +141,19 @@ export async function removePackage(user: Owner, b: Business, id: string): Promi
   return true;
 }
 
+/** Show it on the business page, or keep it for people the owner sends it to. */
+export async function showPackage(user: Owner, b: Business, id: string, on: boolean): Promise<boolean> {
+  if (isDbId(b.id)) {
+    if (!isDbId(id)) return false;
+    const sb = await createClient();
+    const { data, error } = await sb.rpc("show_package", { p_business: b.id, p_id: id, p_on: on });
+    return !error && data === true;
+  }
+  const o = (await demoBook(user)).offers.find((x) => x.id === id);
+  if (o) o.onPage = on;
+  return !!o;
+}
+
 export type SellHow = "link" | Exclude<PayMethod, "pay_link">;
 
 export async function sellPackage(user: Owner, b: Business, offerId: string, who: { name: string; phone: string }, how: SellHow): Promise<PackageResult> {
@@ -147,20 +161,25 @@ export async function sellPackage(user: Owner, b: Business, offerId: string, who
     if (!isDbId(offerId)) return { kind: "not_found" };
     return rpc("sell_package", { p_offer: offerId, p_name: who.name, p_phone: who.phone, p_how: how, p_mode: paystackMode() ?? "" });
   }
+  return demoSell(user, b, offerId, who, how, false);
+}
+
+async function demoSell(user: Owner, b: Business, offerId: string, who: { name: string; phone: string }, how: SellHow, boughtOnline: boolean): Promise<PackageResult> {
   const d = await demoBook(user);
   const o = d.offers.find((x) => x.id === offerId);
   const eachKobo = o ? eachToday(b.services, o) : null;
   if (!o) return { kind: "not_found" };
   if (!eachKobo) return { kind: "no_service" };
   const now = new Date();
-  const waiting = d.sold.find((s) => s.offerId === offerId && s.phone === who.phone && !s.startedAt && !s.cancelled);
+  // Bought on the page: the number is only typed, so never someone else's.
+  const waiting = boughtOnline ? undefined : d.sold.find((s) => s.offerId === offerId && s.phone === who.phone && !s.startedAt && !s.cancelled);
   if (waiting) {
     if (how === "link" && waiting.priceKobo === o.priceKobo && waiting.visits === o.visits && waiting.months === o.months) return { kind: "sold", id: waiting.id, token: waiting.token, paid: false };
     await cancelSoldPackage(user, b, waiting.id);
   }
   const s: DemoSold = {
     id: newId(), offerId, token: `demo-${randomBytes(9).toString("base64url")}`, phone: who.phone, name: who.name, service: o.service, option: o.option, visits: o.visits,
-    priceKobo: o.priceKobo, eachKobo, months: o.months, createdAt: now.toISOString(), byHand: how !== "link", cancelled: false, saysPaid: false, uses: [],
+    priceKobo: o.priceKobo, eachKobo, months: o.months, createdAt: now.toISOString(), byHand: how !== "link", cancelled: false, saysPaid: false, boughtOnline, uses: [],
   };
   if (how === "link") {
     const l = await createDemoPayLink(user, b.slug, { amountKobo: o.priceKobo, note: packageTitle(o), name: who.name, phone: who.phone, for: { kind: "package", packageId: s.id, token: s.token } }, now);
@@ -174,6 +193,47 @@ export async function sellPackage(user: Owner, b: Business, offerId: string, who
   }
   d.sold.push(s);
   return { kind: "sold", id: s.id, token: s.token, paid: how !== "link" };
+}
+
+/** What customers can buy on the business page now (page_packages(), server only). */
+export async function getPagePackages(ownerId: string, b: Business): Promise<PageOffer[]> {
+  if (!isDbId(b.id)) {
+    const d = demo.get(ownerId);
+    return (d?.offers ?? []).flatMap(({ onPage, ...o }) => {
+      const eachKobo = eachToday(b.services, o);
+      return onPage && eachKobo && eachKobo * o.visits >= o.priceKobo ? [{ ...o, eachKobo }] : [];
+    });
+  }
+  // Only with Tikka Plus on, so other pages never wait for this.
+  if (!hasPlus(b)) return [];
+  const { data, error } = await adminClient().rpc("page_packages", { p_business: b.id, p_mode: paystackMode() ?? "" });
+  if (error || !Array.isArray(data)) return [];
+  return (data as Row[]).map((o) => ({
+    id: String(o.id), service: String(o.service), option: (o.option as string | null) ?? undefined, visits: Number(o.visits), priceKobo: Number(o.price_kobo), months: Number(o.months), eachKobo: Number(o.each_kobo),
+  }));
+}
+
+/** A customer buys one on the page: their package, waiting for payment (buy_package(), server only). */
+export async function buyPackage(slug: string, offerId: string, who: { name: string; phone: string }): Promise<{ kind: string; token?: string }> {
+  const found = await getBusinessBySlug(slug);
+  if (!found) return { kind: "not_found" };
+  const b = found.business;
+  if (!isDbId(b.id)) {
+    if (!demoAllowed || !(await getPagePackages(found.ownerId, b)).some((o) => o.id === offerId)) return { kind: "not_found" };
+    const r = await demoSell({ id: found.ownerId, role: "owner" }, b, offerId, who, "link", true);
+    return { kind: r.kind, token: r.token };
+  }
+  if (!isDbId(offerId)) return { kind: "not_found" };
+  const { data, error } = await adminClient().rpc("buy_package", { p_business: b.id, p_offer: offerId, p_name: who.name, p_phone: who.phone, p_mode: paystackMode() ?? "" });
+  if (error || !data) return { kind: "error" };
+  const r = data as Row;
+  return { kind: String(r.kind), token: dayOrUndefined(r.token) };
+}
+
+/** The daily job: packages started on the page and never paid stop after a week. */
+export async function closeUnpaidPackages(): Promise<number> {
+  const { data, error } = await adminClient().rpc("close_unpaid_packages");
+  return error ? -1 : Number(data);
 }
 
 /** Take back one that isn't paid, or one recorded by hand by mistake with no visit used. */

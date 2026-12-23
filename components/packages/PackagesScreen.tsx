@@ -4,11 +4,11 @@
 // have one (one button each: Use a visit, Send the link, or Check payments). Everything else sits
 // behind More. Messages go from the owner's own WhatsApp.
 
-import { ChevronDown, Clock, Loader2, MessageCircle, Pencil, Plus, Undo2, X } from "lucide-react";
+import { ChevronDown, Clock, Eye, EyeOff, Loader2, MessageCircle, Pencil, Plus, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { cancelSoldPackageAction, extendPackageAction, removePackageAction, undoPackageVisitAction, countPackageVisitAction } from "@/app/app/package-actions";
+import { cancelSoldPackageAction, extendPackageAction, removePackageAction, undoPackageVisitAction, countPackageVisitAction, showPackageAction } from "@/app/app/package-actions";
 import type { KnownCustomer } from "@/components/clients/OneName";
 import { Sheet } from "@/components/today/Sheet";
 import { formatPhone } from "@/lib/clients";
@@ -141,7 +141,7 @@ export function PackagesScreen({ offers, sold, choices, customers, businessName,
         </section>
       )}
 
-      {form && <PackageForm offer={form.offer} choices={choices} onClose={() => setForm(null)} onSaved={() => (setForm(null), setSaid(form.offer ? "Saved. Packages you've already sold don't change." : "Your package is ready to sell."))} />}
+      {form && <PackageForm offer={form.offer} choices={choices} onClose={() => setForm(null)} onSaved={() => (setForm(null), setSaid(form.offer ? "Saved. Packages you've already sold don't change." : "Your package is ready. Customers can buy it on your page, or tap Sell it to send it to someone."))} />}
       {selling && <SellSheet offer={selling} customers={customers} businessName={businessName} onClose={() => setSelling(null)} />}
     </>
   );
@@ -159,6 +159,13 @@ function OfferRow({ o, canSell, onSell, onChange }: { o: PackageOffer; canSell: 
       if (!r?.ok) return setError(r?.error ?? "That didn't work. Try again.");
       router.refresh();
     });
+  const show = () =>
+    start(async () => {
+      const r = await showPackageAction(o.id, !o.onPage).catch(() => null);
+      if (!r?.ok) return setError(r?.error ?? "That didn't work. Try again.");
+      setMore(false);
+      router.refresh();
+    });
   return (
     <li className="grid gap-2 rounded-card border border-line bg-surface-raised px-4 py-3">
       <div>
@@ -169,7 +176,7 @@ function OfferRow({ o, canSell, onSell, onChange }: { o: PackageOffer; canSell: 
           <b>{naira(o.priceKobo / 100)}</b>
           {savedKobo > 0 && <span className="text-ink-muted"> instead of {naira(usualKobo / 100)}</span>}
         </span>
-        <span className="text-caption block text-ink-muted">They have {monthsWord(o.months)} to use it</span>
+        <span className="text-caption block text-ink-muted">They have {monthsWord(o.months)} to use it{canSell && o.eachKobo !== null ? (o.onPage ? " · on your page" : " · hidden from your page") : ""}</span>
       </div>
       {o.eachKobo === null ? (
         <p className="text-caption rounded-md bg-gold-soft px-3 py-2">This service or its price isn&apos;t on your page any more. Tap More, then Change.</p>
@@ -187,6 +194,9 @@ function OfferRow({ o, canSell, onSell, onChange }: { o: PackageOffer; canSell: 
         <div className="flex flex-wrap gap-2">
           <button type="button" className={SMALL} onClick={onChange}>
             <Pencil size={16} aria-hidden="true" /> Change
+          </button>
+          <button type="button" className={SMALL} disabled={pending} onClick={show}>
+            {o.onPage ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />} {o.onPage ? "Hide from your page" : "Show on your page"}
           </button>
           <button type="button" className={`${SMALL} text-danger`} disabled={pending} onClick={remove}>
             {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <X size={16} aria-hidden="true" />} Stop selling it
@@ -244,7 +254,7 @@ function SoldRow({ s, today, businessName, site, onSaid }: { s: SoldPackage; tod
             </span>
           </>
         ) : (
-          <span className={`text-body font-semibold ${st === "says_paid" ? "text-brand" : "text-ink-muted"}`}>{STATE[st]}</span>
+          <span className={`text-body font-semibold ${st === "says_paid" ? "text-brand" : "text-ink-muted"}`}>{st === "waiting" && s.boughtOnline ? "Picked it on your page, not paid yet" : STATE[st]}</span>
         )}
       </div>
 

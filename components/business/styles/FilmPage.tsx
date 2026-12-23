@@ -228,6 +228,7 @@ export function FilmPage(props: StylePageProps) {
                 </div>
               ))}
             </ServiceTabs>
+            {props.packages}
             {d.rules.length > 0 && <p className="fm-rules fm-mono">{d.rules.join("  ·  ")}</p>}
           </div>
         </section>

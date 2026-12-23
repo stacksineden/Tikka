@@ -51,6 +51,8 @@ export const LIMITS = {
   quote_accept: [{ max: 10, seconds: 3600 }, { max: 120, seconds: 3600 }],
   // Asking for a quote from the business page (lib/quote-requests.ts).
   quote_request: [{ max: 6, seconds: 3600 }, { max: 60, seconds: 3600 }],
+  // Buying a prepaid package on the business page (lib/packages.ts).
+  package_buy: [{ max: 6, seconds: 3600 }, { max: 60, seconds: 3600 }],
   // Starting a checkout on a pay link.
   pay: [{ max: 10, seconds: 3600 }, { max: 120, seconds: 3600 }],
   enquiry: [{ max: 5, seconds: 3600 }, { max: 40, seconds: 3600 }],

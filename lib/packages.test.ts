@@ -4,12 +4,12 @@ import { countedVisits } from "./loyalty";
 import { billLine, bookingBill } from "./bill";
 import type { Sale } from "./ledger";
 import type { Booking } from "./bookings";
-import { coveredBookings, dueAfterVisit, eachToday, lastDayFrom, packageChoices, packageFor, packageLeftMessage, packageOfferMessage, packageProblem, packageSaving, soldState, suggestPrice, usedLine, visitsOwed, type SoldPackage } from "./packages";
+import { coveredBookings, dueAfterVisit, eachToday, lastDayFrom, packageChoices, packageFor, packageLeftMessage, packageNudges, packageOfferMessage, packageProblem, packageSaving, soldState, suggestPrice, usedLine, visitsOwed, type SoldPackage } from "./packages";
 import type { ServiceItem } from "./types";
 
 const sold = (over: Partial<SoldPackage> = {}): SoldPackage => ({
   id: "p1", token: "t", phone: "+2348030000001", name: "Ada Obi", service: "Gel nails", visits: 5, priceKobo: 6_500_000, eachKobo: 1_500_000, months: 6,
-  createdAt: "2026-12-23T09:00:00Z", startedAt: "2026-12-23T09:00:00Z", lastDay: "2027-06-23", byHand: false, cancelled: false, saysPaid: false, uses: [], ...over,
+  createdAt: "2026-12-23T09:00:00Z", startedAt: "2026-12-23T09:00:00Z", lastDay: "2027-06-23", byHand: false, cancelled: false, saysPaid: false, boughtOnline: false, uses: [], ...over,
 });
 const use = (day: string, missed = false) => ({ id: day, day, missed });
 const services = [
@@ -138,5 +138,38 @@ describe("the money once, the visits as visits", () => {
     expect(billLine(bookingBill(booking, used))).toBe("Paid with their package");
     expect(billLine(bookingBill(booking, { ...used, totalKobo: 500_000 }))).toBe("Package visit · ₦5,000 left for extras");
     expect(billLine(bookingBill(booking, { ...used, totalKobo: 500_000, payments: [{ at: "x", kobo: 500_000, method: "cash" }] }))).toBe("Package visit · ₦5,000 paid for extras");
+  });
+});
+
+describe("reminders", () => {
+  const go = (list: SoldPackage[], now: string, booked = new Map<string, number>()) =>
+    packageNudges(list, booked, { now: new Date(now), today: now.slice(0, 10), business: "Glow", site: "https://usetikka.com" });
+  it("asks 3 weeks before the end, then once more in the last week", () => {
+    const s = sold({ uses: [use("2027-01-05"), use("2027-02-05"), use("2027-03-05")] });
+    expect(go([s], "2027-05-20T09:00:00Z")).toEqual([]);
+    const [soon] = go([s], "2027-06-02T09:00:00Z");
+    expect(soon).toMatchObject({ stage: "soon", ref: "p1:2027-06-23:soon", title: "Ada has 2 visits left", detail: "Gel nails · 3 weeks to use them" });
+    expect(soon.message).toBe("Hi Ada, it's Glow. You still have 2 visits for Gel nails, already paid for. Please use them by 23 June 2027. Shall I book you in? Or pick a time here: https://usetikka.com/pk/t");
+    expect(go([s], "2027-06-18T09:00:00Z")[0]).toMatchObject({ stage: "last", detail: "Gel nails · 5 days to use them" });
+    expect(go([s], "2027-06-23T09:00:00Z")[0].message).toContain("Today is the last day.");
+    expect(go([s], "2027-06-24T09:00:00Z")).toEqual([]);
+  });
+  it("leaves out visits already booked, and gives a one-month package two weeks", () => {
+    const s = sold({ uses: [use("2027-01-05"), use("2027-02-05"), use("2027-03-05")] });
+    expect(go([s], "2027-06-02T09:00:00Z", new Map([["p1", 1]]))[0].title).toBe("Ada has 1 visit left");
+    expect(go([s], "2027-06-02T09:00:00Z", new Map([["p1", 2]]))).toEqual([]);
+    expect(go([sold({ months: 1, lastDay: "2027-01-23" })], "2027-01-05T09:00:00Z")).toEqual([]);
+    expect(go([sold({ months: 1, lastDay: "2027-01-23" })], "2027-01-09T09:00:00Z")).toHaveLength(1);
+  });
+  it("helps someone who bought on the page book, and asks who hasn't paid", () => {
+    expect(go([sold({ boughtOnline: true })], "2026-12-23T12:00:00Z")[0].stage).toBe("bought");
+    expect(go([sold()], "2026-12-23T12:00:00Z")).toEqual([]);
+    const waiting = sold({ id: "w", boughtOnline: true, startedAt: undefined, lastDay: undefined });
+    expect(go([waiting], "2026-12-23T09:30:00Z")).toEqual([]);
+    expect(go([waiting], "2026-12-23T11:00:00Z")[0].stage).toBe("unpaid");
+    expect(go([waiting], "2026-12-27T11:00:00Z")).toEqual([]);
+    // Paid for another one since: only the thank-you.
+    expect(go([waiting, sold({ boughtOnline: true, createdAt: "2026-12-23T09:10:00Z" })], "2026-12-23T12:00:00Z").map((x) => x.stage)).toEqual(["bought"]);
+    expect(go([{ ...waiting, saysPaid: true }], "2026-12-23T11:00:00Z")).toEqual([]);
   });
 });

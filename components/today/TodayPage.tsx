@@ -13,7 +13,7 @@ import { getLedger } from "@/lib/ledger-data";
 import { getClients } from "@/lib/clients-data";
 import { nameFor, namesByPhone, tikkaUseBy } from "@/lib/clients";
 import { owedList, owedOf, paidOf } from "@/lib/ledger";
-import { dueAfterVisit, eachToday, packageFor, packageService, soldState, visitsLeft } from "@/lib/packages";
+import { coveredBookings, dueAfterVisit, eachToday, packageFor, packageNudges, packageService, soldState, visitsLeft } from "@/lib/packages";
 import { getPackages } from "@/lib/packages-data";
 import { getDrops, getLeads, isDbId } from "@/lib/data";
 import { currentDropId } from "@/lib/follow-up";
@@ -314,6 +314,12 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           payments: transfers.length + maybePaid.length + partPaid.length,
           quoteRequests: (await getQuoteRequests(user, business).catch(() => [])).map((r) => ({ name: r.firstName, service: r.service })),
           owed: owedList(ledger).map(({ sale, owedKobo }) => ({ saleId: sale.id, phone: sale.phone, name: who(sale.phone, sale.name), item: sale.item, owedKobo, at: sale.at, linkWaiting: linkWaiting.has(sale.id) })),
+          packages: packageNudges(
+            packages.sold.map((s) => ({ ...s, name: who(s.phone, s.name) })),
+            // Visits already booked don't need a reminder.
+            [...coveredBookings(packages.sold, nearby.filter((b) => (b.status === "booked" || b.status === "arrived") && !b.claimId && !paidFor.has(b.id)), (iso) => watParts(iso).day).values()].reduce((m, p) => m.set(p.id, (m.get(p.id) ?? 0) + 1), new Map<string, number>()),
+            { now, today, business: business.name, site: siteUrl() },
+          ),
           // Paid in parts: asking for the next payment is Tikka Plus.
           parts:
             !real || plusLeft > 0
