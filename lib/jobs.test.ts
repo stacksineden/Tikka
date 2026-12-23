@@ -189,3 +189,15 @@ describe("didn't finish booking", () => {
     expect(list[2].free).toBeUndefined();
   });
 });
+
+describe("last month's report", () => {
+  const report = { month: "2026-12", name: "December", line: "14 customers came in, 5 of them new", full: true };
+  it("doesn't promise Free the whole report", () => {
+    expect(jobs({ ...base, report: { ...report, full: false } }).find((x) => x.kind === "report")?.title).toBe("Your December in numbers");
+  });
+  it("shows for everyone until it's opened", () => {
+    const j = jobs({ ...base, report }).find((x) => x.kind === "report");
+    expect(j).toMatchObject({ title: "Your December report is ready", detail: report.line, free: true, href: "/app/report?m=2026-12" });
+    expect(jobs({ ...base, report, marks: [{ kind: "report", ref: "2026-12", skipped: false, at: "2027-01-01T10:00:00Z" }] }).some((x) => x.kind === "report")).toBe(false);
+  });
+});

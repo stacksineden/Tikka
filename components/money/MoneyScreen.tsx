@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Bell, ChevronDown, ChevronRight, CircleAlert, Download, Moon } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Bell, ChartColumn, ChevronDown, ChevronRight, CircleAlert, Download, Moon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { StayFresh } from "@/components/payments/StayFresh";
@@ -139,6 +139,14 @@ export function MoneyView({
           )}
           <AddExpenseButton />
           <DayByDay days={r.days} today={today} />
+          <Link href="/app/report" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+            <ChartColumn size={20} className="shrink-0 text-brand" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <b className="block">Monthly report</b>
+              <span className="text-caption block text-ink-muted">Your month in plain words, and a PDF for your accountant.</span>
+            </span>
+            <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
+          </Link>
         </div>
 
         <aside className="grid gap-5" aria-label="More about your money">

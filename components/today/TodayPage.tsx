@@ -40,6 +40,8 @@ import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
 import { SEARCH_PITCH, SPARK_ON } from "@/lib/features";
+import { monthName } from "@/lib/month-report";
+import { reportNews } from "@/lib/month-report-data";
 import { assistantName } from "@/lib/assistant-name";
 import { newExperience } from "@/lib/experience";
 import { dbPlusState } from "@/lib/plus-db";
@@ -280,6 +282,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     SPARK_ON && followUpPage && newExperience(business) && (!real || plusLeft > 0)
       ? setupJobs({ business, gaps: followUpPage.services, aftercare: followUpPage.aftercare, backOffer: followUpPage.backOffer, marks: jobMarks, now: new Date() })
       : [];
+  // Last month's report, for the first 10 days of a month (lib/month-report.ts).
+  const news = user.role === "owner" ? reportNews(clients, ledger, now) : null;
   // Things to do (lib/jobs.ts): one list of what to do now, owners only (it holds numbers). It takes
   // over the cards for payments to check, Follow up and Tikkas ending; "Didn't finish paying" keeps
   // its own card (it confirms transfers in place).
@@ -305,6 +309,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           canBook: real ? !!setup?.enabled : business.services.length > 0,
           marks: jobMarks,
           setup: setupList.length ? { count: setupList.length, first: setupList[0].title, assistant: assistantName(business), ask: SETUP_ASK } : null,
+          report: news ? { month: news.month, name: monthName(news.month), line: news.line, full: !real || plusLeft > 0 } : null,
           // Today's status idea (Tikka Plus): only its title here, so no free times are read.
           status: !real || plusLeft > 0 ? { title: statusToday(await statusInput(user, business, now)).title } : null,
         })
