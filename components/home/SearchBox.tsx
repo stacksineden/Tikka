@@ -148,7 +148,7 @@ export function SearchBox({ initial, variant = "hero" }: { initial?: Partial<Sea
             <span className="text-label">Find and book</span>
             <span className="w-11" />
           </div>
-          <div className="grid flex-1 content-start gap-3 overflow-y-auto px-3 pb-4">
+          <div className="grid flex-1 auto-rows-max content-start gap-3 overflow-y-auto px-3 pb-4">
             <SheetCard open={step === "what"} title="What do you need?" label="What" summary={what || "Anything"} onOpen={() => setStep("what")}>
               <WhatStep q={q} set={set} />
             </SheetCard>

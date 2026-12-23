@@ -436,7 +436,7 @@ export function BookingFlow({
             </div>
           )}
 
-          <div className="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-6">
+          <div className="grid flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-6">
             {step !== "pay" && (
               <div className="grid gap-1">
                 <span className="text-caption font-semibold tracking-[0.08em] uppercase" style={{ color: "var(--bf-acc)" }}>
@@ -868,11 +868,13 @@ export function BookingFlow({
 
           {step !== "pay" && (
             <div className="flex items-center gap-3 border-t border-line px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))]">
-              <div className="min-w-0 flex-1">
+              {/* The amounts keep their width; on a narrow phone the button's words wrap instead. */}
+              <div className="flex-1 shrink-0">
                 {step === "review" && price.depositNaira > 0 ? (
                   <>
-                    <span className="text-caption text-ink-muted">To pay now · total {naira(price.totalNaira)}</span>
+                    <span className="text-caption block whitespace-nowrap text-ink-muted">To pay now</span>
                     <b className="text-code block text-lg">{naira(payNow)}</b>
+                    <span className="text-caption block whitespace-nowrap text-ink-muted">Total {naira(price.totalNaira)}</span>
                   </>
                 ) : (
                   <>
@@ -883,7 +885,7 @@ export function BookingFlow({
               </div>
               <button
                 type="button"
-                className="btn btn-lg shrink-0 rounded-pill bg-(--bf-acc) text-(--bf-on-acc) hover:bg-(--bf-acc)"
+                className="btn btn-lg min-w-0 rounded-pill bg-(--bf-acc) px-4.5 sm:px-7 text-(--bf-on-acc) hover:bg-(--bf-acc)"
                 disabled={!ready[step] || busy}
                 onClick={step === "review" ? (price.depositNaira > 0 && !b.live ? next : pay) : next}
               >
@@ -931,7 +933,7 @@ function ServicePick({ business, services, onPick, onClose }: { business: string
       </div>
       {/* One column no wider than the sheet: the tabs row's full width used to stretch it, so the
           whole list scrolled sideways and cut off the title and descriptions. */}
-      <div className="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-6">
+      <div className="grid flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-6">
         <div className="grid gap-1">
           <span className="text-caption font-semibold tracking-[0.08em] uppercase" style={{ color: "var(--bf-acc)" }}>
             {business}
@@ -1076,7 +1078,7 @@ function TikkaStart({ tikka, business, services, onPick, onClose }: { tikka: Flo
           <X size={22} aria-hidden="true" />
         </button>
       </div>
-      <div className="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-6">
+      <div className="grid flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-6">
         <div className="grid gap-1">
           <span className="text-caption font-semibold tracking-[0.08em] uppercase" style={{ color: "var(--bf-acc)" }}>
             {business}

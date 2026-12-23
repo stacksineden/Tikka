@@ -7,6 +7,7 @@ import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
 import { PLUS_FEATURES, PLUS_GUARANTEE, SETUP_PRICE_KOBO } from "@/lib/plus";
 import { setupWhatsApp } from "@/lib/studio-shared";
 import { storesLink } from "@/lib/stores";
+import { storiesToShow } from "@/lib/stories";
 import { lastDayLabel, type PlusSale } from "@/lib/promo";
 import { SaleOnly } from "@/components/promo/SaleOnly";
 import { FEE_HEADLINE, FEE_HOW, TIKKA_FEE_LINE } from "@/lib/fees";
@@ -267,6 +268,63 @@ export function BizManager({ transfers = false }: { transfers?: boolean }) {
             <p className="text-body mt-1.5 text-on-night-muted">Ask in plain words and it finds these for you, writes the messages and fills your empty slots. Part of Tikka Plus.</p>
           </li>
         </ul>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- What businesses say */
+
+/**
+ * Real owners' words, right before the price (lib/stories.ts: only with their yes), and what one
+ * drop did for a makeup artist (the same result as on the Tikka Plus page).
+ */
+export function BizStories() {
+  const stories = storiesToShow();
+  if (!stories.length) return null;
+  const drop = [
+    ["21", "people claimed"],
+    ["10", "new customers came in"],
+    ["₦230,000+", "spent by those customers"],
+  ];
+  return (
+    <section id="stories" className="scroll-mt-6 bg-surface px-5 py-14 sm:px-6 sm:py-20">
+      <div className="mx-auto max-w-6xl">
+        <Eyebrow>From business owners</Eyebrow>
+        <h2 className="mt-3 text-heading sm:text-display-lg">What businesses say</h2>
+        <div className="mt-8 grid gap-4 lg:grid-cols-2">
+          {stories.map((s) => (
+            <figure key={s.slug} className="flex flex-col justify-between gap-6 rounded-card border border-line bg-surface-raised p-5 sm:p-8">
+              <blockquote className="text-[22px] leading-snug font-bold tracking-[-0.01em] sm:text-[26px]">“{s.quote}”</blockquote>
+              <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <span>
+                  <span className="text-title block">
+                    {s.name}, {s.business}
+                  </span>
+                  <span className="text-body text-ink-muted">{s.place}</span>
+                </span>
+                <Link href={`/${s.slug}`} className="text-label inline-flex min-h-11 items-center text-brand underline underline-offset-4">
+                  See their page
+                </Link>
+              </figcaption>
+            </figure>
+          ))}
+          <div className="flex flex-col justify-between gap-6 rounded-card bg-brand-soft p-5 sm:p-8">
+            <div>
+              <h3 className="text-title">One makeup artist&apos;s drop</h3>
+              <p className="text-body mt-1.5 text-ink-muted">A drop is a small batch of rewards you share to bring new customers in. It comes with Tikka Plus.</p>
+            </div>
+            <dl className="grid gap-3">
+              {drop.map(([n, label]) => (
+                <div key={label} className="flex flex-row-reverse items-baseline justify-between gap-4 border-t border-line pt-3">
+                  <dt className="text-body text-right">{label}</dt>
+                  <dd className="text-[26px] leading-none font-extrabold tracking-[-0.01em]">{n}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-caption text-ink-muted">The gifts cost about ₦45,000. Results differ from business to business.</p>
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -259,7 +259,7 @@ function SetupServiceSheet({
           </button>
         </div>
 
-        <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto overscroll-contain px-4 py-4">
+        <div className="grid min-h-0 flex-1 auto-rows-max content-start gap-5 overflow-y-auto overscroll-contain px-4 py-4">
           {showIdeas && (
             <div className="grid gap-2">
               <span className="text-label">Tap one to fill it in, or type your own below</span>

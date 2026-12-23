@@ -566,7 +566,7 @@ function ServiceSheet({
           </button>
         </div>
 
-        <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto overscroll-contain px-4 py-4">
+        <div className="grid min-h-0 flex-1 auto-rows-max content-start gap-5 overflow-y-auto overscroll-contain px-4 py-4">
         <Field label="Name">
           <input className="input" value={x.name} maxLength={PAGE_LIMITS.serviceName} placeholder="e.g. Knotless braids" onChange={(e) => patch({ name: e.target.value })} ref={nameRef} enterKeyHint="next" />
         </Field>
