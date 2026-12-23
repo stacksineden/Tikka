@@ -23,7 +23,7 @@ export const STORIES: Story[] = [
     business: "Divora Beauty",
     place: "Apete, Ibadan",
     slug: "divorabeauty",
-    approved: false,
+    approved: true,
   },
 ];
 
