@@ -4,7 +4,7 @@ import { countedVisits } from "./loyalty";
 import { billLine, bookingBill } from "./bill";
 import type { Sale } from "./ledger";
 import type { Booking } from "./bookings";
-import { dueAfterVisit, eachToday, lastDayFrom, packageChoices, packageFor, packageLeftMessage, packageOfferMessage, packageProblem, packageSaving, soldState, suggestPrice, usedLine, visitsOwed, type SoldPackage } from "./packages";
+import { coveredBookings, dueAfterVisit, eachToday, lastDayFrom, packageChoices, packageFor, packageLeftMessage, packageOfferMessage, packageProblem, packageSaving, soldState, suggestPrice, usedLine, visitsOwed, type SoldPackage } from "./packages";
 import type { ServiceItem } from "./types";
 
 const sold = (over: Partial<SoldPackage> = {}): SoldPackage => ({
@@ -78,6 +78,18 @@ describe("its time and its visits", () => {
     expect(packageFor(list, undefined, "Gel nails", "2027-01-05")).toBeNull();
     expect(packageFor(list, "+2348030000001", "Pedicure", "2027-01-05")).toBeNull();
   });
+  it("covers the earliest bookings first, never more than the visits left", () => {
+    const day = (iso: string) => iso.slice(0, 10);
+    const at = (id: string, startsAt: string, service = "Gel nails") => ({ id, phone: "+2348030000001", service, startsAt });
+    const two = sold({ visits: 2 });
+    const list = [at("c", "2027-01-20T10:00:00Z"), at("a", "2027-01-05T10:00:00Z"), at("x", "2027-01-06T10:00:00Z", "Pedicure"), at("b", "2027-01-10T10:00:00Z")];
+    expect([...coveredBookings([two], list, day).keys()]).toEqual(["a", "b"]);
+    // One used already: only the next one.
+    expect([...coveredBookings([{ ...two, uses: [{ id: "u", day: "2026-12-24", missed: false }] }], list, day).keys()]).toEqual(["a"]);
+    // After the last day nothing is covered; a second package picks up where the first stops.
+    expect(coveredBookings([two], [at("z", "2027-07-01T10:00:00Z")], day).size).toBe(0);
+    expect([...coveredBookings([two, sold({ id: "p2", visits: 2, lastDay: "2027-12-01" })], list, day).values()].map((p) => p.id)).toEqual(["p1", "p1", "p2"]);
+  });
   it("leaves only the extras to pay, whatever the price is now", () => {
     expect(dueAfterVisit({ priceKobo: 1_500_000 }, 1_500_000, 1_500_000)).toBe(0);
     expect(dueAfterVisit({ priceKobo: 2_300_000 }, 1_500_000, 1_800_000)).toBe(500_000);
@@ -93,7 +105,7 @@ describe("the words", () => {
     expect(packageOfferMessage("Divora", "Ada Obi", o, "https://x/pk/t")).toBe(
       "Hi Ada, here's your package at Divora: 5 visits for Gel nails, ₦65,000 instead of ₦75,000.\n\nYou pay once, then come any time in the next 6 months.\n\nSee it and pay here: https://x/pk/t",
     );
-    expect(packageLeftMessage("Divora", sold({ uses: [use("a"), use("b"), use("c"), use("d")] }), "u")).toBe("Hi Ada, you have 1 visit left for Gel nails at Divora. Use it by 23 June 2027. See your package here: u");
+    expect(packageLeftMessage("Divora", sold({ uses: [use("a"), use("b"), use("c"), use("d")] }), "u")).toBe("Hi Ada, you have 1 visit left for Gel nails at Divora. Use it by 23 June 2027. See your package and book here: u");
     expect(usedLine("Ada Obi", 3, 0)).toBe("Ada's visit is used. 3 visits left. Nothing to pay.");
     expect(usedLine("Ada", 0, 500_000)).toBe("Ada's visit is used. That was the last one in their package. ₦5,000 left to pay for the extras.");
   });

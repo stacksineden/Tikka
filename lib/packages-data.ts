@@ -9,16 +9,18 @@ import { randomBytes } from "node:crypto";
 import { cache } from "react";
 import { connection } from "next/server";
 import { todayKey, watParts } from "./bookings";
-import { getBookings, markBooking } from "./bookings-data";
+import { demoBookingByToken, getBookingRules, getBookings, markBooking } from "./bookings-data";
 import { getBusiness, getBusinessBySlug, isDbId } from "./data";
 import { getLedger, markDemoSale, recordSale, removeDemoSale } from "./ledger-data";
 import type { PayMethod } from "./ledger";
-import { dueAfterVisit, eachToday, lastDayFrom, packageProblem, packageTitle, visitsLeft, type PackageBook, type PackageInput, type PackageOffer, type SoldPackage } from "./packages";
+import { coveredBookings, dueAfterVisit, eachToday, lastDayFrom, packageProblem, packageTitle, visitsLeft, type PackageBook, type PackageInput, type PackageOffer, type SoldPackage } from "./packages";
 import { cancelDemoPayLink, createDemoPayLink, DEMO_MAX_KOBO, demoPayLinks } from "./paylinks-demo";
+import { bookableOnline } from "./page";
 import { paystackMode } from "./paystack";
 import { demoAllowed } from "./session";
 import { adminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
+import type { Booking } from "./bookings";
 import type { Business, SessionUser } from "./types";
 
 type Owner = Pick<SessionUser, "id" | "role">;
@@ -323,4 +325,110 @@ export async function getPackagePage(token: string): Promise<PackagePage | null>
     eachKobo: Number(r.each_kobo), months: Number(r.months), status: r.status as PackagePage["status"], lastDay: String(r.last_day), payToken: dayOrUndefined(r.pay_token), sent: r.sent === true,
     receiptToken: dayOrUndefined(r.receipt_token), uses: (r.uses as { day: string; missed: boolean }[]) ?? [],
   };
+}
+
+/* ------------------------------------------------------------ booking online with one */
+
+/** Who a package link belongs to (server only: the number never reaches the browser) and what can still be booked. */
+export interface PackageBooker {
+  businessId: string;
+  name: string;
+  phone: string;
+  service: string;
+  option?: string;
+  lastDay: string;
+  /** Visits not used and not already booked. */
+  free: number;
+  worthKobo: number;
+  booked: { token: string; startsAt: string }[];
+}
+
+export const isPackageToken = (t: unknown): t is string => typeof t === "string" && /^(demo-[\w-]{4,40}|[a-z0-9]{12})$/.test(t);
+
+/** The demo's bookings still waiting for a visit, as private.package_ahead() picks them. */
+async function demoWaiting(owner: Owner): Promise<Booking[]> {
+  const now = new Date();
+  const [list, ledger] = await Promise.all([getBookings(owner, new Date(now.getTime() - 12 * 3_600_000), new Date(now.getTime() + 370 * 86_400_000)), getLedger(owner)]);
+  const settled = new Set(ledger.sales.map((s) => s.bookingId).filter(Boolean));
+  return list.filter((x) => (x.status === "booked" || x.status === "arrived") && !x.claimId && !settled.has(x.id));
+}
+
+export async function getPackageBooker(token: string): Promise<PackageBooker | null> {
+  await connection();
+  if (token.startsWith("demo-")) {
+    if (!demoAllowed) return null;
+    const owner = [...demo.entries()].find(([, d]) => d.sold.some((s) => s.token === token))?.[0];
+    const business = owner ? await getBusiness({ id: owner }) : null;
+    if (!owner || !business) return null;
+    const user: Owner = { id: owner, role: "owner" };
+    const d = await demoBook(user);
+    const s = d.sold.find((x) => x.token === token)!;
+    if (!s.startedAt || !s.lastDay) return null;
+    const waiting = (await demoWaiting(user)).filter((x) => x.phone === s.phone && x.service.toLowerCase() === s.service.toLowerCase());
+    return {
+      businessId: business.id, name: s.name, phone: s.phone, service: s.service, option: s.option, lastDay: s.lastDay, worthKobo: Math.max(s.eachKobo, eachToday(business.services, s) ?? 0),
+      free: s.lastDay < todayKey(new Date()) ? 0 : Math.max(0, visitsLeft(s) - waiting.length),
+      booked: waiting.filter((x) => x.status === "booked" && x.viewToken && new Date(x.startsAt).getTime() > Date.now()).map((x) => ({ token: x.viewToken!, startsAt: x.startsAt })),
+    };
+  }
+  if (!isPackageToken(token)) return null;
+  const { data, error } = await adminClient().rpc("package_booker", { p_token: token });
+  if (error || !data) return null;
+  const r = data as Row;
+  return {
+    businessId: String(r.business_id), name: String(r.name), phone: String(r.phone), service: String(r.service), option: (r.option as string | null) ?? undefined, lastDay: String(r.last_day),
+    free: Number(r.free), worthKobo: Number(r.worth_kobo), booked: ((r.booked as Row[] | null) ?? []).map((x) => ({ token: String(x.token), startsAt: String(x.starts_at) })),
+  };
+}
+
+/** What the booking sheet needs to book from a package link: never the number. */
+export interface FlowPackage {
+  token: string;
+  name: string;
+  serviceId: string;
+  option?: number;
+  /** The last WAT day it can be used. */
+  until: string;
+  worthKobo: number;
+}
+
+/** The package's service as this business's page books it today; null: message them instead. */
+export async function packageForSheet(token: string, ownerId: string, b: Business): Promise<FlowPackage | null> {
+  const p = await getPackageBooker(token);
+  if (!p || p.businessId !== b.id || p.free < 1) return null;
+  const svc = b.services.find((s) => s.name.trim().toLowerCase() === p.service.trim().toLowerCase());
+  if (!svc?.id || !bookableOnline(svc) || b.actions.some((a) => a.kind === "book" && a.value.trim())) return null;
+  const option = p.option ? (svc.options ?? []).findIndex((o) => o.label.toLowerCase() === p.option!.toLowerCase()) : undefined;
+  if (option === -1 || !(await getBookingRules(ownerId, b))) return null;
+  return { token, name: p.name, serviceId: svc.id, option, until: p.lastDay, worthKobo: p.worthKobo };
+}
+
+/** Demo only: what a visit covers for a typed number, or null (private.package_cover()). */
+export async function demoPackageCover(ownerId: string, b: Business, phone: string, service: string, startsAt: string): Promise<number | null> {
+  const user: Owner = { id: ownerId, role: "owner" };
+  const { sold } = await demoBook(user);
+  const mine = { id: "~new", phone, service, startsAt };
+  // The new one goes last: visits already spoken for come first, whatever their day.
+  const waiting = (await demoWaiting(user)).filter((x) => x.phone === phone && x.service.toLowerCase() === service.toLowerCase());
+  const left = sold.filter((s) => s.phone === phone && s.startedAt && (s.lastDay ?? "") >= watParts(startsAt).day && s.service.toLowerCase() === service.toLowerCase()).reduce((n, s) => n + visitsLeft(s), 0);
+  if (left <= waiting.length) return null;
+  const p = coveredBookings(sold, [mine], (iso) => watParts(iso).day).get(mine.id);
+  return p ? Math.max(p.eachKobo, eachToday(b.services, p) ?? 0) : null;
+}
+
+/** What a booking's pass says about their package: used, or a visit covers it (only extras left). Server only. */
+export async function getBookingPackage(token: string): Promise<{ used: boolean; leftKobo: number } | null> {
+  const mine = demoBookingByToken(token);
+  if (mine) {
+    const user: Owner = { id: mine.ownerId, role: "owner" };
+    const sale = (await getLedger(user)).sales.find((s) => s.bookingId === mine.booking.id);
+    if (sale) return sale.packageUse ? { used: true, leftKobo: Math.max(0, sale.totalKobo - sale.payments.reduce((n, x) => n + x.kobo, 0)) } : null;
+    const [{ sold }, waiting, b] = await Promise.all([demoBook(user), demoWaiting(user), getBusiness({ id: mine.ownerId })]);
+    const p = coveredBookings(sold, waiting, (iso) => watParts(iso).day).get(mine.booking.id);
+    return p && b ? { used: false, leftKobo: dueAfterVisit(mine.booking, p.eachKobo, eachToday(b.services, p)) } : null;
+  }
+  const { data, error } = await adminClient().rpc("booking_package", { p_token: token });
+  if (error || !data) return null;
+  const r = data as Row;
+  return { used: r.used === true, leftKobo: Number(r.left_kobo) };
 }

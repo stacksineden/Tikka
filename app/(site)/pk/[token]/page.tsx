@@ -11,7 +11,9 @@ import { LoadingGrid } from "@/components/ui/Loading";
 import { whatsappLink } from "@/lib/booking";
 import { naira } from "@/lib/format";
 import { longDay, monthsWord, packageSaving, packageService, visitsWord } from "@/lib/packages";
-import { getPackagePage } from "@/lib/packages-data";
+import { dateBlock } from "@/lib/bookings";
+import { getBusinessBySlug } from "@/lib/data";
+import { getPackageBooker, getPackagePage, packageForSheet } from "@/lib/packages-data";
 import { bookingNumber } from "@/lib/page";
 import { siteUrl } from "@/lib/supabase/env";
 
@@ -40,9 +42,13 @@ async function Package({ params }: { params: PageProps<"/pk/[token]">["params"] 
   const over = p.status === "paid" && left > 0 && p.lastDay < today;
   const { usualKobo, savedKobo } = packageSaving(p);
   const good = p.status === "paid" && left > 0 && !over;
+  // Book a visit opens their booking page with the package on; without online booking it's a WhatsApp message.
+  const [booker, found] = good ? await Promise.all([getPackageBooker(token), getBusinessBySlug(b.slug)]) : [null, null];
+  const booked = booker?.booked ?? [];
+  const online = good && found ? !!(await packageForSheet(token, found.ownerId, found.business)) : false;
   const url = `${siteUrl()}/pk/${token}`;
   const what = packageService(p);
-  const message = good
+  const message = good && !online && booked.length < left
     ? `Hi ${b.name}, it's ${p.name}. I'd like to book a visit from my package (${what}). ${url}`
     : `Hi ${b.name}, it's ${p.name}. I have a question about my package (${what}). ${url}`;
 
@@ -124,6 +130,32 @@ async function Package({ params }: { params: PageProps<"/pk/[token]">["params"] 
                   )}
                 </span>
               </p>
+              {booked.length > 0 && (
+                <div>
+                  <h2 className="text-label mb-1">Booked</h2>
+                  <ul className="divide-y divide-line">
+                    {booked.map((x) => {
+                      const d = dateBlock(x.startsAt);
+                      return (
+                        <li key={x.token}>
+                          <Link href={`/bk/${x.token}`} className="text-body flex min-h-11 items-center justify-between gap-3">
+                            <span className="font-semibold">
+                              {d.weekday.slice(0, 3)} {d.day} {d.month}, {d.time}
+                            </span>
+                            <span className="text-ink-muted">See booking</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+              {online && (
+                <Link href={`/${b.slug}?package=${token}`} className="biz-btn min-h-14 w-full" style={{ background: "var(--biz)", color: "var(--on-biz)" }}>
+                  Book a visit
+                </Link>
+              )}
+              {good && !online && booked.length >= left && <p className="text-body text-ink-muted">All your visits are booked. You can move one from its booking.</p>}
               {p.uses.length > 0 && (
                 <div>
                   <h2 className="text-label mb-1">Your visits</h2>
@@ -158,7 +190,7 @@ async function Package({ params }: { params: PageProps<"/pk/[token]">["params"] 
       {number && (
         <a href={whatsappLink(number, message)} target="_blank" rel="noopener noreferrer" className="biz-btn min-h-12 w-full border border-line-strong">
           <ActionIcon kind="whatsapp" />
-          {good ? "Book a visit" : `Message ${b.name}`}
+          {good && !online && booked.length < left ? "Book a visit" : `Message ${b.name}`}
         </a>
       )}
     </div>

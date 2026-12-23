@@ -16,7 +16,7 @@ export interface Bill {
   saleId?: string;
   /** That sale's own numbers, without the deposit: what Take payment works on (like People who owe you). */
   sale?: { totalKobo: number; paidKobo: number; item: string };
-  /** Settled with a visit from their prepaid package (lib/packages.ts): the total is only the extras. */
+  /** A visit from their prepaid package covers it, or settled it (lib/packages.ts): only extras are left to pay. */
   package?: boolean;
 }
 

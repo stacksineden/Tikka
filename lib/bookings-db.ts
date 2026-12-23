@@ -256,6 +256,8 @@ export async function dbBookTimeV2(input: {
 }
 
 export interface ServerPrice {
+  /** A visit from their prepaid package covers this much: no deposit, only anything above it on the day. */
+  packageKobo?: number;
   totalKobo: number;
   depositKobo: number;
   depositCounts: boolean;
@@ -273,8 +275,8 @@ export interface ServerPrice {
  * price_booking(): what the sheet shows before Pay, the same sums book_time_v2() charges. With the
  * customer's number (the 5-argument form, server only) it says whether they pay in full.
  */
-export async function dbPriceBooking(businessId: string, serviceId: string, choice: ChoiceInput, mode: "test" | "live" | null, phone?: string | null): Promise<ServerPrice | null> {
-  const { data, error } = await adminClient().rpc("price_booking", { p_business: businessId, p_service: serviceId, p_choice: choice, p_mode: mode, p_phone: phone ?? null });
+export async function dbPriceBooking(businessId: string, serviceId: string, choice: ChoiceInput, mode: "test" | "live" | null, phone?: string | null, startsAt?: string | null): Promise<ServerPrice | null> {
+  const { data, error } = await adminClient().rpc("price_booking", { p_business: businessId, p_service: serviceId, p_choice: choice, p_mode: mode, p_phone: phone ?? null, ...(startsAt ? { p_start: startsAt } : {}) });
   if (error || !data) return null;
   const r = data as Row;
   return {
@@ -284,6 +286,7 @@ export async function dbPriceBooking(businessId: string, serviceId: string, choi
     minutes: Number(r.minutes),
     gapMinutes: Number(r.gap_minutes ?? 0),
     full: r.full === true,
+    packageKobo: r.package_kobo == null ? undefined : Number(r.package_kobo),
     payBy: r.pay_by === "transfer" || r.pay_by === "paystack" ? r.pay_by : null,
     cardToo: r.card_too === true,
   };

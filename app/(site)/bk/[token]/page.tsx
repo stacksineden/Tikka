@@ -21,6 +21,7 @@ import { getBookingPass, getPassReview, passBooking } from "@/lib/bookings-data"
 import { PayPart } from "@/components/bookings/PayPart";
 import { PlanSteps } from "@/components/bookings/PlanSteps";
 import { nextStep, planSteps, todayWat } from "@/lib/quote-parts";
+import { getBookingPackage } from "@/lib/packages-data";
 import { PassReview } from "@/components/bookings/PassReview";
 import { ComeBackCard } from "@/components/claim/ComeBack";
 import { getComeBack } from "@/lib/come-back";
@@ -68,6 +69,8 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
   const review = pass.status === "arrived" ? await getPassReview(token) : null;
   // After they came in: their next visit, the next-visit reward and the loyalty card (the second visit).
   const comeBack = pass.status === "arrived" ? await getComeBack("booking", token) : null;
+  // Covered by a visit from their prepaid package: nothing to pay but the extras.
+  const pack = await getBookingPackage(token);
   const b = pass.business;
   const number = bookingNumber(b);
   const cancelled = pass.status === "cancelled";
@@ -138,7 +141,15 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
             <dt className="sr-only">Where</dt>
             <dd>{pass.homeArea || pass.home ? `${b.name} comes to you${pass.homeArea ? `: ${pass.homeArea}` : " at the address you gave"}` : `${b.name}, ${b.address || place(b.area, b.city)}`}</dd>
           </div>
-          {byOwner ? (
+          {pack ? (
+            <div className="bk-row flex items-start gap-2.5" style={{ "--i": 2 } as React.CSSProperties}>
+              <Wallet size={17} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
+              <dt className="sr-only">Payment</dt>
+              <dd className="text-body font-semibold">
+                Paid with your package{pack.leftKobo > 0 ? ` · ${naira(pack.leftKobo / 100)} to pay on the day for the extras` : " · nothing to pay"}
+              </dd>
+            </div>
+          ) : byOwner ? (
             <div className="bk-row flex items-start gap-2.5" style={{ "--i": 2 } as React.CSSProperties}>
               <Wallet size={17} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
               <dt className="sr-only">Payment</dt>

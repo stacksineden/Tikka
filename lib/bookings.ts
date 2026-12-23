@@ -124,6 +124,8 @@ export const PROBLEM_TEXT: Record<string, string> = {
   cancelled: "That booking was cancelled.",
   bad_time: "Pick an end after the start.",
   bad_item: "Say what it is and how much.",
+  package_booked: "All the visits left in your package are already booked.",
+  package_ended: "Pick a day before your package ends.",
 };
 
 /** "2026-11-15" + 840 (2:00pm WAT) → the instant, as ms. */
