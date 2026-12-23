@@ -44,6 +44,7 @@ export const PLUS_FEATURES = [
   "Your best days and quiet days, and which services pay best for your time, with Spark finding people for the quiet ones",
   "A business statement: up to 12 months of what you earned, on one page you can give a bank or a lender",
   "Your whole team: see who's doing each booking and who's free, and each person sees their own day",
+  "Team pay: what each person has earned from the jobs they did, added up for you",
   "Where your page visitors come from",
   "Room for 60 new photos and videos of your work every month",
   "On the 3-month plan: your own web address, with no \u201cMade with Tikka\u201d",
