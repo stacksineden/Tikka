@@ -393,7 +393,7 @@ export async function saveBookingSettings(
  */
 export async function bookTimeV2(
   slug: string,
-  input: { serviceId: string; startsAt: string; choice: BookingChoice; firstName: string; phone: string; address?: string; area?: string; answers?: string; tikka?: string },
+  input: { serviceId: string; startsAt: string; choice: BookingChoice; firstName: string; phone: string; address?: string; area?: string; answers?: string; tikka?: string; covered?: boolean },
 ): Promise<BookResult> {
   const found = await getBusinessBySlug(slug);
   if (!found || isDbId(found.ownerId) || !found.business.trades?.length) return { kind: "not_found" };
@@ -417,9 +417,9 @@ export async function bookTimeV2(
   const zone = home ? (input.choice.zone ?? "city") : undefined;
   const travel = home ? zoneFee(business, zone!) : 0;
   if (travel === null) return { kind: "not_found" };
-  const price = priceBooking(svc, { ...input.choice, home, zone }, travel, tikka ? undefined : d.setup.deposit);
+  const price = priceBooking(svc, { ...input.choice, home, zone }, travel, tikka || input.covered ? undefined : d.setup.deposit);
   // Missed bookings here before (no-show protection): the whole price now, counted towards the bill.
-  const full = !tikka && price.totalNaira >= 1000 && demoPaysInFullFor(d, who.phone);
+  const full = !tikka && !input.covered && price.totalNaira >= 1000 && demoPaysInFullFor(d, who.phone);
   if (full) Object.assign(price, { depositNaira: price.totalNaira, restNaira: 0 });
   let end: Date;
   if (svc.eventDay) {
@@ -671,6 +671,15 @@ export async function changeFromPass(token: string, change: { kind: "cancel" } |
   }
   // A real booking (docs/DB_MOVE.md step 2): change_from_pass() checks the notice and the free time.
   return dbChangeFromPass(token, change);
+}
+
+/** A demo booking by its pass link, and whose it is. */
+export function demoBookingByToken(token: string): { ownerId: string; booking: Booking } | null {
+  for (const [ownerId, d] of demo) {
+    const booking = d.bookings.find((x) => x.viewToken === token);
+    if (booking) return { ownerId, booking };
+  }
+  return null;
 }
 
 /** The pass's booking, for moving it (its business and service): the demo store, else the database. */

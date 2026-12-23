@@ -35,6 +35,8 @@ import type { Business } from "@/lib/types";
 import { newExperience } from "@/lib/experience";
 import { needsPrice } from "@/lib/page";
 import { bookingBill } from "@/lib/bill";
+import { coveredBookings, dueAfterVisit, eachToday } from "@/lib/packages";
+import { getPackages } from "@/lib/packages-data";
 import { getLedger } from "@/lib/ledger-data";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { payLinkLimit } from "@/lib/paylinks-data";
@@ -166,7 +168,17 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
   // Each booking's money in one line: total, paid and left (marked paid: from its sale).
   const ledger = await getLedger(user);
   const saleFor = new Map(ledger.sales.filter((s) => s.bookingId).map((s) => [s.bookingId!, s]));
-  const bills = Object.fromEntries(list.map((x) => [x.id, bookingBill(x, saleFor.get(x.id))]));
+  // A visit from their prepaid package covers it: only extras are left to pay (lib/packages.ts).
+  const packages = await getPackages(user, b).catch(() => ({ offers: [], sold: [] }));
+  const waiting = list.filter((x) => (x.status === "booked" || x.status === "arrived") && !x.claimId && !saleFor.has(x.id) && new Date(x.startsAt).getTime() > now.getTime() - 12 * 3_600_000);
+  const covered = coveredBookings(packages.sold, waiting, (iso) => watParts(iso).day);
+  const bills = Object.fromEntries(
+    list.map((x) => {
+      const bill = bookingBill(x, saleFor.get(x.id));
+      const p = covered.get(x.id);
+      return [x.id, p ? { ...bill, package: true, paidKobo: x.depositPaidKobo ?? 0, leftKobo: dueAfterVisit(x, p.eachKobo, eachToday(b.services, p)) } : bill];
+    }),
+  );
   // "Book them in" from a customer's page: Add a booking opens with their name and number, and their
   // Tikka (not used, not run out, not booked yet) to book it for. Owners only (getClient()).
   const forKey = typeof sp.for === "string" ? sp.for.slice(0, 80) : null;

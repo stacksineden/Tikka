@@ -113,6 +113,23 @@ export function packageFor(sold: SoldPackage[], phone: string | undefined, servi
   );
 }
 
+/**
+ * Which bookings still to come a visit covers, the earliest first, never more than the visits left
+ * (private.package_left() and package_ahead() in the database). For bookings with no bill yet.
+ */
+export function coveredBookings<B extends { id: string; phone?: string | null; service: string; startsAt: string }>(sold: SoldPackage[], bookings: B[], dayOf: (iso: string) => string): Map<string, SoldPackage> {
+  const taken = new Map<string, number>();
+  const out = new Map<string, SoldPackage>();
+  for (const b of [...bookings].sort((x, y) => x.startsAt.localeCompare(y.startsAt) || x.id.localeCompare(y.id))) {
+    const free = sold.filter((s) => visitsLeft(s) > (taken.get(s.id) ?? 0));
+    const p = packageFor(free, b.phone ?? undefined, b.service, dayOf(b.startsAt));
+    if (!p) continue;
+    taken.set(p.id, (taken.get(p.id) ?? 0) + 1);
+    out.set(b.id, p);
+  }
+  return out;
+}
+
 /** What a used visit leaves to pay: only what was added on top. A visit covers the service even after a price rise. */
 export function dueAfterVisit(b: { priceKobo?: number | null; depositPaidKobo?: number | null; depositCounts?: boolean | null }, eachKobo: number, eachNow: number | null): number {
   return Math.max(0, (b.priceKobo ?? 0) - Math.max(eachKobo, eachNow ?? 0) - (b.depositCounts === false ? 0 : (b.depositPaidKobo ?? 0)));
@@ -221,7 +238,7 @@ export function packageOfferMessage(businessName: string, name: string, o: { ser
 /** Paid: what they have left, and their page. */
 export function packageLeftMessage(businessName: string, s: SoldPackage, url: string): string {
   const left = visitsLeft(s);
-  return `Hi ${firstName(s.name)}, you have ${visitsWord(left)} left for ${packageService(s)} at ${businessName}. Use ${left === 1 ? "it" : "them"} by ${longDay(s.lastDay ?? "")}. See your package here: ${url}`;
+  return `Hi ${firstName(s.name)}, you have ${visitsWord(left)} left for ${packageService(s)} at ${businessName}. Use ${left === 1 ? "it" : "them"} by ${longDay(s.lastDay ?? "")}. See your package and book here: ${url}`;
 }
 
 /** After a visit is used on Today. */

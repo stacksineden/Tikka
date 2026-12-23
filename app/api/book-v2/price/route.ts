@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { demoPaysInFull } from "@/lib/bookings-data";
+import { demoPackageCover, getPackageBooker, isPackageToken } from "@/lib/packages-data";
 import { dbPriceBooking } from "@/lib/bookings-db";
 import { dbDepositFeePreview } from "@/lib/customer-fee-db";
 import { dbFullPayKobo } from "@/lib/payment-tries";
@@ -24,18 +25,23 @@ import { normalizeNgPhone } from "@/lib/setup";
 const noStore = { "Cache-Control": "no-store" };
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as { slug?: string; serviceId?: string; option?: number; people?: number[]; extras?: number[]; home?: boolean; zone?: string; qty?: number; phone?: string } | null;
+  const body = (await request.json().catch(() => null)) as { slug?: string; serviceId?: string; option?: number; people?: number[]; extras?: number[]; home?: boolean; zone?: string; qty?: number; phone?: string; startsAt?: string; package?: string } | null;
   if (!body?.slug || !body.serviceId) return NextResponse.json({ price: null }, { status: 400, headers: noStore });
   const found = await getBusinessBySlug(body.slug);
   if (!found) return NextResponse.json({ price: null }, { status: 404, headers: noStore });
-  const phone = typeof body.phone === "string" ? normalizeNgPhone(body.phone) : null;
+  // Booking from their package link: the number stays here.
+  const pack = isPackageToken(body.package) ? await getPackageBooker(body.package) : null;
+  const phone = pack && pack.businessId === found.business.id ? pack.phone : typeof body.phone === "string" ? normalizeNgPhone(body.phone) : null;
+  const startsAt = typeof body.startsAt === "string" && !Number.isNaN(Date.parse(body.startsAt)) ? new Date(body.startsAt).toISOString() : null;
   if (phone) {
     const visitor = (await cookies()).get(VISITOR_COOKIE)?.value ?? randomUUID();
     if (isDbId(found.ownerId) && (await tooMany(request, "book_price", visitor))) return NextResponse.json({ price: null }, { status: 429, headers: noStore });
   }
   if (!isDbId(found.ownerId)) {
     if (!demoAllowed) return NextResponse.json({ price: null }, { status: 404, headers: noStore });
-    return NextResponse.json({ price: null, full: phone ? await demoPaysInFull(body.slug, phone) : false }, { headers: noStore });
+    const svc = found.business.services.find((s) => s.id === body.serviceId);
+    const cover = phone && svc ? await demoPackageCover(found.ownerId, found.business, phone, svc.name, startsAt ?? new Date().toISOString()) : null;
+    return NextResponse.json({ price: null, full: phone && cover === null ? await demoPaysInFull(body.slug, phone) : false, packageKobo: cover ?? undefined }, { headers: noStore });
   }
   const nums = (a: unknown) => (Array.isArray(a) ? a.filter((n) => Number.isInteger(n) && n >= 0 && n < 50).slice(0, 20) : undefined);
   const price = await dbPriceBooking(
@@ -44,6 +50,7 @@ export async function POST(request: Request) {
     { option: Number.isInteger(body.option) ? body.option : undefined, people: nums(body.people), extras: nums(body.extras), home: !!body.home, zone: body.home ? cleanZone(body.zone) : undefined, qty: Number.isInteger(body.qty) && (body.qty as number) > 0 && (body.qty as number) <= 50 ? body.qty : undefined },
     paystackMode(),
     phone,
+    startsAt,
   );
   if (!price) return NextResponse.json({ price }, { status: 404, headers: noStore });
   // A transfer goes straight to the business: no service fee on it (docs/DIRECT_TRANSFERS.md).

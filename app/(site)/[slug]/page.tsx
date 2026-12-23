@@ -1,3 +1,4 @@
+import { isPackageToken, packageForSheet } from "@/lib/packages-data";
 import { PageViewBeacon } from "@/components/business/PageViewBeacon";
 import "@/components/tikka/tikka.css";
 import "@/components/business/site.css";
@@ -191,6 +192,8 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
   // "Book a time to use it" from a Tikka's card: ?tikka=<card link>. Only this business's, unused Tikkas.
   const tikkaToken = typeof sp.tikka === "string" ? sp.tikka : null;
   const tikka = calendar && tikkaToken ? await getTikkaForBooking(tikkaToken, found.ownerId, b) : null;
+  // "Book a visit" from a customer's package link: ?package=<its link>. Only this business's, with a visit free.
+  const pack = calendar && !tikka && isPackageToken(sp.package) ? await packageForSheet(sp.package, found.ownerId, b) : null;
   // Deposits (REVENUE_PLAN 5.4): shown on each service card and on the sheet before paying.
   const deposits = calendar ? await getBookingDeposits(found.ownerId, b, paystackMode()) : { counts: true, services: {} as Record<string, number> };
   // Each service's link: a quote service asks on WhatsApp until the Get a quote sheet takes over.
@@ -255,6 +258,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
           quotes={quoteServices}
           theme={sheetTheme(look, b.page?.galleryTone, b.brandColor, b.onBrandColor)}
           tikka={tikka ?? undefined}
+          pack={pack ?? undefined}
         />
       ) : calendar ? (
         <CalendarSheet

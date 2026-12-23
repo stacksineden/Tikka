@@ -245,7 +245,7 @@ export function BookingsBoard({
               <span className="font-mono">{b.code}</span>
             </p>
             {bill && !cancelled && (
-              <p className={`text-body mt-1 font-semibold ${paidUp || (bill.totalKobo !== null && left <= 0 && bill.paidKobo > 0) ? "text-success" : ""}`}>
+              <p className={`text-body mt-1 font-semibold ${paidUp || (bill.package && left <= 0) || (bill.totalKobo !== null && left <= 0 && bill.paidKobo > 0) ? "text-success" : ""}`}>
                 {billLine(bill)}
                 {b.tikkaOffKobo ? <span className="text-caption ml-1 font-normal text-gold-text">· {naira(b.tikkaOffKobo / 100)} off with their Tikka</span> : null}
                 {b.depositPaidKobo && !settled && !b.laterPayments?.length ? <span className="text-caption ml-1 font-normal text-ink-muted">({depositHow(b)})</span> : null}
@@ -306,7 +306,7 @@ export function BookingsBoard({
               // Money is taken on Today (Take payment), where the day's customers are.
               <Link href="/app" className="btn min-h-11">
                 <Wallet size={18} aria-hidden="true" />
-                {settled ? `Take ${naira(left / 100)}` : bill && bill.leftKobo > 0 ? `Take ${naira(bill.leftKobo / 100)}` : "Take payment"} on Today
+                {bill?.package && !settled ? "Use a package visit" : settled ? `Take ${naira(left / 100)}` : bill && bill.leftKobo > 0 ? `Take ${naira(bill.leftKobo / 100)}` : "Take payment"} on Today
               </Link>
             ) : null}
             {b.status === "arrived" && b.phone && b.viewToken && now.getTime() - new Date(b.startsAt).getTime() < REVIEW_WINDOW_DAYS * 86_400_000 && (

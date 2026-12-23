@@ -7,6 +7,8 @@ import { noteFoundVia } from "@/lib/listing-db";
 import { dbBookTimeV2, type BookResult } from "@/lib/bookings-db";
 import { firstName, VISITOR_COOKIE } from "@/lib/claim";
 import { getBusinessBySlug, isDbId } from "@/lib/data";
+import { watParts } from "@/lib/bookings";
+import { demoPackageCover, getPackageBooker, isPackageToken } from "@/lib/packages-data";
 import { bookableOnline } from "@/lib/page";
 import { startDepositCheckout } from "@/lib/deposit-checkout";
 import { dbHoldPayFull } from "@/lib/payment-tries";
@@ -51,6 +53,8 @@ export async function POST(request: Request) {
     payFull?: boolean;
     /** "Book a time to use it": the Tikka's card link. Name and number come from the claim. */
     tikka?: string;
+    /** Booking from their package link: name and number come from the package. */
+    package?: string;
     /** Booked from Tikka's listing page (/book/[slug]). */
     via?: string;
     /** A friend's loyalty card link ("Bring a friend"): their card token. */
@@ -66,9 +70,15 @@ export async function POST(request: Request) {
   if (!service || !bookableOnline(service)) return fail("not_found", 404);
 
   const tikka = typeof body.tikka === "string" && /^[\w-]{6,80}$/.test(body.tikka) ? body.tikka : undefined;
-  const name = tikka ? "" : firstName(String(body.name ?? ""));
+  const pack = !tikka && isPackageToken(body.package) ? await getPackageBooker(body.package) : null;
+  if (!tikka && body.package) {
+    if (!pack || pack.businessId !== found.business.id || pack.service.trim().toLowerCase() !== service.name.trim().toLowerCase()) return fail("not_found", 404);
+    if (pack.free < 1) return fail("package_booked");
+    if (watParts(new Date(body.startsAt)).day > pack.lastDay) return fail("package_ended");
+  }
+  const name = tikka ? "" : pack ? pack.name : firstName(String(body.name ?? ""));
   if (!tikka && !name) return fail("bad_name", 400);
-  const phone = tikka ? "" : (normalizeNgPhone(String(body.phone ?? "")) ?? "");
+  const phone = tikka ? "" : pack ? pack.phone : (normalizeNgPhone(String(body.phone ?? "")) ?? "");
   if (!tikka && !phone) return fail("bad_phone", 400);
   const nums = (a: unknown) => (Array.isArray(a) ? a.filter((n) => Number.isInteger(n) && n >= 0 && n < 50).slice(0, 20) : undefined);
   const choice = { option: Number.isInteger(body.option) ? body.option : undefined, people: nums(body.people), extras: nums(body.extras), home: !!body.home, zone: body.home ? cleanZone(body.zone) : undefined, qty: Number.isInteger(body.qty) && (body.qty as number) > 0 && (body.qty as number) <= 50 ? body.qty : undefined };
@@ -79,7 +89,8 @@ export async function POST(request: Request) {
 
   const ref = !tikka && typeof body.ref === "string" && /^[\w-]{8,40}$/.test(body.ref) ? body.ref : undefined;
   if (!real) {
-    const r = await bookTimeV2(body.slug, { serviceId: body.serviceId, startsAt, choice, firstName: name, phone, address, area, answers, tikka });
+    const covered = !tikka && (await demoPackageCover(found.ownerId, found.business, phone, service.name, startsAt)) !== null;
+    const r = await bookTimeV2(body.slug, { serviceId: body.serviceId, startsAt, choice, firstName: name, phone, address, area, answers, tikka, covered });
     if (r.kind === "booked" && ref) await recordReferral(ref, { phone, name });
     if ((r.kind === "booked" || r.kind === "already") && "token" in r) return NextResponse.json({ ok: true, token: r.token, already: r.kind === "already" }, { headers: noStore });
     return fail(r.kind);

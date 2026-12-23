@@ -1,6 +1,6 @@
 # Prepaid packages: the plan
 
-Tikka Plus, phase 3 (docs/PLUS_PHASES.md). Written 23 Dec 2026. **Part 1 approved and built 23 Dec 2026** (`supabase/migrations/20261231780000_packages.sql`, test 174). Parts 2 and 3 wait until a real customer has used one.
+Tikka Plus, phase 3 (docs/PLUS_PHASES.md). Written 23 Dec 2026. **Part 1 approved and built 23 Dec 2026** (`supabase/migrations/20261231780000_packages.sql`, test 174). Booking online with one built the same day (`20261231790000_package_booking.sql`, test 175). Buying on the business page and part 3 wait until a real customer has used one.
 
 ## The idea
 
@@ -44,5 +44,5 @@ A customer who has paid for 5 visits trusts the business to be there. Only busin
 ## Build order
 
 1. (Built.) The package, selling it (link and recorded by hand), the customer's link, and Use a visit on Today. Money counted correctly, with tests.
-2. Packages on the business page and booking with one. Until then the owner books package customers in themselves: someone who books online still pays the usual deposit (it comes off their extras).
+2. (Booking built.) Booking online with one: no deposit while a visit covers it, extras paid on the day. Still to do: buying a package on the business page.
 3. Reminders in Things to do, and packages in What Tikka Plus brought you.
