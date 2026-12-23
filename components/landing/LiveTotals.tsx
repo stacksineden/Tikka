@@ -16,8 +16,9 @@ export async function LiveTotals() {
   );
   if (items.length === 0) return <section className="mx-auto max-w-6xl px-5 pb-10 sm:px-6 sm:pb-14">{pilot}</section>;
   // Wide screens: one row of however many there are. Phones: the total fills the first row, then two
-  // a row, and an odd last one fills its row.
-  const wide = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4", "lg:grid-cols-5"][items.length];
+  // a row, and an odd last one fills its row. A column never gets narrower than its number, so a
+  // growing total takes the room it needs instead of being cut off.
+  const wide = ["", "lg:grid-cols-1", "lg:grid-cols-[repeat(2,minmax(min-content,1fr))]", "lg:grid-cols-[repeat(3,minmax(min-content,1fr))]", "lg:grid-cols-[repeat(4,minmax(min-content,1fr))]", "lg:grid-cols-[repeat(5,minmax(min-content,1fr))]"][items.length];
   const rest = items.length - (items[0]?.key === "totalKobo" ? 1 : 0);
   return (
     <section aria-labelledby="totals-h" className="mx-auto max-w-6xl px-5 pb-10 sm:px-6 sm:pb-14">
