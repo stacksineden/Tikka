@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { addMonths, headlineMoney, monthName, WEEKDAYS, type MonthReport } from "@/lib/month-report";
 import { groupLine, headline } from "@/lib/plus-value";
+import { PlusValueRows } from "@/components/plus/PlusValue";
 import { AskButton } from "./AskButton";
 
 // The monthly report's screen (lib/month-report.ts), made for owners who aren't tech-savvy: the main
@@ -146,10 +147,14 @@ export function MonthReportView({ r, first, last, spark }: { r: MonthReport; fir
                 <span className="text-caption text-ink-muted">{headline(r.plus).small}</span>
               </li>
               {r.plus.groups.map((g) => (
-                <li key={g.kind} className="text-body px-4 py-3">
-                  {groupLine(g)}
+                <li key={g.kind} className="text-body flex items-start justify-between gap-3 px-4 py-3">
+                  <span className="min-w-0">{groupLine(g)}</span>
+                  {g.spentKobo > 0 && <b className="shrink-0 tabular-nums">{naira(g.spentKobo)}</b>}
                 </li>
               ))}
+              <li className="px-4 py-1">
+                <PlusValueRows rows={r.plus.rows} />
+              </li>
             </Card>
           )}
 

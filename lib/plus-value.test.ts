@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Client, ClientVisit } from "./clients";
+import type { FollowUpMark } from "./follow-up";
 import type { LoyaltyReferral, LoyaltyUse } from "./loyalty";
 import { groupLine, headline, plusMonthStart, plusValue, timesLine } from "./plus-value";
 
@@ -102,6 +103,37 @@ describe("what Tikka Plus brought in", () => {
     ]);
     expect(v.spentKobo).toBe(2_500_000);
     expect(v.visits).toBe(1);
+  });
+});
+
+describe("Follow up", () => {
+  const p = "+2348031110001";
+  const mark = (o: Partial<FollowUpMark> = {}): FollowUpMark => ({ phone: p, kind: "back", ref: "x", skipped: false, at: "2026-12-04T09:00:00+01:00", ...o });
+  const go = (history: ClientVisit[], marks = [mark()], plusFrom?: string) =>
+    plusValue({ clients: [client(p, history)], uses: [], referrals: [], marks, plusFrom: plusFrom ? new Date(plusFrom) : undefined, since: SINCE, now: NOW });
+  const paid = (at: string, o: Partial<ClientVisit> = {}) => visit(at, { paidKobo: 2_000_000, bookedAt: "2026-12-05T09:00:00+01:00", ...o });
+
+  it("counts the first paid visit after the message, once, and says what brought it", () => {
+    const v = go([paid("2026-12-08T10:00:00+01:00"), paid("2026-12-12T10:00:00+01:00")], [mark(), mark({ kind: "aftercare", at: "2026-12-05T08:00:00+01:00" })]);
+    expect(v.groups).toEqual([{ kind: "follow_up", people: 1, visits: 1, spentKobo: 2_000_000 }]);
+    expect(v.rows).toEqual([{ kind: "follow_up", at: "2026-12-08T10:00:00+01:00", name: "Ada", how: "You messaged them from Follow up on Fri 4 Dec", spentKobo: 2_000_000 }]);
+    expect(groupLine(v.groups[0])).toBe("1 customer came in after your Follow up message");
+  });
+  it("leaves out visits the message didn't bring", () => {
+    const day = "2026-12-08T10:00:00+01:00";
+    expect(go([paid(day, { bookedAt: "2026-12-03T10:00:00+01:00" })]).visits).toBe(0); // already booked
+    expect(go([paid(day, { paidKobo: 0 })]).visits).toBe(0); // nothing recorded
+    expect(go([paid(day)], [mark({ skipped: true })]).visits).toBe(0);
+    for (const kind of ["review", "card", "started"]) expect(go([paid(day)], [mark({ kind })]).visits).toBe(0);
+    expect(go([paid(day)], [mark({ at: "2026-11-07T09:00:00+01:00" })]).visits).toBe(0); // over 30 days
+    expect(go([paid(day)], [mark()], "2026-12-05T00:00:00+01:00").visits).toBe(0); // sent before Tikka Plus
+    expect(go([paid("2026-12-03T15:00:00+01:00")]).visits).toBe(0); // came before the message
+  });
+  it("never counts a visit twice, and the rows add up to the total", () => {
+    const v = go([paid("2026-12-08T10:00:00+01:00", { tikka: { reward: "Free lashes", used: true } }), paid("2026-12-10T10:00:00+01:00")]);
+    expect(v.groups.map((g) => g.kind)).toEqual(["drop"]);
+    expect(v.rows[0].how).toBe("Used a Tikka from your drop: Free lashes");
+    expect(v.rows.reduce((s, r) => s + r.spentKobo, 0)).toBe(v.spentKobo);
   });
 });
 

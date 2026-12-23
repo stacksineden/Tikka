@@ -1,7 +1,8 @@
 import "server-only";
 
 // The monthly report's data (rules in lib/month-report.ts). Owners only: it reads the ledger and the
-// client book; only counts, naira and names of services leave here, never a customer.
+// client book; counts, naira and names of services leave here, and
+// for the owner's own screen the names of customers Tikka Plus brought in, never a number.
 
 import { getBookings } from "./bookings-data";
 import { getClients } from "./clients-data";
@@ -9,7 +10,8 @@ import type { Client } from "./clients";
 import { depositsOf, type Ledger } from "./ledger";
 import { getLedger } from "./ledger-data";
 import { getLoyalty } from "./loyalty-data";
-import { defaultMonth, firstReportMonth, isMonthKey, monthKeyOf, monthPeople, monthReport, newsMonth, peopleLine, type MonthPeople, type MonthReport } from "./month-report";
+import { defaultMonth, firstReportMonth, isMonthKey, monthKeyOf, monthPeople, monthRange, monthReport, newsMonth, peopleLine, type MonthPeople, type MonthReport } from "./month-report";
+import { getPlusMessages } from "./plus-value-data";
 import type { Business, SessionUser } from "./types";
 
 type Owner = Pick<SessionUser, "id" | "role" | "businessOwnerId">;
@@ -25,7 +27,7 @@ export interface MonthReportData {
 /** The month asked for, kept between their first month and this one; else the month that opens. */
 const pick = (asked: string | undefined, first: string, now: Date) => (isMonthKey(asked) && asked >= first && asked <= monthKeyOf(now) ? asked : defaultMonth(first, now));
 
-export async function getMonthReport(user: Owner, b: Pick<Business, "hours">, asked: string | undefined, now: Date): Promise<MonthReportData> {
+export async function getMonthReport(user: Owner, b: Business, asked: string | undefined, now: Date): Promise<MonthReportData> {
   if (user.role !== "owner") throw new Error("Only the owner sees the report.");
   const [ledger, clients, bookings, loyalty] = await Promise.all([
     getLedger(user),
@@ -37,8 +39,9 @@ export async function getMonthReport(user: Owner, b: Pick<Business, "hours">, as
   const deposits = depositsOf(bookings);
   const first = firstReportMonth({ ledger, deposits, clients, now });
   const key = pick(asked, first, now);
+  const messages = await getPlusMessages(user, b, monthRange(key, now).from);
   return {
-    report: monthReport({ key, now, ledger, deposits, clients, bookings, hours: b.hours, uses: loyalty?.uses, referrals: loyalty?.referrals }),
+    report: monthReport({ key, now, ledger, deposits, clients, bookings, hours: b.hours, uses: loyalty?.uses, referrals: loyalty?.referrals, ...messages }),
     first,
     last: monthKeyOf(now),
   };

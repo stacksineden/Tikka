@@ -22,12 +22,12 @@ export function sampleReport(o: { spending: boolean; month?: string }): MonthRep
       people.set(who, [...(people.get(who) ?? []), { at, kind: "sale", title: services[s], paidKobo: price[s], owedKobo: 0, status: "paid", methods: ["cash"], ...(used ? { tikka: { reward: "Free hair wash", used: true } } : {}) }]);
     }
   }
-  const clients = [...people].map(([k, history]) => ({ key: `c${k}`, name: `Customer ${k}`, history })) as unknown as Client[];
+  const clients = [...people].map(([k, history]) => ({ key: `c${k}`, name: `Customer ${k}`, phone: `+23480300000${String(k).padStart(2, "0")}`, history })) as unknown as Client[];
   const ledger: Ledger = {
     sales,
     expenses: o.spending ? [{ id: "e1", at: "2026-12-04T10:00:00Z", kind: "Products", kobo: 6_500_000 }, { id: "e2", at: "2026-11-04T10:00:00Z", kind: "Products", kobo: 4_000_000 }] : [],
     regular: [],
   };
   const bookings = Array.from({ length: 22 }, (_, i) => ({ id: `b${i}`, startsAt: `2026-12-${String(i + 1).padStart(2, "0")}T10:00:00Z`, status: i === 4 || i === 15 ? "no_show" : !o.spending && i === 9 ? "booked" : "arrived" }));
-  return monthReport({ key: o.month ?? "2026-12", now, ledger, deposits: [], clients, bookings, hours: { weekdays: { open: true, from: "09:00", to: "18:00" }, saturday: { open: true, from: "09:00", to: "18:00" }, sunday: { open: false, from: "", to: "" } } });
+  return monthReport({ key: o.month ?? "2026-12", now, ledger, deposits: [], clients, bookings, marks: [3, 8, 12].map((k) => ({ phone: `+23480300000${String(k).padStart(2, "0")}`, kind: "back", ref: "x", skipped: false, at: "2026-12-02T09:00:00Z" })), hours: { weekdays: { open: true, from: "09:00", to: "18:00" }, saturday: { open: true, from: "09:00", to: "18:00" }, sunday: { open: false, from: "", to: "" } } });
 }

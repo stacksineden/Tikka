@@ -8,6 +8,7 @@ import type { Client } from "./clients";
 import { moneyBetween, type DepositIn, type Ledger } from "./ledger";
 import type { LoyaltyReferral, LoyaltyUse } from "./loyalty";
 import { moneyReport, type MoneyReport, type PeriodRange } from "./money-report";
+import type { FollowUpMark } from "./follow-up";
 import { plusValue, type PlusValue } from "./plus-value";
 import type { OpeningHours } from "./types";
 import { counts } from "./year";
@@ -123,6 +124,8 @@ export interface MonthReportInput {
   hours?: OpeningHours;
   uses?: LoyaltyUse[];
   referrals?: LoyaltyReferral[];
+  marks?: FollowUpMark[];
+  plusFrom?: Date;
 }
 
 /** Fewer visits than this say nothing about which days are quiet. */
@@ -160,7 +163,7 @@ export function monthReport(input: MonthReportInput): MonthReport {
   });
   const firstMonth = months.findIndex((m) => m.inKobo > 0 || m.spentKobo > 0);
 
-  const value = plusValue({ clients, uses: input.uses ?? [], referrals: input.referrals ?? [], since: range.from, now: new Date(Math.min(range.to.getTime() - 1, now.getTime())) });
+  const value = plusValue({ clients, uses: input.uses ?? [], referrals: input.referrals ?? [], marks: input.marks, plusFrom: input.plusFrom, since: range.from, now: new Date(Math.min(range.to.getTime() - 1, now.getTime())) });
 
   const missing: MonthReport["missing"] = [];
   const knowsSpending = money.spentKobo > 0;
