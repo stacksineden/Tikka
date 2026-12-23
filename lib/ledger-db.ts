@@ -25,6 +25,8 @@ function saleFrom(r: Row): Sale & { receiptToken?: string } {
     bookingId: (r.booking_id as string | null) ?? undefined,
     phone: (r.phone as string | null) ?? undefined,
     receiptToken: (r.receipt_token as string | null) ?? undefined,
+    packageId: (r.package_id as string | null) ?? undefined,
+    packageUse: (r.package_use as string | null) ?? undefined,
     added: r.added_label ? { label: String(r.added_label), kobo: Number(r.added_kobo) } : undefined,
   };
 }

@@ -24,7 +24,7 @@ Off the list: "Featured in search" (search is frozen), "No Made with Tikka" on i
 |---|---|---|
 | 1 | The Free and Plus line; unlimited drops; the guarantee; the pitch; terms; icon shortcuts; Your year on Tikka | **Live 22 Dec 2026** (main 211184a) |
 | 2 | Spark without AI (brief, full list, empty slots, saved answers, the month's money); status calendar; ready posts and before-and-after; aftercare and rebook; the full business report (Plus) | **Next** |
-| 3 | Vendor circle (invites to vendors not on Tikka; plan in docs/VENDOR_CIRCLE.md, waiting for approval); quotes with instalments (built 23 Dec 2026, docs/INSTALMENTS.md: paying in parts free, reminders Tikka Plus; the circle waits for what bridal artists tell the founder); prepaid packages | |
+| 3 | Vendor circle (invites to vendors not on Tikka; plan in docs/VENDOR_CIRCLE.md, waiting for approval); quotes with instalments (built 23 Dec 2026, docs/INSTALMENTS.md: paying in parts free, reminders Tikka Plus; the circle waits for what bridal artists tell the founder); prepaid packages (docs/PACKAGES.md: part 1 built 23 Dec 2026, make, sell and use a visit; parts 2 and 3 later) | |
 | 4 | Business statement; best days and insights | |
 | 5 | The team: unlimited staff, staff calendars, team pay | |
 | Waiting | Reminders by SMS (sender name, CAC); transfers confirmed (Mono, Moniepoint?); Spark with AI; web address set up automatically; peak prices, waitlist filled by itself, supplies reminder, Google Maps listing | |

@@ -15,6 +15,8 @@ import { loadMoney } from "@/lib/money-data";
 import { compareLine, type Earner, type MoneyReport, type Period } from "@/lib/money-report";
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
 import type { SessionUser } from "@/lib/types";
+import { visitsOwed, visitsWord } from "@/lib/packages";
+import { getPackages } from "@/lib/packages-data";
 import { KeptLine } from "./KeptLine";
 import { PlusGate } from "@/components/plus/PlusGate";
 import { plusUnlocked } from "@/lib/plus";
@@ -31,6 +33,7 @@ const naira = (kobo: number) => (kobo < 0 ? "−" : "") + "₦" + Math.round(Mat
 export async function MoneyScreen({ user, period, top }: { user: SessionUser; period: Period; top?: ReactNode }) {
   const now = new Date();
   const [{ report, ledger, bookings }, links, b, limit] = await Promise.all([loadMoney(user, period, now), ownerPayLinks(user), getBusiness(user), payLinkLimit(user)]);
+  const packages = b ? await getPackages(user, b).catch(() => null) : null;
   const today = todayKey(now);
   const paidIds = new Set(ledger.sales.map((s) => s.bookingId).filter(Boolean));
   const unpaid = bookings.filter((x) => x.status !== "cancelled" && x.status !== "no_show" && new Date(x.startsAt) >= new Date(watInstant(today, 0)) && new Date(x.startsAt) < now && !paidIds.has(x.id)).length;
@@ -48,13 +51,14 @@ export async function MoneyScreen({ user, period, top }: { user: SessionUser; pe
       unpaid={unpaid}
       real={isDbId(user.id)}
       plus={!b || plusUnlocked(b)}
+      visits={packages ? visitsOwed(packages.sold, today) : undefined}
     />
   );
 }
 
 /** The screen itself, from data already loaded (also drawn with sample data in development). */
 export function MoneyView({
-  r, period, today, top, owed, regular, links, limit, businessName, unpaid, real, href = "/app/money", plus = true,
+  r, period, today, top, owed, regular, links, limit, businessName, unpaid, real, href = "/app/money", plus = true, visits,
 }: {
   r: MoneyReport;
   period: Period;
@@ -71,6 +75,8 @@ export function MoneyView({
   href?: string;
   /** Tikka Plus (docs/PLUS_PHASES.md): what they kept, the line, comparisons, the report and alerts. */
   plus?: boolean;
+  /** Package visits customers paid for and haven't used (lib/packages.ts): already in Money, never counted again. */
+  visits?: { visits: number; kobo: number; people: number };
 }) {
   const waiting = links.filter((l) => l.status === "open");
   const owedKobo = owed.reduce((n, o) => n + o.owedKobo, 0);
@@ -135,6 +141,15 @@ export function MoneyView({
                 </b>{" "}
                 Their money isn&apos;t counted yet. Tap to mark them on Today.
               </span>
+            </Link>
+          )}
+          {!!visits?.visits && (
+            <Link href="/app/packages" className="flex items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3.5">
+              <span className="min-w-0 flex-1">
+                <b className="text-body block">{visitsWord(visits.visits)} still to give</b>
+                <span className="text-caption block text-ink-muted">Paid for with packages, worth {naira(visits.kobo)}. That money is already counted on the day they paid.</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
             </Link>
           )}
           <AddExpenseButton />

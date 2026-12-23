@@ -16,11 +16,13 @@ export interface Bill {
   saleId?: string;
   /** That sale's own numbers, without the deposit: what Take payment works on (like People who owe you). */
   sale?: { totalKobo: number; paidKobo: number; item: string };
+  /** Settled with a visit from their prepaid package (lib/packages.ts): the total is only the extras. */
+  package?: boolean;
 }
 
 export function bookingBill(
   b: { priceKobo?: number | null; depositPaidKobo?: number | null; depositCounts?: boolean | null },
-  sale?: Pick<Sale, "id" | "totalKobo" | "payments"> & { item?: string } | null,
+  sale?: Pick<Sale, "id" | "totalKobo" | "payments" | "packageUse"> & { item?: string } | null,
 ): Bill {
   const deposit = b.depositPaidKobo ?? 0;
   const counts = b.depositCounts !== false;
@@ -32,6 +34,7 @@ export function bookingBill(
       leftKobo: Math.max(0, owedOf(sale as Sale)),
       saleId: sale.id,
       sale: { totalKobo: sale.totalKobo, paidKobo: paidAtVisit, item: sale.item ?? "" },
+      ...(sale.packageUse ? { package: true } : {}),
     };
   }
   const price = b.priceKobo != null && b.priceKobo > 0 ? b.priceKobo : null;
@@ -43,6 +46,7 @@ const n = (kobo: number) => naira(kobo / 100);
 
 /** "₦16,000 · ₦10,000 paid · ₦6,000 left", "Paid in full · ₦16,000", "No price yet", in owners' words. */
 export function billLine(bill: Bill): string {
+  if (bill.package) return bill.leftKobo > 0 ? `Package visit · ${n(bill.leftKobo)} left for extras` : bill.paidKobo > 0 ? `Package visit · ${n(bill.paidKobo)} paid for extras` : "Paid with their package";
   if (bill.totalKobo === null) return bill.paidKobo ? `${n(bill.paidKobo)} paid · no price yet` : "No price yet";
   if (bill.leftKobo <= 0 && bill.paidKobo > 0) return `Paid in full · ${n(bill.paidKobo)}`;
   if (bill.leftKobo <= 0) return n(bill.totalKobo);

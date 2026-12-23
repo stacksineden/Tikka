@@ -22,6 +22,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { addToBookingAction, addToSaleAction, hereNowAction, payBalanceAction, payLinkTodayAction, sampleDayAction } from "@/app/app/today-actions";
+import { countPackageVisitAction } from "@/app/app/package-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import { StayFresh } from "@/components/payments/StayFresh";
 import { matchesSearch, phoneKey, phoneTail, repeatedNames } from "@/lib/clients";
@@ -64,6 +65,10 @@ export interface TodayAppt {
   /** Money off from their Tikka, already taken off the price. */
   tikkaOffKobo?: number;
   status: "booked" | "arrived" | "no_show" | "cancelled" | "held";
+  /** Their prepaid package that covers this visit, not used on it yet (lib/packages.ts). dueKobo: the extras. */
+  package?: { id: string; left: number; visits: number; dueKobo: number } | null;
+  /** A visit from their package is counted on it (a missed one too, if the owner said so). */
+  packageUsed?: boolean;
   /** An earlier day's visit not closed yet: how what's paid so far came in ("by payment link on 22 Nov"). */
   paidNote?: string;
   /** Marked paid (or a pay link sent: kobo 0 until they pay); what's still owed on it. */
@@ -88,7 +93,9 @@ export interface TodayData {
   /** Came in on an earlier day and never finished (no bill yet): time is their day ("15 Dec"). */
   earlier?: TodayAppt[];
   /** forBooking: their booking today still shows money left, so this payment may be for it (lib/bill.ts openBookingFor()). */
-  walkIns: { id: string; at: string; time: string; name: string; item: string; paidKobo: number; method: PayMethod; owedKobo: number; linkKobo?: number; phone?: string; forBooking?: string }[];
+  walkIns: { id: string; at: string; time: string; name: string; item: string; paidKobo: number; method: PayMethod; owedKobo: number; linkKobo?: number; phone?: string; forBooking?: string; packageUsed?: boolean }[];
+  /** Prepaid packages with visits left, for "They're here now". */
+  packages: { id: string; phone: string; service: string; title: string; left: number; visits: number }[];
   tomorrow: { count: number; first?: string };
   /** linkKobo: a pay link for this much is out and not paid yet. */
   owed: { saleId: string; name: string; item: string; owedKobo: number; totalKobo: number; paidKobo: number; phone?: string; since: string; linkKobo?: number }[];
@@ -102,7 +109,7 @@ export interface TodayData {
   /** What came in today, by how (lib/bill.ts takenOn()). */
   takenBy: Partial<Record<TakenHow, number>>;
   /** Today's bills: each customer today with total, paid and left. */
-  bills: { id: string; name: string; item: string; totalKobo: number | null; paidKobo: number; leftKobo: number; saleId?: string }[];
+  bills: { id: string; name: string; item: string; totalKobo: number | null; paidKobo: number; leftKobo: number; saleId?: string; package?: boolean }[];
   demo: boolean;
 }
 
@@ -198,8 +205,10 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
   };
   const items = dayItems(d, apart);
   const earlierItems = apptItems(d.earlier ?? []);
-  const leftToday = items.reduce((n, x) => n + (x.state === "left" || x.state === "coming" ? x.leftKobo : 0), 0);
-  const owingToday = items.filter((x) => (x.state === "left" || x.state === "coming") && x.leftKobo > 0);
+  // A visit their package covers has only its extras to pay.
+  const toPay = (x: DayItem) => (x.state === "left" || x.state === "coming" ? (x.package ? x.package.dueKobo : x.leftKobo) : 0);
+  const leftToday = items.reduce((n, x) => n + toPay(x), 0);
+  const owingToday = items.filter((x) => toPay(x) > 0);
   const todaySales = new Set(items.map((x) => x.saleId).filter(Boolean));
   const earlier = d.owed.filter((o) => !todaySales.has(o.saleId));
   const owedEarlier = earlier.reduce((n, o) => n + o.owedKobo, 0);
@@ -224,7 +233,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
                 {leftToday > 0
                   ? `${owingToday
                       .slice(0, 3)
-                      .map((x) => `${first(x.name)} ${naira(x.leftKobo)}`)
+                      .map((x) => `${first(x.name)} ${naira(toPay(x))}`)
                       .join(" · ")}${owingToday.length > 3 ? ` and ${owingToday.length - 3} more` : ""}`
                   : items.length
                     ? "Everyone today has paid in full."
@@ -405,7 +414,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
         <RemindSheet
           first={open.appt.first}
           phone={open.appt.phone}
-          text={reminderText("visit", { first: open.appt.first, business: d.businessName, time: open.appt.time, item: open.appt.service, dueKobo: open.appt.dueKobo, home: open.appt.homeArea })}
+          text={reminderText("visit", { first: open.appt.first, business: d.businessName, time: open.appt.time, item: open.appt.service, dueKobo: open.appt.package ? open.appt.package.dueKobo : open.appt.dueKobo, home: open.appt.homeArea })}
           onClose={() => setOpen(null)}
         />
       )}
@@ -417,7 +426,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
           onClose={() => setOpen(null)}
         />
       )}
-      {open?.kind === "book" && <BookSheet startNow={open.now} services={d.services} customers={d.customers} friendThanks={d.friendThanks ?? null} owed={d.owed} upcoming={d.upcoming} businessName={d.businessName} payLinks={d.payLinks} onClose={() => setOpen(null)} onDone={said} />}
+      {open?.kind === "book" && <BookSheet packages={d.packages} startNow={open.now} services={d.services} customers={d.customers} friendThanks={d.friendThanks ?? null} owed={d.owed} upcoming={d.upcoming} businessName={d.businessName} payLinks={d.payLinks} onClose={() => setOpen(null)} onDone={said} />}
       {open?.kind === "expense" && <ExpenseSheet kind={open.expense} onClose={() => setOpen(null)} />}
     </div>
   );
@@ -446,7 +455,7 @@ function dayItems(d: TodayData, apart: Set<string> = new Set()): DayItem[] {
       continue;
     }
     const left = Math.max(0, w.owedKobo);
-    out.push({ key: w.id, kind: "walkin", at: w.at, time: w.time, name: w.name, phone: w.phone, what: w.item, saleId: w.id, linkKobo: w.linkKobo, state: left > 0 ? "left" : "done", totalKobo: w.paidKobo + left, paidKobo: w.paidKobo, leftKobo: left, depositKobo: 0, depositCounts: true });
+    out.push({ key: w.id, kind: "walkin", at: w.at, time: w.time, name: w.name, phone: w.phone, what: w.item, saleId: w.id, linkKobo: w.linkKobo, state: left > 0 ? "left" : "done", totalKobo: w.paidKobo + left, paidKobo: w.paidKobo, leftKobo: left, depositKobo: 0, depositCounts: true, packageUsed: w.packageUsed });
   }
   return out.sort((x, y) => x.at.localeCompare(y.at));
 }
@@ -459,7 +468,7 @@ function apptItems(appts: TodayAppt[]): DayItem[] {
     const deposit = a.depositKobo;
     const counted = a.depositCounts ? deposit : 0;
     const what = a.detail ? `${a.service}, ${a.detail.toLowerCase()}` : a.service;
-    const base = { key: a.id, kind: "booking" as const, at: a.at, time: a.time, name: a.first, phone: a.phone, what, homeArea: a.homeArea, bookingId: a.id, depositKobo: deposit, depositCounts: a.depositCounts, viewToken: a.viewToken, tikkaOffKobo: a.tikkaOffKobo, paidNote: a.paidNote };
+    const base = { key: a.id, kind: "booking" as const, at: a.at, time: a.time, name: a.first, phone: a.phone, what, homeArea: a.homeArea, bookingId: a.id, depositKobo: deposit, depositCounts: a.depositCounts, viewToken: a.viewToken, tikkaOffKobo: a.tikkaOffKobo, paidNote: a.paidNote, package: a.package, packageUsed: a.packageUsed };
     if (a.status === "no_show") {
       out.push({ ...base, state: "noshow", totalKobo: a.priceKobo, paidKobo: counted, leftKobo: 0 });
     } else if (a.paid) {
@@ -484,7 +493,8 @@ function owedItem(o: TodayData["owed"][number]): DayItem {
 
 /** End of day: who isn't finished, today's bills, what came in by how, and anything spent. */
 function EndOfDaySheet({ d, items, onTake, onSpent, onClose }: { d: TodayData; items: DayItem[]; onTake: (x: DayItem) => void; onSpent: (k: ExpenseKind) => void; onClose: () => void }) {
-  const waiting = items.filter((x) => x.state === "left" || x.state === "noprice" || x.state === "paidfull");
+  const waiting = items.filter((x) => !(x.package && x.state !== "coming") && (x.state === "left" || x.state === "noprice" || x.state === "paidfull"));
+  const packaged = items.filter((x) => x.package && (x.state === "left" || x.state === "noprice" || x.state === "paidfull"));
   const coming = items.filter((x) => x.state === "coming");
   return (
     <Sheet title="End of day" onClose={onClose}>
@@ -501,9 +511,14 @@ function EndOfDaySheet({ d, items, onTake, onSpent, onClose }: { d: TodayData; i
             </button>
           ))}
         </div>
-      ) : (
+      ) : packaged.length > 0 ? null : (
         <p className="text-body flex items-center gap-2 rounded-md bg-success-soft px-4 py-3">
           <CircleCheck size={20} className="text-success" aria-hidden="true" /> Everyone who came today is finished.
+        </p>
+      )}
+      {packaged.length > 0 && (
+        <p className="text-body rounded-md bg-gold-soft px-4 py-3">
+          {packaged.map((x) => first(x.name)).join(", ")} {packaged.length === 1 ? "has" : "have"} a package. Tap Use a package visit on Your day.
         </p>
       )}
       {coming.length > 0 && <p className="text-caption text-ink-muted">Still coming or didn&apos;t show up: {coming.map((x) => first(x.name)).join(", ")}. Mark them on Your day.</p>}
@@ -522,9 +537,9 @@ function EndOfDaySheet({ d, items, onTake, onSpent, onClose }: { d: TodayData; i
                 </span>
                 <span className="text-caption shrink-0 text-right">
                   <span className="block font-mono">
-                    {x.totalKobo === null ? "No price" : naira(x.totalKobo)} · paid {naira(x.paidKobo)}
+                    {x.package ? "Package visit" : `${x.totalKobo === null ? "No price" : naira(x.totalKobo)} · paid ${naira(x.paidKobo)}`}
                   </span>
-                  {x.leftKobo > 0 ? <b className="text-gold-text">{naira(x.leftKobo)} still to pay</b> : x.totalKobo !== null ? <span className="text-success">Paid in full</span> : null}
+                  {x.leftKobo > 0 ? <b className="text-gold-text">{naira(x.leftKobo)} still to pay</b> : x.package ? <span className="text-success">Nothing to pay</span> : x.totalKobo !== null ? <span className="text-success">Paid in full</span> : null}
                 </span>
               </li>
             ))}
@@ -588,7 +603,7 @@ const nn = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
  * aren't already booked (add to that booking instead) or owing (add to that bill), then how they paid.
  * Saved as one booking, marked Arrived (hereNowAction()).
  */
-function BookSheet({ services, customers, friendThanks, owed, upcoming, businessName, payLinks, startNow = false, onClose, onDone }: { startNow?: boolean; friendThanks: string | null; services: TodayData["services"]; customers: TodayData["customers"]; owed: TodayData["owed"]; upcoming: TodayData["upcoming"]; businessName: string; payLinks: boolean; onClose: () => void; onDone: (message: string) => void }) {
+function BookSheet({ packages, services, customers, friendThanks, owed, upcoming, businessName, payLinks, startNow = false, onClose, onDone }: { packages: TodayData["packages"]; startNow?: boolean; friendThanks: string | null; services: TodayData["services"]; customers: TodayData["customers"]; owed: TodayData["owed"]; upcoming: TodayData["upcoming"]; businessName: string; payLinks: boolean; onClose: () => void; onDone: (message: string) => void }) {
   const router = useRouter();
   const [now, setNow] = useState(startNow);
   const [svc, setSvc] = useState<{ label: string; naira: number; id?: string; choice?: BookingChoice; other?: boolean } | null>(null);
@@ -624,6 +639,9 @@ function BookSheet({ services, customers, friendThanks, owed, upcoming, business
   // One name per number: a known number typed with another name asks which.
   const oneName = useOneName(picked ? [] : customers, name, phone, setName);
   const first = name.trim().split(/\s+/)[0] ?? "";
+  // They have a package for this service: use a visit instead of taking money.
+  const pack = svc && phoneKey(phone) ? packages.find((p) => p.phone === phoneKey(phone) && svc.label.toLowerCase().startsWith(p.service.toLowerCase())) : undefined;
+  const [notPack, setNotPack] = useState(false);
   const pick = (v: NonNullable<typeof svc>) => {
     setSvc(v);
     setTotal(v.naira);
@@ -808,6 +826,40 @@ function BookSheet({ services, customers, friendThanks, owed, upcoming, business
         </button>
         <button type="button" className="btn btn-secondary btn-lg w-full rounded-pill" onClick={() => setSeparate(true)}>
           No, this is another visit
+        </button>
+        {error && (
+          <p role="alert" className="text-caption text-danger">
+            {error}
+          </p>
+        )}
+      </Sheet>
+    );
+  if (pack && !notPack)
+    return (
+      <Sheet title={`${first} has a package`} onClose={onClose}>
+        <p className="text-body rounded-md bg-surface-sunken px-4 py-3">
+          {pack.title}
+          <span className="text-caption mt-1 block text-ink-muted">
+            {pack.left} of {pack.visits} left
+          </span>
+        </p>
+        <button
+          type="button"
+          className="btn btn-lg w-full rounded-pill"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              setError("");
+              const r = await countPackageVisitAction(pack.id, { name, phone }).catch(() => ({ ok: false as const, error: "That didn't work. Try again." }));
+              if (!r.ok) return setError(r.error);
+              onDone(r.message);
+            })
+          }
+        >
+          {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Use a package visit
+        </button>
+        <button type="button" className="btn btn-secondary btn-lg w-full rounded-pill" onClick={() => setNotPack(true)}>
+          No, they&apos;re paying for this one
         </button>
         {error && (
           <p role="alert" className="text-caption text-danger">

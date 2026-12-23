@@ -1,7 +1,7 @@
 "use client";
 
 import { SparkButton } from "@/components/spark/SparkButton";
-import { Banknote, CalendarCog, CalendarDays, CalendarHeart, ChartColumn, CircleHelp, FileText, Globe, HandHeart, House, Images, Layers, LogOut, MapPin, Menu, MessageCircleHeart, MessageSquareText, QrCode, ScanLine, Settings, ShieldCheck, Sparkles, Stamp, Sun, Users, UsersRound, Wallet, X, type LucideIcon } from "lucide-react";
+import { Banknote, CalendarCog, CalendarDays, CalendarHeart, ChartColumn, CircleHelp, FileText, Globe, HandHeart, House, Images, Layers, LogOut, MapPin, Menu, MessageCircleHeart, MessageSquareText, Package, QrCode, ScanLine, Settings, ShieldCheck, Sparkles, Stamp, Sun, Users, UsersRound, Wallet, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -48,6 +48,7 @@ export const NAV_NEW_GROUPS: NavGroup[] = [
       { href: "/app/follow-up", label: "Follow up", Icon: MessageCircleHeart },
       { href: "/app/posts", label: "Ready posts", Icon: Images },
       { href: "/app/quotes", label: "Quotes", Icon: FileText },
+      { href: "/app/packages", label: "Packages", Icon: Package },
       { href: "/app/drops", label: "Drops", Icon: Layers },
       { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
       // Frozen since Phase 1 (lib/features.ts): still in Settings → Your business.

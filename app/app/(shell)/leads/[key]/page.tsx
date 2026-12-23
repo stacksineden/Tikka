@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { todayKey } from "@/lib/bookings";
+import { longDay, packageService, soldState, visitsLeft } from "@/lib/packages";
+import { getPackages } from "@/lib/packages-data";
 import { ClientDetail } from "@/components/clients/ClientDetail";
 import { getClient } from "@/lib/clients-data";
 import { possibleMatches } from "@/lib/clients";
@@ -35,8 +40,24 @@ async function Customer({ params, searchParams }: { params: PageProps<"/app/lead
   // Their loyalty card (Tikka Plus), when the business has one.
   const loyalty = found.client.phone ? await getLoyalty(user).catch(() => null) : null;
   const row = loyalty?.program ? loyaltyRows(found.all, loyalty, b, new Date()).find((r) => r.client.phone === found.client.phone) : undefined;
+  // Prepaid packages with visits still to use (lib/packages.ts).
+  const today = todayKey(new Date());
+  const packages = found.client.phone ? (await getPackages(user, b).catch(() => ({ sold: [] }))).sold.filter((s) => s.phone === found.client.phone && soldState(s, today) === "active") : [];
   return (
     <>
+      {packages.map((s) => (
+        <Link key={s.id} href="/app/packages" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+          <span className="min-w-0 flex-1">
+            <b className="text-body block">
+              {visitsLeft(s)} of {s.visits} left in their package
+            </b>
+            <span className="text-caption block text-ink-muted">
+              {packageService(s)} · use by {longDay(s.lastDay!)}
+            </span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
+        </Link>
+      ))}
       <ClientDetail client={found.client} matches={matches} businessName={b.name} link={`${siteUrl()}/${b.slug}`} now={new Date().toISOString()} payMaxKobo={limit.ready ? limit.maxKobo : undefined} services={billServices(b.services)} noShow={noShow ?? undefined}
         serviceNames={b.services.map((s) => s.name).filter(Boolean)}
         loyalty={loyalty?.program ? { countFrom: loyalty.program.countFrom, minKobo: loyalty.program.minKobo } : undefined}

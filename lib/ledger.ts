@@ -27,6 +27,10 @@ export interface Sale {
   phone?: string;
   /** Asked for on the day ("Wash and beads"), already in the total. */
   added?: { label: string; kobo: number };
+  /** The sale that bought a prepaid package (lib/packages.ts): the money for its visits, not a visit. */
+  packageId?: string;
+  /** A visit used from that package: nothing to collect, or only the extras. */
+  packageUse?: string;
   /** A paid payment link made for a Tikka: that Tikka (its payment and the Tikka are one visit). */
   claimId?: string;
 }

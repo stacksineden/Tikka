@@ -223,6 +223,21 @@ export async function removeSale(user: Pick<SessionUser, "id" | "role">, saleId:
   return "removed";
 }
 
+/** DEMO: which package a sale bought, or whose visit it is (lib/packages-data.ts; the database works it out itself). */
+export function markDemoSale(user: Pick<SessionUser, "id" | "role">, saleId: string, mark: Pick<Sale, "packageId"> | Pick<Sale, "packageUse">): void {
+  const key = ownerKey(user);
+  const s = key && !isDbId(key) ? ledgerOf(key).sales.find((x) => x.id === saleId) : undefined;
+  if (s) Object.assign(s, mark);
+}
+
+/** DEMO: a package's sale taken back with it, payments and all. */
+export function removeDemoSale(user: Pick<SessionUser, "id" | "role">, saleId: string): void {
+  const key = ownerKey(user);
+  if (!key || isDbId(key)) return;
+  const l = ledgerOf(key);
+  l.sales = l.sales.filter((x) => x.id !== saleId);
+}
+
 /** "Add this to it?": a New sale added to what the customer already owes. */
 export async function addToSale(user: Pick<SessionUser, "id" | "role">, saleId: string, item: string, naira: number): Promise<string> {
   const k = kobo(naira);

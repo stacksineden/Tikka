@@ -105,6 +105,8 @@ export interface PayPage {
   receiptToken?: string;
   /** A payment on a booking paid in parts: its pass, to go back to. */
   bookingToken?: string;
+  /** A prepaid package's link: the package's page, to go back to (lib/packages.ts). */
+  packageToken?: string;
   /** Paid by transfer to the business (docs/DIRECT_TRANSFERS.md): the account while it's open, and where it's at. */
   transfer?: { account: TransferAccount | null; sentAt: string | null; answer: "received" | "not_received" | null; idChecked: boolean; saidKobo: number | null };
 }
@@ -124,6 +126,7 @@ export async function dbPayPage(token: string): Promise<PayPage | null> {
     businessSlug: String(r.business_slug),
     receiptToken: (r.receipt_token as string | null) ?? undefined,
     bookingToken: (r.booking_token as string | null) ?? undefined,
+    packageToken: (r.package_token as string | null) ?? undefined,
     transfer:
       r.pay_by === "transfer"
         ? {

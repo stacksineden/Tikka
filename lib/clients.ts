@@ -40,6 +40,8 @@ export interface ClientVisit {
   tikka?: { reward: string; used: boolean };
   /** A payment link paid around a booking they came to (or paid ahead for): money for that visit, not a visit of its own. */
   towards?: { bookingId: string; at: string; title: string };
+  /** Prepaid packages (lib/packages.ts): the money that bought one (its visits come later), or a visit used from one. */
+  pkg?: "bought" | "visit";
   /** A visit before Tikka that the owner added ("Add a past visit"): its id, its day, and whether they said what was paid. */
   past?: { id: string; day: string; paidKobo?: number };
 }
@@ -186,7 +188,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     const status: ClientVisit["status"] = b.status === "cancelled" ? "cancelled" : b.status === "no_show" ? "no_show" : came ? "came" : "booked";
     // Settled: Take payment (or Finish) left nothing owed, or the deposit already covered the whole price.
     const settled = sale ? owed <= 0 : !!b.paidInFull || (!!b.priceKobo && deposit >= b.priceKobo);
-    c.history.push({ at: b.startsAt, kind: "booking", title: b.service, detail: b.detail, paidKobo: paid, owedKobo: owed, settled, status, methods: sale ? [...new Set(sale.payments.map((p) => p.method))] : [], saleId: sale?.id, bookingId: b.id, bookedAt: b.createdAt || undefined, depositKobo: deposit, passToken: b.viewToken, sale: sale ? { totalKobo: sale.totalKobo, paidKobo: paidOf(sale), item: sale.item } : undefined });
+    c.history.push({ at: b.startsAt, kind: "booking", title: b.service, detail: b.detail, paidKobo: paid, owedKobo: owed, settled, status, methods: sale ? [...new Set(sale.payments.map((p) => p.method))] : [], saleId: sale?.id, bookingId: b.id, bookedAt: b.createdAt || undefined, depositKobo: deposit, passToken: b.viewToken, sale: sale ? { totalKobo: sale.totalKobo, paidKobo: paidOf(sale), item: sale.item } : undefined, ...(sale?.packageUse ? { pkg: "visit" as const } : {}) });
     c.spentKobo += paid;
     c.owedKobo += owed;
     if (status === "no_show") c.noShows++;
@@ -206,6 +208,13 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     joined(c, "walk_in", s.at);
     const paid = paidOf(s);
     const owed = owedOf(s);
+    // Bought a prepaid package: money now, and each visit counts on the day they use it.
+    if (s.packageId) {
+      c.history.push({ at: s.at, kind: "sale", title: s.item, paidKobo: paid, owedKobo: owed, status: "paid", methods: [...new Set(s.payments.map((p) => p.method))], saleId: s.id, sale: { totalKobo: s.totalKobo, paidKobo: paid, item: s.item }, towards: { bookingId: "", at: s.at, title: "their package" }, pkg: "bought" });
+      c.spentKobo += paid;
+      c.owedKobo += owed;
+      continue;
+    }
     const byLink = s.payments.length > 0 && s.payments.every((p) => p.method === "pay_link");
     const t = new Date(s.at).getTime();
     const host = byLink
@@ -214,7 +223,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
           .sort((a, b) => Math.abs(new Date(a.at).getTime() - t) - Math.abs(new Date(b.at).getTime() - t))[0]
       : undefined;
     if (!host) add(c, "walk_in");
-    c.history.push({ at: s.at, kind: "sale", title: s.item, paidKobo: paid, owedKobo: owed, status: "paid", methods: [...new Set(s.payments.map((p) => p.method))], saleId: s.id, claimId: s.claimId, sale: { totalKobo: s.totalKobo, paidKobo: paid, item: s.item }, towards: host ? { bookingId: host.bookingId!, at: host.at, title: host.title } : undefined });
+    c.history.push({ at: s.at, kind: "sale", title: s.item, paidKobo: paid, owedKobo: owed, status: "paid", methods: [...new Set(s.payments.map((p) => p.method))], saleId: s.id, claimId: s.claimId, sale: { totalKobo: s.totalKobo, paidKobo: paid, item: s.item }, towards: host ? { bookingId: host.bookingId!, at: host.at, title: host.title } : undefined, ...(s.packageUse ? { pkg: "visit" as const } : {}) });
     c.spentKobo += paid;
     c.owedKobo += owed;
     if (host) {

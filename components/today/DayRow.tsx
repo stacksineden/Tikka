@@ -12,6 +12,7 @@ import { looksLikePayment } from "@/lib/bill";
 import { whatsappLink } from "@/lib/booking";
 import { useState, useTransition } from "react";
 import { addToBookingAction, addToSaleAction, arrivedAction, attachSaleAction, paidAction, payBalanceAction, payLinkTodayAction, removeSaleAction, setSaleTotalAction } from "@/app/app/today-actions";
+import { countPackageVisitAction } from "@/app/app/package-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import type { PayMethod } from "@/lib/ledger";
@@ -60,6 +61,10 @@ export interface DayItem {
   earlier?: boolean;
   /** How what's paid so far came in: "by payment link on 22 Nov". */
   paidNote?: string;
+  /** Their prepaid package that covers this visit, not used on it yet (lib/packages.ts). */
+  package?: { id: string; left: number; visits: number; dueKobo: number } | null;
+  /** A package visit is counted on it. */
+  packageUsed?: boolean;
   /** Paid today but saved apart from this booking (a payment link made as "something else"): Today asks if it's for it. */
   stray?: { saleId: string; kobo: number; method: PayMethod; item: string };
 }
@@ -73,6 +78,9 @@ const HOW: Partial<Record<PayMethod, string>> = { cash: "in cash", transfer: "by
 
 /** The status line, in owners' words. */
 export function stateLine(x: DayItem): string {
+  if (x.package && x.state !== "noshow" && x.state !== "done") return `Has a package · ${x.package.left} of ${x.package.visits} left${x.package.dueKobo > 0 ? ` · ${naira(x.package.dueKobo)} to pay for extras` : ""}`;
+  if (x.packageUsed && x.state === "done") return x.paidKobo > 0 ? `Done · paid with their package, and ${naira(x.paidKobo)} for extras` : "Done · paid with their package";
+  if (x.packageUsed && x.state === "left") return `${naira(x.leftKobo)} left to pay for extras`;
   if (x.earlier) return x.paidKobo ? `${naira(x.paidKobo)} paid ${x.paidNote ?? ""} · not closed`.replace("  ", " ") : "Nothing recorded as paid · not closed";
   switch (x.state) {
     case "coming":
@@ -92,7 +100,7 @@ export function stateLine(x: DayItem): string {
     case "done":
       return `Done · paid ${naira(x.paidKobo)}`;
     case "noshow":
-      return "Didn't come";
+      return x.packageUsed ? "Didn't come · counted as a package visit" : "Didn't come";
   }
 }
 
@@ -126,7 +134,7 @@ export function DayRow({
   const [pending, start] = useTransition();
   const dim = x.state === "done" || x.state === "noshow";
   const tone =
-    x.state === "done" || x.state === "paidfull" || (x.state === "coming" && x.totalKobo !== null && x.leftKobo <= 0)
+    x.state === "done" || x.state === "paidfull" || (x.package && x.state !== "noshow") || (x.state === "coming" && x.totalKobo !== null && x.leftKobo <= 0)
       ? "text-success"
       : x.state === "noshow"
         ? "text-danger"
@@ -147,6 +155,15 @@ export function DayRow({
       if (!x.bookingId) return;
       const r = await paidAction({ bookingId: x.bookingId, name: x.name, item: x.what, totalNaira: 0, paidNaira: 0, method: "cash", phone: x.phone });
       (onFinished ?? onDone)(r.ok ? `${first(x.name)} is done. Paid in full.${r.loyalty ? ` ${r.loyalty}` : ""}` : "That didn't work. Try again.");
+    });
+  // One of the visits they've already paid for (on a no-show, only if the owner says so).
+  const countVisit = (missed: boolean) =>
+    start(async () => {
+      if (!x.package || !x.bookingId) return;
+      const r = await countPackageVisitAction(x.package.id, { name: x.name, phone: x.phone, bookingId: x.bookingId, missed }).catch(() => ({ ok: false as const, error: "That didn't work. Try again." }));
+      if (!r.ok) onDone(r.error);
+      else if (missed || (x.package.dueKobo ?? 0) > 0) onDone(r.message);
+      else (onFinished ?? onDone)(r.message);
     });
   const attach = () =>
     start(async () => {
@@ -207,9 +224,21 @@ export function DayRow({
           </div>
         </div>
       )}
+      {x.state === "noshow" && x.package && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={SECOND} disabled={pending} onClick={() => countVisit(true)}>
+            {pending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />} Count it as a package visit
+          </button>
+        </div>
+      )}
       {x.earlier && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={MAIN} onClick={onTake}>
+          {x.package && (
+            <button type="button" className={MAIN} disabled={pending} onClick={() => countVisit(false)}>
+              {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} Use a package visit
+            </button>
+          )}
+          <button type="button" className={x.package ? SECOND : MAIN} onClick={onTake}>
             <Check size={16} aria-hidden="true" /> Close this visit
           </button>
         </div>
@@ -222,18 +251,23 @@ export function DayRow({
               {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />} They&apos;re here
             </button>
           )}
+          {x.package && (x.state === "left" || x.state === "noprice" || x.state === "paidfull") && (
+            <button type="button" className={MAIN} disabled={pending} onClick={() => countVisit(false)}>
+              {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} Use a package visit
+            </button>
+          )}
           {x.state === "left" && (
-            <button type="button" className={MAIN} onClick={onTake}>
+            <button type="button" className={x.package ? SECOND : MAIN} onClick={onTake}>
               <Banknote size={16} aria-hidden="true" /> Take {naira(x.leftKobo)}
             </button>
           )}
           {x.state === "noprice" && (
-            <button type="button" className={MAIN} onClick={onTake}>
+            <button type="button" className={x.package ? SECOND : MAIN} onClick={onTake}>
               <Banknote size={16} aria-hidden="true" /> Take payment
             </button>
           )}
           {x.state === "paidfull" && (
-            <button type="button" className={MAIN} disabled={pending} onClick={finish}>
+            <button type="button" className={x.package ? SECOND : MAIN} disabled={pending} onClick={finish}>
               {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} Finish
             </button>
           )}
