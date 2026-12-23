@@ -21,7 +21,7 @@ export interface Bill {
 }
 
 export function bookingBill(
-  b: { priceKobo?: number | null; depositPaidKobo?: number | null; depositCounts?: boolean | null },
+  b: { priceKobo?: number | null; depositPaidKobo?: number | null; depositCounts?: boolean | null; paidInFull?: boolean | null },
   sale?: Pick<Sale, "id" | "totalKobo" | "payments" | "packageUse"> & { item?: string } | null,
 ): Bill {
   const deposit = b.depositPaidKobo ?? 0;
@@ -38,6 +38,8 @@ export function bookingBill(
     };
   }
   const price = b.priceKobo != null && b.priceKobo > 0 ? b.priceKobo : null;
+  // A job passed from another business and already paid to them in full (lib/pass-job.ts).
+  if (price === null && b.paidInFull && b.priceKobo === 0) return { totalKobo: 0, paidKobo: deposit, leftKobo: 0 };
   if (price === null) return { totalKobo: null, paidKobo: deposit, leftKobo: 0 };
   return { totalKobo: price, paidKobo: deposit, leftKobo: Math.max(0, counts ? price - deposit : price) };
 }
@@ -48,6 +50,7 @@ const n = (kobo: number) => naira(kobo / 100);
 export function billLine(bill: Bill): string {
   if (bill.package) return bill.leftKobo > 0 ? `Package visit · ${n(bill.leftKobo)} left for extras` : bill.paidKobo > 0 ? `Package visit · ${n(bill.paidKobo)} paid for extras` : "Paid with their package";
   if (bill.totalKobo === null) return bill.paidKobo ? `${n(bill.paidKobo)} paid · no price yet` : "No price yet";
+  if (bill.totalKobo === 0 && bill.paidKobo === 0) return "Nothing to collect";
   if (bill.leftKobo <= 0 && bill.paidKobo > 0) return `Paid in full · ${n(bill.paidKobo)}`;
   if (bill.leftKobo <= 0) return n(bill.totalKobo);
   if (bill.paidKobo > 0) return `${n(bill.totalKobo)} · ${n(bill.paidKobo)} paid · ${n(bill.leftKobo)} left`;

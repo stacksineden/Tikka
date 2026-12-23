@@ -289,3 +289,12 @@ export async function attachSale(
   s.item = `${booking.service}${booking.detail ? `, ${booking.detail.toLowerCase()}` : ""}`.slice(0, 60);
   return "saved";
 }
+
+/** The demo's money in from another business, like a share of a passed job (lib/pass-job-data.ts): not a customer. */
+export function addPaidSale(user: Pick<SessionUser, "id" | "role">, input: { name: string; item: string; kobo: number }, now: Date): string | undefined {
+  const key = ownerKey(user);
+  if (!key) return undefined;
+  const sale: Sale = { id: id(), at: now.toISOString(), name: input.name, item: input.item, totalKobo: input.kobo, payments: [{ at: now.toISOString(), kobo: input.kobo, method: "transfer" }], teamJob: true };
+  ledgerOf(key).sales.push(sale);
+  return sale.id;
+}

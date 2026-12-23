@@ -34,6 +34,8 @@ import { dayLabel, freeDays, openRange, todayKey, watParts, type Booking } from 
 import type { Business } from "@/lib/types";
 import { newExperience } from "@/lib/experience";
 import { plusUnlocked } from "@/lib/plus";
+import { passLine } from "@/lib/pass-job";
+import { getPasses } from "@/lib/pass-job-data";
 import { needsPrice } from "@/lib/page";
 import { bookingBill } from "@/lib/bill";
 import { coveredBookings, dueAfterVisit, eachToday } from "@/lib/packages";
@@ -245,6 +247,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         friendThanks={await friendThanks(user, b).catch(() => null)}
         people={await getBookingPeople(user)}
         peopleLocked={!plusUnlocked(b, now)}
+        passes={newExperience(b) ? Object.fromEntries((await getPasses(user, b).catch(() => [])).map((p) => [p.bookingId, passLine(p)]).filter(([, l]) => l)) as Record<string, string> : undefined}
       />
     </>
   );

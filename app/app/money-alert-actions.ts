@@ -11,6 +11,7 @@ import { getOwnerUser } from "@/lib/session";
 import { tomorrowReminderFor } from "@/lib/tomorrow-reminder-data";
 import { middayCheckinFor } from "@/lib/midday-checkin-data";
 import { morningBriefFor } from "@/lib/morning-brief-data";
+import { waitingNudgeFor } from "@/lib/waiting-nudge-data";
 
 /** The alert as it would go out right now, for "Send it now". */
 export async function previewMoneyAlert(kind: "evening" | "weekly"): Promise<MoneyAlert | null> {
@@ -34,6 +35,12 @@ export async function previewMorningBrief(): Promise<{ title: string; body: stri
 export async function previewMiddayCheckin(): Promise<{ title: string; body: string; url: string; tag: string } | null> {
   const user = await getOwnerUser();
   return user ? middayCheckinFor(user) : null;
+}
+
+/** The assistant's nudge about what's been left waiting, for "Send it now" (null: nothing waiting). */
+export async function previewWaitingNudge(): Promise<{ title: string; body: string; url: string; tag: string } | null> {
+  const user = await getOwnerUser();
+  return user ? waitingNudgeFor(user) : null;
 }
 
 /** Remembers this phone so the scheduled alerts reach it (needs the push keys to send). */
