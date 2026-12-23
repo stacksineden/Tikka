@@ -7,6 +7,7 @@
 // - "added" / "regular": what the owner spent, once or every week or month.
 
 import { watInstant, watParts } from "./bookings";
+import { paymentsOf, type LaterPayment } from "./quote-parts";
 
 export type PayMethod = "cash" | "transfer" | "card" | "pay_link";
 export const METHOD_LABEL: Record<PayMethod, string> = { cash: "Cash", transfer: "Transfer", card: "Card", pay_link: "Payment link" };
@@ -112,11 +113,13 @@ export interface DepositIn {
   item: string;
   /** Unset or "pay_link": paid online. Cash, transfer or card: the owner took it themself. */
   method?: "cash" | "transfer" | "card" | "pay_link";
+  /** A later payment on a booking paid in parts, not its deposit. */
+  part?: boolean;
 }
 
-/** Bookings' deposits as money in, on the day they were paid. */
-export function depositsOf(bookings: { depositPaidKobo?: number; depositPaidAt?: string; depositMethod?: DepositIn["method"]; createdAt: string; firstName: string; service: string }[]): DepositIn[] {
-  return bookings.filter((b) => b.depositPaidKobo).map((b) => ({ at: b.depositPaidAt ?? b.createdAt, kobo: b.depositPaidKobo!, name: b.firstName, item: b.service, method: b.depositMethod }));
+/** Bookings' deposits (and later payments, when paid in parts) as money in, on the day they were paid. */
+export function depositsOf(bookings: { depositPaidKobo?: number; depositPaidAt?: string; depositMethod?: DepositIn["method"]; laterPayments?: LaterPayment[]; createdAt: string; firstName: string; service: string }[]): DepositIn[] {
+  return bookings.flatMap((b) => paymentsOf(b).map((p) => ({ at: p.at, kobo: p.kobo, name: b.firstName, item: b.service, method: p.method, ...(p.part ? { part: true } : {}) })));
 }
 
 /**
@@ -230,7 +233,7 @@ export function moneyByDay(ledger: Ledger, deposits: DepositIn[], from: Date, to
     for (const d of deposits)
       if (inside(d.at)) {
         const how = d.method ? METHOD_LABEL[d.method] : "Paid online";
-        entries.push({ kind: "in", label: d.name, sub: `Deposit · ${d.item} · ${how}`, kobo: d.kobo, at: d.at });
+        entries.push({ kind: "in", label: d.name, sub: `${d.part ? "Part payment" : "Deposit"} · ${d.item} · ${how}`, kobo: d.kobo, at: d.at });
       }
     for (const e of ledger.expenses)
       if (inside(e.at)) entries.push({ kind: "out", label: e.kind, sub: "Added by you", kobo: e.kobo, at: e.at, expense: { id: e.id, kind: "once", what: e.kind } });

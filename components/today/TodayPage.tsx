@@ -76,7 +76,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     getClients(user),
     ownerPayLinks(user),
     payLinkLimit(user),
-    getBookings(user, new Date(start.getTime() - 60 * 86_400_000), new Date(start.getTime() + 180 * 86_400_000)),
+    getBookings(user, new Date(start.getTime() - 60 * 86_400_000), new Date(start.getTime() + 370 * 86_400_000)),
     getDrops(user, now).catch(() => []),
   ]);
   // Loyalty rewards waiting for today's customers (Take payment offers them).
@@ -296,6 +296,15 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           payments: transfers.length + maybePaid.length + partPaid.length,
           quoteRequests: (await getQuoteRequests(user, business).catch(() => [])).map((r) => ({ name: r.firstName, service: r.service })),
           owed: owedList(ledger).map(({ sale, owedKobo }) => ({ saleId: sale.id, phone: sale.phone, name: who(sale.phone, sale.name), item: sale.item, owedKobo, at: sale.at, linkWaiting: linkWaiting.has(sale.id) })),
+          // Paid in parts: asking for the next payment is Tikka Plus.
+          parts:
+            !real || plusLeft > 0
+              ? nearby
+                  .filter((b) => b.plan && b.status === "booked" && !b.paidInFull && !paidFor.has(b.id) && new Date(b.startsAt) > now)
+                  // Says they've sent it: checking it comes first.
+                  .filter((b) => !transfers.some((t) => t.phone && t.phone === b.phone))
+                  .map((b) => ({ bookingId: b.id, phone: b.phone, name: who(b.phone, b.firstName), service: b.service, startsAt: b.startsAt, token: b.viewToken, priceKobo: b.priceKobo, depositPaidKobo: b.depositPaidKobo, plan: b.plan! }))
+              : [],
           tomorrow: tomorrows
             .filter((b) => b.status === "booked")
             .map((b) => ({ bookingId: b.id, phone: b.phone, name: who(b.phone, b.firstName), service: b.service, startsAt: b.startsAt, token: b.viewToken, leftKobo: bookingBill(b, paidFor.get(b.id)).leftKobo })),

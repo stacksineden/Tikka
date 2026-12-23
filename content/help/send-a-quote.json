@@ -1,0 +1,36 @@
+{
+  "slug": "send-a-quote",
+  "title": "Send a quote, and let them pay in parts",
+  "section": "money",
+  "order": 5,
+  "minutes": 2,
+  "published": true,
+  "summary": "For jobs you price after talking, like a wedding. They get a link with everything, and pay the deposit there to hold the date.",
+  "app": {
+    "href": "/app/quotes",
+    "label": "Open Quotes"
+  },
+  "steps": [
+    {
+      "title": "Write the quote",
+      "body": "Open Quotes and tap Send a quote. Add who it's for, the day, what's included with each price, and the deposit that holds the date."
+    },
+    {
+      "title": "Choose how they pay the rest",
+      "body": "On the day, or In parts before the day. In parts fills in the amounts and dates for you, up to 4 payments after the deposit. Change any of them; they must add up to the total."
+    },
+    {
+      "title": "Send it on WhatsApp",
+      "body": "Save, then tap Send. They see the price and every payment date on the link, and pay the deposit to book the day."
+    },
+    {
+      "title": "They pay each part from their booking link",
+      "body": "Calendar shows what's paid, what's left and the next date. If they pay you by cash or transfer outside the link, open the booking on Calendar, tap More, then Add a payment."
+    }
+  ],
+  "tips": [
+    "A late payment never cancels a booking. You decide what to do.",
+    "Paying in parts is free. With Tikka Plus, Things to do reminds you 3 days before each payment, with the message to them already written.",
+    "Tikka doesn't refund payments. If you agree a refund, send it from your bank."
+  ]
+}

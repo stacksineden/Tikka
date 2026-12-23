@@ -2,6 +2,7 @@
 // the demo store and the tests all work out free times the same way. The database checks again
 // when someone books (private.booking_problem in supabase/migrations/20261120100000_bookings.sql).
 
+import type { LaterPayment, PayPlan } from "./quote-parts";
 import { bookingDays, DEFAULT_HOURS, slotLabel, type BookingDay } from "./booking";
 import type { OpeningHours } from "./types";
 
@@ -58,6 +59,9 @@ export interface Booking {
   paidInFull?: boolean;
   depositPaidAt?: string;
   depositMethod?: DepositMethod;
+  /** Paid in parts (lib/quote-parts.ts): depositPaidKobo is everything paid so far; these are the payments after the first, and the plan. */
+  laterPayments?: LaterPayment[];
+  plan?: PayPlan;
   priceKobo?: number;
   /** Money off from the Tikka it was booked with, already taken off priceKobo (tikka_off_booking migration). */
   tikkaOffKobo?: number;

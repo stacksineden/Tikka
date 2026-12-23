@@ -30,6 +30,7 @@ export async function saveQuoteAction(id: string | null, input: QuoteInput, requ
     place: input.place ? String(input.place).slice(0, 120) : undefined,
     lines,
     depositKobo: Math.round(Number(input.depositKobo) || 0),
+    parts: (Array.isArray(input.parts) ? input.parts : []).slice(0, 5).map((p) => ({ kobo: Math.round(Number(p?.kobo) || 0), due: String(p?.due ?? "").slice(0, 10) })),
     note: input.note ? String(input.note).slice(0, 300) : undefined,
     days: Math.round(Number(input.days) || 7),
   });

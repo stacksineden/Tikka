@@ -22,6 +22,9 @@ export interface BriefInput {
   owedKobo: number;
   /** Transfers customers say they sent, waiting for the owner to check. */
   toCheck: number;
+  /** Tikka Plus: payments on bookings paid in parts, due today or late (lib/quote-parts.ts). */
+  partsCount?: number;
+  partsKobo?: number;
   /** Tikka Plus: today's status picture and words are ready (lib/status-calendar.ts). */
   status?: boolean;
 }
@@ -52,9 +55,10 @@ export function morningBriefText(a: BriefInput): { title: string; body: string; 
 
   // Money waiting on the owner comes before money owed to them: a customer may be waiting for a yes.
   if (a.toCheck > 0) parts.push(a.toCheck === 1 ? "1 payment to check." : `${a.toCheck} payments to check.`);
+  if (a.partsCount && a.partsKobo) parts.push(a.partsCount === 1 ? `1 booking payment due: ${naira(a.partsKobo / 100)}.` : `${a.partsCount} booking payments due: ${naira(a.partsKobo / 100)}.`);
   if (a.owedCount > 0 && a.owedKobo > 0) parts.push(a.owedCount === 1 ? `1 person owes you ${naira(a.owedKobo / 100)}.` : `${a.owedCount} people owe you ${naira(a.owedKobo / 100)}.`);
   if (a.status) parts.push("Today's status is ready to post.");
-  if (a.toCheck > 0 || a.owedCount > 0 || list.length > 0 || a.status) parts.push("Tap to see what to do.");
+  if (a.toCheck > 0 || a.owedCount > 0 || list.length > 0 || a.status || a.partsCount) parts.push("Tap to see what to do.");
 
   return {
     title: `Good morning · ${a.businessName}`,

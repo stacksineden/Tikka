@@ -3,6 +3,7 @@ import "server-only";
 import type { Booking } from "./bookings";
 import type { ExpenseKind, Ledger, PayMethod, Sale } from "./ledger";
 import { adminClient } from "./supabase/admin";
+import { laterFrom } from "./quote-parts";
 import { createClient } from "./supabase/server";
 
 // Sales and money for businesses in Supabase (supabase/migrations/20261209100000_sales_money.sql,
@@ -162,6 +163,7 @@ export async function dbReceiptPage(token: string): Promise<{ businessSlug: stri
           depositPaidKobo: b.deposit_paid_kobo == null ? undefined : Number(b.deposit_paid_kobo),
           depositPaidAt: (b.deposit_paid_at as string | null) ?? undefined,
           depositMethod: (b.deposit_method as Booking["depositMethod"] | null) ?? undefined,
+          laterPayments: laterFrom(b.later_payments),
           depositCounts: b.deposit_counts == null ? undefined : b.deposit_counts === true,
           priceKobo: b.price_kobo == null ? undefined : Number(b.price_kobo),
           priceKind: (b.price_kind as Booking["priceKind"]) ?? undefined,

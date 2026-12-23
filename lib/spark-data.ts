@@ -93,13 +93,15 @@ export async function getSparkFacts(
     lastMonthStart.getTime() + (now.getTime() - monthStart.getTime()),
   );
 
-  const [bookings, ledger, clients, older, drops] = await Promise.all([
-    getBookings(user, start, new Date(start.getTime() + 8 * DAY)),
+  const [coming, ledger, clients, older, drops] = await Promise.all([
+    // A year ahead: a wedding's deposit or part payment counts in this month's money.
+    getBookings(user, start, new Date(start.getTime() + 370 * DAY)),
     getLedger(user),
     getClients(user),
     getBookings(user, lastMonthStart, start),
     getDrops(user, now).catch(() => []),
   ]);
+  const bookings = coming.filter((b) => new Date(b.startsAt).getTime() < start.getTime() + 8 * DAY);
   // Only the current drop's unused Tikkas are worth asking about (like Follow up).
   const currentDrop = currentDropId(drops);
   const names = namesByPhone(clients);
@@ -178,7 +180,7 @@ export async function getSparkFacts(
   const examplePeople = !isDbId(business.id) && people.length < 3;
   if (examplePeople) people.push(...EXAMPLE_PEOPLE);
 
-  const all = [...older, ...bookings];
+  const all = [...older, ...coming];
   const month = moneyBetween(ledger, depositsOf(all), monthStart, now);
   const last = moneyBetween(
     ledger,

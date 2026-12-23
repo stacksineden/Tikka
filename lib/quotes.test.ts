@@ -15,6 +15,7 @@ const base: QuoteInput = {
     { label: "", kobo: 0 },
   ],
   depositKobo: 10_000_000,
+  parts: [],
   days: 7,
 };
 
@@ -46,6 +47,14 @@ describe("quotes", () => {
     expect(m).toContain("To hold the date, pay ₦100,000.");
     expect(m).toMatch(/usetikka\.com\/qt\/abc$/);
     expect(m).not.toMatch(/win|lucky|reward/i);
+  });
+
+  it("keeps the rest in parts, and says so in the message", () => {
+    const parts = [{ kobo: 4_500_000, due: "2027-01-15" }, { kobo: 4_500_000, due: "2027-02-07" }];
+    expect(quoteProblem({ ...base, parts }, now)).toBeNull();
+    expect(quoteProblem({ ...base, parts: parts.slice(1) }, now)).toBe("bad_parts");
+    const m = quoteMessage("Glow Studio", { ...base, parts, totalKobo: 19_000_000, validUntil: "2026-12-26T10:00:00Z", token: "abc" });
+    expect(m).toContain("To hold the date, pay ₦100,000. Then ₦45,000 by Fri 15 Jan and ₦45,000 by Sun 7 Feb.");
   });
 
   it("says when", () => {

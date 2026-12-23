@@ -8,6 +8,8 @@ import {
   depositLinkOptionsAction,
   setBookingPriceAction,
   addBookingTravelAction,
+  addBookingPaymentAction,
+  removeBookingPaymentAction,
   payLinkDepositAction,
   blockTimeAction,
   depositLinkAction,
@@ -49,6 +51,8 @@ import { Chip, NairaInput } from "@/components/today/Sheet";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import Link from "next/link";
 import { Sheet } from "./Sheet";
+import { PaymentForm } from "./PaymentForm";
+import { planLine, planSteps } from "@/lib/quote-parts";
 import { WhenComing } from "./WhenComing";
 import { TimePicker } from "./TimePicker";
 import { ChoicePicker } from "./ChoicePicker";
@@ -83,6 +87,7 @@ const DEPOSIT_PROBLEM: Record<string, string> = {
   paid_online: "They already paid a deposit online for this booking.",
   settled: "This booking is already marked paid, so the deposit can't change.",
   cancelled: "This booking is cancelled.",
+  has_parts: "They've paid more since the deposit, so it can't change. Remove the later payments first.",
   bad_date: "Pick a day in the last 6 months, not in the future.",
 };
 const LINK_PROBLEM: Record<string, string> = {
@@ -101,7 +106,8 @@ const LINK_PROBLEM: Record<string, string> = {
 const depositHow = (b: Booking) =>
   b.depositMethod === "pay_link" ? "by payment link" : b.depositMethod ? `by ${b.depositMethod}` : "online";
 /** The owner can add or change a deposit they took themself, until the booking is marked paid. */
-const depositEditable = (b: Booking) => (b.status === "booked" || b.status === "arrived") && (!b.depositPaidKobo || (b.depositMethod && b.depositMethod !== "pay_link"));
+const depositEditable = (b: Booking) =>
+  !b.laterPayments?.length && (!b.plan || !!b.depositPaidKobo) && (b.status === "booked" || b.status === "arrived") && (!b.depositPaidKobo || (b.depositMethod && b.depositMethod !== "pay_link"));
 
 /**
  * The owner's bookings (docs/BOOKINGS.md journeys 5–10): "Did they come?", Today, Coming up and
@@ -158,7 +164,7 @@ export function BookingsBoard({
   };
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "when" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "travel"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(prefill || openAdd ? { kind: "add" } : null);
+  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "when" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "payment"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "travel"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(prefill || openAdd ? { kind: "add" } : null);
   // Pages stay alive between visits, so "Another time" from Today opens the form on every visit, not only the first.
   const [addAsked, setAddAsked] = useState(openAdd);
   if (openAdd !== addAsked) {
@@ -209,6 +215,7 @@ export function BookingsBoard({
     const settled = !!bill?.saleId;
     const left = bill?.leftKobo ?? 0;
     const paidUp = settled && left <= 0;
+    const nextPay = b.plan ? planLine(planSteps(b, today)) : null;
     const passHref = b.phone && b.viewToken ? whatsappLink(b.phone, passMessage(businessName, b, b.viewToken)) : null;
     return (
       <li key={b.id} className={`grid gap-2 px-4 py-3 ${cancelled ? "opacity-60" : ""}`}>
@@ -241,8 +248,12 @@ export function BookingsBoard({
               <p className={`text-body mt-1 font-semibold ${paidUp || (bill.totalKobo !== null && left <= 0 && bill.paidKobo > 0) ? "text-success" : ""}`}>
                 {billLine(bill)}
                 {b.tikkaOffKobo ? <span className="text-caption ml-1 font-normal text-gold-text">· {naira(b.tikkaOffKobo / 100)} off with their Tikka</span> : null}
-                {b.depositPaidKobo && !settled ? <span className="text-caption ml-1 font-normal text-ink-muted">({depositHow(b)})</span> : null}
+                {b.depositPaidKobo && !settled && !b.laterPayments?.length ? <span className="text-caption ml-1 font-normal text-ink-muted">({depositHow(b)})</span> : null}
               </p>
+            )}
+            {/* Paid in parts: the next payment and its date (lib/quote-parts.ts). */}
+            {bill && !settled && b.plan && !b.paidInFull && (b.status === "booked" || b.status === "arrived") && nextPay && (
+              <p className={`text-caption ${nextPay.includes(" was due ") ? "font-semibold text-danger" : "text-ink-muted"}`}>{nextPay}</p>
             )}
             {/* Travel in zones: a far trip is agreed on WhatsApp, then added to the bill here. */}
             {bill && !cancelled && !settled && b.detail?.includes("travel to agree") && (b.status === "booked" || b.status === "arrived") && (
@@ -498,6 +509,19 @@ export function BookingsBoard({
             )}
           </Sheet>
 
+          <Sheet open={sheet?.kind === "payment"} onClose={() => setSheet(null)} title="Their payments" sub={sheet?.kind === "payment" ? `${sheet.b.firstName} · ${sheet.b.service} · ${whenLabel(sheet.b.startsAt)}` : undefined}>
+            {sheet?.kind === "payment" && (
+              <PaymentForm
+                key={sheet.b.id}
+                b={sheet.b}
+                pending={pending}
+                error={error}
+                onAdd={(n, m, on) => act(() => addBookingPaymentAction(sheet.b.id, n, m, on), "saved", () => setSheet(null))}
+                onRemove={(p) => act(() => removeBookingPaymentAction(sheet.b.id, p), "removed", () => setSheet(null))}
+              />
+            )}
+          </Sheet>
+
           {/* Everything that isn't the next step, in one place (simpler money, step 2). */}
           <Sheet open={sheet?.kind === "more"} onClose={() => setSheet(null)} title={sheet?.kind === "more" ? `${sheet.b.firstName} · ${sheet.b.service}` : ""} sub={sheet?.kind === "more" ? whenLabel(sheet.b.startsAt) : undefined}>
             {sheet?.kind === "more" &&
@@ -537,6 +561,12 @@ export function BookingsBoard({
                       <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "take", x: owedFor(b, 0)!, later: false })}>
                         <Wallet size={18} aria-hidden="true" />
                         Take {naira(bill.leftKobo / 100)} or change the total
+                      </button>
+                    )}
+                    {b.plan && !bill?.saleId && (b.status === "booked" || b.status === "arrived") && (
+                      <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "payment", b })}>
+                        <Wallet size={18} aria-hidden="true" />
+                        {bill && bill.leftKobo > 0 ? "Add a payment" : "See their payments"}
                       </button>
                     )}
                     {depositEditable(b) && (

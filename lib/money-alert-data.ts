@@ -33,7 +33,7 @@ export async function moneyAlertFor(user: Pick<SessionUser, "id" | "role">, kind
   const b = await getBusiness(user);
   if (!b) return null;
   const owner = { ...user, businessOwnerId: undefined };
-  const [ledger, bookings] = await Promise.all([getLedger(user), getBookings(owner, new Date(now.getTime() - 60 * 86_400_000), new Date(now.getTime() + 120 * 86_400_000))]);
+  const [ledger, bookings] = await Promise.all([getLedger(user), getBookings(owner, new Date(now.getTime() - 60 * 86_400_000), new Date(now.getTime() + 370 * 86_400_000))]);
   const deposits = depositsOf(bookings);
   if (kind === "weekly") {
     const from = weekStart(now);

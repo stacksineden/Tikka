@@ -18,6 +18,9 @@ import { naira } from "@/lib/format";
 import { verifyPayment } from "@/lib/paystack";
 import { sendBookingAlert } from "@/lib/push";
 import { getBookingPass, getPassReview, passBooking } from "@/lib/bookings-data";
+import { PayPart } from "@/components/bookings/PayPart";
+import { PlanSteps } from "@/components/bookings/PlanSteps";
+import { nextStep, planSteps, todayWat } from "@/lib/quote-parts";
 import { PassReview } from "@/components/bookings/PassReview";
 import { ComeBackCard } from "@/components/claim/ComeBack";
 import { getComeBack } from "@/lib/come-back";
@@ -71,6 +74,10 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
   const message = cancelled ? `Hi ${b.name}, about my ${pass.service} booking (Ref ${pass.code}).` : bookedMessage(b.name, pass);
   const style = { "--biz": b.brandColor, "--on-biz": b.onBrandColor } as React.CSSProperties;
   const when = dateBlock(pass.startsAt);
+  // Paid in parts (lib/quote-parts.ts): each payment and its date, until the visit's bill is made.
+  const steps = pass.plan && !pass.settled && !pass.paidInFull && (pass.status === "booked" || pass.status === "arrived") ? planSteps(pass, todayWat(new Date())) : [];
+  const leftKobo = Math.max(0, (pass.priceKobo ?? 0) - (pass.depositPaidKobo ?? 0));
+  const payNow = nextStep(steps)?.leftKobo ?? leftKobo;
 
   return (
     <div className={`${bizSerif.variable} mx-auto grid max-w-md gap-5 px-4 pb-16 pt-8`} style={style}>
@@ -144,6 +151,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
                   const how = pass.depositMethod && pass.depositMethod !== "pay_link" ? ` by ${pass.depositMethod}` : "";
                   if (left !== null && left <= 0 && paid > 0) return `Paid in full · ${naira(paid / 100)}`;
                   const rest = left === null ? "pay the rest at your appointment" : `${naira(left / 100)} to pay at your appointment`;
+                  if (pass.plan && paid && left !== null) return `${naira(paid / 100)} paid · ${naira(left / 100)} left`;
                   return paid ? `${naira(paid / 100)} deposit paid${how} · ${rest}` : left === null ? "Pay at your appointment" : rest[0].toUpperCase() + rest.slice(1);
                 })()}
               </dd>
@@ -219,6 +227,14 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
       ) : pass.status === "held" && pass.depositKobo ? (
         <HeldPay token={token} depositKobo={pass.depositKobo} holdLive={!!pass.holdLive} name={b.name} />
       ) : null}
+
+      {steps.length > 0 && (
+        <section className="grid gap-3 rounded-card border border-line bg-surface-raised px-4 pb-4 pt-2" aria-label="Your payments">
+          <PlanSteps steps={steps} />
+          {payNow > 0 && <PayPart token={token} label={`Pay ${naira(payNow / 100)}`} allLabel={leftKobo > payNow ? `Pay everything left, ${naira(leftKobo / 100)}` : undefined} />}
+          {leftKobo > 0 && <p className="text-caption text-ink-muted">Payments aren&apos;t refundable through Tikka; for anything about this booking, message {b.name}.</p>}
+        </section>
+      )}
 
       {pass.status === "held" ? null : cancelled ? (
         <p className="text-body rounded-md bg-surface-sunken px-4 py-3">

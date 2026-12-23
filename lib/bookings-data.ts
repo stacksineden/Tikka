@@ -21,6 +21,7 @@ import {
   watInstant,
 } from "./bookings";
 import { depositOn } from "./presets";
+import { nextStep, planSteps, todayWat, type LaterPayment, type QuotePart } from "./quote-parts";
 import { countNoShows, DEFAULT_NO_SHOW_RULE, paysInFull, type NoShowRule, type NoShowStatus } from "./no-show";
 import { getLedger } from "./ledger-data";
 import { priceBooking, type BookingChoice } from "./booking-price";
@@ -32,7 +33,7 @@ import {
   dbAddToBooking,
   dbPayLinkDeposit,
   type DepositLinkOption,
-  dbRecordBookingDeposit,
+  dbRecordBookingDeposit, dbAddBookingPayment, dbRemoveBookingPayment,
   dbBlockTime,
   dbBookingPass,
   dbBookingRules,
@@ -271,7 +272,8 @@ export async function getBookingPass(token: string): Promise<(BookingPass & { bu
       moved: b.moved, businessSlug: owner.slug, businessId: owner.id, business: owner,
       // NEW DIRECTION (demo only): the price, deposit and home visit from the new booking sheet.
       priceKobo: b.priceKobo, priceKind: b.priceKind, depositPaidKobo: b.depositPaidKobo, depositCounts: b.depositCounts, homeArea: b.homeArea, detail: b.detail,
-      source: b.source, paidInFull: b.paidInFull, depositMethod: b.depositMethod,
+      source: b.source, paidInFull: b.paidInFull, depositMethod: b.depositMethod, depositPaidAt: b.depositPaidAt,
+      plan: b.plan, laterPayments: b.laterPayments, settled: !!b.plan && (await getLedger({ id: ownerKey, role: "owner" })).sales.some((s) => s.bookingId === b.id),
       tikka: b.claimId && demoTikkaForBooking(b.claimId) ? { token: b.claimId, reward: demoTikkaForBooking(b.claimId)!.reward, used: demoTikkaForBooking(b.claimId)!.redeemed } : undefined,
     };
   }
@@ -461,6 +463,8 @@ export interface DemoQuoteForBooking {
   minutes: number;
   place?: string;
   totalKobo: number;
+  depositKobo: number;
+  parts: QuotePart[];
   detail: string;
 }
 
@@ -503,6 +507,7 @@ export function demoBookQuote(ownerId: string, business: Business, q: DemoQuoteF
     status: "booked", code: demoCode(), viewToken: randomBytes(12).toString("hex"), moved: false, createdAt: new Date().toISOString(), futureOffers: false,
     priceKobo: q.totalKobo, priceKind: "fixed", depositPaidKobo: paid.kobo > 0 ? paid.kobo : undefined, depositCounts: true,
     depositMethod: paid.kobo > 0 ? paid.method : undefined, depositPaidAt: paid.kobo > 0 ? (paid.at ?? new Date().toISOString()) : undefined,
+    plan: q.parts.length ? { hold: q.depositKobo, parts: q.parts } : undefined,
     homeArea: q.place, detail: q.detail.slice(0, 200) || undefined, quoteId: q.id, wholeDay: q.wholeDay,
   };
   d.bookings.push(b);
@@ -805,6 +810,7 @@ export async function recordBookingDeposit(user: Pick<SessionUser, "id" | "role"
   if (b.depositPaidKobo && !b.depositMethod) return "paid_online";
   if (b.depositMethod === "pay_link") return "paid_online";
   if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
+  if (b.laterPayments?.length) return "has_parts";
   if (!kobo) {
     b.depositPaidKobo = b.depositPaidAt = b.depositMethod = undefined;
     return "cleared";
@@ -814,6 +820,59 @@ export async function recordBookingDeposit(user: Pick<SessionUser, "id" | "role"
   // A deposit bigger than the price raises the price (the database's booking_deposit_raises_price).
   if (b.priceKobo != null && kobo > b.priceKobo) b.priceKobo = kobo;
   return "saved";
+}
+
+/** "Add a payment" on a booking paid in parts: one the owner took themself (add_booking_payment()). */
+export async function addBookingPayment(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, id: string, kobo: number, method: "cash" | "transfer" | "card", paidAt?: string): Promise<string> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return String(r.err!.kind);
+  if (!r.d) return dbAddBookingPayment(r.w.key, id, kobo, method, paidAt);
+  return demoAddPayment(user, r.d, id, kobo, method, paidAt ?? new Date().toISOString());
+}
+
+async function demoAddPayment(user: Pick<SessionUser, "id" | "role">, d: DemoBook, id: string, kobo: number, method: LaterPayment["method"], at: string): Promise<string> {
+  const b = d.bookings.find((x) => x.id === id);
+  if (!b) return "not_found";
+  if (b.status !== "booked" && b.status !== "arrived") return "cancelled";
+  if (!b.plan) return "no_plan";
+  if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
+  if (kobo < 100 || kobo > (b.priceKobo ?? 0) - (b.depositPaidKobo ?? 0)) return "bad_amount";
+  if (!b.depositPaidKobo) Object.assign(b, { depositPaidKobo: kobo, depositPaidAt: at, depositMethod: method, depositCounts: true });
+  else {
+    b.laterPayments = [...(b.laterPayments ?? []), { id: `bp_${randomBytes(5).toString("hex")}`, at, kobo, method }].sort((x, y) => x.at.localeCompare(y.at));
+    b.depositPaidKobo += kobo;
+  }
+  return "saved";
+}
+
+/** A payment added by mistake, taken back; ones paid through a link stay (remove_booking_payment()). */
+export async function removeBookingPayment(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, bookingId: string, paymentId: string): Promise<string> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return String(r.err!.kind);
+  if (!r.d) return dbRemoveBookingPayment(r.w.key, paymentId);
+  const b = r.d.bookings.find((x) => x.id === bookingId);
+  const p = b?.laterPayments?.find((x) => x.id === paymentId);
+  if (!b || !p) return "not_found";
+  if (p.method === "pay_link") return "paid_online";
+  if ((await getLedger(user)).sales.some((s) => s.bookingId === bookingId)) return "settled";
+  b.laterPayments = b.laterPayments!.filter((x) => x.id !== paymentId);
+  b.depositPaidKobo = (b.depositPaidKobo ?? 0) - p.kobo;
+  return "removed";
+}
+
+/** DEMO: the bride pays the next part (or everything left) from her pass; pretend-paid at once. */
+export async function demoPayPart(token: string, all: boolean): Promise<{ kind: string } | null> {
+  for (const [ownerKey, d] of demo) {
+    const b = d.bookings.find((x) => x.viewToken === token);
+    if (!b) continue;
+    const left = (b.priceKobo ?? 0) - (b.depositPaidKobo ?? 0);
+    if (!b.plan) return { kind: "not_found" };
+    if (left <= 0) return { kind: "paid" };
+    const next = nextStep(planSteps(b, todayWat(new Date())))?.leftKobo ?? left;
+    const kind = await demoAddPayment({ id: ownerKey, role: "owner" }, d, b.id, all ? left : next, "pay_link", new Date().toISOString());
+    return { kind: kind === "saved" ? "demo_paid" : kind };
+  }
+  return null;
 }
 
 /** A customer's paid pay links that can be this booking's deposit (owners, real businesses; the demo has none). */

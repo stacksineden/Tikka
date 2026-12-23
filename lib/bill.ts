@@ -5,6 +5,7 @@
 
 import { naira } from "./format";
 import { owedOf, paidOf, type Sale } from "./ledger";
+import { paymentsOf, type LaterPayment } from "./quote-parts";
 
 export interface Bill {
   /** What it costs; null when the booking has no price yet. */
@@ -62,16 +63,17 @@ export const TAKEN_LABEL: Record<TakenHow, string> = { cash: "Cash", transfer: "
 export function takenOn(
   isDay: (iso: string) => boolean,
   sales: Pick<Sale, "payments">[],
-  bookings: { depositPaidKobo?: number | null; depositPaidAt?: string | null; depositMethod?: string | null; createdAt: string; status?: string }[],
+  bookings: { depositPaidKobo?: number | null; depositPaidAt?: string | null; depositMethod?: string | null; laterPayments?: LaterPayment[] | null; createdAt: string; status?: string }[],
 ): { totalKobo: number; by: Partial<Record<TakenHow, number>> } {
   const by: Partial<Record<TakenHow, number>> = {};
   const add = (how: TakenHow, kobo: number) => (by[how] = (by[how] ?? 0) + kobo);
   for (const s of sales) for (const p of s.payments) if (isDay(p.at)) add(p.method, p.kobo);
   for (const b of bookings) {
     if (!b.depositPaidKobo || b.status === "held") continue;
-    if (!isDay(b.depositPaidAt ?? b.createdAt)) continue;
-    const how = b.depositMethod === "cash" || b.depositMethod === "transfer" || b.depositMethod === "card" || b.depositMethod === "pay_link" ? b.depositMethod : "online";
-    add(how, b.depositPaidKobo);
+    for (const p of paymentsOf(b)) {
+      if (!isDay(p.at)) continue;
+      add(p.method === "cash" || p.method === "transfer" || p.method === "card" || p.method === "pay_link" ? p.method : "online", p.kobo);
+    }
   }
   return { totalKobo: Object.values(by).reduce((n, k) => n + (k ?? 0), 0), by };
 }

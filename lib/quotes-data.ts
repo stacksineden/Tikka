@@ -11,6 +11,7 @@ import { connection } from "next/server";
 import { demoBookQuote, demoQuoteBooking, demoQuoteTaken } from "./bookings-data";
 import { getBusiness, getBusinessBySlug, isDbId } from "./data";
 import { naira } from "./format";
+import type { QuotePart } from "./quote-parts";
 import { paystackMode } from "./paystack";
 import { demoAllowed } from "./session";
 import { cleanLines, quoteProblem, quoteTotal, type Quote, type QuoteInput, type QuoteLine, type QuoteProblem, type QuoteStatus } from "./quotes";
@@ -51,6 +52,7 @@ interface QuoteRow {
   lines: QuoteLine[];
   total_kobo: number;
   deposit_kobo: number;
+  parts?: QuotePart[] | null;
   note: string | null;
   valid_until: string;
   sent_at: string | null;
@@ -66,7 +68,7 @@ function fromRow(r: QuoteRow): Quote {
   return {
     id: r.id, token: r.token, firstName: r.first_name, phone: r.phone, title: r.title, startsAt: r.starts_at, wholeDay: r.whole_day,
     minutes: r.minutes, place: r.place ?? undefined, lines: Array.isArray(r.lines) ? r.lines : [], totalKobo: r.total_kobo,
-    depositKobo: r.deposit_kobo, note: r.note ?? undefined, validUntil: r.valid_until, sentAt: r.sent_at ?? undefined,
+    depositKobo: r.deposit_kobo, parts: Array.isArray(r.parts) ? r.parts : [], note: r.note ?? undefined, validUntil: r.valid_until, sentAt: r.sent_at ?? undefined,
     createdAt: r.created_at, status: r.status, bookingId: r.booking_id, bookingToken: r.booking_token, sentIt: !!r.sent_it, taken: !!r.taken,
   };
 }
@@ -111,7 +113,7 @@ export async function saveQuote(user: Owner, b: Pick<Business, "id">, id: string
       id: was?.id ?? `qt_${randomBytes(6).toString("hex")}`, token: was?.token ?? `demo-${randomBytes(10).toString("hex")}`, ownerId: user.id,
       firstName: input.firstName.trim().slice(0, 30), phone: input.phone, title: input.title.trim().slice(0, 60), startsAt: new Date(input.startsAt).toISOString(),
       wholeDay: input.wholeDay, minutes: input.wholeDay ? 60 : input.minutes, place: input.place?.trim().slice(0, 120) || undefined, lines,
-      totalKobo: quoteTotal(lines), depositKobo: input.depositKobo, note: input.note?.trim().slice(0, 300) || undefined,
+      totalKobo: quoteTotal(lines), depositKobo: input.depositKobo, parts: input.parts, note: input.note?.trim().slice(0, 300) || undefined,
       validUntil: new Date(Date.now() + days * 86_400_000).toISOString(), sentAt: was?.sentAt, createdAt: was?.createdAt ?? new Date().toISOString(),
     };
     demo.set(q.id, q);
@@ -123,7 +125,7 @@ export async function saveQuote(user: Owner, b: Pick<Business, "id">, id: string
     p_quote: id,
     p_data: {
       first_name: input.firstName, phone: input.phone, title: input.title, starts_at: input.startsAt, whole_day: input.wholeDay,
-      minutes: input.minutes, place: input.place ?? null, lines, deposit_kobo: input.depositKobo, note: input.note ?? null, days,
+      minutes: input.minutes, place: input.place ?? null, lines, deposit_kobo: input.depositKobo, parts: input.parts, note: input.note ?? null, days,
     },
   });
   if (error || !data) return { kind: "error" };
@@ -197,7 +199,7 @@ export async function getQuotePage(token: string): Promise<QuotePage | null> {
     const st = demoStatus(q);
     return {
       token: q.token, firstName: q.firstName, title: q.title, startsAt: q.startsAt, wholeDay: q.wholeDay, minutes: q.minutes, place: q.place,
-      lines: q.lines, totalKobo: q.totalKobo, depositKobo: q.depositKobo, note: q.note, validUntil: q.validUntil, ...st,
+      lines: q.lines, totalKobo: q.totalKobo, depositKobo: q.depositKobo, parts: q.parts, note: q.note, validUntil: q.validUntil, ...st,
       business, payBy: q.depositKobo > 0 ? "transfer" : null, taken: st.status === "waiting" && demoQuoteTaken(q.ownerId, business, q), demo: true,
     };
   }
@@ -209,7 +211,7 @@ export async function getQuotePage(token: string): Promise<QuotePage | null> {
   const q = fromRow({ ...r, token, id: "", created_at: "", sent_at: null });
   return {
     token, firstName: q.firstName, title: q.title, startsAt: q.startsAt, wholeDay: q.wholeDay, minutes: q.minutes, place: q.place, lines: q.lines,
-    totalKobo: q.totalKobo, depositKobo: q.depositKobo, note: q.note, validUntil: q.validUntil, status: q.status, bookingId: q.bookingId,
+    totalKobo: q.totalKobo, depositKobo: q.depositKobo, parts: q.parts, note: q.note, validUntil: q.validUntil, status: q.status, bookingId: q.bookingId,
     bookingToken: q.bookingToken, sentIt: q.sentIt, business: found.business, payBy: r.pay_by, taken: !!r.taken, demo: false,
   };
 }

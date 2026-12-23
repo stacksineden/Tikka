@@ -13,6 +13,8 @@ import { watInstant, watParts } from "@/lib/bookings";
 import { phoneKey } from "@/lib/clients";
 import { naira } from "@/lib/format";
 import { requestPrefill, requestSummary, type QuoteRequest } from "@/lib/quote-requests";
+import { partsProblem, todayWat, type QuotePart } from "@/lib/quote-parts";
+import { PartsFields } from "./PartsFields";
 import { DEFAULT_QUOTE_DAYS, QUOTE_DAYS, QUOTE_LIMITS, QUOTE_PROBLEM_TEXT, quoteProblem, quoteTotal, suggestDeposit, type Quote, type QuoteLine } from "@/lib/quotes";
 
 export interface QuickLine {
@@ -65,6 +67,8 @@ export function QuoteForm({
   const first = quote?.lines.length ? quote.lines : startLines;
   const [rows, setRows] = useState<Row[]>(first.length ? first.map((l) => ({ label: l.label, amount: toAmount(l.kobo) })) : [{ label: "", amount: "" }]);
   const [deposit, setDeposit] = useState<string | null>(quote ? toAmount(quote.depositKobo) : null);
+  const [parts, setParts] = useState<QuotePart[]>(quote?.parts ?? []);
+  const [today] = useState(() => todayWat(new Date()));
   const [note, setNote] = useState(quote?.note ?? "");
   const [days, setDays] = useState<number>(DEFAULT_QUOTE_DAYS);
   const [more, setMore] = useState(!!quote?.note);
@@ -100,11 +104,12 @@ export function QuoteForm({
       place: place.trim() || undefined,
       lines,
       depositKobo,
+      parts,
       note: note.trim() || undefined,
       days,
     };
     const problem = quoteProblem(input, new Date());
-    if (problem) return setError(QUOTE_PROBLEM_TEXT[problem]);
+    if (problem) return setError((problem === "bad_parts" && partsProblem(parts, total, depositKobo, day, today)) || QUOTE_PROBLEM_TEXT[problem]);
     start(async () => {
       const r = await saveQuoteAction(quote?.id ?? null, input, request?.id).catch(() => ({ kind: "error" as const }));
       if (r.kind === "saved") {
@@ -238,14 +243,16 @@ export function QuoteForm({
 
       <fieldset className="grid gap-2">
         <legend className="text-[19px] mb-1 font-bold">Deposit to hold the date</legend>
-        <p className="text-caption -mt-1 text-ink-muted">They pay this on the link. The date is theirs once it&apos;s paid; the rest is paid before the day.</p>
+        <p className="text-caption -mt-1 text-ink-muted">They pay this on the link. The date is theirs once it&apos;s paid.</p>
         <input className="input h-12" inputMode="numeric" aria-label="Deposit" value={deposit ?? toAmount(depositKobo)} onChange={(e) => (setDeposit(e.target.value.replace(/[^\d]/g, "").slice(0, 10)), setError(""))} placeholder="₦0 for no deposit" />
         {total > 0 && (
           <p className="text-caption text-ink-muted">
-            {depositKobo > 0 ? `${naira((total - Math.min(depositKobo, total)) / 100)} left to pay before the day.` : "No deposit: they book it with one tap and pay you later."}
+            {depositKobo > 0 ? `${naira((total - Math.min(depositKobo, total)) / 100)} left to pay after it.` : "No deposit: they book it with one tap and pay you later."}
           </p>
         )}
       </fieldset>
+
+      <PartsFields parts={parts} onChange={(p) => (setParts(p), setError(""))} totalKobo={total} depositKobo={depositKobo} day={day} today={today} />
 
       <div className="grid gap-3">
         <button type="button" className="text-label inline-flex min-h-11 items-center gap-1 text-ink-muted" onClick={() => setMore((s) => !s)} aria-expanded={more}>

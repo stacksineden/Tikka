@@ -158,6 +158,11 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
           )}
         </div>
       </section>
+      {"bookingToken" in link && !!link.bookingToken && (
+        <Link href={`/bk/${link.bookingToken}`} className="biz-btn min-h-12 w-full border border-line-strong">
+          See your booking and payments
+        </Link>
+      )}
       {number && (
         <a
           href={whatsappLink(

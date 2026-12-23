@@ -3,6 +3,7 @@ import "server-only";
 import type { BookingChoice } from "./booking-price";
 import type { Booking, BookingRules, BookingSetup, DepositSettings, ServiceDepositMode } from "./bookings";
 import { DEFAULT_NO_SHOW_RULE, type NoShowRule, type NoShowStatus } from "./no-show";
+import { laterFrom, planFrom } from "./quote-parts";
 import { adminClient } from "./supabase/admin";
 import type { TransferAccount } from "./transfers";
 import { createClient } from "./supabase/server";
@@ -37,6 +38,8 @@ export function bookingFrom(r: Row): Booking {
     tikkaOffKobo: r.tikka_off_kobo == null ? undefined : Number(r.tikka_off_kobo),
     priceKind: (r.price_kind as Booking["priceKind"]) ?? undefined,
     depositCounts: r.deposit_counts == null ? undefined : r.deposit_counts === true,
+    laterPayments: laterFrom(r.later_payments),
+    plan: planFrom(r.plan),
     // Booking with choices (booking_choices migration): the address reaches owners only.
     homeArea: (r.home_area as string | null) ?? undefined,
     detail: (r.detail as string | null) ?? undefined,
@@ -119,6 +122,11 @@ export interface BookingPass {
   /** The owner said nothing more is due. */
   paidInFull?: boolean;
   depositMethod?: Booking["depositMethod"];
+  depositPaidAt?: string;
+  /** Paid in parts (lib/quote-parts.ts), and whether the visit's bill is already made (nothing more to pay here). */
+  plan?: Booking["plan"];
+  laterPayments?: Booking["laterPayments"];
+  settled?: boolean;
   /** Paid by transfer to the business (docs/DIRECT_TRANSFERS.md): the account while it's held, and where it's at. */
   transfer?: {
     account: TransferAccount | null;
@@ -164,6 +172,10 @@ export async function dbBookingPass(token: string): Promise<BookingPass | null> 
     source: (r.source as Booking["source"] | null) ?? undefined,
     paidInFull: r.paid_in_full === true,
     depositMethod: (r.deposit_method as Booking["depositMethod"] | null) ?? undefined,
+    depositPaidAt: (r.deposit_paid_at as string | null) ?? undefined,
+    plan: planFrom(r.plan),
+    laterPayments: laterFrom(r.later_payments),
+    settled: r.settled === true,
     transfer:
       r.pay_by === "transfer"
         ? {
@@ -471,6 +483,27 @@ export async function dbRecordBookingDeposit(businessId: string, bookingId: stri
   // The day they paid, when it wasn't today (20261226140000_deposit_paid_on.sql); left out otherwise.
   const { data, error } = await sb.rpc("record_booking_deposit", { p_business: businessId, p_booking: bookingId, p_kobo: kobo, p_method: method, ...(paidAt ? { p_paid_at: paidAt } : {}) });
   return error || !data ? "error" : String(data);
+}
+
+/** add_booking_payment(): 'saved', or 'not_found', 'cancelled', 'no_plan', 'settled', 'bad_method', 'bad_date', 'bad_amount'. */
+export async function dbAddBookingPayment(businessId: string, bookingId: string, kobo: number, method: "cash" | "transfer" | "card", paidAt?: string): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("add_booking_payment", { p_business: businessId, p_booking: bookingId, p_kobo: kobo, p_method: method, p_paid_at: paidAt ?? null });
+  return error || !data ? "error" : String(data);
+}
+
+/** remove_booking_payment(): 'removed', or 'not_found', 'paid_online', 'settled'. */
+export async function dbRemoveBookingPayment(businessId: string, paymentId: string): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("remove_booking_payment", { p_business: businessId, p_payment: paymentId });
+  return error || !data ? "error" : String(data);
+}
+
+/** pay_booking_part(): the payment link for the next part (or everything left). Server only, by the pass. */
+export async function dbPayBookingPart(token: string, all: boolean, mode: "test" | "live" | null): Promise<{ kind: string; token?: string }> {
+  if (!/^[0-9a-f]{24}$/.test(token)) return { kind: "not_found" };
+  const { data, error } = await adminClient().rpc("pay_booking_part", { p_token: token, p_all: all, p_mode: mode ?? "" });
+  return error || !data ? { kind: "error" } : (data as { kind: string; token?: string });
 }
 
 export const dbAddBooking = (businessId: string, b: { serviceId: string | null; startsAt: string; firstName: string; phone: string | null; force: boolean; claimId?: string; choice?: BookingChoice; other?: { name: string; priceKobo: number } }) =>

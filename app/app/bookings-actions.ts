@@ -4,7 +4,7 @@ import { ownerReferral } from "@/lib/loyalty-data";
 import { revalidatePath } from "next/cache";
 import { LENGTHS, todayKey, watInstant } from "@/lib/bookings";
 import { cleanChoice, type BookingChoice } from "@/lib/booking-price";
-import { addBooking, demoBookingFor, depositLinkOptions, addBookingTravel, setBookingPeople, setBookingPrice, setPaidInFull, payLinkDeposit, recordBookingDeposit, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
+import { addBooking, demoBookingFor, depositLinkOptions, addBookingTravel, setBookingPeople, setBookingPrice, setPaidInFull, payLinkDeposit, recordBookingDeposit, addBookingPayment, removeBookingPayment, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
 import { cleanPeople } from "@/lib/group";
 import { getSessionUser } from "@/lib/session";
 import { dbSaveDepositSettings } from "@/lib/bookings-db";
@@ -168,6 +168,30 @@ export async function bookingDepositAction(id: string, naira: number, method: De
     revalidatePath("/app/leads", "layout");
   }
   return { kind };
+}
+
+/** "Add a payment" on a booking paid in parts (lib/quote-parts.ts): money they took outside the link. Owners only. */
+export async function addBookingPaymentAction(id: string, naira: number, method: DepositMethodIn, paidOn?: string): Promise<{ kind: string }> {
+  const n = Math.round(Number(naira));
+  if (!Number.isFinite(n) || n <= 0 || n > 10_000_000 || !METHODS.includes(method)) return { kind: "bad_amount" };
+  const paidAt = paidAtFrom(paidOn);
+  if (paidAt === null) return { kind: "bad_date" };
+  const kind = await addBookingPayment(await user(), String(id), n * 100, method, paidAt);
+  if (kind === "saved") paymentsChanged();
+  return { kind };
+}
+
+/** Take back a payment added by mistake (never one paid through a link). Owners only. */
+export async function removeBookingPaymentAction(id: string, paymentId: string): Promise<{ kind: string }> {
+  const kind = await removeBookingPayment(await user(), String(id), String(paymentId));
+  if (kind === "removed") paymentsChanged();
+  return { kind };
+}
+
+function paymentsChanged() {
+  refresh();
+  revalidatePath("/app/money");
+  revalidatePath("/app/leads", "layout");
 }
 
 /**
