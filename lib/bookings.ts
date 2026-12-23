@@ -74,6 +74,10 @@ export interface Booking {
   /** Booked from Tikka's listing page; `foundNew` (owners only): the number was new to the business. */
   foundVia?: "search";
   foundNew?: boolean;
+  /** Who's doing it (lib/staff-calendar.ts), and whether that's the person reading (staff see their own day). */
+  personId?: string;
+  personName?: string;
+  mine?: boolean;
 }
 
 export type DepositMethod = "cash" | "transfer" | "card" | "pay_link";

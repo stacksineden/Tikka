@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { RedeemScreen } from "@/components/redeem/RedeemScreen";
 import { BookingsBoard } from "@/components/bookings/BookingsBoard";
 import { todayKey, watInstant } from "@/lib/bookings";
-import { getBookings, getBookingSetup } from "@/lib/bookings-data";
+import { getBookings, getBookingSetup, getMyBookingPerson } from "@/lib/bookings-data";
+import { StaffDay } from "@/components/bookings/StaffDay";
+import { StayFresh } from "@/components/payments/StayFresh";
 import { getBusiness, memberBusinessId } from "@/lib/data";
 import { getSessionUser } from "@/lib/session";
 import { newExperience } from "@/lib/experience";
@@ -47,6 +49,17 @@ async function TodayAtCounter({ user, businessName }: { user: NonNullable<Awaite
   if (!setup?.setUp) return null;
   await connection();
   const day = todayKey(new Date());
+  // Staff the owner has named see their own day first, and the next 7 (docs/STAFF_CALENDARS.md).
+  const me = user.role === "staff" ? await getMyBookingPerson(user) : null;
+  if (me) {
+    const all = (await getBookings(user, new Date(watInstant(day, 0)), new Date(watInstant(day, 8 * 24 * 60)))).filter((x) => x.status !== "cancelled").map((x) => ({ ...x, phone: undefined }));
+    return (
+      <div className="mx-auto grid max-w-md gap-2 px-4 pb-10">
+        <StayFresh waiting={false} slow={60_000} />
+        <StaffDay bookings={all.filter((x) => x.mine || todayKey(new Date(x.startsAt)) === day)} todayIds={all.filter((x) => todayKey(new Date(x.startsAt)) === day).map((x) => x.id)} base={{ capacity: setup.capacity, noticeMinutes: setup.noticeMinutes, aheadDays: setup.aheadDays }} businessName={businessName} />
+      </div>
+    );
+  }
   const list = await getBookings(user, new Date(watInstant(day, 0)), new Date(watInstant(day, 24 * 60)));
   if (!list.some((x) => x.status !== "cancelled")) return null;
   return (

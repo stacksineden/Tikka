@@ -15,7 +15,7 @@ import { BookingSetup } from "@/components/bookings/BookingSetup";
 import { BookingsBoard } from "@/components/bookings/BookingsBoard";
 import { StayFresh } from "@/components/payments/StayFresh";
 import { CopyLink } from "@/components/dashboard/CopyLink";
-import { bookingGaps, getBookings, getBookingSetup, serviceLengths } from "@/lib/bookings-data";
+import { bookingGaps, getBookingPeople, getBookings, getBookingSetup, serviceLengths } from "@/lib/bookings-data";
 import { getBusiness, isDbId } from "@/lib/data";
 import { SITE } from "@/lib/qr";
 import { getOwnerUser } from "@/lib/session";
@@ -33,6 +33,7 @@ import { getBookingRules, getNoShowRule, getWaitlist } from "@/lib/bookings-data
 import { dayLabel, freeDays, openRange, todayKey, watParts, type Booking } from "@/lib/bookings";
 import type { Business } from "@/lib/types";
 import { newExperience } from "@/lib/experience";
+import { plusUnlocked } from "@/lib/plus";
 import { needsPrice } from "@/lib/page";
 import { bookingBill } from "@/lib/bill";
 import { coveredBookings, dueAfterVisit, eachToday } from "@/lib/packages";
@@ -242,6 +243,8 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         openAdd={sp.add === "1"}
         customers={knownCustomers(clients)}
         friendThanks={await friendThanks(user, b).catch(() => null)}
+        people={await getBookingPeople(user)}
+        peopleLocked={!plusUnlocked(b, now)}
       />
     </>
   );

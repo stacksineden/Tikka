@@ -4,7 +4,7 @@ import { ownerReferral } from "@/lib/loyalty-data";
 import { revalidatePath } from "next/cache";
 import { LENGTHS, todayKey, watInstant } from "@/lib/bookings";
 import { cleanChoice, type BookingChoice } from "@/lib/booking-price";
-import { addBooking, demoBookingFor, depositLinkOptions, addBookingTravel, setBookingPeople, setBookingPrice, setPaidInFull, payLinkDeposit, recordBookingDeposit, addBookingPayment, removeBookingPayment, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
+import { addBooking, demoBookingFor, depositLinkOptions, addBookingTravel, setBookingPeople, setBookingPerson, setBookingPrice, setPaidInFull, payLinkDeposit, recordBookingDeposit, addBookingPayment, removeBookingPayment, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
 import { cleanPeople } from "@/lib/group";
 import { getSessionUser } from "@/lib/session";
 import { dbSaveDepositSettings } from "@/lib/bookings-db";
@@ -113,6 +113,8 @@ export async function addBookingAction(input: {
   sentBy?: string;
   /** How many people, at the agreed price each (priceNaira, or Something else's price): one booking for the group. */
   people?: number;
+  /** Who's doing it (staff calendars): the form already said if they're busy then. */
+  personId?: string;
 }): Promise<Act> {
   const u = await user();
   if (!isIso(input.startsAt) || typeof input.serviceId !== "string") return { kind: "bad_time" };
@@ -145,6 +147,7 @@ export async function addBookingAction(input: {
     if (d !== "saved") r.depositNotSaved = true;
     else if (input.depositFull === true) await setPaidInFull(u, r.id, true);
   }
+  if (r.kind === "booked" && typeof r.id === "string" && typeof input.personId === "string" && input.personId) await setBookingPerson(u, r.id, input.personId, true);
   // A new customer another customer sent: that customer's thank-you once this one pays (checked again in SQL).
   if (r.kind === "booked" && phone && typeof input.sentBy === "string" && input.sentBy) await ownerReferral(u, { phone, name }, input.sentBy);
   if (r.kind === "booked") refresh();
