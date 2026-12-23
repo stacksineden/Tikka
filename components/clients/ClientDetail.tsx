@@ -309,7 +309,8 @@ export function ClientDetail({
                       {h.tikka.used ? " · used" : " · not used yet"}
                     </span>
                   )}
-                  {h.towards && (
+                  {h.pkg && <span className="text-caption block text-ink-muted">{h.pkg === "bought" ? "Their package. Each visit shows when they use it." : "A visit from their package"}</span>}
+                  {h.towards && !h.pkg && (
                     <span className="text-caption block text-ink-muted">
                       Paid towards {h.towards.title}, {new Date(h.towards.at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" })}
                     </span>
@@ -442,7 +443,7 @@ function paidUpNoBill(h: Client["history"][number]): boolean {
 
 /** A visit "Add to bill" works on: a booking or sale that happened or is coming, not a no-show, cancel or Tikka. */
 function canAdd(h: Client["history"][number]): boolean {
-  if (h.kind === "tikka" || h.status === "no_show" || h.status === "cancelled") return false;
+  if (h.kind === "tikka" || h.pkg === "bought" || h.status === "no_show" || h.status === "cancelled") return false;
   return !!h.saleId || (h.kind === "booking" && !!h.bookingId && (h.status === "booked" || h.status === "came"));
 }
 

@@ -157,7 +157,8 @@ export function countedVisits(history: ClientVisit[], program: Pick<LoyaltyProgr
     const day = watParts(h.at).day;
     // A past visit the owner added without an amount stamps when the card has no minimum spend.
     const noAmountNeeded = h.kind === "past" && program.minKobo <= 0;
-    if (h.paidKobo < min && !noAmountNeeded && !opts.usedDays?.has(day)) continue;
+    // A visit from a prepaid package was paid for when they bought it.
+    if (h.paidKobo < min && !noAmountNeeded && h.pkg !== "visit" && !opts.usedDays?.has(day)) continue;
     const seen = byDay.get(day);
     if (!seen || h.at < seen.at) byDay.set(day, { at: h.at, day, title: seen ? seen.title : h.title });
   }

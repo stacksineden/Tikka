@@ -13,6 +13,8 @@ import { getLedger } from "@/lib/ledger-data";
 import { getClients } from "@/lib/clients-data";
 import { nameFor, namesByPhone, tikkaUseBy } from "@/lib/clients";
 import { owedList, owedOf, paidOf } from "@/lib/ledger";
+import { dueAfterVisit, eachToday, packageFor, packageService, soldState, visitsLeft } from "@/lib/packages";
+import { getPackages } from "@/lib/packages-data";
 import { getDrops, getLeads, isDbId } from "@/lib/data";
 import { currentDropId } from "@/lib/follow-up";
 import { shortDate } from "@/lib/format";
@@ -70,7 +72,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const start = new Date(watInstant(today, 0));
   const dayAfter = new Date(start.getTime() + 2 * 86_400_000);
   // Deposits paid today can be for any day's booking, so "taken today" reads a wider window.
-  const [bookings, ledger, clients, links, limit, nearby, drops] = await Promise.all([
+  const [bookings, ledger, clients, links, limit, nearby, drops, packages] = await Promise.all([
     getBookings(user, start, dayAfter),
     getLedger(user),
     getClients(user),
@@ -78,7 +80,14 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     payLinkLimit(user),
     getBookings(user, new Date(start.getTime() - 60 * 86_400_000), new Date(start.getTime() + 370 * 86_400_000)),
     getDrops(user, now).catch(() => []),
+    getPackages(user, business).catch(() => ({ offers: [], sold: [] })),
   ]);
+  // A prepaid package this booking can use (lib/packages.ts), while the visit isn't closed.
+  const packageOn = (b: (typeof bookings)[number]) => {
+    const p = packageFor(packages.sold, b.phone, b.service, watParts(b.startsAt).day);
+    return p ? { id: p.id, left: visitsLeft(p), visits: p.visits, dueKobo: dueAfterVisit(b, p.eachKobo, eachToday(business.services, p)) } : null;
+  };
+  const missedUse = new Set(packages.sold.flatMap((s) => s.uses.filter((u) => u.missed && u.bookingId).map((u) => u.bookingId!)));
   // Loyalty rewards waiting for today's customers (Take payment offers them).
   const loyalty = await getLoyalty(user).catch(() => null);
   const rewardsByPhone: TodayData["rewards"] = {};
@@ -117,10 +126,14 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const bills = [
     ...todays
       .filter((b) => b.status !== "cancelled" && b.status !== "no_show")
-      .map((b) => ({ id: b.id, name: who(b.phone, b.firstName), item: b.service, ...bookingBill(b, paidFor.get(b.id)) })),
+      .map((b) => {
+        const bill = bookingBill(b, paidFor.get(b.id));
+        const p = paidFor.has(b.id) ? null : packageOn(b);
+        return { id: b.id, name: who(b.phone, b.firstName), item: b.service, ...bill, ...(p ? { package: true, leftKobo: p.dueKobo } : {}) };
+      }),
     ...ledger.sales
       .filter((x) => isToday(x.at) && !(x.bookingId && todayIds.has(x.bookingId)))
-      .map((x) => ({ id: x.id, name: who(x.phone, x.name), item: x.item, totalKobo: x.totalKobo, paidKobo: paidOf(x), leftKobo: Math.max(0, owedOf(x)), saleId: x.id })),
+      .map((x) => ({ id: x.id, name: who(x.phone, x.name), item: x.item, totalKobo: x.totalKobo, paidKobo: paidOf(x), leftKobo: Math.max(0, owedOf(x)), saleId: x.id, ...(x.packageUse ? { package: true } : {}) })),
   ];
 
   // One booking as Today shows it: today's, or an earlier day's not finished yet.
@@ -145,6 +158,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       depositCounts: b.depositCounts !== false,
       tikkaOffKobo: b.tikkaOffKobo,
       status: b.status,
+      package: sale ? null : packageOn(b),
+      packageUsed: !!sale?.packageUse || missedUse.has(b.id),
       // One money line, the same as Calendar's (lib/bill.ts).
       billText: billLine(bookingBill(b, sale)),
       paid: sale ? { kobo: paidOf(sale), method: sale.payments[0]?.method ?? "cash", owedKobo: owedOf(sale), linkKobo: linkWaiting.get(sale.id), saleId: sale.id, item: sale.item } : null,
@@ -174,7 +189,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           : undefined,
       })),
     walkIns: ledger.sales
-      .filter((s) => !s.bookingId && isToday(s.at))
+      // Buying a package isn't a visit: its money is in "came in today" and End of day.
+      .filter((s) => !s.bookingId && !s.packageId && isToday(s.at))
       .map((s) => ({
         id: s.id,
         at: s.at,
@@ -186,6 +202,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         owedKobo: s.totalKobo - paidOf(s),
         linkKobo: linkWaiting.get(s.id),
         phone: s.phone,
+        packageUsed: !!s.packageUse,
         // Paid today by someone whose booking today still shows money left: Today asks if it's for it.
         forBooking: paidOf(s) > 0 ? openBookingFor(s.phone, todays, (id) => paidFor.has(id), isToday)?.bookingId : undefined,
       })),
@@ -222,6 +239,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     takenTodayKobo: taken.totalKobo,
     takenBy: taken.by,
     bills,
+    packages: packages.sold.filter((s) => soldState(s, today) === "active").map((s) => ({ id: s.id, phone: s.phone, service: s.service, title: packageService(s), left: visitsLeft(s), visits: s.visits })),
     demo: !isDbId(user.id),
     friendThanks: user.role === "owner" ? await friendThanks(user, business).catch(() => null) : null,
     customers: clients
@@ -307,7 +325,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
               : [],
           tomorrow: tomorrows
             .filter((b) => b.status === "booked")
-            .map((b) => ({ bookingId: b.id, phone: b.phone, name: who(b.phone, b.firstName), service: b.service, startsAt: b.startsAt, token: b.viewToken, leftKobo: bookingBill(b, paidFor.get(b.id)).leftKobo })),
+            .map((b) => ({ bookingId: b.id, phone: b.phone, name: who(b.phone, b.firstName), service: b.service, startsAt: b.startsAt, token: b.viewToken, leftKobo: packageOn(b)?.dueKobo ?? bookingBill(b, paidFor.get(b.id)).leftKobo })),
           tikkas: clients
             // Only the current drop's Tikkas, like Follow up (lib/follow-up.ts currentDropId()).
             .filter((c) => c.phone && c.openTikka?.expiresAt && !c.openTikka.booked && !!currentDrop && c.openTikka.dropId === currentDrop && watParts(c.openTikka.expiresAt).day === today)

@@ -128,3 +128,8 @@ One limit to know: a card payment can't be more than the business's maximum per 
 | 3 | When does each vendor get paid? | **Ada and her circle decide.** Tikka suggests sharing the deposit straight away, because it holds everyone's day. |
 | 4 | Is it Tikka Plus for the person who leads, and free for everyone else? | **Yes.** |
 | 5 | Show it to two or three bridal artists before building? | **Yes.** |
+
+## Questions to ask bridal artists (not yet: the founder will say when)
+
+1. When a bride wants a full team, does she pay you for everyone, or does she pay each vendor herself?
+2. Who are the 3 vendors you always work with on weddings (gele artist, nail tech, photographer)? Could you introduce me? *(For Maril kay first. Each introduction is also a warm lead: set their page up with them, and see how many become active before building the circle.)*

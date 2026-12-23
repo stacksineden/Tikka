@@ -9,7 +9,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { isDbId } from "./data";
 import { depositFromDemoLink } from "./bookings-data";
-import { getLedger, payBalance, recordSale } from "./ledger-data";
+import { getLedger, markDemoSale, payBalance, recordSale } from "./ledger-data";
 import { owedOf } from "./ledger";
 import { receiptFor } from "./receipts-data";
 import type { SessionUser } from "./types";
@@ -19,7 +19,7 @@ export const DEMO_TOKEN_PREFIX = "demo-";
 export const DEMO_MAX_KOBO = 50_000_000;
 const MIN_KOBO = 10_000;
 
-export type DemoPayFor = { kind: "balance"; saleId: string } | { kind: "tikka"; claimId?: string } | { kind: "deposit"; bookingId: string } | { kind: "other" };
+export type DemoPayFor = { kind: "balance"; saleId: string } | { kind: "tikka"; claimId?: string } | { kind: "deposit"; bookingId: string } | { kind: "package"; packageId: string; token: string } | { kind: "other" };
 
 export interface DemoPayLink {
   id: string;
@@ -106,9 +106,9 @@ export async function cancelDemoPayLink(user: Pick<SessionUser, "id" | "role">, 
 }
 
 /** What the customer's pay page shows (never the owner's details). */
-export async function demoPayPage(token: string): Promise<{ status: DemoPayLink["status"]; amountKobo: number; note: string; customerName?: string; paidAt?: string; businessSlug: string; receiptToken?: string } | null> {
+export async function demoPayPage(token: string): Promise<{ status: DemoPayLink["status"]; amountKobo: number; note: string; customerName?: string; paidAt?: string; businessSlug: string; receiptToken?: string; packageToken?: string } | null> {
   const l = store.get(token);
-  return l ? { status: l.status, amountKobo: l.amountKobo, note: l.note, customerName: l.customerName, paidAt: l.paidAt, businessSlug: l.businessSlug, receiptToken: l.receiptToken } : null;
+  return l ? { status: l.status, amountKobo: l.amountKobo, note: l.note, customerName: l.customerName, paidAt: l.paidAt, businessSlug: l.businessSlug, receiptToken: l.receiptToken, packageToken: l.for.kind === "package" ? l.for.token : undefined } : null;
 }
 
 /** DEMO: the customer "pays". Once only; it lands in the owner's ledger as a pay link payment. */
@@ -141,6 +141,8 @@ export async function payDemoLink(token: string, now: Date): Promise<{ kind: "pa
   if (rest > 0) {
     const id = await recordSale(owner, { name: l.customerName ?? "Customer", item: l.note, totalNaira: rest / 100, paidNaira: rest / 100, method: "pay_link", phone: l.phone }, now);
     saleId ??= id;
+    // A prepaid package: that sale is its money (lib/packages-data.ts starts it).
+    if (id && l.for.kind === "package") markDemoSale(owner, id, { packageId: l.for.packageId });
   }
   // Paid online, so the receipt comes with it: the pay page links to it.
   if (saleId) {
