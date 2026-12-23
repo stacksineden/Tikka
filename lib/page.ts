@@ -6,6 +6,9 @@ import { naira, place } from "./format";
 import { normalizeNgPhone } from "./setup";
 import type { Business, BusinessPage, Drop, PageStyle, ServiceItem } from "./types";
 
+/** Where a service card crops a photo when the owner hasn't chosen: the upper third. */
+export const SERVICE_FOCAL = { x: 0.5, y: 0.3 };
+
 export const PAGE_LIMITS = {
   /** No real limit (28 Nov 2026): services are sorted into groups instead. 100 only stops runaway saves. */
   services: 100,

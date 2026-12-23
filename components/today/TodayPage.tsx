@@ -24,6 +24,7 @@ import { ThingsToDo } from "./ThingsToDo";
 import { reviewYear, yearCardSeason } from "@/lib/year";
 import { jobs as workOutJobs } from "@/lib/jobs";
 import { getJobMarks } from "@/lib/jobs-data";
+import { SETUP_ASK, setupJobs } from "@/lib/spark-setup";
 import { statusToday } from "@/lib/status-calendar";
 import { statusInput } from "@/lib/status-calendar-data";
 import { getQuoteRequests } from "@/lib/quote-requests-data";
@@ -40,6 +41,7 @@ import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
 import { SEARCH_PITCH, SPARK_ON } from "@/lib/features";
 import { assistantName } from "@/lib/assistant-name";
+import { newExperience } from "@/lib/experience";
 import { dbPlusState } from "@/lib/plus-db";
 import { lastDayLabel } from "@/lib/promo";
 import { priceLabel } from "@/lib/pricing";
@@ -270,7 +272,14 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const maybePaid = real && user.role === "owner" ? probablyPaid(await dbUnsentTransfers(business.id).catch(() => [])) : [];
   // Less than the deposit came in, or money to send back (15 Dec 2026).
   const partPaid = real && user.role === "owner" ? await dbPartPaidTransfers(business.id).catch(() => []) : [];
-  const followUp = user.role === "owner" ? (await getFollowUp(user, business, now, clients).catch(() => null))?.items ?? [] : [];
+  const followUpPage = user.role === "owner" ? await getFollowUp(user, business, now, clients).catch(() => null) : null;
+  const followUp = followUpPage?.items ?? [];
+  const jobMarks = await getJobMarks(user, business).catch(() => []);
+  // Quick things to set up, done in the assistant's chat (Tikka Plus, lib/spark-setup.ts).
+  const setupList =
+    SPARK_ON && followUpPage && newExperience(business) && (!real || plusLeft > 0)
+      ? setupJobs({ business, gaps: followUpPage.services, aftercare: followUpPage.aftercare, backOffer: followUpPage.backOffer, marks: jobMarks, now: new Date() })
+      : [];
   // Things to do (lib/jobs.ts): one list of what to do now, owners only (it holds numbers). It takes
   // over the cards for payments to check, Follow up and Tikkas ending; "Didn't finish paying" keeps
   // its own card (it confirms transfers in place).
@@ -294,7 +303,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           hours: business.hours,
           tomorrowCount: tomorrows.filter((b) => b.status !== "cancelled" && b.status !== "held").length,
           canBook: real ? !!setup?.enabled : business.services.length > 0,
-          marks: await getJobMarks(user, business).catch(() => []),
+          marks: jobMarks,
+          setup: setupList.length ? { count: setupList.length, first: setupList[0].title, assistant: assistantName(business), ask: SETUP_ASK } : null,
           // Today's status idea (Tikka Plus): only its title here, so no free times are read.
           status: !real || plusLeft > 0 ? { title: statusToday(await statusInput(user, business, now)).title } : null,
         })

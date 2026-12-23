@@ -16,6 +16,9 @@ import { priceText } from "@/lib/page";
 import { siteUrl } from "@/lib/supabase/env";
 import { place } from "@/lib/format";
 import { assistantName } from "@/lib/assistant-name";
+import { getJobMarks } from "@/lib/jobs-data";
+import { plusUnlocked } from "@/lib/plus";
+import { setupJobs } from "@/lib/spark-setup";
 import { getSavedReplies } from "@/lib/spark-replies-data";
 import type { SparkFacts, SparkPerson } from "@/lib/spark";
 import type { Business, SessionUser } from "@/lib/types";
@@ -105,9 +108,10 @@ export async function getSparkFacts(
   const paidFor = new Map(
     ledger.sales.filter((s) => s.bookingId).map((s) => [s.bookingId!, s]),
   );
-  const [followUp, saved] = await Promise.all([
+  const [followUp, saved, marks] = await Promise.all([
     getFollowUp(user, business, now, clients).catch(() => null),
     getSavedReplies(business.id).catch(() => []),
+    getJobMarks(user, business).catch(() => []),
   ]);
 
   // Who to ask for a free time: Follow up's people, then open Tikkas and regulars not back lately.
@@ -226,6 +230,10 @@ export async function getSparkFacts(
     assistant: assistantName(business),
     goesToCustomers: business.workPlace === "home" || business.workPlace === "both",
     saved,
+    setup:
+      followUp && plusUnlocked(business)
+        ? setupJobs({ business, gaps: followUp.services, aftercare: followUp.aftercare, backOffer: followUp.backOffer, marks, now: new Date() })
+        : [],
     money: {
       monthInKobo: month.inKobo,
       monthSpentKobo: month.spentKobo,

@@ -8,7 +8,7 @@
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { prepareService, uploadPhoto, type MediaKind, type Prepared } from "@/lib/media-client";
-import { focalPosition } from "@/lib/page";
+import { focalPosition, SERVICE_FOCAL } from "@/lib/page";
 import type { PortfolioPhoto } from "@/lib/types";
 
 /** Pick a photo, compress it in the browser, hand back a data URL. */
@@ -65,8 +65,6 @@ export function PhotoPick({
 }
 
 
-/** Where a service card crops a photo when the owner hasn't chosen: the upper third. */
-export const SERVICE_FOCAL = { x: 0.5, y: 0.3 };
 
 /** Tap the part of a service photo that matters; the card (4:5) crops around it. */
 function ServiceFocus({ url, focal, onChange }: { url: string; focal: { x: number; y: number }; onChange: (f: { x: number; y: number }) => void }) {

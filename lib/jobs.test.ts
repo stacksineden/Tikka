@@ -137,6 +137,18 @@ describe("words", () => {
   });
 });
 
+describe("setup jobs on Things to do", () => {
+  const setup = { count: 4, first: "Add photos of your work", assistant: "Ada", ask: "Help me set things up" };
+  it("comes last, opens the assistant, and rests for the week once taken off", () => {
+    const list = jobs({ ...base, setup });
+    expect(list.at(-1)).toMatchObject({ kind: "setup", ask: setup.ask, action: "Start" });
+    expect(list.at(-1)!.detail).toContain("Ada");
+    const { kind, ref } = list.at(-1)!.mark!;
+    expect(jobs({ ...base, setup, marks: [{ kind, ref: ref, skipped: true, at: now.toISOString() }] }).some((j) => j.kind === "setup")).toBe(false);
+    expect(jobs(base).some((j) => j.kind === "setup")).toBe(false);
+  });
+});
+
 describe("quote requests on Things to do", () => {
   it("is one job after payments, counted per person in the summary", () => {
     const list = jobs({ ...base, payments: 1, quoteRequests: [{ name: "Ada Obi", service: "Bridal makeup" }, { name: "Bisi", service: "Gele" }] });
