@@ -11,7 +11,7 @@ import { timeLabel, watParts } from "./bookings";
 import type { FollowUp } from "./follow-up";
 import type { OpeningHours } from "./types";
 
-export type JobKind = "payments" | "quotes" | "started" | "owed" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet";
+export type JobKind = "payments" | "quotes" | "started" | "owed" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet" | "setup";
 
 /** A job's "done" as recorded: job_marks for the kinds new here, follow_up_marks for Follow up's. */
 export interface JobMark {
@@ -35,6 +35,8 @@ export interface Job {
   message?: string;
   /** A screen to open instead of a message. */
   href?: string;
+  /** Opens the assistant with this question instead (setup jobs, lib/spark-setup.ts). */
+  ask?: string;
   /** The one button's word: "Send", "Check", "Share" or "Open". */
   action: string;
   /** Always shown in full without Tikka Plus, on top of the free 3 (didn't finish booking). */
@@ -70,6 +72,8 @@ export interface JobsInput {
   marks: JobMark[];
   /** Today's status idea (Tikka Plus, lib/status-calendar.ts): what the picture is. None without Plus. */
   status?: { title: string } | null;
+  /** Setup jobs the assistant can do with them (Tikka Plus, lib/spark-setup.ts), and its name. */
+  setup?: { count: number; first: string; assistant: string; ask: string } | null;
 }
 
 /** A reminder about a balance comes back this many days after it was sent or skipped. */
@@ -244,7 +248,26 @@ export function jobs(input: JobsInput): Job[] {
       mark: { via: "job", kind: "quiet", ref: tomorrow },
     });
 
+  // 8. Quick things to set up, in the assistant's chat: last, and once a week at most.
+  const week = `week:${weekOf(today)}`;
+  if (input.setup && input.setup.count > 0 && !mark("setup", week))
+    out.push({
+      id: `setup:${week}`,
+      kind: "setup",
+      title: input.setup.count === 1 ? "1 quick thing to set up" : "A few quick things to set up",
+      detail: `${input.setup.first} · ${input.setup.assistant} does it with you`,
+      ask: input.setup.ask,
+      action: "Start",
+      mark: { via: "job", kind: "setup", ref: week },
+    });
+
   return out;
+}
+
+/** The Monday of a day's week. */
+function weekOf(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
 }
 
 /** "3 reminders and 2 messages": the line under Things to do, and the morning brief later. */
@@ -258,6 +281,7 @@ export function jobsSummary(list: Job[]): string {
     [n(["started", "tikka", "follow_up"]), "message", "messages"],
     [n(["status"]), "status to post", "statuses to post"],
     [n(["quiet"]), "free day to fill", "free days to fill"],
+    [n(["setup"]), "thing to set up", "things to set up"],
   ] as const;
   const words = parts.filter(([c]) => c > 0).map(([c, one, many]) => `${c} ${c === 1 ? one : many}`);
   return words.length === 1 ? words[0] : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;

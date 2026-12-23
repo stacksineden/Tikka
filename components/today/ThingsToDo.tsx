@@ -7,6 +7,7 @@ import { markJobAction } from "@/app/app/jobs-actions";
 import type { Job } from "@/lib/jobs";
 import { waLink } from "@/lib/leads";
 import { SparkButton } from "@/components/spark/SparkButton";
+import { openSpark } from "@/components/spark/SparkPanel";
 
 // Things to do (lib/jobs.ts): Today's one list, most pressing first. Made for owners who aren't
 // tech-savvy: one button per job ("Send" opens their WhatsApp with the message written, and the job
@@ -128,6 +129,11 @@ function Row({ job, onSent, onDone }: { job: Job; onSent: () => void; onDone: ()
     <Link href={job.href} onClick={job.mark ? onSent : undefined} className="btn min-h-12 shrink-0 rounded-pill px-5">
       {job.action} <ChevronRight aria-hidden="true" />
     </Link>
+  ) : job.ask ? (
+    // The job stays until it's all set up, or "Already done".
+    <button type="button" onClick={() => openSpark(job.ask)} className="btn min-h-12 shrink-0 rounded-pill px-5">
+      <Sparkles aria-hidden="true" /> {job.action}
+    </button>
   ) : null;
   return (
     <li className="grid gap-3 rounded-md bg-surface-sunken p-3">

@@ -22,6 +22,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { sparkApproveAction, sparkAskAction, sparkNameAction, sparkRemoveReplyAction, sparkSaveReplyAction, sparkStartAction } from "@/app/app/spark-actions";
 import { DEFAULT_ASSISTANT, NAME_IDEAS, NAME_MAX } from "@/lib/assistant-name";
 import { SPARK_PREVIEW } from "@/lib/features";
+import { SetupCard } from "./SetupCard";
 import type { SparkCard, SparkReply, SparkRow } from "@/lib/spark";
 
 type Turn =
@@ -114,7 +115,8 @@ export function SparkPanel({ name: given = DEFAULT_ASSISTANT }: { name?: string 
       // Ask once for a name, the first time an unnamed assistant opens on this phone.
       if (name === DEFAULT_ASSISTANT && !localStorage.getItem(NAMED_KEY)) setAskName(true);
       const q = (e as CustomEvent<{ ask?: string }>).detail?.ask;
-      if (q) setTimeout(() => ask(q), 0);
+      // Opened with a question: straight to its answer, no greeting first.
+      if (q) ask(q);
     };
     window.addEventListener(SPARK_EVENT, onOpen);
     return () => window.removeEventListener(SPARK_EVENT, onOpen);
@@ -211,7 +213,7 @@ export function SparkPanel({ name: given = DEFAULT_ASSISTANT }: { name?: string 
                     {t.text}
                   </p>
                 ) : (
-                  <SparkTurn key={i} reply={t.reply} />
+                  <SparkTurn key={i} reply={t.reply} onAsk={ask} />
                 ),
               )}
               {pending && <Typing name={name} />}
@@ -314,7 +316,7 @@ export function MonthCard() {
   );
 }
 
-function SparkTurn({ reply }: { reply: SparkReply }) {
+function SparkTurn({ reply, onAsk }: { reply: SparkReply; onAsk: (q: string) => void }) {
   return (
     <div className="grid gap-3">
       <div className="flex items-start gap-2.5">
@@ -326,13 +328,13 @@ function SparkTurn({ reply }: { reply: SparkReply }) {
         </p>
       </div>
       {reply.cards.map((c, i) => (
-        <Card key={i} c={c} />
+        <Card key={i} c={c} onAsk={onAsk} />
       ))}
     </div>
   );
 }
 
-function Card({ c }: { c: SparkCard }) {
+function Card({ c, onAsk }: { c: SparkCard; onAsk: (q: string) => void }) {
   switch (c.kind) {
     case "people":
       return (
@@ -415,6 +417,8 @@ function Card({ c }: { c: SparkCard }) {
           </Link>
         </section>
       );
+    case "setup":
+      return <SetupCard job={c.job} onAsk={onAsk} />;
     case "approve":
       return <ApproveCard c={c} />;
     case "plus":

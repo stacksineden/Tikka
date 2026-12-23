@@ -10,6 +10,7 @@
 // Pure: no database, no clock of its own (facts.now).
 import { openRange, watInstant, watParts } from "./bookings";
 import { slotLabel } from "./booking";
+import { SETUP_ASK, type SetupJob } from "./spark-setup";
 import type { OpeningHours } from "./types";
 
 export interface SparkBooking {
@@ -83,6 +84,8 @@ export interface SparkFacts {
   goesToCustomers?: boolean;
   /** The owner's own saved answers (20261231690000_spark_replies.sql). */
   saved?: SavedReply[];
+  /** What's worth setting up, most useful first (lib/spark-setup.ts). */
+  setup?: SetupJob[];
 }
 
 /** An answer the owner keeps for what customers ask most. */
@@ -138,6 +141,8 @@ export type SparkCard =
       /** A saved answer: save the owner's version (no id: a ready one; id: their own, which can also be removed). */
       saved?: { id?: string };
     }
+  /** One setting to save here instead of finding its screen. */
+  | { kind: "setup"; job: SetupJob }
   /** Without Tikka Plus: what Spark would do, and the way to get it. */
   | { kind: "plus"; title: string; lines: string[] }
   | {
@@ -323,13 +328,27 @@ export function sparkBrief(f: SparkFacts): SparkReply {
       ? `${gapLabel(gaps[0], today)} is empty: I can find people to ask.`
       : "",
   ].filter(Boolean);
+  const setup = f.setup ?? [];
+  if (setup.length) parts.push("\n\nAnd one quick thing when you have a minute:");
   const next = [
     gaps.length ? "Fill my empty slots" : "",
     f.owed.length ? "Who owes me?" : "",
     "What's my day like?",
     "Saved answers",
   ].filter(Boolean);
-  return { text: `${hello} ${parts.join(" ")}`, cards: [], next };
+  return { text: `${hello} ${parts.join(" ").replace(" \n", "\n")}`, cards: setup.slice(0, 1).map((job) => ({ kind: "setup", job })), next };
+}
+
+/** "Help me set things up": one job at a time, saved in the chat. */
+export function setUpNext(f: SparkFacts): SparkReply {
+  const list = f.setup ?? [];
+  if (!list.length)
+    return { text: "Everything's set up. I'll tell you if I notice something else.", cards: [], next: ["What's my day like?", "Fill my empty slots"] };
+  return {
+    text: list.length === 1 ? "Just this one left." : list.length <= 3 ? `${list.length} quick things left. Here's the next one:` : "Let's do one at a time. This one helps most:",
+    cards: [{ kind: "setup", job: list[0] }],
+    next: ["What's my day like?"],
+  };
 }
 
 /** "Who owes me?" */
@@ -874,6 +893,7 @@ export function sparkAnswer(
       next: [],
     };
   }
+  if (q === SETUP_ASK || /\bset\b.{0,20}\bup\b|\bsetup\b|what'?s missing|improve my page/i.test(q)) return setUpNext(f);
   if (/saved answer|my answers|answers/i.test(q)) return savedAnswers(f);
   const done = recordPayment(q, f) ?? moveBooking(q, f) ?? blockTime(q, f);
   if (done) return done;
