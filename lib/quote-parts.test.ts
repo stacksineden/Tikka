@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { takenOn } from "./bill";
 import { jobs, type JobsInput } from "./jobs";
 import { depositsOf } from "./ledger";
-import { canSplit, maxParts, nextStep, partsProblem, paymentsOf, planLine, planSteps, suggestParts, suggestedCount } from "./quote-parts";
+import { canSplit, maxParts, nextStep, partsProblem, paymentsOf, planLine, planSteps, splitNeeds, suggestParts, suggestedCount } from "./quote-parts";
 
 const today = "2026-12-23";
 const day = "2027-03-20";
@@ -31,6 +31,11 @@ describe("suggested parts", () => {
     expect(canSplit(50_000_000, 0, day, today)).toBe(false);
     expect(canSplit(50_000_000, 20_000_000, "2026-12-24", today)).toBe(false);
     expect(maxParts(300_000, 100_000, day, today)).toBe(2);
+  });
+  it("says what's missing whenever parts can't be picked, and only then", () => {
+    for (const [t, d, on] of [[0, 0, ""], [0, 0, day], [500_000, 0, day], [500_000, 450_000, day], [500_000, 200_000, "2026-12-24"], [500_000, 200_000, day]] as const)
+      expect(splitNeeds(t, d, on, today) === null).toBe(maxParts(t, d, on, today) > 0);
+    expect(splitNeeds(0, 0, "", today)).toContain("pick the day first");
   });
   it("says what's wrong in plain words", () => {
     const [a, b] = plan.parts;

@@ -4,15 +4,15 @@
 // Picking parts fills in the amounts and dates; the owner changes any of them.
 
 import { naira } from "@/lib/format";
-import { maxParts, partsProblem, stepName, suggestParts, type QuotePart } from "@/lib/quote-parts";
+import { maxParts, partsProblem, splitNeeds, stepName, suggestParts, type QuotePart } from "@/lib/quote-parts";
 
 export function PartsFields({ parts, onChange, totalKobo, depositKobo, day, today }: { parts: QuotePart[]; onChange: (p: QuotePart[]) => void; totalKobo: number; depositKobo: number; day: string; today: string }) {
   const most = maxParts(totalKobo, depositKobo, day, today);
-  if (most < 1 && !parts.length) return null;
   const on = parts.length > 0;
+  const needs = on ? null : splitNeeds(totalKobo, depositKobo, day, today);
   const set = (i: number, patch: Partial<QuotePart>) => onChange(parts.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const problem = partsProblem(parts, totalKobo, depositKobo, day, today);
-  const pick = (yes: boolean) => `min-h-12 rounded-card border px-2 text-sm font-semibold ${yes ? "border-brand bg-brand-soft text-brand" : "border-line bg-surface"}`;
+  const pick = (yes: boolean) => `min-h-12 rounded-card border px-2 text-sm font-semibold disabled:opacity-60 ${yes ? "border-brand bg-brand-soft text-brand" : "border-line bg-surface"}`;
   return (
     <fieldset className="grid gap-3">
       <legend className="text-[19px] mb-2 font-bold">How will they pay the rest?</legend>
@@ -21,9 +21,10 @@ export function PartsFields({ parts, onChange, totalKobo, depositKobo, day, toda
           On the day
         </button>
         <button type="button" aria-pressed={on} className={pick(on)} disabled={most < 1} onClick={() => !on && onChange(suggestParts(totalKobo, depositKobo, day, today))}>
-          In parts before the day
+          In instalments
         </button>
       </div>
+      {needs && <p className="text-caption text-ink-muted">{needs}</p>}
       {on && (
         <>
           {most > 1 && (
