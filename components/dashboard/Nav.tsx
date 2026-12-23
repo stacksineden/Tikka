@@ -1,7 +1,7 @@
 "use client";
 
 import { SparkButton } from "@/components/spark/SparkButton";
-import { Banknote, CalendarCog, CalendarDays, CalendarHeart, CalendarRange, ChartColumn, CircleHelp, FileText, Globe, HandCoins, HandHeart, House, Images, Landmark, Layers, LogOut, MapPin, Menu, MessageCircleHeart, MessageSquareText, Package, QrCode, ScanLine, Settings, ShieldCheck, Sparkles, Stamp, Sun, Users, UsersRound, Wallet, X, type LucideIcon } from "lucide-react";
+import { Banknote, CalendarCog, CalendarDays, CalendarHeart, CalendarRange, ChartColumn, CircleHelp, FileText, Globe, HandCoins, Handshake, HandHeart, House, Images, Landmark, Layers, LogOut, MapPin, Menu, MessageCircleHeart, MessageSquareText, Package, QrCode, ScanLine, Settings, ShieldCheck, Sparkles, Stamp, Sun, Users, UsersRound, Wallet, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -68,6 +68,7 @@ export const NAV_NEW_GROUPS: NavGroup[] = [
       { href: "/app/bookings?edit=1", label: "Booking settings", Icon: CalendarCog },
       { href: "/app/settings/get-paid", label: "Get paid", Icon: Banknote },
       { href: "/app/settings/team", label: "Team", Icon: UsersRound },
+      { href: "/app/circle", label: "Your circle", Icon: Handshake },
       { href: "/app/team-pay", label: "Team pay", Icon: HandCoins },
       // Staff's screen; owners check codes on Today.
       { href: "/app/redeem", label: "Check a code", Icon: ScanLine },

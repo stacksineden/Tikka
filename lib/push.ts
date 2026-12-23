@@ -1,7 +1,7 @@
 import "server-only";
 
 import webpush from "web-push";
-import { answerAlertText, TEAM_ALERT_URL } from "./circle";
+import { answerAlertText, JOINED_ALERT_URL, joinedAlertText, TEAM_ALERT_URL } from "./circle";
 import { passAlertText, passHref, type PassState } from "./pass-job";
 import { whenLabel } from "./bookings";
 import { CHECK_PAYMENTS_URL, transferAlertText, transferNudgeText } from "./transfers";
@@ -107,6 +107,19 @@ export async function sendTeamAnswerAlert(rowId: string): Promise<void> {
     await sendAll(a.subscriptions, { ...text, tag: `team-${rowId}`, url: `${TEAM_ALERT_URL}/${a.quote_id}/team` });
   } catch {
     // Answering never depends on its alert.
+  }
+}
+
+/** Someone joined the circle from its link (lib/circle.ts): tell the owner, never the number. Never throws. */
+export async function sendCircleJoinedAlert(memberId: string): Promise<void> {
+  try {
+    if (!setup()) return;
+    const { data } = await adminClient().rpc("circle_joined_alert", { p_member: memberId });
+    const a = data as { business_name: string; name: string; does: string; subscriptions: Sub[] } | null;
+    if (!a || !a.subscriptions?.length) return;
+    await sendAll(a.subscriptions, { ...joinedAlertText({ businessName: a.business_name, name: a.name, does: a.does }), tag: `circle-${memberId}`, url: JOINED_ALERT_URL });
+  } catch {
+    // Joining never depends on its alert.
   }
 }
 

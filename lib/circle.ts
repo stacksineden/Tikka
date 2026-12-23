@@ -17,6 +17,8 @@ export interface CircleMember {
   phone: string;
   /** Their own business on Tikka is connected, so booked jobs go on their calendar. */
   onTikka: boolean;
+  /** They added themselves from the owner's circle link. */
+  joinedAt?: string;
 }
 
 /** What the quote form sends. */
@@ -79,6 +81,13 @@ export const namesOf = (list: { name: string }[]) =>
   list.length < 2 ? (list[0] ? first(list[0].name) : "") : `${list.slice(0, -1).map((x) => first(x.name)).join(", ")} and ${first(list[list.length - 1].name)}`;
 
 export const teamKobo = (team: { kobo: number }[]) => team.reduce((n, t) => n + t.kobo, 0);
+/** The owner's own circle link: people join by themselves, before any job. */
+export const circleUrl = (site: string, token: string) => `${site}/circle/${token}`;
+/** For WhatsApp, to one person or a group. */
+export const circleMessage = (business: string, url: string) =>
+  `Hi! It's ${business}. I'm putting together the people I call when I have a job. Add your name and what you do here, so I can reach you when one comes: ${url}`;
+export const JOINED_ALERT_URL = "/app/circle";
+export const joinedAlertText = (v: { businessName: string; name: string; does: string }) => ({ title: `${first(v.name)} joined your circle · ${v.businessName}`, body: `${v.does}. You can bring them on your next job.` });
 export const jobUrl = (site: string, token: string) => `${site}/job/${token}`;
 
 /** When the job is now: the booking's time once there is one. */
