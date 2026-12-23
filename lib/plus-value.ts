@@ -8,7 +8,8 @@
 //      thank-you for a friend.
 //   2. Drops: a visit where a Tikka was used (drops run with Tikka Plus).
 //   3. The loyalty card: a visit where a halfway or full-card reward was used.
-//   4. Follow up (Tikka Plus since 22 Dec 2026, counted since 23 Dec): the first visit within 30 days of
+//   4. Prepaid packages: the money for each one, the day it was paid (its visits bring no new money).
+//   5. Follow up (Tikka Plus since 22 Dec 2026, counted since 23 Dec): the first visit within 30 days of
 //      a message the owner sent from it, only when they paid and hadn't already booked before the message.
 // Ordinary repeat visits and walk-ins are never claimed. Money is what the owner recorded for those
 // visits (Take payment, What did they spend?), never an estimate. Every visit counted is also a row
@@ -28,7 +29,7 @@ export const FOLLOW_UP_DAYS = 30;
 /** Messages that bring someone in. Not "review" and "card" (they don't ask for a visit) or "started" (free for everyone). */
 const BRINGS_BACK = new Set(["claimed", "expiring", "aftercare", "friend", "next_visit", "due", "back"]);
 
-export type PlusValueKind = "friend" | "drop" | "loyalty" | "follow_up";
+export type PlusValueKind = "friend" | "drop" | "loyalty" | "package" | "follow_up";
 
 export interface PlusValueGroup {
   kind: PlusValueKind;
@@ -144,7 +145,15 @@ export function plusValue(input: {
     if (p && v) take("loyalty", p, v, `Used their loyalty card reward: ${u.label}`);
   }
 
-  // 4. Follow up: the first visit after a message, within 30 days, paid, and not booked before the message.
+  // 4. Prepaid packages: only Tikka Plus sells them. The payment, on its own day; never also a visit.
+  for (const c of input.clients) {
+    const phone = phoneKey(c.phone);
+    for (const h of c.history)
+      if (phone && h.pkg === "bought" && h.paidKobo > 0 && inMonth(h.at))
+        taken.set(`${phone}|package|${h.saleId ?? h.at}`, { kind: "package", phone, at: h.at, name: c.name || "A customer", how: `Bought a package: ${h.title}`, spentKobo: h.paidKobo });
+  }
+
+  // 5. Follow up: the first visit after a message, within 30 days, paid, and not booked before the message.
   for (const m of input.marks ?? []) {
     if (m.skipped || !BRINGS_BACK.has(m.kind)) continue;
     const p = phoneKey(m.phone);
@@ -158,7 +167,7 @@ export function plusValue(input: {
     if (spentOn(p, day) > 0) take("follow_up", p, first, `You messaged them from Follow up on ${shortDate(m.at)}`);
   }
 
-  const order: PlusValueKind[] = ["friend", "drop", "loyalty", "follow_up"];
+  const order: PlusValueKind[] = ["friend", "drop", "loyalty", "package", "follow_up"];
   const groups: PlusValueGroup[] = [];
   for (const kind of order) {
     const rows = [...taken.values()].filter((t) => t.kind === kind);
@@ -182,6 +191,7 @@ const people = (n: number) => `${n} ${n === 1 ? "customer" : "customers"}`;
 export function groupLine(g: PlusValueGroup): string {
   if (g.kind === "friend") return `${people(g.people)} came in through Bring a friend`;
   if (g.kind === "drop") return `${people(g.people)} came in with a Tikka from your drop`;
+  if (g.kind === "package") return `${people(g.people)} paid upfront for a package`;
   if (g.kind === "follow_up") return `${people(g.people)} came in after your Follow up message`;
   return `${people(g.people)} came back for their loyalty card reward`;
 }

@@ -10,9 +10,10 @@
 import { timeLabel, watParts } from "./bookings";
 import type { FollowUp } from "./follow-up";
 import { daysBetween, dueLabel, nextStep, partText, planSteps, type PayPlan } from "./quote-parts";
+import type { PackageNudge } from "./packages";
 import type { OpeningHours } from "./types";
 
-export type JobKind = "payments" | "quotes" | "started" | "owed" | "part" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet" | "setup" | "report";
+export type JobKind = "payments" | "quotes" | "started" | "owed" | "part" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet" | "setup" | "report" | "package";
 
 /** A job's "done" as recorded: job_marks for the kinds new here, follow_up_marks for Follow up's. */
 export interface JobMark {
@@ -61,6 +62,8 @@ export interface JobsInput {
   owed: { saleId: string; phone?: string; name: string; item: string; owedKobo: number; at: string; linkWaiting: boolean }[];
   /** Bookings paid in parts (Tikka Plus, lib/quote-parts.ts): their next payment is asked for from 3 days before. */
   parts?: { bookingId: string; phone?: string; name: string; service: string; startsAt: string; token?: string; priceKobo?: number; depositPaidKobo?: number; plan: PayPlan }[];
+  /** Prepaid packages worth a message (packageNudges() in lib/packages.ts), already in order. */
+  packages?: PackageNudge[];
   /** Tomorrow's booked appointments. */
   tomorrow: { bookingId: string; phone?: string; name: string; service: string; startsAt: string; token?: string; leftKobo: number }[];
   /** Tikkas that run out today, not used and not booked. */
@@ -235,6 +238,23 @@ export function jobs(input: JobsInput): Job[] {
     });
   }
 
+  // 4b. Prepaid packages: visits to use before time runs out, a new one to book, one not paid yet.
+  const packagePhones = new Set<string>();
+  for (const p of input.packages ?? []) {
+    if (packagePhones.has(p.phone) || mark("package", p.ref)) continue;
+    packagePhones.add(p.phone);
+    out.push({
+      id: `package:${p.ref}`,
+      kind: "package",
+      title: p.title,
+      detail: p.detail,
+      phone: p.phone,
+      message: p.message,
+      action: "Send",
+      mark: { via: "job", kind: "package", ref: p.ref },
+    });
+  }
+
   // 5. Follow up's people (thank-yous, due back, reviews, haven't been back), as Follow up orders them.
   const taken = new Set(out.map((j) => j.phone).filter(Boolean));
   for (const f of input.followUps) {
@@ -320,7 +340,7 @@ export function jobsSummary(list: Job[]): string {
     [n(["payments"]), "payment check", "payment checks"],
     [n(["quotes"]), "quote to send", "quotes to send"],
     [n(["owed", "part", "tomorrow"]), "reminder", "reminders"],
-    [n(["started", "tikka", "follow_up"]), "message", "messages"],
+    [n(["started", "tikka", "package", "follow_up"]), "message", "messages"],
     [n(["status"]), "status to post", "statuses to post"],
     [n(["quiet"]), "free day to fill", "free days to fill"],
     [n(["report"]), "report to see", "reports to see"],

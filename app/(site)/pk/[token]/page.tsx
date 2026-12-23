@@ -108,6 +108,7 @@ async function Package({ params }: { params: PageProps<"/pk/[token]">["params"] 
                   </Link>
                 )
               )}
+              <p className="text-body">Keep this link. It&apos;s where you see your visits and book them.</p>
               <p className="text-caption text-ink-muted">
                 The money goes to {b.name}: Tikka doesn&apos;t hold it, and can&apos;t refund it. Your visits are for you and this service, and stop after the last day. For anything about your package, message {b.name}.
               </p>

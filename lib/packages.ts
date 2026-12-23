@@ -19,7 +19,12 @@ export interface PackageOffer {
   months: number;
   /** One visit's price today; null when the service is gone or can't be a package any more. */
   eachKobo: number | null;
+  /** Shown on the business page for customers to buy (the owner can hide it). */
+  onPage: boolean;
 }
+
+/** One a customer can buy on the business page now. */
+export type PageOffer = Omit<PackageOffer, "eachKobo" | "onPage"> & { eachKobo: number };
 
 export interface PackageUse {
   id: string;
@@ -46,6 +51,8 @@ export interface SoldPackage {
   lastDay?: string;
   /** Recorded by the owner (no payment link). */
   byHand: boolean;
+  /** They bought it themselves on the business page. */
+  boughtOnline: boolean;
   cancelled: boolean;
   /** Not paid yet, but they say they sent the transfer: Check payments answers it. */
   saysPaid: boolean;
@@ -223,6 +230,17 @@ export function packageError(kind: string, maxKobo?: number): string {
   return text[kind] ?? "That didn't work. Try again.";
 }
 
+/** What a customer buying on the page sees when it doesn't go through. */
+export const BUY_PROBLEM_TEXT: Record<string, string> = {
+  bad_name: "Add your name.",
+  bad_phone: "Type your WhatsApp number, like 0803 123 4567.",
+  not_found: "This package isn't for sale any more. Refresh the page to see what there is.",
+  no_pay: "You can't pay for this online right now. Message them on WhatsApp instead.",
+  too_many: "You've started this a few times without paying. Message them on WhatsApp and they'll send you the link.",
+  slow_down: "That's a lot of tries. Wait a few minutes, then try again.",
+  error: "That didn't go through. Check your connection and try again.",
+};
+
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
 /** The owner's WhatsApp message with a package to pay for. */
@@ -239,6 +257,71 @@ export function packageOfferMessage(businessName: string, name: string, o: { ser
 export function packageLeftMessage(businessName: string, s: SoldPackage, url: string): string {
   const left = visitsLeft(s);
   return `Hi ${firstName(s.name)}, you have ${visitsWord(left)} left for ${packageService(s)} at ${businessName}. Use ${left === 1 ? "it" : "them"} by ${longDay(s.lastDay ?? "")}. See your package and book here: ${url}`;
+}
+
+/* ------------------------------------------------------------ reminders (Things to do) */
+
+export interface PackageNudge {
+  id: string;
+  /** Kept in job_marks, so each reminder is asked once; a new last day asks again. */
+  ref: string;
+  stage: "unpaid" | "bought" | "soon" | "last";
+  phone: string;
+  title: string;
+  detail: string;
+  message: string;
+}
+
+/** "3 weeks", "5 days", "today" */
+export const timeLeft = (days: number) => (days >= 14 ? `${Math.floor(days / 7)} weeks` : days > 1 ? `${days} days` : days === 1 ? "1 day" : "today");
+
+/**
+ * Who with a package is worth a message: bought one on the page and hasn't booked, has visits not
+ * booked and little time left (3 weeks, then the last one; 2 weeks for a one-month package), or picked
+ * one on the page and hasn't paid. `booked` is how many of each package's visits are already booked.
+ */
+export function packageNudges(sold: SoldPackage[], booked: Map<string, number>, v: { now: Date; today: string; business: string; site: string }): PackageNudge[] {
+  const out: (PackageNudge & { order: number })[] = [];
+  const age = (iso: string) => (v.now.getTime() - Date.parse(iso)) / 3_600_000;
+  const same = (a: SoldPackage, b: SoldPackage) => a.phone === b.phone && a.service.toLowerCase() === b.service.toLowerCase();
+  for (const s of sold) {
+    const state = soldState(s, v.today);
+    const first = firstName(s.name);
+    const what = packageService(s);
+    const url = `${v.site}/pk/${s.token}`;
+    if (state === "waiting" && s.boughtOnline && age(s.createdAt) >= 1 && age(s.createdAt) < 72) {
+      // They may have started it twice, or paid for another one.
+      if (sold.some((x) => x.id !== s.id && same(x, s) && (soldState(x, v.today) !== "waiting" ? x.createdAt >= s.createdAt || soldState(x, v.today) === "active" : x.createdAt > s.createdAt))) continue;
+      out.push({
+        id: s.id, ref: `${s.id}:unpaid`, stage: "unpaid", phone: s.phone, order: 1,
+        title: `${first} picked a package, not paid yet`,
+        detail: `${visitsWord(s.visits)} for ${what} · ${n(s.priceKobo)}`,
+        message: `Hi ${first}, it's ${v.business}. I saw you picked ${visitsWord(s.visits)} for ${what}, ${n(s.priceKobo)}. Do you still want it? You can pay here: ${url}`,
+      });
+      continue;
+    }
+    if (state !== "active" || !s.lastDay || !s.startedAt) continue;
+    const free = visitsLeft(s) - (booked.get(s.id) ?? 0);
+    if (free <= 0) continue;
+    const days = Math.round((Date.parse(s.lastDay) - Date.parse(v.today)) / 86_400_000);
+    const last = days <= 7;
+    if (last || days <= (s.months === 1 ? 14 : 21)) {
+      const them = free === 1 ? "it" : "them";
+      out.push({
+        id: s.id, ref: `${s.id}:${s.lastDay}:${last ? "last" : "soon"}`, stage: last ? "last" : "soon", phone: s.phone, order: last ? 0 : 3,
+        title: `${first} has ${visitsWord(free)} left`,
+        detail: `${what} · ${days <= 0 ? `today is the last day to use ${them}` : `${timeLeft(days)} to use ${them}`}`,
+        message: `Hi ${first}, it's ${v.business}. You still have ${visitsWord(free)} for ${what}, already paid for. ${days <= 0 ? "Today is the last day" : `Please use ${them} by ${longDay(s.lastDay)}`}. Shall I book you in? Or pick a time here: ${url}`,
+      });
+    } else if (s.boughtOnline && age(s.startedAt) < 7 * 24 && s.uses.length === 0 && free === s.visits)
+      out.push({
+        id: s.id, ref: `${s.id}:bought`, stage: "bought", phone: s.phone, order: 2,
+        title: `${first} bought a package`,
+        detail: `${visitsWord(s.visits)} for ${what} · help them book the first one`,
+        message: `Hi ${first}, it's ${v.business}. Thank you for buying ${visitsWord(s.visits)} for ${what}! When would you like to come in first? You can pick a time here, and see how many visits you have left: ${url}`,
+      });
+  }
+  return out.sort((a, b) => a.order - b.order).map((x) => ({ id: x.id, ref: x.ref, stage: x.stage, phone: x.phone, title: x.title, detail: x.detail, message: x.message }));
 }
 
 /** After a visit is used on Today. */

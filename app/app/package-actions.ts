@@ -5,7 +5,7 @@ import { phoneKey } from "@/lib/clients";
 import { getBusiness } from "@/lib/data";
 import { afterVisit } from "@/lib/loyalty-data";
 import { packageError, usedLine, type PackageInput } from "@/lib/packages";
-import { cancelSoldPackage, extendPackage, removePackage, savePackage, sellPackage, undoPackageVisit, countPackageVisit, type SellHow } from "@/lib/packages-data";
+import { cancelSoldPackage, extendPackage, removePackage, savePackage, sellPackage, showPackage, undoPackageVisit, countPackageVisit, type SellHow } from "@/lib/packages-data";
 import { getOwnerUser } from "@/lib/session";
 import { siteUrl } from "@/lib/supabase/env";
 
@@ -43,6 +43,13 @@ export async function removePackageAction(id: string): Promise<Done> {
   const m = await me();
   if (!m) return SIGN_IN;
   return answer(await removePackage(m.user, m.b, String(id)), "error");
+}
+
+/** Shown on the business page, or hidden from it. */
+export async function showPackageAction(id: string, on: boolean): Promise<Done> {
+  const m = await me();
+  if (!m) return SIGN_IN;
+  return answer(await showPackage(m.user, m.b, String(id), on === true), "error");
 }
 
 /** Sells one: a page with its payment link to send, or recorded as paid now. */

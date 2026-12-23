@@ -204,6 +204,7 @@ export function PortfolioPage(props: StylePageProps) {
               </div>
             ))}
           </ServiceTabs>
+          {props.packages}
           {d.rules.length > 0 && (
             <ol className="pf-rules" data-reveal="">
               {d.rules.map((r, i) => (

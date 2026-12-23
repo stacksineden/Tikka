@@ -3,7 +3,7 @@ import "server-only";
 // "What Tikka Plus brought you this month" (rules in lib/plus-value.ts). Owners only: it reads the
 // client book and the loyalty data, which hold numbers (rule 4); names, counts and naira leave here,
 // never a number. Real businesses count from the start of this month of Tikka Plus; the demo has no Tikka Plus,
-// so it shows the last 30 days of its frozen clock as a preview.
+// so it shows the last 30 days as a preview (of its frozen clock, or the real one for a business made in the new setup).
 
 import { getClients } from "./clients-data";
 import type { Client } from "./clients";
@@ -31,7 +31,7 @@ export async function getPlusValue(
 ): Promise<PlusValue | null> {
   if (user.role !== "owner") return null;
   const demo = !isDbId(b.id);
-  const now = pre?.now ?? (demo ? await leadsNow(user) : new Date());
+  const now = pre?.now ?? (demo && !b.trades?.length ? await leadsNow(user) : new Date());
   const since = demo ? new Date(now.getTime() - 30 * 86_400_000) : plusMonthStart(b.plusUntil, now);
   if (!since) return null;
   const [clients, loyalty, messages] = await Promise.all([pre?.clients ?? getClients(user), pre?.loyalty !== undefined ? pre.loyalty : getLoyalty(user).catch(() => null), getPlusMessages(user, b, since)]);

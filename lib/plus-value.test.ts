@@ -137,6 +137,17 @@ describe("Follow up", () => {
   });
 });
 
+describe("Prepaid packages", () => {
+  it("counts the payment on its day, once, next to a visit the same day", () => {
+    const bought = visit("2026-12-05T10:00:00+01:00", { kind: "sale", status: "paid", title: "5 visits: Gel nails", paidKobo: 6_300_000, saleId: "s1", pkg: "bought", towards: { bookingId: "", at: "2026-12-05T10:00:00+01:00", title: "their package" } });
+    const v = run([client("+2348031110001", [bought, visit("2026-12-05T12:00:00+01:00", { kind: "tikka", status: "used", paidKobo: 1_000_000 })])]);
+    expect(v.groups.map((g) => [g.kind, g.spentKobo])).toEqual([["drop", 1_000_000], ["package", 6_300_000]]);
+    expect(v.people).toBe(1);
+    expect(v.rows.find((r) => r.kind === "package")?.how).toBe("Bought a package: 5 visits: Gel nails");
+    expect(groupLine(v.groups[1])).toBe("1 customer paid upfront for a package");
+  });
+});
+
 describe("the words", () => {
   it("reads plainly and never uses gambling words", () => {
     const v = run([

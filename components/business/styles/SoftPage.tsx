@@ -198,6 +198,7 @@ export function SoftPage(props: StylePageProps) {
                 </div>
               ))}
             </ServiceTabs>
+            {props.packages}
             {d.rules.length > 0 && (
               <div className="sf-rules" data-reveal="">
                 <b>Before you book</b>

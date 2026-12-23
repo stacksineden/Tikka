@@ -9,6 +9,7 @@ import { processQueue } from "@/lib/whatsapp/send";
 import { dbRewardReferrals } from "@/lib/pilot-db";
 import { isMondayWat } from "@/lib/page-visits";
 import { sendVisitDigests } from "@/lib/push";
+import { closeUnpaidPackages } from "@/lib/packages-data";
 import { sendPlusReminders } from "@/lib/plus-reminder-data";
 
 // The scheduler (Supabase pg_cron, see the scheduler migration) at 07:00 UTC (8:00 WAT): owner
@@ -32,7 +33,9 @@ export async function GET(request: Request) {
   const visitDigests = isMondayWat(now) ? await sendVisitDigests() : 0;
   // Bookings people started and didn't finish: deleted after 30 days.
   const startsPurged = await dbPurgeBookingStarts().catch(() => -1);
+  // Packages customers started on a business page and never paid: closed after a week.
+  const packagesClosed = await closeUnpaidPackages().catch(() => -1);
   // Tikka Plus ends in 3 days, or today: a reminder to the owners' phones.
   const plusReminders = await sendPlusReminders();
-  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests, plusReminders, startsPurged });
+  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests, plusReminders, startsPurged, packagesClosed });
 }

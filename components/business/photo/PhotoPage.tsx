@@ -41,6 +41,8 @@ export interface PhotoPageProps {
   /** Each service's own Book link, in b.services order. */
   serviceLinks: (string | null)[];
   deposits: Record<string, number>;
+  /** Prepaid packages to buy, drawn under the services (PagePackages). */
+  packages?: React.ReactNode;
   /** A style the owner is trying on (?preview=): collection links keep it. */
   preview?: PageStyle;
 }
@@ -88,7 +90,7 @@ function Heading({ n, label, children, id }: { n: number; label: string; childre
   );
 }
 
-export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, sheet, serviceLinks, deposits, fromCard = false, preview }: PhotoPageProps) {
+export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, sheet, serviceLinks, deposits, fromCard = false, packages, preview }: PhotoPageProps) {
   const page = b.page ?? {};
   const work = portfolioView(b);
   const sets = work.collections.find((c) => SETS_NAME.test(c.name));
@@ -449,6 +451,7 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
                 );
               })}
             </div>
+            {packages}
           </div>
         </section>
       )}

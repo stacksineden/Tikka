@@ -1,4 +1,4 @@
-import { isPackageToken, packageForSheet } from "@/lib/packages-data";
+import { getPagePackages, isPackageToken, packageForSheet } from "@/lib/packages-data";
 import { PageViewBeacon } from "@/components/business/PageViewBeacon";
 import "@/components/tikka/tikka.css";
 import "@/components/business/site.css";
@@ -20,6 +20,8 @@ import { PortfolioPage } from "@/components/business/styles/PortfolioPage";
 import { FilmPage } from "@/components/business/styles/FilmPage";
 import { CalendarSheet } from "@/components/business/CalendarSheet";
 import { BookingFlow } from "@/components/business/BookingFlow";
+import { BuyPackageSheet } from "@/components/business/BuyPackageSheet";
+import { PagePackages } from "@/components/business/PagePackages";
 import { QuoteRequestSheet } from "@/components/business/QuoteRequestSheet";
 import { areaExample } from "@/lib/nigeria";
 import { FriendWelcome } from "@/components/business/FriendWelcome";
@@ -194,6 +196,10 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
   const tikka = calendar && tikkaToken ? await getTikkaForBooking(tikkaToken, found.ownerId, b) : null;
   // "Book a visit" from a customer's package link: ?package=<its link>. Only this business's, with a visit free.
   const pack = calendar && !tikka && isPackageToken(sp.package) ? await packageForSheet(sp.package, found.ownerId, b) : null;
+  // Prepaid packages to buy (Tikka Plus), under the services in every style.
+  const offers = await getPagePackages(found.ownerId, b).catch(() => []);
+  const theme = sheetTheme(look, b.page?.galleryTone, b.brandColor, b.onBrandColor);
+  const packages = offers.length ? <PagePackages offers={offers} theme={theme} /> : null;
   // Deposits (REVENUE_PLAN 5.4): shown on each service card and on the sheet before paying.
   const deposits = calendar ? await getBookingDeposits(found.ownerId, b, paystackMode()) : { counts: true, services: {} as Record<string, number> };
   // Each service's link: a quote service asks on WhatsApp until the Get a quote sheet takes over.
@@ -225,11 +231,12 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
           slug={b.slug}
           business={b.name}
           services={quoteServices.map((s) => ({ name: s.name, people: !!s.perPerson || !!s.eventDay, description: s.description }))}
-          theme={sheetTheme(look, b.page?.galleryTone, b.brandColor, b.onBrandColor)}
+          theme={theme}
           whatsapp={number ? `https://wa.me/${number.slice(1)}` : null}
           placeHint={areaExample(b.city) ? `e.g. ${areaExample(b.city)}, or the venue` : "The area, or the venue"}
         />
       )}
+      {offers.length > 0 && <BuyPackageSheet slug={b.slug} business={b.name} offers={offers} theme={theme} whatsapp={number ? `https://wa.me/${number.slice(1)}` : null} />}
       {/* Bring a friend: who sent them and what they get. */}
       <FriendWelcome slug={b.slug} business={b.name} />
       {calendar && (b.trades?.length || isDbId(found.ownerId)) ? (
@@ -256,7 +263,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
           }}
           services={bookable}
           quotes={quoteServices}
-          theme={sheetTheme(look, b.page?.galleryTone, b.brandColor, b.onBrandColor)}
+          theme={theme}
           tikka={tikka ?? undefined}
           pack={pack ?? undefined}
         />
@@ -275,6 +282,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
   );
 
   const styleProps = {
+    packages,
     fromCard,
     b,
     live,
@@ -301,6 +309,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
     return (
       <div className={bizSerif.variable}>
         <PhotoPage
+          packages={packages}
           fromCard={fromCard}
           b={b}
           live={live}
@@ -464,6 +473,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
                 deposits={deposits.services}
                 brand={{ color: b.brandColor, on: b.onBrandColor, initials: b.initials }}
               />
+              {packages}
             </div>
           </div>
         </section>
