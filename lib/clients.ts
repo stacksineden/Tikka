@@ -25,6 +25,8 @@ export interface ClientVisit {
   /** A booking: its id, and the deposit already on it (a pay link can be its deposit while it has none). */
   bookingId?: string;
   depositKobo?: number;
+  /** How long it was booked for. */
+  minutes?: number;
   /** When the booking was made (a Follow up message sent after that didn't bring it). */
   bookedAt?: string;
   /** A booking's pass link token (owners only): "Send pass" and "Ask for a review". */
@@ -188,7 +190,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     const status: ClientVisit["status"] = b.status === "cancelled" ? "cancelled" : b.status === "no_show" ? "no_show" : came ? "came" : "booked";
     // Settled: Take payment (or Finish) left nothing owed, or the deposit already covered the whole price.
     const settled = sale ? owed <= 0 : !!b.paidInFull || (!!b.priceKobo && deposit >= b.priceKobo);
-    c.history.push({ at: b.startsAt, kind: "booking", title: b.service, detail: b.detail, paidKobo: paid, owedKobo: owed, settled, status, methods: sale ? [...new Set(sale.payments.map((p) => p.method))] : [], saleId: sale?.id, bookingId: b.id, bookedAt: b.createdAt || undefined, depositKobo: deposit, passToken: b.viewToken, sale: sale ? { totalKobo: sale.totalKobo, paidKobo: paidOf(sale), item: sale.item } : undefined, ...(sale?.packageUse ? { pkg: "visit" as const } : {}) });
+    c.history.push({ at: b.startsAt, kind: "booking", title: b.service, detail: b.detail, paidKobo: paid, owedKobo: owed, settled, status, methods: sale ? [...new Set(sale.payments.map((p) => p.method))] : [], saleId: sale?.id, bookingId: b.id, minutes: b.minutes, bookedAt: b.createdAt || undefined, depositKobo: deposit, passToken: b.viewToken, sale: sale ? { totalKobo: sale.totalKobo, paidKobo: paidOf(sale), item: sale.item } : undefined, ...(sale?.packageUse ? { pkg: "visit" as const } : {}) });
     c.spentKobo += paid;
     c.owedKobo += owed;
     if (status === "no_show") c.noShows++;

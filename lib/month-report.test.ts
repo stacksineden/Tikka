@@ -80,7 +80,7 @@ describe("monthReport", () => {
     const r = monthReport({ ...base, clients, hours, ledger: ledger() });
     expect(r.bestDay).toEqual({ name: "Friday", visits: 6 });
     expect(r.quietDay).toEqual({ name: "Tuesday", visits: 1 });
-    expect(r.next?.ask).toBe("Fill my empty slots");
+    expect(r.next?.ask).toBe("Fill my Tuesday");
     expect(monthReport({ ...base, clients: clients.slice(0, 8), hours, ledger: ledger() }).quietDay).toBeUndefined();
   });
   it("counts no-shows, says what wasn't marked, and leaves cancelled and held out", () => {
