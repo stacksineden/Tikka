@@ -12,7 +12,7 @@ import { dbMarketplaceDrops, dbNotifyIntent, dbRecentClaims, dbReportDrop } from
 import { recentClaims, type MarketClaim } from "./market";
 import { dbOwnerReviews, dbPublicReviews, dbReportReview, dbReviewPage, dbSubmitReview } from "./reviews-db";
 import { dbDropDashboard, dbDropFeed, dbDropReport } from "./stats-db";
-import { dbAcceptInvite, dbCancelInvite, dbCheckCode, dbCheckDigits, dbConfirm, dbInviteInfo, dbInviteStaff, dbRemoveStaff, dbTeam, type ConfirmDbResult } from "./team-db";
+import { dbAcceptInvite, dbCancelInvite, dbCheckCode, dbCheckDigits, dbConfirm, dbInviteInfo, dbInviteStaff, dbInvitePerson, dbRemoveStaff, dbTeam, type ConfirmDbResult } from "./team-db";
 import { dbCardByViewToken, dbCardImage, dbCardOwner, dbDropExists, dbPlatformTotals, dbPublicDrop, dbRecordEvent, dbRevealCard, dbSetVisitPlan } from "./claim-db";
 import { dbAddTikkas, dbBuyPack, dbCompletePayment, dbDeleteDraft, dbDrops, dbEndEarly, dbExtend, dbPayment, dbPayments, dbPublish, dbSaveDraft, dbVouchers, DropSaveError, type DbPublishResult } from "./drop-db";
 import { BusinessSaveError, dbAddPoster, dbFilePhotos, dbOrderCollections, dbPortfolioPlan, dbRemoveCollection, dbSaveCollection, dbPageDrops, dbPosterByCode, dbPosters, dbSavePosterHook, dbTaken, isDbId, loadBusiness, loadBusinessBySlug, loadBusinessFresh, saveBusinessDb } from "./business-db";
@@ -2298,6 +2298,8 @@ export interface TeamMember {
 }
 export interface TeamInvite {
   token: string;
+  /** An invite for someone on the list of people who do the work, by name: any email can use it, once. */
+  person?: { id: string; name: string };
   email: string;
   createdAt: string;
   expiresAt: string;
@@ -2327,7 +2329,7 @@ export async function getTeam(user: Pick<SessionUser, "id" | "role">): Promise<{
   }
   const t = teamFor(user.id);
   const now = new Date();
-  return { staff: t.staff, invites: t.invites.filter((i) => !i.acceptedAt && new Date(i.expiresAt) > now) };
+  return { staff: t.staff, invites: t.invites.filter((i) => !i.person && !i.acceptedAt && new Date(i.expiresAt) > now) };
 }
 
 export async function inviteStaff(user: Pick<SessionUser, "id" | "role" | "email">, emailInput: string): Promise<{ ok: true; invite: TeamInvite } | { ok: false; error: string }> {
@@ -2356,6 +2358,23 @@ export async function inviteStaff(user: Pick<SessionUser, "id" | "role" | "email
   return { ok: true, invite };
 }
 
+/** "Invite Tola": one link that lets them in and connects their sign-in to their name. */
+export async function invitePerson(user: Pick<SessionUser, "id" | "role">, person: { id: string; name: string }): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
+  if (user.role !== "owner") return { ok: false, error: "Only the owner can invite staff." };
+  if (isDbId(user.id)) {
+    const b = await getBusiness(user);
+    return b ? dbInvitePerson(b.id, person.id) : { ok: false, error: "Set up your business first." };
+  }
+  // DEMO: the link opens the invite page; nobody can join a demo business with a real sign-in.
+  const t = teamFor(user.id);
+  const now = new Date();
+  const open = t.invites.find((i) => i.person?.id === person.id && !i.acceptedAt && new Date(i.expiresAt) > now);
+  if (open) return { ok: true, token: open.token };
+  const token = randomBytes(16).toString("base64url");
+  teamStore.set(user.id, { ...t, invites: [...t.invites, { token, person, email: "", createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + INVITE_DAYS * 86_400_000).toISOString() }] });
+  return { ok: true, token };
+}
+
 export async function cancelInvite(user: Pick<SessionUser, "id" | "role">, token: string): Promise<void> {
   if (user.role !== "owner") return;
   if (isDbId(user.id)) {
@@ -2378,7 +2397,7 @@ export async function removeStaff(user: Pick<SessionUser, "id" | "role">, staffI
   teamStore.set(user.id, { ...t, staff: t.staff.filter((m) => m.userId !== staffId) });
 }
 
-export type InviteView = { state: "open" | "accepted" | "expired"; email: string; business: Pick<Business, "name" | "initials" | "brandColor" | "onBrandColor" | "logoUrl"> };
+export type InviteView = { state: "open" | "accepted" | "expired"; email: string; /** Invited by name: any email can use it, once. */ person?: string; business: Pick<Business, "name" | "initials" | "brandColor" | "onBrandColor" | "logoUrl"> };
 
 export async function getInvite(token: string): Promise<InviteView | null> {
   await connection();
@@ -2388,7 +2407,7 @@ export async function getInvite(token: string): Promise<InviteView | null> {
     const b = await getBusiness({ id: ownerId });
     if (!b) return null;
     const state = i.acceptedAt ? "accepted" : new Date(i.expiresAt) <= new Date() ? "expired" : "open";
-    return { state, email: i.email, business: { name: b.name, initials: b.initials, brandColor: b.brandColor, onBrandColor: b.onBrandColor, logoUrl: b.logoUrl } };
+    return { state, email: i.email, person: i.person?.name, business: { name: b.name, initials: b.initials, brandColor: b.brandColor, onBrandColor: b.onBrandColor, logoUrl: b.logoUrl } };
   }
   // A real business's invite.
   return /^[A-Za-z0-9_-]{16,64}$/.test(token) ? dbInviteInfo(token) : null;

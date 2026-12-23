@@ -1,9 +1,9 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getBusiness, isDbId } from "@/lib/data";
-import { dbPushSubscribed, dbRemovePush, dbSavePush, pushConfigured, sendTestAlert, sendTestPayAlert } from "@/lib/push";
-import { getOwnerUser } from "@/lib/session";
+import { getBusiness, isDbId, memberBusinessId } from "@/lib/data";
+import { dbPushSubscribed, dbRemovePush, dbRemoveStaffPush, dbSavePush, dbSaveStaffPush, dbStaffPushOn, pushConfigured, sendTestAlert, sendTestPayAlert } from "@/lib/push";
+import { getOwnerUser, getSessionUser } from "@/lib/session";
 import { dbSetTomorrowReminder, dbTomorrowReminderOn } from "@/lib/tomorrow-reminder-data";
 import { dbFollowUpNudgeOn, dbSetFollowUpNudge } from "@/lib/follow-up-nudge-data";
 import { dbMiddayCheckinOn, dbSetMiddayCheckin } from "@/lib/midday-checkin-data";
@@ -112,4 +112,28 @@ export async function setFollowUpNudgeAction(endpoint: string, on: boolean): Pro
   const business = await ownerBusiness();
   if (!business || typeof endpoint !== "string" || !endpoint || typeof on !== "boolean") return { ok: false };
   return { ok: await dbSetFollowUpNudge(endpoint, on) };
+}
+
+/* ------------------------------------------------- staff: alerts about their own bookings (docs/STAFF_CALENDARS.md) */
+
+/** The business a staff member works for; the database checks they're on its list. */
+async function staffBusinessId(): Promise<string | null> {
+  const user = await getSessionUser();
+  const id = user?.role === "staff" ? await memberBusinessId(user) : null;
+  return id && isDbId(id) ? id : null;
+}
+
+export async function saveStaffPushAction(sub: unknown): Promise<{ ok: true } | { ok: false; reason: "not_owner" | "off" | "failed" }> {
+  if (!pushConfigured()) return { ok: false, reason: "off" };
+  const id = await staffBusinessId();
+  return id && isSub(sub) && (await dbSaveStaffPush(id, sub)) ? { ok: true } : { ok: false, reason: "failed" };
+}
+
+export async function removeStaffPushAction(endpoint: string): Promise<{ ok: boolean }> {
+  return { ok: typeof endpoint === "string" && !!endpoint && (await dbRemoveStaffPush(endpoint)) };
+}
+
+export async function staffPushStateAction(endpoint: string): Promise<{ on: boolean }> {
+  const id = await staffBusinessId();
+  return { on: !!id && typeof endpoint === "string" && !!endpoint && (await dbStaffPushOn(id, endpoint)) };
 }

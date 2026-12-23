@@ -6,6 +6,7 @@ import { CHECK_PAYMENTS_URL, transferAlertText, transferNudgeText } from "./tran
 import { dbTransferAlert } from "./transfers-db";
 import { BOOKING_ALERT_URL, bookingAlertText, DEPOSITS_LIVE_URL, depositsLiveText, depositText, LEAD_ALERT_URL, leadAlertText, PAY_ALERT_URL, payAlertText, testAlertText } from "./lead-alert";
 import { START_ALERT_URL, startAlertText } from "./booking-starts";
+import { staffAlertText, timeOffText, type StaffAlertKind } from "./staff-alert";
 import { QUOTE_REQUEST_URL, requestAlertText } from "./quote-requests";
 import { adminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
@@ -234,4 +235,54 @@ export async function sendVisitDigests(): Promise<number> {
   } catch {
     return 0;
   }
+}
+
+/* ------------------------------------------------- staff: their own bookings (docs/STAFF_CALENDARS.md) */
+
+/**
+ * Tell the person doing a booking what happened to it, on their own phone. `personId` when it isn't
+ * whoever is on it now (it was just taken off them). Nothing for people without a staff sign-in. Never throws.
+ */
+export async function sendStaffAlert(kind: StaffAlertKind, at: { bookingId: string } | { token: string }, personId?: string): Promise<void> {
+  try {
+    if (!setup()) return;
+    const { data } = await adminClient().rpc("staff_booking_alert", { p_booking: "bookingId" in at ? at.bookingId : null, p_token: "token" in at ? at.token : null, p_person: personId ?? null });
+    const a = data as { booking_id: string; business_name: string; first_name: string; service: string; starts_at: string; subscriptions: Sub[] } | null;
+    if (!a?.subscriptions?.length) return;
+    const text = staffAlertText(kind, { businessName: a.business_name, firstName: a.first_name, service: a.service, when: whenLabel(a.starts_at) });
+    await sendAll(a.subscriptions, { ...text, tag: `mine-${a.booking_id}`, url: "/app/redeem" });
+  } catch {
+    // The booking never depends on its alert.
+  }
+}
+
+/** Someone on the team said they're off: tell the owner. Never throws. */
+export async function sendTimeOffAlert(offId: string): Promise<void> {
+  try {
+    if (!setup()) return;
+    const { data } = await adminClient().rpc("time_off_alert", { p_off: offId });
+    const a = data as { name: string; business_name: string; starts_at: string; ends_at: string; bookings: number; subscriptions: Sub[] } | null;
+    if (!a?.subscriptions?.length) return;
+    await sendAll(a.subscriptions, { ...timeOffText({ name: a.name, businessName: a.business_name, startsAt: a.starts_at, endsAt: a.ends_at, bookings: Number(a.bookings) }), tag: `off-${offId}`, url: "/app/bookings" });
+  } catch {
+    // Their day off is saved either way.
+  }
+}
+
+export async function dbSaveStaffPush(businessId: string, sub: Sub): Promise<boolean> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("save_staff_push", { p_business: businessId, p_endpoint: sub.endpoint, p_p256dh: sub.p256dh, p_auth: sub.auth });
+  return !error && data === true;
+}
+
+export async function dbRemoveStaffPush(endpoint: string): Promise<boolean> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("remove_staff_push", { p_endpoint: endpoint });
+  return !error && data === true;
+}
+
+export async function dbStaffPushOn(businessId: string, endpoint: string): Promise<boolean> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("staff_push_on", { p_business: businessId, p_endpoint: endpoint });
+  return !error && data === true;
 }

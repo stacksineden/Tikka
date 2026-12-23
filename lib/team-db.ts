@@ -75,7 +75,7 @@ export async function dbTeam(businessId: string): Promise<DbTeam> {
   const sb = await createClient();
   const [{ data: members }, { data: invites }] = await Promise.all([
     sb.rpc("team_members", { p_business: businessId }),
-    sb.from("business_invites").select("token, email, created_at, expires_at").eq("business_id", businessId).is("accepted_at", null).gt("expires_at", new Date().toISOString()).order("created_at"),
+    sb.from("business_invites").select("token, email, created_at, expires_at").eq("business_id", businessId).is("person_id", null).is("accepted_at", null).gt("expires_at", new Date().toISOString()).order("created_at"),
   ]);
   return {
     staff: ((members ?? []) as { user_id: string; name: string; email: string; role: string; added_at: string }[])
@@ -99,6 +99,20 @@ export async function dbInviteStaff(businessId: string, email: string): Promise<
   if (error) return { ok: false, error: "We couldn't send that invite. Try again." };
   const r = data as { kind: string; token?: string; email?: string };
   return r.kind === "invited" ? { ok: true, token: r.token!, email: r.email! } : { ok: false, error: INVITE_ERRORS[r.kind] ?? "We couldn't send that invite." };
+}
+
+/** invite_person(): the one link that connects someone's sign-in to their name. */
+export async function dbInvitePerson(businessId: string, personId: string): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("invite_person", { p_business: businessId, p_person: personId });
+  const r = data as { kind: string; token?: string } | null;
+  if (!error && r?.kind === "invited" && r.token) return { ok: true, token: r.token };
+  return { ok: false, error: r?.kind === "connected" ? "They've already joined." : (INVITE_ERRORS[r?.kind ?? ""] ?? "We couldn't make the link. Try again.") };
+}
+
+/** The email someone signs up with on their own invite, so the email that confirms it brings them back to it. */
+export async function dbNoteInviteEmail(token: string, email: string): Promise<void> {
+  await adminClient().rpc("note_invite_email", { p_token: token, p_email: email });
 }
 
 export async function dbCancelInvite(businessId: string, token: string): Promise<void> {
@@ -134,14 +148,15 @@ export async function dbInviteAcceptPath(email: string | undefined | null): Prom
 /** The invite page: whose invite, for which email, and whether it's still open. */
 export async function dbInviteInfo(
   token: string,
-): Promise<{ state: "open" | "accepted" | "expired"; email: string; business: Pick<Business, "name" | "initials" | "brandColor" | "onBrandColor" | "logoUrl"> } | null> {
+): Promise<{ state: "open" | "accepted" | "expired"; email: string; person?: string; business: Pick<Business, "name" | "initials" | "brandColor" | "onBrandColor" | "logoUrl"> } | null> {
   const sb = await createClient();
   const { data } = await sb.rpc("invite_info", { p_token: token });
-  const r = data as { state: "open" | "accepted" | "expired"; email: string; business: { name: string; logo_path: string | null; brand_color: string; on_brand_color: string } } | null;
+  const r = data as { state: "open" | "accepted" | "expired"; email: string | null; person?: string | null; business: { name: string; logo_path: string | null; brand_color: string; on_brand_color: string } } | null;
   if (!r) return null;
   return {
     state: r.state,
-    email: r.email,
+    email: r.email ?? "",
+    person: r.person ?? undefined,
     business: { name: r.business.name, initials: initialsFrom(r.business.name), brandColor: r.business.brand_color, onBrandColor: r.business.on_brand_color, logoUrl: fromStored(r.business.logo_path) },
   };
 }

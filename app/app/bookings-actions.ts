@@ -2,6 +2,8 @@
 
 import { ownerReferral } from "@/lib/loyalty-data";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { sendStaffAlert } from "@/lib/push";
 import { LENGTHS, todayKey, watInstant } from "@/lib/bookings";
 import { cleanChoice, type BookingChoice } from "@/lib/booking-price";
 import { addBooking, demoBookingFor, depositLinkOptions, addBookingTravel, setBookingPeople, setBookingPerson, setBookingPrice, setPaidInFull, payLinkDeposit, recordBookingDeposit, addBookingPayment, removeBookingPayment, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
@@ -147,7 +149,11 @@ export async function addBookingAction(input: {
     if (d !== "saved") r.depositNotSaved = true;
     else if (input.depositFull === true) await setPaidInFull(u, r.id, true);
   }
-  if (r.kind === "booked" && typeof r.id === "string" && typeof input.personId === "string" && input.personId) await setBookingPerson(u, r.id, input.personId, true);
+  if (r.kind === "booked" && typeof r.id === "string" && typeof input.personId === "string" && input.personId) {
+    const id = r.id;
+    const saved = await setBookingPerson(u, id, input.personId, true);
+    if (saved.kind === "saved" && isDbId(id)) after(() => sendStaffAlert("given", { bookingId: id }));
+  }
   // A new customer another customer sent: that customer's thank-you once this one pays (checked again in SQL).
   if (r.kind === "booked" && phone && typeof input.sentBy === "string" && input.sentBy) await ownerReferral(u, { phone, name }, input.sentBy);
   if (r.kind === "booked") refresh();
@@ -233,7 +239,10 @@ export async function depositLinkAction(bookingId: string, naira: number): Promi
 export async function moveBookingAction(id: string, startsAt: string, force: boolean): Promise<Act> {
   if (!isIso(startsAt)) return { kind: "bad_time" };
   const r = await moveBooking(await user(), id, new Date(startsAt).toISOString(), force === true);
-  if (r.kind === "moved") refresh();
+  if (r.kind === "moved") {
+    refresh();
+    if (isDbId(id)) after(() => sendStaffAlert("moved", { bookingId: id }));
+  }
   return r;
 }
 
@@ -241,6 +250,7 @@ export async function cancelBookingAction(id: string): Promise<Act> {
   const r = await cancelBooking(await user(), id);
   if (r.kind === "cancelled") {
     refresh();
+    if (isDbId(id)) after(() => sendStaffAlert("cancelled", { bookingId: id }));
     // Its payment links stop working and an unpaid bill goes (cancel_booking(), 15 Dec 2026).
     revalidatePath("/app/money");
     revalidatePath("/app/money/links");
