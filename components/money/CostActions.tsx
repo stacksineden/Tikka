@@ -30,7 +30,7 @@ export function CostActions({ id, kind, what, kobo, label }: { id: string; kind:
   if (asking)
     return (
       <span className="flex items-center gap-1.5">
-        <span className="text-caption text-ink-muted">{problem ? "Didn't go through." : kind === "regular" ? "Stop counting it?" : "Remove it?"}</span>
+        <span className="text-caption text-ink-muted">{problem ? "Didn't go through." : kind === "regular" ? "Stop it from today?" : "Remove it?"}</span>
         <button type="button" onClick={remove} disabled={pending} className="text-label min-h-11 rounded-md bg-danger px-3 text-on-danger">
           {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : "Yes"}
         </button>

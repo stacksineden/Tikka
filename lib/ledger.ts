@@ -53,6 +53,8 @@ export interface RegularCost {
   every: "week" | "month";
   /** The first time it's counted (ISO). */
   from: string;
+  /** When the owner stopped it (ISO): the days before that day still count. */
+  until?: string;
 }
 
 export interface Ledger {
@@ -80,9 +82,10 @@ export function regularDates(r: RegularCost, from: Date, to: Date): Date[] {
   const start = new Date(r.from);
   const first = watParts(start).day;
   const cursor = new Date(`${first}T12:00:00Z`);
+  const stop = r.until ? new Date(watInstant(watParts(r.until).day, 0)) : null;
   for (let i = 0; i < 400; i++) {
     const at = new Date(watInstant(cursor.toISOString().slice(0, 10), 0));
-    if (at >= to) break;
+    if (at >= to || (stop && at >= stop)) break;
     if (at >= from) out.push(at);
     if (r.every === "week") cursor.setUTCDate(cursor.getUTCDate() + 7);
     else cursor.setUTCMonth(cursor.getUTCMonth() + 1);
@@ -243,7 +246,7 @@ export function moneyByDay(ledger: Ledger, deposits: DepositIn[], from: Date, to
       if (inside(e.at)) entries.push({ kind: "out", label: e.kind, sub: "Added by you", kobo: e.kobo, at: e.at, expense: { id: e.id, kind: "once", what: e.kind } });
     for (const r of ledger.regular)
       for (const at of regularDates(r, a, b))
-        entries.push({ kind: "out", label: r.kind, sub: r.every === "week" ? "Every week" : "Every month", kobo: r.kobo, at: at.toISOString(), expense: { id: r.id, kind: "regular", what: r.kind } });
+        entries.push({ kind: "out", label: r.kind, sub: r.every === "week" ? "Every week" : "Every month", kobo: r.kobo, at: at.toISOString(), ...(r.until ? {} : { expense: { id: r.id, kind: "regular" as const, what: r.kind } }) });
     entries.sort((x, y) => x.at.localeCompare(y.at));
     days.push({ day: watParts(a).day, inKobo: m.inKobo, spentKobo: m.spentKobo, keptKobo: m.keptKobo, entries });
   }

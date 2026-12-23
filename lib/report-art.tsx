@@ -16,7 +16,7 @@ const T = TOKENS;
 const naira = (kobo: number) => (kobo < 0 ? "-" : "") + "₦" + Math.round(Math.abs(kobo) / 100).toLocaleString("en-NG");
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
-function Box({ title, children }: { title: string; children: ReactNode }) {
+export function Box({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, border: `2px solid ${T.line}`, borderRadius: 20, padding: "22px 28px" }}>
       <div style={{ display: "flex", fontSize: 26, fontWeight: 800, marginBottom: 8 }}>{title}</div>
@@ -25,7 +25,7 @@ function Box({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+export function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, padding: "8px 0", fontWeight: strong ? 800 : 500 }}>
       <div style={{ display: "flex" }}>{label}</div>

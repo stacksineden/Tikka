@@ -55,7 +55,8 @@ export function ledgerFrom(r: Row): Ledger & { receipts: Record<string, string> 
   return {
     sales: [...sales.map(({ receiptToken: _t, ...s }) => s), ...links].sort((a, b) => a.at.localeCompare(b.at)),
     expenses: ((r.expenses as Row[] | null) ?? []).map((e) => ({ id: String(e.id), at: String(e.at), kind: e.kind as ExpenseKind, kobo: Number(e.kobo) })),
-    regular: ((r.regular as Row[] | null) ?? []).map((x) => ({ id: String(x.id), kind: x.kind as ExpenseKind, kobo: Number(x.kobo), every: x.every as "week" | "month", from: String(x.from) })),
+    // Running ones, and stopped ones for the days before they were stopped.
+    regular: [...((r.regular as Row[] | null) ?? []), ...((r.stopped as Row[] | null) ?? [])].map((x) => ({ id: String(x.id), kind: x.kind as ExpenseKind, kobo: Number(x.kobo), every: x.every as "week" | "month", from: String(x.from), ...(x.until ? { until: String(x.until) } : {}) })),
     receipts: Object.fromEntries(sales.filter((s) => s.receiptToken).map((s) => [s.id, s.receiptToken!])),
   };
 }

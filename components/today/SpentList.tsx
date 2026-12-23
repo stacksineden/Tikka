@@ -51,7 +51,7 @@ export function SpentList({ items, empty }: { items: SpentItem[]; empty: string 
           </span>
           {asking === it.id ? (
             <span className="flex items-center gap-2">
-              <span className="text-caption text-ink-muted">{it.kind === "regular" ? "Stop counting it?" : "Remove it?"}</span>
+              <span className="text-caption text-ink-muted">{it.kind === "regular" ? "Stop it from today?" : "Remove it?"}</span>
               <button type="button" onClick={() => remove(it)} disabled={pending} className="text-label min-h-11 rounded-md bg-danger px-3 text-on-danger">
                 {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : "Yes"}
               </button>

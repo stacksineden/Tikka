@@ -119,16 +119,21 @@ export async function addExpense(user: Pick<SessionUser, "id" | "role">, input: 
 }
 
 /** Take back something spent, or stop counting a regular cost (a mistake, or a change of mind). */
-export async function removeExpense(user: Pick<SessionUser, "id" | "role">, kind: "once" | "regular", expenseId: string): Promise<boolean> {
+export async function removeExpense(user: Pick<SessionUser, "id" | "role">, kind: "once" | "regular", expenseId: string, now = new Date()): Promise<boolean> {
   const biz = await realBusiness(user);
   if (biz) return isDbId(expenseId) ? (kind === "once" ? dbRemoveExpense(biz, expenseId) : dbStopRegularCost(biz, expenseId)) : false;
   const key = ownerKey(user);
   if (!key) return false;
   const l = ledgerOf(key);
-  const list = kind === "once" ? l.expenses : l.regular;
-  const i = list.findIndex((x) => x.id === expenseId);
+  if (kind === "regular") {
+    // Stopped, not deleted: the days before still count.
+    const r = l.regular.find((x) => x.id === expenseId && !x.until);
+    if (r) r.until = now.toISOString();
+    return !!r;
+  }
+  const i = l.expenses.findIndex((x) => x.id === expenseId);
   if (i < 0) return false;
-  list.splice(i, 1);
+  l.expenses.splice(i, 1);
   return true;
 }
 
@@ -140,7 +145,7 @@ export async function editExpense(user: Pick<SessionUser, "id" | "role">, kind: 
   const key = ownerKey(user);
   if (!key) return false;
   const l = ledgerOf(key);
-  const it = (kind === "once" ? l.expenses : l.regular).find((x) => x.id === expenseId);
+  const it = (kind === "once" ? l.expenses : l.regular.filter((x) => !x.until)).find((x) => x.id === expenseId);
   if (!it) return false;
   it.kind = input.kind;
   it.kobo = kobo(input.naira);
