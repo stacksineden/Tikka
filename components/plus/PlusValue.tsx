@@ -1,19 +1,43 @@
-import { HandHeart, Layers, Stamp, TrendingUp } from "lucide-react";
+import { ChevronDown, HandHeart, Layers, MessageCircle, Stamp, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { shortDate } from "@/lib/format";
-import { groupLine, headline, timesLine, type PlusValue, type PlusValueKind } from "@/lib/plus-value";
+import { groupLine, headline, timesLine, type PlusValue, type PlusValueKind, type PlusValueRow } from "@/lib/plus-value";
 import { priceLabel } from "@/lib/pricing";
 
 // "What Tikka Plus brought you this month" (lib/plus-value.ts): the full card on the Tikka Plus
 // page, and one line on Today. Owners only.
 
-const ICONS: Record<PlusValueKind, typeof Layers> = { friend: HandHeart, drop: Layers, loyalty: Stamp };
+const ICONS: Record<PlusValueKind, typeof Layers> = { friend: HandHeart, drop: Layers, loyalty: Stamp, follow_up: MessageCircle };
 
 /** What to set up when nothing has come in yet, each one only if it isn't running. */
 export interface PlusNext {
   drop: boolean;
   loyalty: boolean;
   friend: boolean;
+}
+
+/** Every visit counted: who, when, the action that brought them and how much. Adds up to the total. */
+export function PlusValueRows({ rows }: { rows: PlusValueRow[] }) {
+  if (!rows.length) return null;
+  return (
+    <details className="group">
+      <summary className="text-label flex min-h-11 cursor-pointer list-none items-center gap-2 text-brand [&::-webkit-details-marker]:hidden">
+        <ChevronDown size={18} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /> See what brought each one
+      </summary>
+      <ul className="grid divide-y divide-line">
+        {rows.map((r, i) => (
+          <li key={i} className="flex items-start justify-between gap-3 py-3">
+            <span className="min-w-0">
+              <span className="text-body block font-bold">{r.name}</span>
+              <span className="text-caption block">{r.how}</span>
+              <span className="text-caption block text-ink-muted">Came in {shortDate(r.at)}</span>
+            </span>
+            {r.spentKobo > 0 ? <span className="shrink-0 font-mono">{priceLabel(r.spentKobo)}</span> : <span className="text-caption shrink-0 text-ink-muted">No amount added</span>}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
 }
 
 export function PlusValueCard({ value, priceKobo, preview = false, next }: { value: PlusValue; priceKobo?: number; preview?: boolean; next?: PlusNext }) {
@@ -48,9 +72,10 @@ export function PlusValueCard({ value, priceKobo, preview = false, next }: { val
           })}
         </ul>
       )}
+      <PlusValueRows rows={value.rows} />
       {value.visits === 0 && (
         <div className="grid gap-2">
-          <p className="text-body text-ink-muted">Customers who come in with a Tikka from your drop or for their loyalty card reward show here.</p>
+          <p className="text-body text-ink-muted">Customers who come in with a Tikka from your drop, for their loyalty card reward, through a friend or after a Follow up message show here.</p>
           {steps.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {steps.map((s) => (
@@ -63,7 +88,7 @@ export function PlusValueCard({ value, priceKobo, preview = false, next }: { val
         </div>
       )}
       <p className="text-caption text-ink-muted">
-        Counts the money you recorded when they paid. Customers who&apos;d have come anyway aren&apos;t counted.
+        Counts the money you recorded when they paid, each visit once. Follow up counts when they come in and pay within 30 days of your message. Regular visits aren&apos;t counted.
       </p>
     </section>
   );

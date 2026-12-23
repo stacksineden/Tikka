@@ -58,6 +58,11 @@ async function extra(user: Owner, b: Business): Promise<Extra> {
   };
 }
 
+/** The messages sent from Follow up and Things to do (owner only: they hold numbers). */
+export async function getFollowUpMarks(user: Owner, b: Business): Promise<FollowUpMark[]> {
+  return user.role === "owner" ? (await extra(user, b)).marks : [];
+}
+
 export interface FollowUpPage {
   items: FollowUp[];
   cameBack: { sent: number; came: number };

@@ -58,6 +58,13 @@ export async function dbPlusState(): Promise<PlusState | null> {
   };
 }
 
+/** When this business first paid for Tikka Plus (owners read their own payments), or null (a gifted month, or none). */
+export async function dbPlusFrom(businessId: string): Promise<Date | null> {
+  const sb = await createClient();
+  const { data } = await sb.from("payments").select("paid_at").eq("business_id", businessId).eq("kind", "plus").eq("status", "paid").not("paid_at", "is", null).order("paid_at").limit(1).maybeSingle<{ paid_at: string }>();
+  return data ? new Date(data.paid_at) : null;
+}
+
 export type PlusPlan = "monthly" | "quarter";
 
 /** buy_plus(): a pending payment for a month or 3 months, at the server's price. */
