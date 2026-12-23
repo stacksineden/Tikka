@@ -174,3 +174,13 @@ describe("followUpNudgeText", () => {
     expect(followUpNudgeText({ day: "2026-12-13", names: ["Ada", "Bola", "Chi", "Dee"] })!.body).toBe("Ada, Bola and 2 more are waiting to hear from you. Tap to send from your WhatsApp.");
   });
 });
+
+describe("didn't finish booking", () => {
+  const start = { id: "st1", firstName: "Ada", phone: "+2348030000099", service: "Gel X nails", startsAt: "2030-01-01T10:00:00Z" };
+  it("lists someone who isn't a customer yet, first, until it's marked", () => {
+    const [row] = followUps(base([], { starts: [start] }));
+    expect(row).toMatchObject({ kind: "started", ref: "st1", name: "Ada", clientKey: null });
+    expect(row.message).toContain("https://usetikka.com/glow");
+    expect(followUps(base([], { starts: [start], marks: [{ phone: start.phone, kind: "started", ref: "st1", skipped: false, at: NOW.toISOString() }] }))).toEqual([]);
+  });
+});

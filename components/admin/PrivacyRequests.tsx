@@ -17,6 +17,7 @@ const LABEL: [string, string, string][] = [
   ["feed_names", "name in a live feed", "names in live feeds"],
   ["bookings", "booking", "bookings"],
   ["waitlist", "waitlist place", "waitlist places"],
+  ["booking_starts", "unfinished booking", "unfinished bookings"],
   ["sales", "sale kept without their name", "sales kept without their name"],
   ["client_notes", "customer note", "customer notes"],
   ["past_visits", "past visit an owner added", "past visits owners added"],

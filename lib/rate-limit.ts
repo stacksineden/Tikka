@@ -37,6 +37,8 @@ export const LIMITS = {
   // The booking sheet's price once the number is typed (it says whether that number pays in full
   // after missed bookings): a few per booking, so generous, but not a way to look numbers up.
   book_price: [{ max: 40, seconds: 3600 }, { max: 600, seconds: 3600 }],
+  // The details step of a booking, kept in case they don't finish: typed numbers, like bookings.
+  booking_start: [{ max: 12, seconds: 3600 }, { max: 120, seconds: 3600 }],
   // Joining a full day's waitlist (docs/DB_MOVE.md step 3): typed numbers, like bookings.
   waitlist: [{ max: 6, seconds: 3600 }, { max: 60, seconds: 3600 }],
   // Get paid: checking an account name at Paystack (per owner, per connection).

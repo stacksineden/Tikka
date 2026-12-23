@@ -24,7 +24,9 @@ export function ThingsToDo({ jobs, spark = false, plus = true, assistant = "Spar
   const [, start] = useTransition();
   if (jobs.length === 0) return null;
   // Free: today's 3 most pressing; the rest wait behind Tikka Plus.
-  const mine = plus ? jobs : jobs.slice(0, SHOWN);
+  // People who didn't finish booking are free for everyone, on top of those 3.
+  const paid = jobs.filter((j) => !j.free).slice(0, SHOWN);
+  const mine = plus ? jobs : jobs.filter((j) => j.free || paid.includes(j));
   const locked = jobs.length - mine.length;
   const list = mine.filter((j) => !gone.includes(j.id));
 

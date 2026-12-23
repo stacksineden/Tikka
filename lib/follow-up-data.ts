@@ -4,6 +4,7 @@ import "server-only";
 // follow_up_data() (marks, next-visit Tikkas still to use, the comeback offer, each service's gap);
 // the demo keeps its marks, offer and gaps in memory and has no next-visit Tikkas.
 
+import { dbBookingStarts } from "./booking-starts-db";
 import { getClients } from "./clients-data";
 import type { Client } from "./clients";
 import { getBusiness, getDrops, isDbId } from "./data";
@@ -72,11 +73,12 @@ export interface FollowUpPage {
 export async function getFollowUp(user: Owner, b: Business, now = new Date(), clientsIn?: Client[]): Promise<FollowUpPage> {
   const empty: FollowUpPage = { items: [], cameBack: { sent: 0, came: 0 }, backOffer: null, services: [], loyaltyOn: false, aftercare: [] };
   if (user.role !== "owner") return empty;
-  const [clients, x, loyalty, drops] = await Promise.all([
+  const [clients, x, loyalty, drops, starts] = await Promise.all([
     clientsIn ? Promise.resolve(clientsIn) : getClients(user),
     extra(user, b),
     getLoyalty(user).catch(() => null),
     getDrops(user, now).catch(() => []),
+    isDbId(b.id) ? dbBookingStarts(b.id).catch(() => []) : Promise.resolve([]),
   ]);
   const live = !!loyalty?.program && loyaltyLive(b, loyalty.program).live;
   let loyaltyIn: Parameters<typeof followUps>[0]["loyalty"] = null;
@@ -103,6 +105,7 @@ export async function getFollowUp(user: Owner, b: Business, now = new Date(), cl
     backOffer: x.backOffer,
     currentDrop: currentDropId(drops),
     aftercare: plusUnlocked(b) ? { own: x.aftercare } : null,
+    starts,
     now,
   });
   return {

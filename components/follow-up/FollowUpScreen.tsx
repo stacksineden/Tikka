@@ -16,6 +16,7 @@ import { waLink } from "@/lib/leads";
 // open WhatsApp from a tap, so Tikka can't send them all at once.
 
 const WHY: Record<FollowUpKind, string> = {
+  started: "They picked a time on your page and left their name and number, but didn't finish. Message them while they still want it.",
   claimed: "Thank them today, while it's fresh, and get a time in your diary.",
   expiring: "Their reward runs out tomorrow. A reminder brings most of them in.",
   aftercare: "They came in yesterday. Tips for their service, and when to book the next one, while they still remember how good it felt.",
@@ -171,17 +172,31 @@ function MessageBox({ x, text, onText, className = "" }: { x: FollowUp; text: st
   );
 }
 
+function Who({ x }: { x: FollowUp }) {
+  return (
+    <>
+      <b className="block truncate text-[17px]">{x.name}</b>
+      <span className="text-caption block text-ink-muted">{x.why}</span>
+      {x.also.length > 0 && <span className="text-caption block text-ink-muted">Also: {x.also.map((k) => kindLabel(k).toLowerCase()).join(", ")}</span>}
+    </>
+  );
+}
+
 function Row({ x, text, onText, onSent, onDone }: { x: FollowUp; text: string; onText: (t: string) => void; onSent: () => void; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const href = x.message && text.trim() ? waLink(x.phone, text.trim()) : null;
   return (
     <li className="grid gap-2 rounded-card border border-line bg-surface-raised px-4 py-3">
       <div className="flex items-start gap-3">
-        <Link href={`/app/leads/${encodeURIComponent(x.clientKey)}`} className="min-w-0 flex-1">
-          <b className="block truncate text-[17px]">{x.name}</b>
-          <span className="text-caption block text-ink-muted">{x.why}</span>
-          {x.also.length > 0 && <span className="text-caption block text-ink-muted">Also: {x.also.map((k) => kindLabel(k).toLowerCase()).join(", ")}</span>}
-        </Link>
+        {x.clientKey ? (
+          <Link href={`/app/leads/${encodeURIComponent(x.clientKey)}`} className="min-w-0 flex-1">
+            <Who x={x} />
+          </Link>
+        ) : (
+          <div className="min-w-0 flex-1">
+            <Who x={x} />
+          </div>
+        )}
         {x.kind === "card" ? (
           <SendCard phone={x.phone} label="Send card" />
         ) : (

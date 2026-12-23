@@ -11,7 +11,7 @@ import { timeLabel, watParts } from "./bookings";
 import type { FollowUp } from "./follow-up";
 import type { OpeningHours } from "./types";
 
-export type JobKind = "payments" | "quotes" | "owed" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet";
+export type JobKind = "payments" | "quotes" | "started" | "owed" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet";
 
 /** A job's "done" as recorded: job_marks for the kinds new here, follow_up_marks for Follow up's. */
 export interface JobMark {
@@ -37,6 +37,8 @@ export interface Job {
   href?: string;
   /** The one button's word: "Send", "Check", "Share" or "Open". */
   action: string;
+  /** Always shown in full without Tikka Plus, on top of the free 3 (didn't finish booking). */
+  free?: boolean;
   /** How many it stands for, in the summary line ("2 quotes to send"); 1 when unset. */
   count?: number;
   /** How Done is recorded. None: the job goes when its cause does (payments checked, a booking made). */
@@ -135,6 +137,20 @@ export function jobs(input: JobsInput): Job[] {
       count: asked.length,
     });
 
+  // 2a. Gave their details on the page and didn't finish booking: warm, so message them soon.
+  for (const f of input.followUps.filter((x) => x.kind === "started"))
+    out.push({
+      id: `started:${f.ref}`,
+      kind: "started",
+      title: `${first(f.name)} didn't finish booking`,
+      detail: f.why,
+      phone: f.phone,
+      message: f.message,
+      action: "Send",
+      free: true,
+      mark: { via: "follow_up", kind: "started", ref: f.ref },
+    });
+
   // 2b. Balances from earlier days, biggest first; a sent reminder rests for 3 days. A payment link
   // already waiting is its own reminder.
   for (const o of [...input.owed].sort((a, b) => b.owedKobo - a.owedKobo)) {
@@ -189,7 +205,7 @@ export function jobs(input: JobsInput): Job[] {
   // 5. Follow up's people (thank-yous, due back, reviews, haven't been back), as Follow up orders them.
   const taken = new Set(out.map((j) => j.phone).filter(Boolean));
   for (const f of input.followUps) {
-    if (taken.has(f.phone) || tikkaPhones.has(f.phone)) continue;
+    if (f.kind === "started" || taken.has(f.phone) || tikkaPhones.has(f.phone)) continue;
     out.push({
       id: `follow_up:${f.kind}:${f.phone}:${f.ref}`,
       kind: "follow_up",
@@ -239,7 +255,7 @@ export function jobsSummary(list: Job[]): string {
     [n(["payments"]), "payment check", "payment checks"],
     [n(["quotes"]), "quote to send", "quotes to send"],
     [n(["owed", "tomorrow"]), "reminder", "reminders"],
-    [n(["tikka", "follow_up"]), "message", "messages"],
+    [n(["started", "tikka", "follow_up"]), "message", "messages"],
     [n(["status"]), "status to post", "statuses to post"],
     [n(["quiet"]), "free day to fill", "free days to fill"],
   ] as const;
