@@ -103,6 +103,8 @@ export interface PayPage {
   businessSlug: string;
   /** Once paid: the receipt (pay_links_sales migration). */
   receiptToken?: string;
+  /** A payment on a booking paid in parts: its pass, to go back to. */
+  bookingToken?: string;
   /** Paid by transfer to the business (docs/DIRECT_TRANSFERS.md): the account while it's open, and where it's at. */
   transfer?: { account: TransferAccount | null; sentAt: string | null; answer: "received" | "not_received" | null; idChecked: boolean; saidKobo: number | null };
 }
@@ -121,6 +123,7 @@ export async function dbPayPage(token: string): Promise<PayPage | null> {
     paidAt: (r.paid_at as string | null) ?? undefined,
     businessSlug: String(r.business_slug),
     receiptToken: (r.receipt_token as string | null) ?? undefined,
+    bookingToken: (r.booking_token as string | null) ?? undefined,
     transfer:
       r.pay_by === "transfer"
         ? {

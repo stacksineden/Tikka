@@ -13,6 +13,7 @@ import { dayLabel } from "@/lib/bookings";
 import { naira } from "@/lib/format";
 import { bookingNumber } from "@/lib/page";
 import { quoteUrl, quoteWhen } from "@/lib/quotes";
+import { dueLabel, stepName } from "@/lib/quote-parts";
 import { getQuotePage } from "@/lib/quotes-data";
 
 // The bride's quote (lib/quotes.ts), from the owner's WhatsApp: the business's colours and name,
@@ -89,10 +90,20 @@ async function Quote({ params }: { params: PageProps<"/qt/[token]">["params"] })
                   <dt>Deposit to hold your date</dt>
                   <dd className="text-code">{naira(q.depositKobo / 100)}</dd>
                 </div>
-                <div className="flex justify-between gap-3 text-ink-muted">
-                  <dt>Then before the day</dt>
-                  <dd className="text-code">{naira(rest / 100)}</dd>
-                </div>
+                {q.parts.map((p, i) => (
+                  <div key={i} className="flex justify-between gap-3">
+                    <dt>
+                      {stepName(i + 1, q.parts.length)} <span className="text-caption block text-ink-muted">by {dueLabel(p.due)}</span>
+                    </dt>
+                    <dd className="text-code shrink-0">{naira(p.kobo / 100)}</dd>
+                  </div>
+                ))}
+                {!q.parts.length && rest > 0 && (
+                  <div className="flex justify-between gap-3 text-ink-muted">
+                    <dt>Then on the day</dt>
+                    <dd className="text-code">{naira(rest / 100)}</dd>
+                  </div>
+                )}
               </>
             )}
           </dl>

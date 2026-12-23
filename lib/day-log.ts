@@ -29,6 +29,8 @@ export interface DayEvent {
   mode?: string | null;
   /** A sale or payment that belongs to a pay link used as a booking's deposit (counted on the booking). */
   linked_deposit?: boolean;
+  /** A later payment on a booking paid in parts, not its deposit. */
+  part?: boolean;
 }
 
 export interface DayAppointment {
@@ -75,13 +77,13 @@ export function eventText(e: DayEvent): string {
     case "booking_cancelled":
       return `${who(e)}'s booking cancelled${what}`;
     case "deposit":
-      return `${who(e)} paid a ${n(e.kobo)} deposit by ${how(e.method)}${what}`;
+      return `${who(e)} paid ${e.part ? `${n(e.kobo)} towards their booking` : `a ${n(e.kobo)} deposit`} by ${how(e.method)}${what}`;
     case "sale_made":
       return e.linked_deposit ? `Payment link recorded as a deposit (not a separate sale): ${who(e)} · ${n(e.kobo)}` : `New sale: ${who(e)}${what} · ${n(e.kobo)}`;
     case "booking_settled":
       return `${who(e)} marked paid at the visit${what} · ${n(e.kobo)} to collect`;
     case "payment":
-      return e.linked_deposit ? `${who(e)} paid ${n(e.kobo)} by payment link (counted as their deposit)` : `${who(e)} paid ${n(e.kobo)} by ${how(e.method)}${what}`;
+      return e.linked_deposit ? `${who(e)} paid ${n(e.kobo)} by payment link (counted on their booking)` : `${who(e)} paid ${n(e.kobo)} by ${how(e.method)}${what}`;
     case "link_made":
       return `Payment link made: ${n(e.kobo)} to ${who(e)}${what}${e.mode === "test" ? " (test mode)" : ""}`;
     case "link_paid":

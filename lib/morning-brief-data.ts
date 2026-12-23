@@ -67,6 +67,9 @@ export async function sendMorningBriefs({ again = false, now = new Date() }: { a
     // Tikka Plus businesses get "Today's status is ready" (the status calendar).
     const ids = ((data ?? []) as Row[]).map((r) => r.business_id);
     const { data: plusRows } = ids.length ? await admin.from("businesses").select("id, plus_until").in("id", ids) : { data: [] };
+    // And payments due on bookings paid in parts (Tikka Plus only; the function checks).
+    const { data: dueRows } = await admin.rpc("parts_due_today");
+    const due = new Map(((dueRows ?? []) as { business_id: string; n: number; kobo: number | string }[]).map((x) => [x.business_id, x]));
     const plus = new Set(((plusRows ?? []) as { id: string; plus_until: string | null }[]).filter((x) => x.plus_until && new Date(x.plus_until) > now).map((x) => x.id));
     for (const r of (data ?? []) as Row[]) {
       if (!r.subscriptions?.length) continue;
@@ -78,6 +81,8 @@ export async function sendMorningBriefs({ again = false, now = new Date() }: { a
         owedCount: Number(r.owed_count) || 0,
         owedKobo: Number(r.owed_kobo) || 0,
         toCheck: Number(r.to_check) || 0,
+        partsCount: due.get(r.business_id)?.n ?? 0,
+        partsKobo: Number(due.get(r.business_id)?.kobo ?? 0),
         status: plus.has(r.business_id),
       });
       // Recorded before it goes: a second call the same day sends nothing.

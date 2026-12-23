@@ -204,6 +204,7 @@ function Row({ q, businessName, fresh = false }: { q: Quote; businessName: strin
           <span className="text-caption block">
             {naira(q.totalKobo / 100)}
             {q.depositKobo > 0 && ` · ${naira(q.depositKobo / 100)} deposit`}
+            {q.parts.length > 0 && `, then ${q.parts.length === 1 ? "1 payment" : `${q.parts.length} payments`}`}
           </span>
           <span className={`text-caption mt-0.5 block font-semibold ${q.status === "booked" ? "text-success" : q.status === "paying" ? "text-brand" : "text-ink-muted"}`}>
             {q.status === "waiting" && !q.sentAt ? "Not sent yet" : q.status === "paying" && q.sentIt ? "Says they've sent it" : QUOTE_STATUS_TEXT[q.status]}

@@ -2,8 +2,9 @@
 // bride's page and the demo store; the database mirrors them in save_quote() and accept_quote()
 // (supabase/migrations/20261231590000_quotes.sql). Amounts are kobo.
 
-import { dayLabel, timeLabel } from "./bookings";
+import { dayLabel, timeLabel, watParts } from "./bookings";
 import { naira } from "./format";
+import { dueLabel, partsProblem, todayWat, type QuotePart } from "./quote-parts";
 
 export interface QuoteLine {
   label: string;
@@ -27,6 +28,8 @@ export interface Quote {
   lines: QuoteLine[];
   totalKobo: number;
   depositKobo: number;
+  /** The rest in parts before the day (lib/quote-parts.ts); empty: paid on the day. */
+  parts: QuotePart[];
   note?: string;
   validUntil: string;
   sentAt?: string;
@@ -50,6 +53,7 @@ export interface QuoteInput {
   place?: string;
   lines: QuoteLine[];
   depositKobo: number;
+  parts: QuotePart[];
   note?: string;
   /** How long the price lasts. */
   days: number;
@@ -76,7 +80,7 @@ export function suggestDeposit(totalKobo: number): number {
   return Math.min(totalKobo, Math.max(QUOTE_LIMITS.minDepositKobo, Math.ceil(totalKobo / 2 / 50_000) * 50_000));
 }
 
-export type QuoteProblem = "bad_name" | "bad_phone" | "bad_title" | "bad_time" | "bad_lines" | "bad_deposit";
+export type QuoteProblem = "bad_name" | "bad_phone" | "bad_title" | "bad_time" | "bad_lines" | "bad_deposit" | "bad_parts";
 
 /** What's wrong before saving, in the order the form asks. Mirrors save_quote(). */
 export function quoteProblem(q: QuoteInput, now: Date): QuoteProblem | null {
@@ -90,6 +94,7 @@ export function quoteProblem(q: QuoteInput, now: Date): QuoteProblem | null {
   if (!lines.length || lines.length > QUOTE_LIMITS.lines || lines.some((l) => !l.label || !Number.isFinite(l.kobo) || l.kobo < 0)) return "bad_lines";
   const total = quoteTotal(lines);
   if (q.depositKobo < 0 || q.depositKobo > total || (q.depositKobo > 0 && q.depositKobo < QUOTE_LIMITS.minDepositKobo)) return "bad_deposit";
+  if (partsProblem(q.parts, total, q.depositKobo, watParts(q.startsAt).day, todayWat(now))) return "bad_parts";
   return null;
 }
 
@@ -100,6 +105,7 @@ export const QUOTE_PROBLEM_TEXT: Record<QuoteProblem | "locked" | "not_found", s
   bad_time: "Pick a day that hasn't passed.",
   bad_lines: "Add at least one thing with its price.",
   bad_deposit: "The deposit is at least ₦1,000 and never more than the total.",
+  bad_parts: "Check the payments: they must add up to the total, with dates in order before the day.",
   locked: "This quote is booked, so it can't change. Change the booking on Calendar.",
   not_found: "We can't find that quote.",
 };
@@ -117,9 +123,13 @@ function lower(s: string): string {
 }
 
 /** The owner's WhatsApp message with the quote: their voice, the total, what holds the date, the link last. */
-export function quoteMessage(business: string, q: Pick<Quote, "firstName" | "title" | "startsAt" | "wholeDay" | "totalKobo" | "depositKobo" | "validUntil" | "token">): string {
+export function quoteMessage(business: string, q: Pick<Quote, "firstName" | "title" | "startsAt" | "wholeDay" | "totalKobo" | "depositKobo" | "validUntil" | "token"> & { parts?: QuotePart[] }): string {
+  const parts = q.parts ?? [];
+  const rest = parts.length
+    ? ` Then ${parts.map((p) => `${naira(p.kobo / 100)} by ${dueLabel(p.due)}`).join(parts.length > 2 ? ", " : " and ")}.`
+    : " The rest is paid on the day.";
   const hold = q.depositKobo > 0
-    ? ` To hold the date, pay ${naira(q.depositKobo / 100)}. The rest is paid before the day.`
+    ? ` To hold the date, pay ${naira(q.depositKobo / 100)}.${rest}`
     : "";
   return `Hi ${q.firstName}, it's ${business}. Here's your price for your ${lower(q.title)} on ${dayLabel(q.startsAt)}: ${naira(q.totalKobo / 100)}.${hold} This price is good until ${dayLabel(q.validUntil)}. See everything here: ${quoteUrl(q.token)}`;
 }

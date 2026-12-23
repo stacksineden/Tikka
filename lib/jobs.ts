@@ -9,9 +9,10 @@
 
 import { timeLabel, watParts } from "./bookings";
 import type { FollowUp } from "./follow-up";
+import { daysBetween, dueLabel, nextStep, partText, planSteps, type PayPlan } from "./quote-parts";
 import type { OpeningHours } from "./types";
 
-export type JobKind = "payments" | "quotes" | "started" | "owed" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet" | "setup" | "report";
+export type JobKind = "payments" | "quotes" | "started" | "owed" | "part" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet" | "setup" | "report";
 
 /** A job's "done" as recorded: job_marks for the kinds new here, follow_up_marks for Follow up's. */
 export interface JobMark {
@@ -58,6 +59,8 @@ export interface JobsInput {
   quoteRequests?: { name: string; service: string }[];
   /** Balances still owed, from the sale. Today's own visits are left out (Your day takes them). */
   owed: { saleId: string; phone?: string; name: string; item: string; owedKobo: number; at: string; linkWaiting: boolean }[];
+  /** Bookings paid in parts (Tikka Plus, lib/quote-parts.ts): their next payment is asked for from 3 days before. */
+  parts?: { bookingId: string; phone?: string; name: string; service: string; startsAt: string; token?: string; priceKobo?: number; depositPaidKobo?: number; plan: PayPlan }[];
   /** Tomorrow's booked appointments. */
   tomorrow: { bookingId: string; phone?: string; name: string; service: string; startsAt: string; token?: string; leftKobo: number }[];
   /** Tikkas that run out today, not used and not booked. */
@@ -80,6 +83,8 @@ export interface JobsInput {
 
 /** A reminder about a balance comes back this many days after it was sent or skipped. */
 export const OWED_AGAIN_DAYS = 3;
+/** A payment on a plan is asked for from this many days before its date. */
+export const PART_SOON_DAYS = 3;
 
 const DAY = 86_400_000;
 const first = (name: string) => name.trim().split(/\s+/)[0] || "there";
@@ -172,6 +177,28 @@ export function jobs(input: JobsInput): Job[] {
       message: owedText({ name: o.name, business: input.businessName, owedKobo: o.owedKobo, item: o.item }),
       action: "Send",
       mark: { via: "job", kind: "owed", ref: o.saleId },
+    });
+  }
+
+  // 2c. The next payment on a booking paid in parts, from 3 days before its date; late ones come
+  // back 3 days after a reminder. Never a threat: a late payment cancels nothing.
+  for (const p of (input.parts ?? [])
+    .map((x) => ({ ...x, step: nextStep(planSteps(x, today)) }))
+    .sort((a, b) => (a.step?.due ?? "").localeCompare(b.step?.due ?? ""))) {
+    const due = p.step?.due;
+    if (!p.phone || !p.step || !due || daysBetween(today, due) > PART_SOON_DAYS) continue;
+    const ref = `${p.bookingId}:${due}`;
+    const m = mark("part", ref);
+    if (m && (p.step.state !== "late" || now - new Date(m.at).getTime() < OWED_AGAIN_DAYS * DAY)) continue;
+    out.push({
+      id: `part:${ref}`,
+      kind: "part",
+      title: `Remind ${first(p.name)} about ${naira(p.step.leftKobo)}`,
+      detail: `${p.service} on ${shortDay(p.startsAt)} · ${p.step.state === "late" ? `was due ${dueLabel(due)}` : p.step.state === "today" ? "due today" : `due ${dueLabel(due)}`}`,
+      phone: p.phone,
+      message: partText({ name: p.name, business: input.businessName, service: p.service, startsAt: p.startsAt, step: p.step, passUrl: p.token ? `https://usetikka.com/bk/${p.token}` : undefined }),
+      action: "Send",
+      mark: { via: "job", kind: "part", ref },
     });
   }
 
@@ -292,7 +319,7 @@ export function jobsSummary(list: Job[]): string {
   const parts = [
     [n(["payments"]), "payment check", "payment checks"],
     [n(["quotes"]), "quote to send", "quotes to send"],
-    [n(["owed", "tomorrow"]), "reminder", "reminders"],
+    [n(["owed", "part", "tomorrow"]), "reminder", "reminders"],
     [n(["started", "tikka", "follow_up"]), "message", "messages"],
     [n(["status"]), "status to post", "statuses to post"],
     [n(["quiet"]), "free day to fill", "free days to fill"],

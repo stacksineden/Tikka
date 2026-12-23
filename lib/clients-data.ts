@@ -21,7 +21,7 @@ export async function getClients(user: Pick<SessionUser, "id" | "role" | "busine
   const now = new Date();
   const real = isDbId(user.id);
   const [bookings, ledger, leads, realNotes, realPast] = await Promise.all([
-    getBookings(user, new Date(now.getTime() - 400 * 86_400_000), new Date(now.getTime() + 200 * 86_400_000)),
+    getBookings(user, new Date(now.getTime() - 400 * 86_400_000), new Date(now.getTime() + 370 * 86_400_000)),
     getLedger(user),
     getLeads(user).catch(() => []),
     real ? dbNotes(user) : Promise.resolve(null),

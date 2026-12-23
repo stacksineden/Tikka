@@ -4,6 +4,7 @@
 
 import type { Booking } from "./bookings";
 import { METHOD_LABEL, owedOf, paidOf, type Sale } from "./ledger";
+import { paymentsOf } from "./quote-parts";
 
 export interface ReceiptLine {
   label: string;
@@ -39,8 +40,11 @@ export function buildReceipt(sale: Sale, booking: Booking | null, n: number): Re
   const deposit = booking?.depositPaidKobo ?? 0;
   const counts = booking?.depositCounts !== false;
   const payments: ReceiptLine[] = [];
-  const how = booking?.depositMethod;
-  if (deposit) payments.push({ label: how && how !== "pay_link" ? `Deposit, ${METHOD_LABEL[how].toLowerCase()}` : "Deposit, paid online", at: booking!.depositPaidAt ?? booking!.createdAt, kobo: deposit });
+  if (booking)
+    for (const p of paymentsOf(booking)) {
+      const how = p.method && p.method !== "pay_link" ? METHOD_LABEL[p.method].toLowerCase() : "paid online";
+      payments.push({ label: `${p.part ? "Payment" : "Deposit"}, ${how}`, at: p.at, kobo: p.kobo });
+    }
   for (const p of sale.payments) payments.push({ label: METHOD_LABEL[p.method], at: p.at, kobo: p.kobo });
   const paid = deposit + paidOf(sale);
   return {

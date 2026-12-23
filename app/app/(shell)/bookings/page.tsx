@@ -56,6 +56,9 @@ async function monthDays(ownerKey: string, b: Business, list: Booking[], now: Da
   }));
 }
 
+/** Weddings and events are booked up to a year ahead, whatever "how far ahead" says. */
+const FAR_DAYS = 370;
+
 export const metadata: Metadata = { title: "Bookings" };
 
 // Bookings (docs/BOOKINGS.md). Owners only here (staff see today's on Redeem). The first visit sets
@@ -153,7 +156,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
 
   await connection();
   const now = new Date();
-  const [raw, clients] = await Promise.all([getBookings(user, new Date(now.getTime() - 30 * 86_400_000), new Date(now.getTime() + (setup.aheadDays + 1) * 86_400_000)), getClients(user)]);
+  const [raw, clients] = await Promise.all([getBookings(user, new Date(now.getTime() - 30 * 86_400_000), new Date(now.getTime() + FAR_DAYS * 86_400_000)), getClients(user)]);
   // One name per number (the client book's), whatever was typed on the booking.
   const names = namesByPhone(clients);
   const list = raw.map((x) => ({ ...x, firstName: nameFor(names, x.phone, x.firstName) }));
