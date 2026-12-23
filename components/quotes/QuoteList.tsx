@@ -4,20 +4,21 @@
 // quote (Send, Check payments, See booking), and the rest behind More: change, they paid me
 // directly, cancel. Sending opens the owner's own WhatsApp with the message and the link ready.
 
-import { CalendarDays, Check, ChevronDown, Loader2, MessageCircle, Pencil, Plus, X } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ChevronRight, Loader2, MessageCircle, Pencil, Plus, UsersRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { bookQuoteAction, cancelQuoteAction, closeQuoteRequestAction, markQuoteSentAction, reopenQuoteRequestAction } from "@/app/app/quote-actions";
 import { Sheet } from "@/components/today/Sheet";
 import { watParts } from "@/lib/bookings";
+import { teamLine } from "@/lib/circle";
 import { formatPhone } from "@/lib/clients";
 import { naira } from "@/lib/format";
 import { waLink } from "@/lib/leads";
 import { requestLine, requestReplyMessage, type QuoteRequest } from "@/lib/quote-requests";
 import { QUOTE_STATUS_TEXT, quoteMessage, quoteWhen, sortQuotes, type Quote } from "@/lib/quotes";
 
-export function QuoteList({ quotes, requests = [], businessName, fresh }: { quotes: Quote[]; requests?: QuoteRequest[]; businessName: string; fresh?: string }) {
+export function QuoteList({ quotes, requests = [], circle = 0, businessName, fresh }: { quotes: Quote[]; requests?: QuoteRequest[]; circle?: number; businessName: string; fresh?: string }) {
   const list = sortQuotes(quotes);
   const open = list.filter((q) => q.status === "waiting" || q.status === "paying");
   const booked = list.filter((q) => q.status === "booked");
@@ -36,6 +37,15 @@ export function QuoteList({ quotes, requests = [], businessName, fresh }: { quot
 
       <Link href="/app/quotes/new" className="btn btn-primary btn-lg w-full">
         <Plus aria-hidden="true" /> Send a quote
+      </Link>
+
+      <Link href="/app/quotes/circle" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+        <UsersRound size={20} className="shrink-0 text-brand" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <b className="block">Your circle{circle > 0 && <span className="text-ink-muted"> · {circle}</span>}</b>
+          <span className="text-caption block text-ink-muted">People you bring on jobs, like your gele artist or photographer.</span>
+        </span>
+        <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
       </Link>
 
       {justSaved && <SendNow q={justSaved} businessName={businessName} />}
@@ -212,6 +222,15 @@ function Row({ q, businessName, fresh = false }: { q: Quote; businessName: strin
         </div>
         {!fresh && <MainButton q={q} href={href} day={day} />}
       </div>
+      {!!q.team?.length && (
+        <Link href={`/app/quotes/${q.id}/team`} className="flex min-h-12 items-center gap-2 rounded-md bg-surface-sunken px-3 py-2">
+          <UsersRound size={18} className="shrink-0 text-brand" aria-hidden="true" />
+          <span className="text-body min-w-0 flex-1">
+            <b>Your circle</b> <span className="text-ink-muted">· {teamLine(q)}</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
+        </Link>
+      )}
 
       {q.status === "waiting" && q.taken && (
         <p role="status" className="text-caption rounded-md bg-gold-soft px-3 py-2">
@@ -231,6 +250,14 @@ function Row({ q, businessName, fresh = false }: { q: Quote; businessName: strin
               <li key={i} className="flex justify-between gap-3">
                 <span>{l.label}</span>
                 <span className="shrink-0">{naira(l.kobo / 100)}</span>
+              </li>
+            ))}
+            {q.team?.map((t) => (
+              <li key={t.id} className="flex justify-between gap-3">
+                <span>
+                  {t.does}, {t.name}
+                </span>
+                <span className="shrink-0">{naira(t.kobo / 100)}</span>
               </li>
             ))}
           </ul>
@@ -282,7 +309,8 @@ function MainButton({ q, href, day }: { q: Quote; href: string | null; day: stri
         Check payment
       </Link>
     ) : null;
-  if (q.status === "waiting" && !q.sentAt && href)
+  // A team is asked first: Your circle has the Send button once they've answered.
+  if (q.status === "waiting" && !q.sentAt && href && !q.team?.length)
     return (
       <a href={href} target="_blank" rel="noopener" onClick={() => markQuoteSentAction(q.id)} className={`${cls} border border-brand bg-brand text-on-brand`}>
         <MessageCircle size={16} aria-hidden="true" /> Send

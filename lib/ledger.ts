@@ -31,6 +31,8 @@ export interface Sale {
   packageId?: string;
   /** A visit used from that package: nothing to collect, or only the extras. */
   packageUse?: string;
+  /** Pay for a job on another business's team (lib/circle.ts): money in, never a customer or a visit. */
+  teamJob?: boolean;
   /** A paid payment link made for a Tikka: that Tikka (its payment and the Tikka are one visit). */
   claimId?: string;
 }

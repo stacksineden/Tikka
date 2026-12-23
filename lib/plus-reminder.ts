@@ -3,9 +3,9 @@
 
 export type PlusReminderKind = "three_days" | "last_day";
 
-export function plusReminderText(kind: PlusReminderKind, dropsLeft: number): { title: string; body: string; url: string; tag: string } {
+export function plusReminderText(kind: PlusReminderKind, dropsLeft: number, assistant = "Spark"): { title: string; body: string; url: string; tag: string } {
   const drops = dropsLeft > 0 ? ` You still have ${dropsLeft === 1 ? "a drop" : `${dropsLeft} drops`} to use before then.` : "";
   return kind === "last_day"
-    ? { title: "Your Tikka Plus ends today", body: `Renew to keep Spark's full list, your drops and your loyalty card going.${drops}`, url: "/app/plus", tag: "plus-ends" }
-    : { title: "Your Tikka Plus ends in 3 days", body: `Renew to keep Spark's full list, your drops and your loyalty card going.${drops}`, url: "/app/plus", tag: "plus-ends" };
+    ? { title: "Your Tikka Plus ends today", body: `Renew to keep ${assistant}'s full list, your drops and your loyalty card going.${drops}`, url: "/app/plus", tag: "plus-ends" }
+    : { title: "Your Tikka Plus ends in 3 days", body: `Renew to keep ${assistant}'s full list, your drops and your loyalty card going.${drops}`, url: "/app/plus", tag: "plus-ends" };
 }

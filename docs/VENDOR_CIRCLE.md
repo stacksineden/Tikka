@@ -147,3 +147,17 @@ One limit to know: a card payment can't be more than the business's maximum per 
 
 1. When a bride wants a full team, does she pay you for everyone, or does she pay each vendor herself?
 2. Who are the 3 vendors you always work with on weddings (gele artist, nail tech, photographer)? Could you introduce me? *(For Maril kay first. Each introduction is also a warm lead: set their page up with them, and see how many become active before building the circle.)*
+
+## The plan after a bridal artist's answers (23 Dec 2026, approved: "Start building")
+
+Where this differs from what's above, this wins.
+
+**Bring a team.** The lead makes one quote and lists who's on the job and what each gets. The bride sees the total and what's included with each person's name ("Gele by Ada"; the lead can switch names off per job), never the amounts, and pays the lead (deposit, then the rest before or on the day). Each person gets a link: date, place, time, their amount; I'm in or I can't make it. If someone drops out the lead finds a replacement; the bride's price stays. The lead pays each person from their own bank and marks it.
+
+**Pass a job.** For a clash or too much work. The lead picks someone, sets their share (a % of the job, chosen each time, 0 allowed) and sends a link showing the service, day, area, price and share, never the customer's name or number. They accept, then the customer agrees, and only then are the customer's details shared and the booking moved. The customer's price doesn't change. A deposit already paid stays with the first business, which sends on what's left after its share: ₦100,000 job, ₦30,000 deposit paid, 10% share: it keeps ₦10,000 and sends ₦20,000; the customer pays the other ₦70,000 to the new person.
+
+**Circles.** Every business has its own and can be in many others; the lead is whoever the customer booked. Nobody sees anyone else's circle, customers, prices or amounts. A member with a business on Tikka gets the job on their calendar, that time blocked and a warning on a clash; anyone else uses the link only. A bride stays the lead's customer; a passed customer becomes the new business's for that job.
+
+**Money.** Tikka never holds, splits or refunds it; it records who owes what and what's been paid. Tikka Plus for the lead, free for everyone they invite.
+
+**Built 23 Dec 2026: Bring a team** (`supabase/migrations/20261231850000_vendor_circle.sql`, test 181; how it works is in CLAUDE.md under "Your circle"). Owners read "Your circle" everywhere, never "your team". **Pass a job comes next.** Announce it only after one real wedding has gone through it.

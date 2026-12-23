@@ -205,7 +205,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
   const bookingById = new Map(input.bookings.map((b) => [b.id, b]));
   const linkedPaid = new Map<string, number>();
   for (const s of input.sales) {
-    if (s.bookingId) continue; // counted with its booking
+    if (s.bookingId || s.teamJob) continue; // counted with its booking; pay for another business's job isn't a customer
     const c = get(s.phone, s.name, s.at);
     joined(c, "walk_in", s.at);
     const paid = paidOf(s);

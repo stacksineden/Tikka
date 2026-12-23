@@ -12,7 +12,7 @@ import { waLink } from "@/lib/leads";
 export type BringBackData = { plus: boolean; lists: Record<BringBackList, Client[]> };
 
 
-export function BringBack({ data, businessName, link, now }: { data: BringBackData; businessName: string; link: string; now: Date }) {
+export function BringBack({ data, assistant, businessName, link, now }: { data: BringBackData; assistant: string; businessName: string; link: string; now: Date }) {
   return (
     <>
       <div>
@@ -25,7 +25,7 @@ export function BringBack({ data, businessName, link, now }: { data: BringBackDa
 
       {BRING_BACK_LISTS.map((l) => {
           const people = data.lists[l.id];
-          if (l.id === "birthday" && !data.plus) return <BirthdayPitch key={l.id} count={people.length} />;
+          if (l.id === "birthday" && !data.plus) return <BirthdayPitch assistant={assistant} key={l.id} count={people.length} />;
           return (
             <section key={l.id} className="grid gap-2">
               <div>
@@ -71,13 +71,13 @@ export function BringBack({ data, businessName, link, now }: { data: BringBackDa
 }
 
 /** Birthdays stay with Tikka Plus: the count, and what Plus includes. */
-function BirthdayPitch({ count }: { count: number }) {
+function BirthdayPitch({ count, assistant }: { count: number; assistant: string }) {
   return (
     <section className="grid gap-3 rounded-card border-2 border-gold bg-gold-soft p-4">
       <h2 className="text-[19px] font-bold">Birthdays this month</h2>
       <p className="text-body">{count > 0 ? `${count} of your customers have a birthday this month.` : "Add birthdays on a customer's page and Tikka reminds you each month."}</p>
       <p className="text-body text-ink-muted">
-        See who and message them in one tap with Tikka Plus: the birthday list, Spark&apos;s full list every day, Follow up, the loyalty card and as many drops as you like.
+        See who and message them in one tap with Tikka Plus: the birthday list, {assistant}&apos;s full list every day, Follow up, the loyalty card and as many drops as you like.
       </p>
       <Link href="/app/plus" className="inline-flex min-h-12 items-center justify-center gap-2 justify-self-start rounded-pill bg-ink px-5 font-bold text-surface">
         <Sparkles size={18} aria-hidden="true" /> Get Tikka Plus

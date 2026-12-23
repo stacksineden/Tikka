@@ -6,7 +6,9 @@ import { QuoteForm } from "@/components/quotes/QuoteForm";
 import { quickLines } from "@/components/quotes/quick-lines";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { watParts } from "@/lib/bookings";
+import { getCircle } from "@/lib/circle-data";
 import { getBusiness } from "@/lib/data";
+import { plusUnlocked } from "@/lib/plus";
 import { getQuote } from "@/lib/quotes-data";
 import { getOwnerUser } from "@/lib/session";
 
@@ -23,7 +25,7 @@ async function Form({ params }: { params: Promise<{ id?: string }> }) {
   if (id && (!quote || quote.status === "booked" || quote.status === "paying")) notFound();
   return (
     <div className="mx-auto grid max-w-2xl gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
-      <QuoteForm quote={quote ?? undefined} quick={quickLines(b.services)} minDay={watParts(new Date()).day} />
+      <QuoteForm quote={quote ?? undefined} quick={quickLines(b.services)} minDay={watParts(new Date()).day} people={await getCircle(user, b)} plus={plusUnlocked(b)} />
     </div>
   );
 }

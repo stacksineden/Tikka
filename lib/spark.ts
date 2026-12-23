@@ -118,6 +118,8 @@ export type SparkCard =
       kind: "day";
       title: string;
       rows: { time: string; name: string; service: string; money: string }[];
+      /** That day's own screen. */
+      open: { label: string; href: string };
     }
   | {
       kind: "numbers";
@@ -420,6 +422,7 @@ export function myDay(
           service: b.service,
           money: b.leftKobo ? `${naira(b.leftKobo)} to collect` : "Paid",
         })),
+        open: which === "today" ? { label: "Open Today", href: "/app" } : { label: "See it on your calendar", href: `/app/bookings#day-${day}` },
       },
     ],
     next:

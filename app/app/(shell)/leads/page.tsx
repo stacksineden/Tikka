@@ -25,6 +25,7 @@ import { BRING_BACK_DAYS } from "@/lib/bring-back";
 import { hasPlus } from "@/lib/plus";
 import { getBookingLeads, getBookings, getBookingSetup, serviceLengths, type BookingLead } from "@/lib/bookings-data";
 import { isDbId } from "@/lib/data";
+import { assistantName } from "@/lib/assistant-name";
 import { getBusiness, getDrops, getFollowups, getLeads, getReviewAsks, leadsNow } from "@/lib/data";
 import { comingIn, visitPlanLabel } from "@/lib/followups";
 import { naira, shortDate, timeAgo } from "@/lib/format";
@@ -81,7 +82,7 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
     const lists = { away: notBackSince(clients, BRING_BACK_DAYS, at), birthday: birthdaysThisMonth(clients, at), never: claimedNeverCame(clients) };
     const back: BringBackData = { plus: hasPlus(b, at), lists };
     const backTotal = lists.away.length + lists.birthday.length + lists.never.length;
-    if (sp.view === "back") return <BringBack data={back} businessName={b.name} link={`${siteUrl()}/${b.slug}`} now={at} />;
+    if (sp.view === "back") return <BringBack data={back} assistant={assistantName(b)} businessName={b.name} link={`${siteUrl()}/${b.slug}`} now={at} />;
     const plus = hasPlus(b, at) || !isDbId(b.id);
     const regulars = clients.filter((c) => c.phone && c.visits >= 3).length;
     // Drop leads, Bring them back and the loyalty card: under More, so names come first on the phone.

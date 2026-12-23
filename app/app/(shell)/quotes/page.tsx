@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { QuoteList } from "@/components/quotes/QuoteList";
 import { LoadingGrid } from "@/components/ui/Loading";
+import { getCircle } from "@/lib/circle-data";
 import { getBusiness } from "@/lib/data";
 import { getQuotes } from "@/lib/quotes-data";
 import { getQuoteRequests } from "@/lib/quote-requests-data";
@@ -19,10 +20,10 @@ async function Quotes({ searchParams }: { searchParams: Promise<{ saved?: string
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
   if (!b) redirect("/app");
-  const [quotes, requests, { saved }] = await Promise.all([getQuotes(user, b), getQuoteRequests(user, b), searchParams]);
+  const [quotes, requests, circle, { saved }] = await Promise.all([getQuotes(user, b), getQuoteRequests(user, b), getCircle(user, b), searchParams]);
   return (
     <div className="mx-auto grid max-w-2xl gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
-      <QuoteList quotes={quotes} requests={requests} businessName={b.name} fresh={typeof saved === "string" ? saved : undefined} />
+      <QuoteList quotes={quotes} requests={requests} circle={circle.length} businessName={b.name} fresh={typeof saved === "string" ? saved : undefined} />
     </div>
   );
 }

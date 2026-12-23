@@ -1,6 +1,6 @@
 import "@/components/business/site.css";
 import type { Metadata } from "next";
-import { BadgeCheck, CalendarDays, MapPin, ShieldCheck } from "lucide-react";
+import { BadgeCheck, CalendarDays, Check, MapPin, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -73,14 +73,34 @@ async function Quote({ params }: { params: PageProps<"/qt/[token]">["params"] })
             )}
           </div>
 
+          {/* Bringing a team (lib/circle.ts): what's included and who's coming, at one price. */}
+          {q.onePrice && (
+            <div className="grid gap-2">
+              <h2 className="text-label">What&apos;s included</h2>
+              <ul className="text-body grid gap-1.5">
+                {[...q.lines.map((l) => ({ what: l.label, by: b.name as string | undefined })), ...q.team.map((t) => ({ what: t.does, by: t.name }))].map((x, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <Check size={18} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
+                    <span>
+                      {x.what}
+                      {x.by && <span className="text-ink-muted"> by {x.by}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {q.team.length > 0 && <p className="text-caption text-ink-muted">You book and pay {b.name}, who brings the whole team.</p>}
+            </div>
+          )}
+
           <dl className="text-body grid gap-1.5 rounded-md bg-surface-sunken px-4 py-3">
-            {q.lines.map((l, i) => (
-              <div key={i} className="flex justify-between gap-3">
-                <dt>{l.label}</dt>
-                <dd className="text-code shrink-0">{naira(l.kobo / 100)}</dd>
-              </div>
-            ))}
-            <div className="flex justify-between gap-3 border-t border-line pt-1.5 font-bold">
+            {!q.onePrice &&
+              q.lines.map((l, i) => (
+                <div key={i} className="flex justify-between gap-3">
+                  <dt>{l.label}</dt>
+                  <dd className="text-code shrink-0">{naira(l.kobo / 100)}</dd>
+                </div>
+              ))}
+            <div className={`flex justify-between gap-3 font-bold ${q.onePrice ? "" : "border-t border-line pt-1.5"}`}>
               <dt>Total</dt>
               <dd className="text-code">{naira(q.totalKobo / 100)}</dd>
             </div>

@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { sparkApproveAction, sparkAskAction, sparkNameAction, sparkRemoveReplyAction, sparkSaveReplyAction, sparkStartAction } from "@/app/app/spark-actions";
 import { DEFAULT_ASSISTANT, NAME_IDEAS, NAME_MAX } from "@/lib/assistant-name";
@@ -82,8 +83,10 @@ const PANEL_CSS = `@media (min-width:64rem){dialog.sheet.spark-panel{inset:0 0 0
 
 export function SparkPanel({ name: given = DEFAULT_ASSISTANT }: { name?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [renamed, setName] = useState<string | null>(null);
-  const name = renamed ?? given;
+  // A name just given here shows at once; the page's own (from the server) wins as soon as it changes.
+  const [renamed, setName] = useState<{ to: string; was: string } | null>(null);
+  const name = renamed && renamed.was === given ? renamed.to : given;
+  const router = useRouter();
   const [naming, setNaming] = useState(false);
   const [askName, setAskName] = useState(false);
   const end = useRef<HTMLDivElement>(null);
@@ -108,6 +111,18 @@ export function SparkPanel({ name: given = DEFAULT_ASSISTANT }: { name?: string 
       setTurns((t) => [...t, { from: "spark", reply: r }]);
     });
   };
+
+  // The dashboard is often left open for days (the app on a phone, a tab): coming back to it brings in
+  // what changed elsewhere, like a new name for the assistant.
+  useEffect(() => {
+    let left = 0;
+    const onSwitch = () => {
+      if (document.visibilityState === "hidden") left = Date.now();
+      else if (left && Date.now() - left > 60_000) router.refresh();
+    };
+    document.addEventListener("visibilitychange", onSwitch);
+    return () => document.removeEventListener("visibilitychange", onSwitch);
+  }, [router]);
 
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -197,7 +212,7 @@ export function SparkPanel({ name: given = DEFAULT_ASSISTANT }: { name?: string 
                   first={askName && !naming}
                   onDone={(n) => {
                     localStorage.setItem(NAMED_KEY, "1");
-                    if (n) setName(n);
+                    if (n) setName({ to: n, was: given });
                     setNaming(false);
                     setAskName(false);
                   }}
@@ -359,33 +374,24 @@ function Card({ c, onAsk }: { c: SparkCard; onAsk: (q: string) => void }) {
         </section>
       );
     case "day":
+      // One size of text, like the chat's own: when, who, what, and what's left, top to bottom.
       return (
-        <section className="grid gap-1 rounded-card border border-line bg-surface-raised p-3">
-          <h3 className="text-label px-1 pb-1">{c.title}</h3>
-          {c.rows.map((r) => (
-            <div
-              key={r.time + r.name}
-              className="flex items-center gap-3 rounded-md px-1 py-2"
-            >
-              <span className="w-14 shrink-0 font-mono text-[14px] font-bold">
-                {r.time}
-              </span>
-              <span className="min-w-0 flex-1">
-                <b className="block truncate">{r.name}</b>
-                <span className="text-caption text-ink-muted">{r.service}</span>
-              </span>
-              <span
-                className={`text-caption shrink-0 font-semibold ${r.money === "Paid" ? "text-success" : ""}`}
-              >
-                {r.money}
-              </span>
-            </div>
-          ))}
-          <Link
-            href="/app"
-            className="text-label inline-flex min-h-11 items-center px-1 text-brand"
-          >
-            Open Today
+        <section className="rounded-card border border-line bg-surface-raised px-4 pt-3">
+          <h3 className="text-body font-bold">{c.title}</h3>
+          <ul className="divide-y divide-line">
+            {c.rows.map((r, i) => (
+              <li key={i} className="text-body flex gap-3 py-3">
+                <span className="w-[4.25rem] shrink-0 font-bold">{r.time}</span>
+                <span className="min-w-0 flex-1">
+                  <b className="block [overflow-wrap:anywhere]">{r.name}</b>
+                  <span className="block text-ink-muted">{r.service}</span>
+                  <span className={`block font-semibold ${r.money === "Paid" ? "text-success" : ""}`}>{r.money}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Link href={c.open.href} className="text-body -mx-4 flex min-h-12 items-center border-t border-line px-4 font-semibold text-brand">
+            {c.open.label}
           </Link>
         </section>
       );
@@ -461,7 +467,7 @@ function PersonRow({ r, action }: { r: SparkRow; action: string }) {
         >
           <span className="min-w-0 flex-1">
             <b className="block truncate">{r.name}</b>
-            <span className="text-caption block text-ink-muted">
+            <span className="text-body block text-ink-muted">
               {r.detail}
             </span>
           </span>

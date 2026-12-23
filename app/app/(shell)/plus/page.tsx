@@ -18,6 +18,7 @@ import { siteUrl } from "@/lib/supabase/env";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { getBusiness, isDbId } from "@/lib/data";
 import { shortDate } from "@/lib/format";
+import { assistantName } from "@/lib/assistant-name";
 import { PLUS_FEATURES, PLUS_GUARANTEE, plusDaysLeft } from "@/lib/plus";
 import { dbPlusState } from "@/lib/plus-db";
 import { priceLabel } from "@/lib/pricing";
@@ -58,6 +59,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
   const help = founderWhatsApp();
   // What Tikka Plus brought in this month (lib/plus-value.ts): while Plus is on, and as a preview in the demo.
   const showValue = on || demo;
+  const named = await getBusiness(user);
   const [business, loyalty] = showValue || sp.paid === "1" ? await Promise.all([getBusiness(user), getLoyalty(user).catch(() => null)]) : [null, null];
   const value = showValue && business ? await getPlusValue(user, business, { loyalty }).catch(() => null) : null;
   const next = business
@@ -123,7 +125,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
           </p>
         )}
         <ul className="grid gap-2.5">
-          {PLUS_FEATURES.map((f) => (
+          {PLUS_FEATURES.map((x) => x.replaceAll("Spark", assistantName(named))).map((f) => (
             <li key={f} className="text-body flex items-start gap-2.5">
               <Check size={20} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
               {f}

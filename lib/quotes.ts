@@ -4,6 +4,7 @@
 
 import { dayLabel, timeLabel, watParts } from "./bookings";
 import { naira } from "./format";
+import type { TeamInput, TeamRow } from "./circle";
 import { dueLabel, partsProblem, todayWat, type QuotePart } from "./quote-parts";
 
 export interface QuoteLine {
@@ -41,6 +42,12 @@ export interface Quote {
   sentIt?: boolean;
   /** Owners: the day (or time) already went to someone else. */
   taken?: boolean;
+  /** Bring a team (lib/circle.ts): who's on the job and what each gets. Owners only; never on the bride's page. */
+  team?: TeamRow[];
+  /** The bride sees the names of people who said yes (never the amounts). */
+  showTeam?: boolean;
+  /** Once booked: when it is now, and what the bride has paid. Owners only. */
+  job?: { startsAt: string; endsAt: string; priceKobo: number; paidKobo: number } | null;
 }
 
 export interface QuoteInput {
@@ -57,9 +64,12 @@ export interface QuoteInput {
   note?: string;
   /** How long the price lasts. */
   days: number;
+  /** Bring a team: what each person gets, on top of the lines. */
+  team?: TeamInput[];
+  showTeam?: boolean;
 }
 
-export const QUOTE_LIMITS = { name: 30, title: 60, place: 120, note: 300, label: 60, lines: 20, minDepositKobo: 100_000 } as const;
+export const QUOTE_LIMITS = { name: 30, title: 60, place: 120, note: 300, label: 60, lines: 20, team: 12, minDepositKobo: 100_000 } as const;
 export const QUOTE_DAYS = [3, 7, 14] as const;
 export const DEFAULT_QUOTE_DAYS = 7;
 
@@ -80,7 +90,7 @@ export function suggestDeposit(totalKobo: number): number {
   return Math.min(totalKobo, Math.max(QUOTE_LIMITS.minDepositKobo, Math.ceil(totalKobo / 2 / 50_000) * 50_000));
 }
 
-export type QuoteProblem = "bad_name" | "bad_phone" | "bad_title" | "bad_time" | "bad_lines" | "bad_deposit" | "bad_parts";
+export type QuoteProblem = "bad_name" | "bad_phone" | "bad_title" | "bad_time" | "bad_lines" | "bad_deposit" | "bad_parts" | "bad_team" | "team_paid" | "needs_plus";
 
 /** What's wrong before saving, in the order the form asks. Mirrors save_quote(). */
 export function quoteProblem(q: QuoteInput, now: Date): QuoteProblem | null {
@@ -92,7 +102,9 @@ export function quoteProblem(q: QuoteInput, now: Date): QuoteProblem | null {
   if (!q.wholeDay && (q.minutes < 15 || q.minutes > 720)) return "bad_time";
   const lines = cleanLines(q.lines);
   if (!lines.length || lines.length > QUOTE_LIMITS.lines || lines.some((l) => !l.label || !Number.isFinite(l.kobo) || l.kobo < 0)) return "bad_lines";
-  const total = quoteTotal(lines);
+  const team = q.team ?? [];
+  if (team.length > QUOTE_LIMITS.team || new Set(team.map((t) => t.memberId)).size !== team.length || team.some((t) => !(t.kobo >= 100))) return "bad_team";
+  const total = quoteTotal(lines) + team.reduce((n, t) => n + t.kobo, 0);
   if (q.depositKobo < 0 || q.depositKobo > total || (q.depositKobo > 0 && q.depositKobo < QUOTE_LIMITS.minDepositKobo)) return "bad_deposit";
   if (partsProblem(q.parts, total, q.depositKobo, watParts(q.startsAt).day, todayWat(now))) return "bad_parts";
   return null;
@@ -106,6 +118,9 @@ export const QUOTE_PROBLEM_TEXT: Record<QuoteProblem | "locked" | "not_found", s
   bad_lines: "Add at least one thing with its price.",
   bad_deposit: "The deposit is at least ₦1,000 and never more than the total.",
   bad_parts: "Check the payments: they must add up to the total, with dates in order before the day.",
+  bad_team: "Add what each person from your circle gets.",
+  team_paid: "You've paid someone on this job already, so they stay on it.",
+  needs_plus: "Bringing your circle is part of Tikka Plus.",
   locked: "This quote is booked, so it can't change. Change the booking on Calendar.",
   not_found: "We can't find that quote.",
 };

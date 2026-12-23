@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vendor Circle prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* The light tokens, copied from design/tokens.css so this one file works anywhere it is opened. */
+:root, [data-theme="light"] {
+  --surface: #FAF7F2;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #F1ECE4;
+  --line: #E4DDD2;
+  --line-strong: #8C8399;
+  --ink: #17112F;
+  --ink-muted: #5E5873;
+  --brand: #3E2BB0;
+  --brand-soft: #ECE8FC;
+  --on-brand: #FFFFFF;
+  --night: #1B1440;
+  --night-raised: #2A2160;
+  --on-night: #F6F3FF;
+  --on-night-muted: #B3ABD6;
+  --gold: #F4B63F;
+  --on-gold: #17112F;
+  --gold-text: #8A5A00;
+  --gold-soft: #FDF0D2;
+  --rarity-common: #C9C4E6;
+  --rarity-rare: var(--gold);
+  --rarity-legendary: #FF5C8A;
+  --success: #0E7A5A;
+  --success-soft: #DDF4EA;
+  --on-success: #FFFFFF;
+  --danger: #B42318;
+  --danger-soft: #FDE7E4;
+  --on-danger: #FFFFFF;
+  --focus-ring: var(--brand);
+  --shadow-raised: 0 1px 2px rgba(23,17,47,0.06), 0 4px 12px rgba(23,17,47,0.06);
+  --shadow-card: 0 2px 6px rgba(23,17,47,0.25), 0 24px 48px -16px rgba(23,17,47,0.55);
+}
+/* Vendor Circle, clickable prototype (docs/VENDOR_CIRCLE.md). Made-up people and prices. Nothing is saved or sent. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:400 16px/1.45 "Bricolage Grotesque",system-ui,sans-serif;color:var(--ink);background:var(--surface-sunken);min-height:100dvh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:16px}
+h1{font-size:22px;font-weight:800;line-height:1.2}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs button{min-height:48px;border-radius:999px;text-align:center;font-weight:700;border:1px solid var(--line-strong);background:var(--surface-raised)}
+.tabs button[aria-pressed=true]{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.stage{display:grid;gap:14px;justify-items:center}
+.cap{width:100%;max-width:400px}
+.who{display:inline-block;font-size:14px;font-weight:700;padding:3px 12px;border-radius:999px;background:var(--gold-soft);color:var(--gold-text)}
+.cap h2{font-size:19px;line-height:1.25;margin-top:8px}.cap p{color:var(--ink-muted);margin-top:4px}
+.phone{width:100%;max-width:375px;height:640px;background:var(--surface);border:8px solid var(--night);border-radius:38px;overflow:hidden;display:flex;flex-direction:column}
+.bar{padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700;display:flex;align-items:center;gap:10px;background:var(--surface-raised)}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:var(--brand);color:var(--on-brand);flex:none}
+.scr{flex:1;overflow-y:auto;padding:16px;display:grid;gap:12px;align-content:start}
+.scr h3{font-size:22px;line-height:1.2;font-weight:800}.scr h4{font-size:16px;font-weight:700}
+.mut{color:var(--ink-muted);font-size:15px}.sm{font-size:14px}
+.card{background:var(--surface-raised);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.row>*:last-child{text-align:right}
+.row+.row{border-top:1px solid var(--line);padding-top:8px}
+.tot{font-weight:800;font-size:18px}
+.btn{min-height:52px;border-radius:999px;background:var(--brand);color:var(--on-brand);font-weight:700;text-align:center;padding:10px 18px;width:100%}
+.btn.two{background:var(--surface-raised);color:var(--ink);border:1px solid var(--line-strong)}
+.btn.sml{min-height:44px;width:auto;padding:8px 16px;font-size:15px}
+.tag{font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--surface-sunken);white-space:nowrap}
+.tag.ok{background:var(--success-soft);color:var(--success)}.tag.wait{background:var(--gold-soft);color:var(--gold-text)}.tag.no{background:var(--danger-soft);color:var(--danger)}
+.note{background:var(--brand-soft);border-radius:12px;padding:12px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;min-width:58px;text-align:center;border-radius:999px;border:1px solid var(--line-strong);font-weight:700;padding:0 14px;background:var(--surface-raised)}
+.chips button[aria-pressed=true]{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.field{border:1px solid var(--line-strong);border-radius:12px;padding:12px;background:var(--surface-raised)}
+.wa{background:var(--surface-raised);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:12px;font-size:15px}
+.wa u{color:var(--brand);font-weight:700}
+.nav{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;max-width:375px}
+.nav span{text-align:center;color:var(--ink-muted);font-size:15px}
+.nav .btn{width:auto;min-height:48px}.nav .btn:disabled{opacity:.35;cursor:default}
+.steps{display:none}
+@media(min-width:860px){.wrap{padding:28px}.body{display:grid;grid-template-columns:290px 1fr;gap:32px;align-items:start}
+.steps{display:grid;gap:2px;list-style:none}.steps button{width:100%;padding:9px 12px;border-radius:10px;font-size:15px}.steps b{display:block;font-size:13px;color:var(--ink-muted);font-weight:600}
+.steps button[aria-current=step]{background:var(--surface-raised);font-weight:700}.tabs{max-width:460px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><h1>Vendor Circle: how it works</h1><p class="mut">Tap the purple buttons on the phone, or use Next. The people and prices are made up.</p></div>
+  <div class="tabs"><button data-flow="team">Bring a team</button><button data-flow="pass">Pass a job</button></div>
+  <div class="body"><ol class="steps" id="steps"></ol>
+    <div class="stage">
+      <div class="cap" id="cap" aria-live="polite"></div>
+      <div class="phone"><div class="bar" id="bar"></div><div class="scr" id="scr"></div></div>
+      <div class="nav"><button class="btn two" id="back">Back</button><span id="count"></span><button class="btn" id="next">Next</button></div>
+    </div>
+  </div>
+</div>
+<script>
+const n = (k) => "₦" + k.toLocaleString("en-NG");
+const row = (a, b, c = "") => `<div class="row ${c}"><span>${a}</span><span>${b}</span></div>`;
+const go = (t, c = "") => `<button class="btn ${c}" data-next>${t}</button>`;
+const tag = (t, c) => `<span class="tag ${c}">${t}</span>`;
+const person = (name, does, right) => `<div class="row"><span><b>${name}</b><br><span class="mut sm">${does}</span></span><span>${right}</span></div>`;
+const wa = (t) => `<div class="wa">${t}</div>`;
+let share = 10, swap = false; // swap: Dayo was replaced
+const KEMI = ["Kemi's phone", "Kemi Glam", "KG"], ADA = ["Ada's phone (gele)", "WhatsApp", "A"], BISI = ["Bisi's phone (the bride)", "Kemi Glam", "KG"], ZAINAB = ["Zainab's phone", "WhatsApp", "Z"], FUNMI = ["Funmi's phone (the customer)", "Kemi Glam", "KG"];
+
+const flows = {
+  team: [
+    { p: KEMI, t: "Kemi has a circle", d: "The people she trusts. She adds each one once, with their name, WhatsApp number and what they do.",
+      h: () => `<h3>Your circle</h3><div class="card">${person("Ada", "Gele", tag("On Tikka", "ok"))}${person("Dayo", "Photography", tag("WhatsApp link", ""))}${person("Zainab", "Makeup", tag("On Tikka", "ok"))}</div><button class="btn two">+ Add someone</button><p class="mut">They don't need a Tikka account. A link is enough.</p>${go("Use my circle for a wedding")}` },
+    { p: KEMI, t: "A bride wants everything", d: "Kemi makes one quote and says what each person gets. Only she sees this.",
+      h: () => `<h3>Quote for Bisi</h3><p class="mut">Wedding · Sat 13 Feb · Ikeja, Lagos</p><div class="card"><h4>Who's on this job?</h4>${person("You", "Bridal makeup", n(220000))}${person("Ada", "Gele", n(80000))}${person("Dayo", "Photos", n(200000))}</div><div class="card">${row("Bisi pays", n(500000), "tot")}${row("Your team gets", n(280000))}${row("You keep", `<b>${n(220000)}</b>`)}</div>${go("Ask Ada and Dayo first")}` },
+    { p: ADA, t: "Ada gets a link", d: "She sees the job and her own amount. Not the bride's number, and not what anyone else gets.",
+      h: () => `${wa(`Hi Ada, I have a wedding on Sat 13 Feb and I'd love you on it. Can you do it?<br><u>See the job</u>`)}<div class="card"><h3>Kemi wants you on a job</h3>${row("What", "<b>Gele</b>")}${row("When", "<b>Sat 13 Feb, 7:00am</b>")}${row("Where", "<b>Ikeja, Lagos</b>")}${row("You get", `<b class="tot">${n(80000)}</b>`)}</div><p class="mut">Kemi pays you directly.</p>${go("I'm in")}<button class="btn two" data-jump="drop">I can't make it</button>` },
+    { p: KEMI, t: "Everyone said yes", d: "Now Kemi can send the bride a price, knowing the team is ready.",
+      h: () => `<h3>Your team for Sat 13 Feb</h3><div class="card">${person("Ada", "Gele", tag("I'm in", "ok"))}${person("Dayo", "Photos", tag("I'm in", "ok"))}</div><div class="note">Your team is ready. Send Bisi the price.</div>${go("Send to Bisi on WhatsApp")}` },
+    { p: BISI, t: "The bride sees one price", d: "She sees everything that's included, and pays Kemi. She never sees what each person gets.",
+      h: () => `<h3>Your wedding, Bisi</h3><p class="mut">Sat 13 Feb · Ikeja, Lagos</p><div class="card"><h4>What's included</h4><p>✓ Bridal makeup by Kemi</p><p>✓ Gele by Ada</p><p>✓ Photos by Dayo</p></div><div class="card">${row("Total", n(500000), "tot")}${row("To hold your date", n(250000))}${row("Before the wedding", n(250000))}</div>${go(`Pay ${n(250000)} to hold your date`)}<p class="mut sm">Deposits aren't refunded if you cancel or don't come.</p>` },
+    { p: KEMI, t: "The date is booked", d: "The deposit went straight to Kemi's bank. Tikka tells the team, and it goes on Ada's Tikka calendar.",
+      h: () => `<h3>Bisi's wedding is booked</h3><p class="mut">Sat 13 Feb, 7:00am · Ikeja</p><div class="card">${row("Bisi has paid", `<b>${n(250000)}</b>`)}${row("Still to pay, by 10 Feb", n(250000))}</div><div class="card"><h4>Your team</h4>${person("Ada", "Gele", tag("I'm in", "ok"))}${person("Dayo", "Photos", tag("I'm in", "ok"))}</div><button class="btn" data-jump="pay">Go to the wedding day</button><button class="btn two" data-jump="drop">What if Dayo drops out?</button>` },
+    { id: "drop", p: KEMI, t: "If someone drops out", d: "Kemi finds a replacement. Bisi's price stays the same, and the new person gets their own link.",
+      h: () => `<h3>Dayo can't make it</h3><div class="card">${person("Ada", "Gele", tag("I'm in", "ok"))}${person("Dayo", "Photos", tag("Can't make it", "no"))}</div><h4>Who else can do photos?</h4><div class="card">${person("Femi", "Photography", `<button class="btn sml" data-next>Ask Femi</button>`)}</div><button class="btn two" data-next>+ Add someone new</button><p class="mut">Bisi still pays ${n(500000)}.</p>` },
+    { id: "pay", p: KEMI, t: "The job is done. Kemi pays the team", d: "She pays from her own bank, then ticks it here. Tikka never holds the money.",
+      h: () => `<h3>Pay your team</h3><div class="note">Bisi has paid everything: ${n(500000)}</div><div class="card">${person("Ada", n(80000), tag("Paid", "ok"))}${person(swap ? "Femi" : "Dayo", n(200000), `<button class="btn sml" data-next>Mark as paid</button>`)}</div><div class="card">${row("You keep", n(220000), "tot")}</div>` },
+    { p: ADA, t: "Ada has her record", d: "She knows it's settled. If she isn't on Tikka yet, this is where she meets it.",
+      h: () => `<div class="card"><h3>Kemi marked you as paid</h3>${row("Gele, Sat 13 Feb", `<b>${n(80000)}</b>`)}${row("Status", tag("Paid", "ok"))}</div><div class="note"><b>Want your own booking page?</b><br>Customers pick a time and pay a deposit. It's free.</div>${go("Get my page", "two")}` },
+  ],
+  pass: [
+    { p: KEMI, t: "Kemi has a clash", d: "Funmi booked a time Kemi can't do any more. She has already paid a deposit.",
+      h: () => `<h3>Sat 20 Feb</h3><div class="card"><div class="row"><span><b>10:00am · Funmi</b><br><span class="mut sm">Soft glam · Lekki</span></span><span><b>${n(100000)}</b><br><span class="mut sm">${n(30000)} paid</span></span></div></div><div class="note">You have a wedding at 9:00am that day.</div>${go("Pass this job")}` },
+    { p: KEMI, t: "She picks who, and her share", d: "Tap a different share to see the numbers change. It can be 0 when it's a favour.",
+      h: () => { const s = share * 1000; return `<h3>Who can take it?</h3><div class="card">${person("Zainab", "Makeup", tag("On Tikka", "ok"))}</div><h4>Your share</h4><div class="chips">${[0, 5, 10, 15, 20].map((x) => `<button data-share="${x}" aria-pressed="${x === share}">${x}%</button>`).join("")}</div><div class="card">${row("You keep", n(s), "tot")}${row("You send Zainab", n(30000 - s))}${row("Funmi pays Zainab", n(70000))}${row("Zainab gets in all", `<b>${n(100000 - s)}</b>`)}</div>${go("Ask Zainab on WhatsApp")}`; } },
+    { p: ZAINAB, t: "Zainab sees the job", d: "Everything she needs to decide, with the share shown clearly. Not the customer's name or number yet.",
+      h: () => { const s = share * 1000; return `${wa(`Hi Zainab, I can't make this one. Can you take it for me?<br><u>See the job</u>`)}<div class="card"><h3>Kemi is passing you a job</h3>${row("What", "<b>Soft glam</b>")}${row("When", "<b>Sat 20 Feb, 10:00am</b>")}${row("Where", "<b>Lekki, Lagos</b>")}${row("Price", n(100000))}${row(`Kemi's share (${share}%)`, n(s))}${row("You get", n(100000 - s), "tot")}</div>${go("Accept")}<button class="btn two" data-jump="start">I can't take it</button>`; } },
+    { p: KEMI, t: "Zainab said yes", d: "The customer chose Kemi, so she is asked before anything changes.",
+      h: () => `<h3>Zainab can take it</h3><p class="mut">Now ask Funmi if that's fine.</p>${wa(`Hi Funmi, I'm so sorry, I can't make Sat 20 Feb. Zainab is someone I trust, and she's free at the same time for the same price. Is that okay with you?<br><u>See Zainab's work and answer</u>`)}${go("Send to Funmi")}` },
+    { p: FUNMI, t: "The customer decides", d: "Same time, same price, and her deposit still counts. She can look at Zainab's work first.",
+      h: () => `<h3>Zainab can do your makeup</h3><div class="card"><div class="row"><span><b>Zainab Beauty</b><br><span class="mut sm">Trusted by Kemi Glam</span></span><button class="btn two sml">See work</button></div></div><div class="card">${row("Sat 20 Feb", "<b>10:00am, same time</b>")}${row("Price", `<b>${n(100000)}, no change</b>`)}${row("Deposit you paid", tag("Still counts", "ok"))}${row("Left to pay Zainab", `<b>${n(70000)}</b>`)}</div>${go("Yes, book Zainab")}<button class="btn two" data-jump="start">No, I'll talk to Kemi</button>` },
+    { p: KEMI, t: "The job has moved", d: "It's off Kemi's calendar. Tikka shows what she still has to send Zainab.",
+      h: () => { const s = share * 1000; return `<h3>Zainab has Funmi's booking</h3><div class="card">${row("Deposit you received", n(30000))}${row(`Your share (${share}%)`, n(s))}${row("Send Zainab", n(30000 - s), "tot")}</div><p class="mut">Send it from your bank, then tick it here.</p>${go("I've sent it")}`; } },
+    { p: ZAINAB, t: "Zainab has a new booking", d: "It's on her Tikka calendar. Funmi's details reach her only now, because Funmi agreed.",
+      h: () => { const s = share * 1000; return `<h3>Sat 20 Feb</h3><div class="card"><div class="row"><span><b>10:00am · Funmi</b><br><span class="mut sm">Soft glam · Lekki · from Kemi</span></span><span>${tag("Booked", "ok")}</span></div></div><div class="card">${row("Kemi sent you", n(30000 - s))}${row("Funmi pays you", n(70000))}${row("You get in all", n(100000 - s), "tot")}</div><button class="btn two">Message Funmi</button>`; } },
+  ],
+};
+flows.pass[0].id = "start";
+let flow = "team", i = 0;
+const $ = (x) => document.getElementById(x);
+function draw() {
+  const list = flows[flow], s = list[i];
+  if (s.id === "drop") swap = true;
+  else if (flow === "team" && i < 6) swap = false;
+  document.querySelectorAll("[data-flow]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.flow === flow));
+  $("cap").innerHTML = `<span class="who">${s.p[0]}</span><h2>${s.t}</h2><p>${s.d}</p>`;
+  $("bar").innerHTML = `<span class="av">${s.p[2]}</span>${s.p[1]}`;
+  $("scr").innerHTML = s.h(); $("scr").scrollTop = 0;
+  $("count").textContent = `${i + 1} of ${list.length}`;
+  $("back").disabled = i === 0; $("next").disabled = i === list.length - 1;
+  $("steps").innerHTML = list.map((x, k) => `<li><button data-i="${k}" ${k === i ? 'aria-current="step"' : ""}><b>${x.p[0]}</b>${x.t}</button></li>`).join("");
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const last = flows[flow].length - 1;
+  if (b.dataset.flow) { flow = b.dataset.flow; i = 0; }
+  else if (b.dataset.i) i = +b.dataset.i;
+  else if (b.dataset.share) { share = +b.dataset.share; const y = $("scr").scrollTop; draw(); $("scr").scrollTop = y; return; }
+  else if (b.dataset.jump) i = flows[flow].findIndex((x) => x.id === b.dataset.jump);
+  else if (b.id === "next" || "next" in b.dataset) i = Math.min(last, i + 1);
+  else if (b.id === "back") i = Math.max(0, i - 1);
+  else return;
+  draw();
+});
+draw();
+</script>
+</body></html>

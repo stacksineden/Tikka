@@ -1,5 +1,6 @@
 "use client";
 
+import { assistantName } from "@/lib/assistant-name";
 import { AlertTriangle, ArrowLeft, CalendarClock, Check, ChevronRight, HeartHandshake, Loader2, Palette, Repeat, Sparkles, UserPlus, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -477,7 +478,7 @@ function Builder({
                 </p>
                 {quote.kind === "plus" && (
                   <p className="text-body mt-1">
-                    Tikka Plus{quote.plusKobo ? ` is ${priceLabel(quote.plusKobo)} a month` : ""} and includes as many drops as you like, your loyalty card and Spark&apos;s full list every morning.
+                    Tikka Plus{quote.plusKobo ? ` is ${priceLabel(quote.plusKobo)} a month` : ""} and includes as many drops as you like, your loyalty card and {assistantName(business)}&apos;s full list every morning.
                     We&apos;ll save this drop: once you have Tikka Plus, publish it.
                   </p>
                 )}

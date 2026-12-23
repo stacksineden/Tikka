@@ -9,6 +9,8 @@ import { ChevronDown, Loader2, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveQuoteAction } from "@/app/app/quote-actions";
+import { TeamFields, type TeamPick } from "@/components/circle/TeamFields";
+import type { CircleMember } from "@/lib/circle";
 import { watInstant, watParts } from "@/lib/bookings";
 import { phoneKey } from "@/lib/clients";
 import { naira } from "@/lib/format";
@@ -43,6 +45,9 @@ export function QuoteForm({
   minDay,
   request,
   startLines = [],
+  people = [],
+  plus = false,
+  withTeam = false,
 }: {
   quote?: Quote;
   quick: QuickLine[];
@@ -51,6 +56,10 @@ export function QuoteForm({
   request?: QuoteRequest;
   /** The first lines, from the service she asked about (requestLines()). */
   startLines?: QuickLine[];
+  /** The owner's circle (lib/circle.ts), and whether they can bring a team (Tikka Plus). */
+  people?: CircleMember[];
+  plus?: boolean;
+  withTeam?: boolean;
 }) {
   const router = useRouter();
   const startParts = quote ? watParts(quote.startsAt) : null;
@@ -73,11 +82,17 @@ export function QuoteForm({
   const [days, setDays] = useState<number>(DEFAULT_QUOTE_DAYS);
   const [more, setMore] = useState(!!quote?.note);
   const [showQuick, setShowQuick] = useState(false);
+  const [picks, setPicks] = useState<TeamPick[]>((quote?.team ?? []).map((t) => ({ memberId: t.memberId, name: t.name, does: t.does, amount: toAmount(t.kobo), paid: !!t.paidAt })));
+  const [teamOpen, setTeamOpen] = useState(withTeam && plus);
+  const [showTeam, setShowTeam] = useState(quote?.showTeam !== false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
   const lines: QuoteLine[] = rows.map((r) => ({ label: r.label, kobo: toKobo(r.amount) }));
-  const total = quoteTotal(lines);
+  const team = picks.map((p) => ({ memberId: p.memberId, kobo: toKobo(p.amount) }));
+  const teamKobo = team.reduce((n, t) => n + t.kobo, 0);
+  // With a team, the customer pays the owner's own prices and the team's together.
+  const total = quoteTotal(lines) + teamKobo;
   // Until the owner types a deposit, it follows the total: half, like event days.
   const depositKobo = deposit === null ? suggestDeposit(total) : toKobo(deposit);
   const p = phoneKey(phone);
@@ -107,13 +122,16 @@ export function QuoteForm({
       parts,
       note: note.trim() || undefined,
       days,
+      team,
+      showTeam,
     };
     const problem = quoteProblem(input, new Date());
     if (problem) return setError((problem === "bad_parts" && partsProblem(parts, total, depositKobo, day, today)) || QUOTE_PROBLEM_TEXT[problem]);
     start(async () => {
       const r = await saveQuoteAction(quote?.id ?? null, input, request?.id).catch(() => ({ kind: "error" as const }));
       if (r.kind === "saved") {
-        router.push(`/app/quotes?saved=${encodeURIComponent(r.id)}`);
+        // A team is asked first; then the price goes out.
+        router.push(team.length ? `/app/quotes/${encodeURIComponent(r.id)}/team` : `/app/quotes?saved=${encodeURIComponent(r.id)}`);
         return;
       }
       setError(r.kind in QUOTE_PROBLEM_TEXT ? QUOTE_PROBLEM_TEXT[r.kind as keyof typeof QUOTE_PROBLEM_TEXT] : "Couldn't save the quote. Try again.");
@@ -199,7 +217,7 @@ export function QuoteForm({
 
       <fieldset className="grid gap-3">
         <legend className="text-[19px] mb-1 font-bold">What&apos;s included</legend>
-        <p className="text-caption -mt-1 text-ink-muted">One line for each person or thing, with its price. Add transport here too.</p>
+        <p className="text-caption -mt-1 text-ink-muted">{picks.length ? "Your own work and its price. Your circle goes below." : "One line for each person or thing, with its price. Add transport here too."}</p>
         <ul className="grid gap-2">
           {rows.map((r, i) => (
             <li key={i} className="grid grid-cols-[1fr_6.5rem_2.75rem] items-center gap-1.5">
@@ -235,11 +253,27 @@ export function QuoteForm({
             ))}
           </div>
         )}
-        <p className="flex items-baseline justify-between rounded-card bg-surface-sunken px-4 py-3">
-          <span className="text-label">Total</span>
-          <b className="text-[20px]">{naira(total / 100)}</b>
-        </p>
+        {!picks.length && (
+          <p className="flex items-baseline justify-between rounded-card bg-surface-sunken px-4 py-3">
+            <span className="text-label">Total</span>
+            <b className="text-[20px]">{naira(total / 100)}</b>
+          </p>
+        )}
       </fieldset>
+
+      <TeamFields
+        picks={picks}
+        onChange={(p) => (setPicks(p), setError(""))}
+        people={people}
+        plus={plus}
+        open={teamOpen}
+        onOpen={() => setTeamOpen(true)}
+        showTeam={showTeam}
+        onShowTeam={setShowTeam}
+        customer={name}
+        totalKobo={total}
+        teamKobo={teamKobo}
+      />
 
       <fieldset className="grid gap-2">
         <legend className="text-[19px] mb-1 font-bold">Deposit to hold the date</legend>
@@ -279,7 +313,7 @@ export function QuoteForm({
       </div>
 
       <button type="submit" className="btn btn-primary btn-lg w-full" disabled={pending}>
-        {pending && <Loader2 className="animate-spin" aria-hidden="true" />} {quote ? "Save the new price" : "Save, then send"}
+        {pending && <Loader2 className="animate-spin" aria-hidden="true" />} {quote ? "Save the new price" : picks.length ? "Save, then ask your circle" : "Save, then send"}
       </button>
       {error && (
         <p role="alert" className="text-caption text-danger">
