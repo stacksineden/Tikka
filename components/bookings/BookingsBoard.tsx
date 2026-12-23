@@ -64,6 +64,8 @@ import type { ServiceItem } from "@/lib/types";
 import { useOneName, type KnownCustomer } from "@/components/clients/OneName";
 import { WhoSentThem } from "@/components/loyalty/WhoSentThem";
 import { PeopleField } from "./PeopleField";
+import { WhoPicker, WhosDoingIt } from "./WhosDoingIt";
+import type { CalendarPerson } from "@/lib/staff-calendar";
 
 export interface BoardService {
   id: string;
@@ -130,7 +132,15 @@ export function BookingsBoard({
   walkIns = false,
   customers,
   friendThanks = null,
+  people = [],
+  peopleLocked = false,
+  ownDay = false,
 }: {
+  /** Owners: the people who do the work (lib/staff-calendar.ts). Locked: Tikka Plus is over, so names only show. */
+  people?: CalendarPerson[];
+  peopleLocked?: boolean;
+  /** Staff looking at only their own bookings. */
+  ownDay?: boolean;
   /** "Who sent them?": what a customer gets for sending a friend, while loyalty has one; else null. */
   friendThanks?: string | null;
   /** "Another time" from Today's Add booking: open Add a booking straight away. */
@@ -187,11 +197,16 @@ export function BookingsBoard({
     blocked: blocks.map((k) => [k.startsAt, k.endsAt]),
   });
 
-  const live = bookings.filter((b) => b.status !== "cancelled");
+  // One person's bookings, or the ones nobody has yet. "Free times" still count everyone's.
+  const [whose, setWhose] = useState<string | null>(null);
+  const picked = whose === "none" || people.some((p) => p.id === whose) ? whose : null;
+  const shown = picked ? bookings.filter((b) => (picked === "none" ? !b.personId : b.personId === picked)) : bookings;
+  const nobody = people.length ? bookings.filter((b) => !b.personId && b.status === "booked" && watParts(b.startsAt).day >= today).length : 0;
+  const live = shown.filter((b) => b.status !== "cancelled");
   const marking = staff ? [] : live.filter((b) => needsMarking(b, now) && watParts(b.startsAt).day < today);
-  const todays = bookings.filter((b) => watParts(b.startsAt).day === today);
+  const todays = shown.filter((b) => watParts(b.startsAt).day === today);
   const ahead = byDay(live.filter((b) => watParts(b.startsAt).day > today && b.status === "booked"));
-  const past = bookings
+  const past = shown
     .filter((b) => watParts(b.startsAt).day < today && !(b.status === "booked" && needsMarking(b, now)))
     .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
 
@@ -235,7 +250,7 @@ export function BookingsBoard({
                   then {gapLabel(gaps[b.id])} free{b.homeArea ? " to travel" : ""}
                 </span>
               ) : null}
-              <span>{SOURCE[b.source]}</span>
+              <span>{staff ? (b.source === "owner" ? "Booked by the owner" : b.source === "tikka" ? "From a Tikka" : "Booked on the page") : SOURCE[b.source]}</span>
               {b.foundVia === "search" && <span className="tag bg-brand-soft text-brand">{b.foundNew ? "New · found you on Tikka" : "Found you on Tikka"}</span>}
               {b.moved && <span>Moved</span>}
               {b.status === "arrived" && <span className="tag tag--redeemed">Came in</span>}
@@ -244,6 +259,8 @@ export function BookingsBoard({
               {staff && b.depositPaidKobo ? <span className="tag bg-success-soft text-success">{naira(b.depositPaidKobo / 100)} deposit</span> : null}
               <span className="font-mono">{b.code}</span>
             </p>
+            {!staff && !cancelled && <WhosDoingIt b={b} people={people} all={bookings} locked={peopleLocked} />}
+            {staff && !ownDay && b.personName && <p className="text-caption font-semibold">With {b.personName}</p>}
             {bill && !cancelled && (
               <p className={`text-body mt-1 font-semibold ${paidUp || (bill.package && left <= 0) || (bill.totalKobo !== null && left <= 0 && bill.paidKobo > 0) ? "text-success" : ""}`}>
                 {billLine(bill)}
@@ -347,6 +364,22 @@ export function BookingsBoard({
           </button>
         </div>
       )}
+      {!staff && people.length > 0 && (
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Whose bookings">
+          {[{ id: null, name: "Everyone" }, ...people, ...(nobody || picked === "none" ? [{ id: "none", name: `Nobody yet (${nobody})` }] : [])].map((p) => (
+            <span key={p.id ?? "all"} className="shrink-0">
+              <Chip on={picked === p.id} onClick={() => setWhose(p.id)}>
+                {p.name}
+              </Chip>
+            </span>
+          ))}
+        </div>
+      )}
+      {!staff && !todayOnly && !people.length && base.capacity > 1 && (
+        <Link href="/app/settings/team#work" className="text-label inline-flex min-h-11 items-center justify-self-start text-brand underline underline-offset-4">
+          Work with a team? Say who&apos;s doing each booking
+        </Link>
+      )}
       {error && !sheet && (
         <p role="alert" className="text-body rounded-md bg-danger-soft px-4 py-3 text-danger">
           {error}
@@ -366,7 +399,7 @@ export function BookingsBoard({
         <h2 id="bk-today" className="text-title">
           Today · {dayLabel(now)}
         </h2>
-        {list(todays, "No bookings today.")}
+        {list(todays, ownDay ? "Nothing booked for you today." : picked && picked !== "none" ? `Nothing for ${people.find((p) => p.id === picked)?.name} today.` : "No bookings today.")}
       </section>
 
       {!todayOnly && (
@@ -385,7 +418,7 @@ export function BookingsBoard({
                 </div>
               ))
             ) : (
-              list([], "Nothing booked yet. Share your page link so customers can book.")
+              list([], ownDay ? "Nothing booked for you in the next 7 days." : picked ? "Nothing here." : "Nothing booked yet. Share your page link so customers can book.")
             )}
           </section>
 
@@ -435,6 +468,8 @@ export function BookingsBoard({
           )}
           <Sheet open={sheet?.kind === "add"} onClose={closeAdd} title={prefill ? `Book ${prefill.name} in` : "Add a booking"} sub="For someone who booked with you on WhatsApp, a DM or a call. Bookings from your page come in by themselves. The time is taken straight away.">
             <AddForm
+              people={peopleLocked ? [] : people}
+              all={bookings}
               prefill={prefill}
               customers={customers}
               friendThanks={friendThanks}
@@ -809,7 +844,12 @@ function AddForm({
   prefill,
   customers,
   friendThanks,
+  people: team,
+  all,
 }: {
+  /** Who can do it (staff calendars), and everyone's bookings, for who's free then. */
+  people: CalendarPerson[];
+  all: Booking[];
   prefill?: AddPrefill;
   customers?: KnownCustomer[];
   friendThanks?: string | null;
@@ -818,8 +858,9 @@ function AddForm({
   pending: boolean;
   error: string;
   payLinks: boolean;
-  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; claimId?: string; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number; other?: { label: string; naira: number }; sentBy?: string; people?: number }) => void;
+  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; claimId?: string; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number; other?: { label: string; naira: number }; sentBy?: string; people?: number; personId?: string }) => void;
 }) {
+  const [personId, setPersonId] = useState<string | null>(null);
   const [sentBy, setSentBy] = useState<KnownCustomer | null>(null);
   const [serviceId, setServiceId] = useState(services[0]?.id ?? OTHER);
   // "Something else": not on the service list, with its own words (the price is the agreed price).
@@ -860,7 +901,7 @@ function AddForm({
       className="mt-4 grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (at && depositOk && otherOk && !oneName.waiting) onSubmit({ serviceId: isOther ? "" : serviceId, startsAt: at, name, phone, force, ...(isOther ? { other: { label: otherLabel.trim(), naira: price } } : {}), ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(agreed != null || (listPrice != null && !tikka) ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}), ...(sentBy && !tikka ? { sentBy: sentBy.phone } : {}), ...(group > 1 ? { people: group } : {}) });
+        if (at && depositOk && otherOk && !oneName.waiting) onSubmit({ serviceId: isOther ? "" : serviceId, startsAt: at, name, phone, force, ...(isOther ? { other: { label: otherLabel.trim(), naira: price } } : {}), ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(agreed != null || (listPrice != null && !tikka) ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}), ...(sentBy && !tikka ? { sentBy: sentBy.phone } : {}), ...(group > 1 ? { people: group } : {}), ...(personId ? { personId } : {}) });
       }}
     >
       {prefill?.tikka && (
@@ -908,6 +949,7 @@ function AddForm({
       {asksPeople && <PeopleField people={people} onChange={setPeople} eachKobo={price * 100} />}
       <ForceToggle force={force} setForce={(v) => (setForce(v), setAt(null))} />
       <TimePicker key={`${serviceId}-${force}`} rules={rules} minutes={minutes} force={force} onPick={setAt} startDay={prefill?.startDay} />
+      {at && team.length > 0 && <WhoPicker people={team} startsAt={at} minutes={minutes} all={all} value={personId} onChange={setPersonId} />}
       <label className="grid gap-1">
         <span className="text-label">Their name</span>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required readOnly={!!tikka} />

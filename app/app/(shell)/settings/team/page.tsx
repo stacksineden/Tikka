@@ -5,7 +5,11 @@ import { Suspense } from "react";
 import { cancelInviteAction } from "@/app/app/actions";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { InviteStaffForm, RemoveStaffButton } from "@/components/team/TeamForms";
-import { getTeam } from "@/lib/data";
+import { PeopleEditor } from "@/components/team/PeopleEditor";
+import { PlusGate } from "@/components/plus/PlusGate";
+import { getBookingPeople } from "@/lib/bookings-data";
+import { getBusiness, getTeam } from "@/lib/data";
+import { plusUnlocked } from "@/lib/plus";
 import { shortDate } from "@/lib/format";
 import { getOwnerUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
@@ -17,13 +21,31 @@ async function Team() {
   if (!user) redirect("/app/redeem");
   const team = await getTeam(user);
   if (!team) redirect("/app/redeem");
+  const [people, b] = await Promise.all([getBookingPeople(user), getBusiness(user)]);
+  const locked = !b || !plusUnlocked(b);
+  const myName = user.name && user.name !== "there" ? user.name.trim().split(/\s+/)[0].slice(0, 30) : "";
 
   return (
     <>
       <p className="text-label flex items-start gap-2 rounded-md bg-brand-soft px-3 py-2.5 font-medium text-ink">
         <ShieldCheck size={18} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
-        Staff can only redeem codes. They never see your leads, phone numbers, drops or settings.
+        Staff check codes and mark who came. They never see your leads, phone numbers, drops or settings.
       </p>
+
+      {/* Who does the work (docs/STAFF_CALENDARS.md): a name is enough; a sign-in shows them their own day. */}
+      <div id="work" className="scroll-mt-20">
+        {locked && !people.length ? (
+          <PlusGate title="See who's doing each booking" lines={["Bisi has the 2pm, Tola is free: you see it before you say yes.", "Each person signs in and sees their own day, never your customers' numbers."]} />
+        ) : (
+          <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-6" aria-labelledby="work-h">
+            <h2 id="work-h" className="text-title text-[17px] leading-6">
+              Who does the work
+            </h2>
+            <p className="text-body mt-1 text-ink-muted">Add their names, then say who&apos;s doing each booking on Today or Calendar.</p>
+            <PeopleEditor people={people} signIns={team.staff.map((m) => ({ userId: m.userId, name: m.name }))} me={{ userId: user.id, name: myName.length >= 2 ? myName : "Me" }} locked={locked} />
+          </section>
+        )}
+      </div>
 
       <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-6" aria-labelledby="invite-h">
         <h2 id="invite-h" className="text-title text-[17px] leading-6">

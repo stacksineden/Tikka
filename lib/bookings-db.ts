@@ -46,6 +46,9 @@ export function bookingFrom(r: Row): Booking {
     foundVia: r.found_via === "search" ? "search" : undefined,
     foundNew: r.found_new == null ? undefined : r.found_new === true,
     paidInFull: r.paid_in_full === true,
+    personId: (r.person_id as string | null) ?? undefined,
+    personName: (r.person_name as string | null) ?? undefined,
+    mine: r.mine === true,
   };
 }
 

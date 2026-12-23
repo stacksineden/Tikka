@@ -1,4 +1,6 @@
 import { zoneFee } from "./travel";
+import { dbBookingPeople, dbMyBookingPerson, dbRemoveBookingPerson, dbSaveBookingPerson, dbSetBookingPerson, type PersonResult } from "./booking-people-db";
+import { clashOf, type CalendarPerson } from "./staff-calendar";
 import "server-only";
 
 import { randomBytes } from "node:crypto";
@@ -97,6 +99,8 @@ interface DemoBook {
   /** No-show protection (lib/no-show.ts): the rule, and when the owner forgave each number. */
   noShow?: NoShowRule;
   forgiven?: Record<string, string>;
+  /** The people who do the work (lib/staff-calendar.ts); past bookings keep the name of someone taken off. */
+  people?: (CalendarPerson & { removed?: boolean })[];
 }
 const demo: Map<string, DemoBook> = ((globalThis as { __tikkaBookings?: Map<string, DemoBook> }).__tikkaBookings ??= new Map());
 
@@ -355,7 +359,79 @@ export async function getBookings(user: Pick<SessionUser, "id" | "role" | "busin
   return d.bookings
     .filter((x) => new Date(x.startsAt) < to && new Date(x.endsAt) > from)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
-    .map((x) => strip(x, w.owner));
+    .map((x) => {
+      const p = d.people?.find((y) => y.id === x.personId);
+      return { ...strip(x, w.owner), personId: p?.id, personName: p?.name, mine: !!p?.userId && p.userId === user.id };
+    });
+}
+
+/* ------------------------------------------------------------ staff calendars (docs/STAFF_CALENDARS.md) */
+
+type Who = Pick<SessionUser, "id" | "role" | "businessOwnerId">;
+
+/** The people who do the work, in the order they were added. Owners only; staff get none. */
+export async function getBookingPeople(user: Who): Promise<CalendarPerson[]> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return [];
+  if (!r.d) return dbBookingPeople(r.w.key).catch(() => []);
+  return (r.d.people ?? []).filter((p) => !p.removed).map(({ id, name, userId }) => ({ id, name, userId }));
+}
+
+/** The reader's own name on that list, or null: staff on it see their own day on Redeem. */
+export async function getMyBookingPerson(user: Who): Promise<string | null> {
+  const r = await demoFor(user, false);
+  if ("err" in r) return null;
+  if (!r.d) return dbMyBookingPerson(r.w.key);
+  return r.d.people?.find((p) => !p.removed && p.userId === user.id)?.name ?? null;
+}
+
+export async function saveBookingPerson(user: Who, id: string | null, name: string, userId: string | null): Promise<PersonResult> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return { kind: "no_access" };
+  if (!r.d) return dbSaveBookingPerson(r.w.key, id, name, userId);
+  const people = (r.d.people ??= []);
+  const on = people.filter((p) => !p.removed && p.id !== id);
+  if (on.some((p) => p.name.toLowerCase() === name.toLowerCase())) return { kind: "name_taken" };
+  if (userId && on.some((p) => p.userId === userId)) return { kind: "sign_in_taken" };
+  if (id) {
+    const p = people.find((x) => x.id === id && !x.removed);
+    if (!p) return { kind: "not_found" };
+    Object.assign(p, { name, userId: userId ?? undefined });
+    return { kind: "saved", id };
+  }
+  if (on.length >= 30) return { kind: "too_many" };
+  const made = { id: `per_${randomBytes(5).toString("hex")}`, name, userId: userId ?? undefined };
+  people.push(made);
+  return { kind: "saved", id: made.id };
+}
+
+export async function removeBookingPerson(user: Who, id: string): Promise<PersonResult> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return { kind: "no_access" };
+  if (!r.d) return dbRemoveBookingPerson(r.w.key, id);
+  const p = r.d.people?.find((x) => x.id === id && !x.removed);
+  if (!p) return { kind: "not_found" };
+  Object.assign(p, { removed: true, userId: undefined });
+  const ahead = r.d.bookings.filter((b) => b.personId === id && b.status === "booked" && Date.parse(b.endsAt) > Date.now());
+  for (const b of ahead) b.personId = undefined;
+  return { kind: "removed", cleared: ahead.length };
+}
+
+/** Who's doing a booking (null: nobody). 'busy' with what they already have then, unless `force`. */
+export async function setBookingPerson(user: Who, bookingId: string, personId: string | null, force: boolean): Promise<PersonResult> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return { kind: "no_access" };
+  if (!r.d) return dbSetBookingPerson(r.w.key, bookingId, personId, force);
+  const b = r.d.bookings.find((x) => x.id === bookingId);
+  if (!b || b.status === "held") return { kind: "not_found" };
+  if (b.status === "cancelled") return { kind: "cancelled" };
+  if (personId) {
+    if (!r.d.people?.some((p) => p.id === personId && !p.removed)) return { kind: "no_person" };
+    const c = force ? null : clashOf(personId, b.startsAt, b.endsAt, r.d.bookings, b.id);
+    if (c) return { kind: "busy", clash: { firstName: c.firstName, service: c.service, startsAt: c.startsAt } };
+  }
+  b.personId = personId ?? undefined;
+  return { kind: "saved" };
 }
 
 /** The settings, blocked times and each service's length. */

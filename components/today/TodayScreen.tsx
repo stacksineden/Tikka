@@ -38,6 +38,8 @@ import { priceText } from "@/lib/page";
 import type { ServiceItem } from "@/lib/types";
 import { TAKEN_LABEL, type TakenHow } from "@/lib/bill";
 import { Chip, NairaInput, Sheet } from "./Sheet";
+import { WhosDoingIt } from "@/components/bookings/WhosDoingIt";
+import type { CalendarPerson, Slot } from "@/lib/staff-calendar";
 import { WhenComing } from "@/components/bookings/WhenComing";
 import type { LoyaltyOffer } from "./DayRow";
 
@@ -47,6 +49,10 @@ export interface TodayAppt {
   viewToken?: string;
   /** When it starts (ISO), for putting the day in order. */
   at: string;
+  endsAt: string;
+  /** Who's doing it (staff calendars). */
+  personId?: string;
+  personName?: string;
   /** "₦16,000 · ₦10,000 paid · ₦6,000 left" (lib/bill.ts), the same line as Calendar. */
   billText: string;
   time: string;
@@ -76,6 +82,9 @@ export interface TodayAppt {
 }
 
 export interface TodayData {
+  /** The people who do the work (lib/staff-calendar.ts); locked once Tikka Plus is over. */
+  people: CalendarPerson[];
+  peopleLocked: boolean;
   /** "Who sent them?": what a customer gets for sending a friend, while loyalty has one; else null. */
   friendThanks?: string | null;
   /** Loyalty rewards waiting, by customer's number (lib/loyalty.ts): Take payment offers them. */
@@ -181,6 +190,12 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
     const day = key ? nextVisitDay(new Date(), x.what, d.category) : null;
     const later = key && d.upcoming.some((u) => !u.today && phoneKey(u.phone) === key);
     return key && day && !later ? `/app/bookings?for=${encodeURIComponent(key)}&on=${day}` : undefined;
+  };
+  // Who's doing each booking (staff calendars), on its card.
+  const slots: (Slot & { personName?: string })[] = [...d.appts, ...(d.earlier ?? [])].map((a) => ({ id: a.id, personId: a.personId, personName: a.personName, startsAt: a.at, endsAt: a.endsAt, firstName: a.first, service: a.service, status: a.status }));
+  const whoFor = (x: DayItem) => {
+    const s = slots.find((y) => y.id === x.bookingId);
+    return s ? <WhosDoingIt b={s} people={d.people} all={slots} locked={d.peopleLocked} /> : undefined;
   };
   const doneWith = (x: DayItem) => (message: string) => {
     const href = nextVisitHref(x);
@@ -304,6 +319,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
               onFinished={doneWith(x)}
               onKeepApart={keepApart}
               nextVisit={x.state === "done" ? nextVisitHref(x) : undefined}
+              who={whoFor(x)}
             />
           ))}
           {fullDay}
@@ -315,7 +331,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
               </h2>
               <p className="text-caption -mt-1.5 text-ink-muted">They came in, but the visit isn&apos;t closed. Close each one: say what they paid and when. Money paid before today stays on the day it was paid.</p>
               {earlierItems.map((x) => (
-                <DayRow key={x.key} x={{ ...x, earlier: true }} businessName={d.businessName} onTake={() => setOpen({ kind: "close", x })} onAdd={() => undefined} onRemind={() => undefined} onDone={said} />
+                <DayRow key={x.key} x={{ ...x, earlier: true }} businessName={d.businessName} onTake={() => setOpen({ kind: "close", x })} onAdd={() => undefined} onRemind={() => undefined} onDone={said} who={whoFor(x)} />
               ))}
             </div>
           )}

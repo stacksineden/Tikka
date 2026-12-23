@@ -1,0 +1,117 @@
+"use client";
+
+import { Check, Loader2, UserRound } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { setWhoAction } from "@/app/app/booking-people-actions";
+import { timeLabel } from "@/lib/bookings";
+import { clashOf, whoIsFree, type CalendarPerson, type Slot } from "@/lib/staff-calendar";
+import { Sheet } from "./Sheet";
+
+// "With Bisi" or "Who's doing it?" on a booking (docs/STAFF_CALENDARS.md): one tap opens the people, free
+// ones first, and one tap picks. Someone busy then is still pickable: the owner is asked once more.
+
+const PROBLEM: Record<string, string> = {
+  needs_plus: "Giving out bookings is part of Tikka Plus.",
+  no_person: "They're not on your list any more. Refresh and try again.",
+  cancelled: "This booking is cancelled.",
+};
+const has = (c: Slot) => `has ${c.firstName} at ${timeLabel(c.startsAt)}`;
+
+export function WhosDoingIt({ b, people, all, locked = false }: { b: Slot & { personName?: string }; people: CalendarPerson[]; all: Slot[]; /** Tikka Plus is over: names show, but aren't given out. */ locked?: boolean }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [sure, setSure] = useState<{ id: string; name: string; line: string } | null>(null);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  if (!people.length && !b.personName) return null;
+  if (locked && !b.personName) return null;
+  const clash = b.personId && (b.status === "booked" || b.status === "arrived") ? clashOf(b.personId, b.startsAt, b.endsAt, all, b.id) : null;
+
+  const close = () => (setOpen(false), setSure(null), setError(""));
+  const pick = (id: string | null, name: string, force = false) =>
+    start(async () => {
+      setError("");
+      const r = await setWhoAction(b.id, id, force).catch(() => ({ kind: "error" }) as Awaited<ReturnType<typeof setWhoAction>>);
+      if (r.kind === "busy" && r.clash && id) return setSure({ id, name, line: `${name} has ${r.clash.firstName} (${r.clash.service}) at ${timeLabel(r.clash.startsAt)}.` });
+      if (r.kind !== "saved") return setError(PROBLEM[r.kind] ?? "That didn't work. Try again.");
+      close();
+      router.refresh();
+    });
+
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={`text-label inline-flex min-h-11 w-fit items-center gap-1.5 text-left ${b.personName ? "text-ink" : "text-brand"}`}>
+        <UserRound size={16} className="shrink-0" aria-hidden="true" />
+        <span className="underline decoration-line-strong underline-offset-4">{b.personName ? `With ${b.personName}` : "Who's doing it?"}</span>
+      </button>
+      {clash && <p className="text-caption font-semibold text-gold-text">{b.personName} also {has(clash)}</p>}
+      {open && (
+        <Sheet open onClose={close} title={sure ? "Two at the same time?" : "Who's doing it?"} sub={sure ? undefined : `${b.firstName} · ${b.service} · ${timeLabel(b.startsAt)}`}>
+          {sure ? (
+            <div className="mt-4 grid gap-2">
+              <p className="text-body">{sure.line} Give them this one too?</p>
+              <button type="button" className="btn min-h-12" disabled={pending} onClick={() => pick(sure.id, sure.name, true)}>
+                {pending && <Loader2 size={18} className="animate-spin" aria-hidden="true" />} Yes, give it to {sure.name}
+              </button>
+              <button type="button" className="btn btn-secondary min-h-12" onClick={() => setSure(null)}>
+                Pick someone else
+              </button>
+            </div>
+          ) : (
+            <ul className="mt-4 divide-y divide-line overflow-hidden rounded-card border border-line">
+              {!locked &&
+                whoIsFree(people, b.startsAt, b.endsAt, all, b.id).map(({ person, clash: c }) => (
+                  <li key={person.id}>
+                    <button type="button" disabled={pending} aria-pressed={person.id === b.personId} onClick={() => (person.id === b.personId ? close() : pick(person.id, person.name))} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left active:bg-surface-sunken">
+                      <span className="text-body min-w-0 font-semibold">{person.name}</span>
+                      <span className={`text-caption inline-flex shrink-0 items-center gap-1 ${c ? "text-ink-muted" : "font-semibold text-success"}`}>
+                        {c ? has(c).replace(/^h/, "H") : "Free"}
+                        {person.id === b.personId && <Check size={18} className="text-brand" aria-hidden="true" />}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              {b.personName && (
+                <li>
+                  <button type="button" disabled={pending} onClick={() => pick(null, "")} className="text-body flex min-h-14 w-full items-center px-4 text-left text-ink-muted active:bg-surface-sunken">
+                    Take {b.personName} off this booking
+                  </button>
+                </li>
+              )}
+            </ul>
+          )}
+          <p role="alert" className="text-caption mt-2 min-h-5 text-danger">
+            {error}
+          </p>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+/** The same question on Add a booking, once a time is picked. Optional; says so when they're busy then. */
+export function WhoPicker({ people, startsAt, minutes, all, value, onChange }: { people: CalendarPerson[]; startsAt: string; minutes: number; all: Slot[]; value: string | null; onChange: (id: string | null) => void }) {
+  const list = whoIsFree(people, startsAt, new Date(Date.parse(startsAt) + minutes * 60_000).toISOString(), all);
+  const picked = list.find((x) => x.person.id === value);
+  return (
+    <div className="grid gap-2">
+      <span className="text-label">
+        Who&apos;s doing it? <span className="font-normal text-ink-muted">(optional)</span>
+      </span>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Who's doing it">
+        {list.map(({ person, clash }) => (
+          <button key={person.id} type="button" aria-pressed={person.id === value} onClick={() => onChange(person.id === value ? null : person.id)} className={`min-h-11 rounded-pill border px-4 text-sm font-semibold ${person.id === value ? "border-brand bg-brand text-on-brand" : "border-line bg-surface-raised text-ink"}`}>
+            {person.name}
+            <span className="ml-1.5 font-normal opacity-80">{clash ? "busy" : "free"}</span>
+          </button>
+        ))}
+      </div>
+      {picked?.clash && (
+        <p className="text-caption text-gold-text">
+          {picked.person.name} {has(picked.clash)}. You can still give them this one.
+        </p>
+      )}
+    </div>
+  );
+}

@@ -7,7 +7,7 @@ import { fullDaysAhead } from "@/lib/full-days";
 import { FullDayCard } from "./FullDayCard";
 import { billLine, bookingBill, openBookingFor, takenOn } from "@/lib/bill";
 import { needsChoice, priceBooking } from "@/lib/booking-price";
-import { getBookings } from "@/lib/bookings-data";
+import { getBookingPeople, getBookings } from "@/lib/bookings-data";
 import { dayLabel, timeLabel, todayKey, watInstant, watParts } from "@/lib/bookings";
 import { getLedger } from "@/lib/ledger-data";
 import { getClients } from "@/lib/clients-data";
@@ -49,7 +49,7 @@ import { newExperience } from "@/lib/experience";
 import { dbPlusState } from "@/lib/plus-db";
 import { lastDayLabel } from "@/lib/promo";
 import { priceLabel } from "@/lib/pricing";
-import { plusDaysLeft } from "@/lib/plus";
+import { plusDaysLeft, plusUnlocked } from "@/lib/plus";
 import { dbGetFeePayer } from "@/lib/customer-fee-db";
 import { TrackOnce } from "@/components/analytics/TrackOnce";
 import { EVENTS } from "@/lib/analytics";
@@ -146,6 +146,9 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       id: b.id,
       viewToken: b.viewToken,
       at: b.startsAt,
+      endsAt: b.endsAt,
+      personId: b.personId,
+      personName: b.personName,
       time: timeLabel(b.startsAt),
       first: who(b.phone, b.firstName),
       phone: b.phone,
@@ -167,6 +170,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   };
 
   const data: TodayData = {
+    people: await getBookingPeople(user),
+    peopleLocked: !plusUnlocked(business, now),
     rewards: rewardsByPhone,
     payLinks: limit.ready,
     greetingName: user.name && user.name !== "there" ? user.name : "",

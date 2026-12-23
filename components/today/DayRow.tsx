@@ -10,7 +10,7 @@ import Link from "next/link";
 import { reviewAskMessage } from "@/lib/bookings";
 import { looksLikePayment } from "@/lib/bill";
 import { whatsappLink } from "@/lib/booking";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { addToBookingAction, addToSaleAction, arrivedAction, attachSaleAction, paidAction, payBalanceAction, payLinkTodayAction, removeSaleAction, setSaleTotalAction } from "@/app/app/today-actions";
 import { countPackageVisitAction } from "@/app/app/package-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
@@ -115,7 +115,10 @@ export function DayRow({
   onFinished,
   onKeepApart,
   nextVisit,
+  who,
 }: {
+  /** "With Bisi" or "Who's doing it?" (staff calendars), on bookings. */
+  who?: ReactNode;
   x: DayItem;
   /** Loyalty rewards waiting for them: shown on the card, offered at Take payment. */
   rewards?: LoyaltyOffer[];
@@ -182,6 +185,7 @@ export function DayRow({
             {x.kind === "walkin" && <span className="text-caption ml-1.5 font-normal text-ink-muted">walk-in</span>}
           </b>
           <span className="text-caption text-ink-muted">{x.what}</span>
+          {who}
           {x.homeArea && (
             <span className="text-caption inline-flex items-center gap-1 text-brand">
               <Car size={12} aria-hidden="true" /> Home visit · {x.homeArea}
