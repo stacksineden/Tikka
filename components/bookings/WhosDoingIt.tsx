@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { setWhoAction } from "@/app/app/booking-people-actions";
 import { timeLabel } from "@/lib/bookings";
-import { clashOf, whoIsFree, type CalendarPerson, type Slot } from "@/lib/staff-calendar";
+import { clashOf, offLabel, offThen, whoIsFree, type CalendarPerson, type Slot } from "@/lib/staff-calendar";
 import { Sheet } from "./Sheet";
 
 // "With Bisi" or "Who's doing it?" on a booking (docs/STAFF_CALENDARS.md): one tap opens the people, free
@@ -28,12 +28,15 @@ export function WhosDoingIt({ b, people, all, locked = false }: { b: Slot & { pe
   if (locked && !b.personName) return null;
   const clash = b.personId && (b.status === "booked" || b.status === "arrived") ? clashOf(b.personId, b.startsAt, b.endsAt, all, b.id) : null;
 
+  const off = b.personId && b.status === "booked" ? offThen(people.find((p) => p.id === b.personId), b.startsAt, b.endsAt) : null;
+
   const close = () => (setOpen(false), setSure(null), setError(""));
   const pick = (id: string | null, name: string, force = false) =>
     start(async () => {
       setError("");
       const r = await setWhoAction(b.id, id, force).catch(() => ({ kind: "error" }) as Awaited<ReturnType<typeof setWhoAction>>);
       if (r.kind === "busy" && r.clash && id) return setSure({ id, name, line: `${name} has ${r.clash.firstName} (${r.clash.service}) at ${timeLabel(r.clash.startsAt)}.` });
+      if (r.kind === "off" && id) return setSure({ id, name, line: `${name} is off then.` });
       if (r.kind !== "saved") return setError(PROBLEM[r.kind] ?? "That didn't work. Try again.");
       close();
       router.refresh();
@@ -46,8 +49,13 @@ export function WhosDoingIt({ b, people, all, locked = false }: { b: Slot & { pe
         <span className="underline decoration-line-strong underline-offset-4">{b.personName ? `With ${b.personName}` : "Who's doing it?"}</span>
       </button>
       {clash && <p className="text-caption font-semibold text-gold-text">{b.personName} also {has(clash)}</p>}
+      {off && (
+        <p className="text-caption font-semibold text-gold-text">
+          {b.personName} is off {offLabel(off)}
+        </p>
+      )}
       {open && (
-        <Sheet open onClose={close} title={sure ? "Two at the same time?" : "Who's doing it?"} sub={sure ? undefined : `${b.firstName} · ${b.service} · ${timeLabel(b.startsAt)}`}>
+        <Sheet open onClose={close} title={sure ? "Are you sure?" : "Who's doing it?"} sub={sure ? undefined : `${b.firstName} · ${b.service} · ${timeLabel(b.startsAt)}`}>
           {sure ? (
             <div className="mt-4 grid gap-2">
               <p className="text-body">{sure.line} Give them this one too?</p>
@@ -61,12 +69,12 @@ export function WhosDoingIt({ b, people, all, locked = false }: { b: Slot & { pe
           ) : (
             <ul className="mt-4 divide-y divide-line overflow-hidden rounded-card border border-line">
               {!locked &&
-                whoIsFree(people, b.startsAt, b.endsAt, all, b.id).map(({ person, clash: c }) => (
+                whoIsFree(people, b.startsAt, b.endsAt, all, b.id).map(({ person, clash: c, off: o }) => (
                   <li key={person.id}>
                     <button type="button" disabled={pending} aria-pressed={person.id === b.personId} onClick={() => (person.id === b.personId ? close() : pick(person.id, person.name))} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left active:bg-surface-sunken">
                       <span className="text-body min-w-0 font-semibold">{person.name}</span>
-                      <span className={`text-caption inline-flex shrink-0 items-center gap-1 ${c ? "text-ink-muted" : "font-semibold text-success"}`}>
-                        {c ? has(c).replace(/^h/, "H") : "Free"}
+                      <span className={`text-caption inline-flex shrink-0 items-center gap-1 ${c || o ? "text-ink-muted" : "font-semibold text-success"}`}>
+                        {o ? "Off" : c ? has(c).replace(/^h/, "H") : "Free"}
                         {person.id === b.personId && <Check size={18} className="text-brand" aria-hidden="true" />}
                       </span>
                     </button>
@@ -100,14 +108,15 @@ export function WhoPicker({ people, startsAt, minutes, all, value, onChange }: {
         Who&apos;s doing it? <span className="font-normal text-ink-muted">(optional)</span>
       </span>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Who's doing it">
-        {list.map(({ person, clash }) => (
+        {list.map(({ person, clash, off }) => (
           <button key={person.id} type="button" aria-pressed={person.id === value} onClick={() => onChange(person.id === value ? null : person.id)} className={`min-h-11 rounded-pill border px-4 text-sm font-semibold ${person.id === value ? "border-brand bg-brand text-on-brand" : "border-line bg-surface-raised text-ink"}`}>
             {person.name}
-            <span className="ml-1.5 font-normal opacity-80">{clash ? "busy" : "free"}</span>
+            <span className="ml-1.5 font-normal opacity-80">{off ? "off" : clash ? "busy" : "free"}</span>
           </button>
         ))}
       </div>
-      {picked?.clash && (
+      {picked?.off && <p className="text-caption text-gold-text">{picked.person.name} is off then. You can still give them this one.</p>}
+      {picked?.clash && !picked.off && (
         <p className="text-caption text-gold-text">
           {picked.person.name} {has(picked.clash)}. You can still give them this one.
         </p>

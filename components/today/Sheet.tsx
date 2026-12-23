@@ -24,7 +24,9 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   return (
     <dialog
       ref={ref}
-      onClose={() => {
+      onClose={(e) => {
+        // React hands a sheet opened from inside this one's close up to here too: that isn't ours.
+        if (e.target !== e.currentTarget) return;
         if (quiet.current > 0) quiet.current--;
         else onClose();
       }}

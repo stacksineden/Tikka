@@ -17,11 +17,12 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/invit
 
   const invite = await getInvite(token);
   if (!invite || invite.state !== "open") return back(`/invite/${token}`);
-  if (String(claims.email ?? "").toLowerCase() !== invite.email.toLowerCase()) return back(`/invite/${token}?error=email`);
+  // Invited by name: the link itself is the key, used once. Invited by email: only that email.
+  if (!invite.person && String(claims.email ?? "").toLowerCase() !== invite.email.toLowerCase()) return back(`/invite/${token}?error=email`);
 
   const meta = (claims.user_metadata ?? {}) as { name?: string; full_name?: string };
   const name = (meta.name ?? meta.full_name ?? "Staff").split(" ")[0];
-  if (!(await acceptInvite(token, name, claims.sub))) return back(`/invite/${token}`);
+  if (!(await acceptInvite(token, name, claims.sub))) return back(`/invite/${token}?error=account`);
   await rememberRole(supabase, claims.sub);
   return back("/app/redeem");
 }

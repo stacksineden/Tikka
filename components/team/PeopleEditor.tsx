@@ -1,10 +1,13 @@
 "use client";
 
-import { Loader2, Plus } from "lucide-react";
+import { Check, Copy, Loader2, Plus } from "lucide-react";
 import { useState, useTransition } from "react";
-import { removePersonAction, savePersonAction } from "@/app/app/booking-people-actions";
+import { invitePersonAction, removePersonAction, savePersonAction } from "@/app/app/booking-people-actions";
 import { Sheet } from "@/components/bookings/Sheet";
+import { TimeOffCard } from "@/components/bookings/TimeOffCard";
+import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { Chip } from "@/components/today/Sheet";
+import { personInviteMessage } from "@/lib/staff-alert";
 import type { CalendarPerson } from "@/lib/staff-calendar";
 
 // Settings → Team → Who does the work (docs/STAFF_CALENDARS.md): names, and whose sign-in is whose.
@@ -19,9 +22,10 @@ const PROBLEM: Record<string, string> = {
 };
 const say = (kind: string) => PROBLEM[kind] ?? "That didn't work. Try again.";
 
-export function PeopleEditor({ people, signIns, me, locked }: { people: CalendarPerson[]; /** Staff who sign in. */ signIns: { userId: string; name: string }[]; me: { userId: string; name: string }; locked: boolean }) {
+export function PeopleEditor({ people, signIns, me, locked, business }: { business: string; people: CalendarPerson[]; /** Staff who sign in. */ signIns: { userId: string; name: string }[]; me: { userId: string; name: string }; locked: boolean }) {
   const [name, setName] = useState("");
   const [edit, setEdit] = useState<CalendarPerson | null>(null);
+  const [invite, setInvite] = useState<{ p: CalendarPerson; link?: string } | null>(null);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [pending, start] = useTransition();
@@ -33,7 +37,17 @@ export function PeopleEditor({ people, signIns, me, locked }: { people: Calendar
       if (r.kind !== "saved") return setError(say(r.kind));
       setName("");
     });
-  const signInOf = (p: CalendarPerson) => (p.userId === me.userId ? "You" : signIns.find((s) => s.userId === p.userId) ? "Signs in and sees their own day" : "No sign-in");
+  const signInOf = (p: CalendarPerson) => (p.userId === me.userId ? "You" : signIns.find((s) => s.userId === p.userId) ? "Joined · sees their own bookings" : p.invited ? "Invited · hasn't joined yet" : "Can't see their bookings yet");
+  const openInvite = (p: CalendarPerson) => {
+    setError("");
+    setNote("");
+    setInvite({ p });
+    start(async () => {
+      const r = await invitePersonAction(p.id).catch(() => ({ ok: false as const, error: say("") }));
+      if (r.ok) setInvite({ p, link: r.link });
+      else setError(r.error);
+    });
+  };
 
   return (
     <div className="mt-4 grid gap-3">
@@ -45,6 +59,11 @@ export function PeopleEditor({ people, signIns, me, locked }: { people: Calendar
                 <span className="text-body block truncate font-semibold">{p.name}</span>
                 <span className="text-caption block text-ink-muted">{signInOf(p)}</span>
               </span>
+              {!p.userId && (
+                <button type="button" className="btn min-h-11 shrink-0 px-4 text-label" onClick={() => openInvite(p)}>
+                  {p.invited ? "Send again" : "Invite"}
+                </button>
+              )}
               <button type="button" className="text-label min-h-11 px-2 text-brand" onClick={() => (setError(""), setNote(""), setEdit(p))} aria-label={`Change ${p.name}`}>
                 Change
               </button>
@@ -71,7 +90,7 @@ export function PeopleEditor({ people, signIns, me, locked }: { people: Calendar
           Add myself too
         </button>
       )}
-      {!edit && error && (
+      {!edit && !invite && error && (
         <p role="alert" className="text-caption font-semibold text-danger">
           {error}
         </p>
@@ -81,11 +100,28 @@ export function PeopleEditor({ people, signIns, me, locked }: { people: Calendar
           {note}
         </p>
       )}
+      {invite && (
+        <Sheet open onClose={() => setInvite(null)} title={`Invite ${invite.p.name}`}>
+          <div className="mt-4 grid gap-4">
+            <p className="text-body text-ink-muted">Send {invite.p.name} this link. Once they join, they see their own bookings, get told about new ones, and can add their days off. They never see customers&apos; numbers or your money.</p>
+            {error ? (
+              <p role="alert" className="text-body text-danger">
+                {error}
+              </p>
+            ) : invite.link ? (
+              <SendInvite name={invite.p.name} business={business} link={invite.link} />
+            ) : (
+              <Loader2 className="mx-auto my-3 animate-spin text-ink-muted" aria-label="Making the link" />
+            )}
+          </div>
+        </Sheet>
+      )}
       {edit && (
         <Sheet open onClose={() => setEdit(null)} title={edit.name}>
           <EditPerson
             key={edit.id}
-            p={edit}
+            // Fresh from the list, so a day off just added shows.
+            p={people.find((x) => x.id === edit.id) ?? edit}
             // Sign-ins nobody else on the list has.
             signIns={[...signIns, { userId: me.userId, name: `${me.name} (you)` }].filter((s) => !people.some((x) => x.id !== edit.id && x.userId === s.userId))}
             locked={locked}
@@ -138,13 +174,14 @@ function EditPerson({ p, signIns, locked, pending, error, onSave, onRemove }: { 
                 </Chip>
               ))}
             </div>
-            <span className="text-caption text-ink-muted">With one, they sign in on their own phone and see their own bookings. Invite them below first if they&apos;re not here.</span>
+            <span className="text-caption text-ink-muted">Inviting them by name sets this for you. Pick one only if they already sign in.</span>
           </div>
           <button type="button" className="btn min-h-12" disabled={pending || name.trim().length < 2} onClick={() => onSave(name, userId)}>
             {pending ? "Saving…" : "Save"}
           </button>
         </>
       )}
+      <TimeOffCard off={p.off ?? []} person={{ id: p.id, name: p.name }} />
       <button type="button" className="btn btn-ghost min-h-12 text-danger" disabled={pending} onClick={onRemove}>
         Take {p.name} off the list
       </button>
@@ -153,5 +190,32 @@ function EditPerson({ p, signIns, locked, pending, error, onSave, onRemove }: { 
         {error}
       </p>
     </div>
+  );
+}
+
+function SendInvite({ name, business, link }: { name: string; business: string; link: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
+      <a className="btn btn-lg w-full" href={`https://wa.me/?text=${encodeURIComponent(personInviteMessage(name, business, link))}`} target="_blank" rel="noopener noreferrer">
+        <ActionIcon kind="whatsapp" />
+        Send on WhatsApp
+      </a>
+      <button
+        type="button"
+        className="btn btn-secondary min-h-12"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(link);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1800);
+          } catch {}
+        }}
+      >
+        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+        <span aria-live="polite">{copied ? "Copied" : "Copy the link"}</span>
+      </button>
+      <p className="text-caption text-ink-muted">Only {name} should open it. It works once, for 7 days.</p>
+    </>
   );
 }

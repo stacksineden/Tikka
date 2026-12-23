@@ -1,6 +1,6 @@
 import { zoneFee } from "./travel";
-import { dbBookingPeople, dbMyBookingPerson, dbRemoveBookingPerson, dbSaveBookingPerson, dbSetBookingPerson, type PersonResult } from "./booking-people-db";
-import { clashOf, type CalendarPerson } from "./staff-calendar";
+import { dbBookingPeople, dbMyBookingPerson, dbRemoveBookingPerson, dbSaveBookingPerson, dbSetBookingPerson, dbMyTimeOff, dbAddTimeOff, dbRemoveTimeOff, type PersonResult } from "./booking-people-db";
+import { clashOf, offThen, type CalendarPerson, type TimeOff } from "./staff-calendar";
 import "server-only";
 
 import { randomBytes } from "node:crypto";
@@ -374,7 +374,7 @@ export async function getBookingPeople(user: Who): Promise<CalendarPerson[]> {
   const r = await demoFor(user, true);
   if ("err" in r) return [];
   if (!r.d) return dbBookingPeople(r.w.key).catch(() => []);
-  return (r.d.people ?? []).filter((p) => !p.removed).map(({ id, name, userId }) => ({ id, name, userId }));
+  return (r.d.people ?? []).filter((p) => !p.removed).map(({ id, name, userId, off }) => ({ id, name, userId, off: ahead(off) }));
 }
 
 /** The reader's own name on that list, or null: staff on it see their own day on Redeem. */
@@ -383,6 +383,39 @@ export async function getMyBookingPerson(user: Who): Promise<string | null> {
   if ("err" in r) return null;
   if (!r.d) return dbMyBookingPerson(r.w.key);
   return r.d.people?.find((p) => !p.removed && p.userId === user.id)?.name ?? null;
+}
+
+const ahead = (off?: TimeOff[]) => (off ?? []).filter((o) => Date.parse(o.endsAt) > Date.now()).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+
+/** The reader's own days off (staff on the list). */
+export async function getMyTimeOff(user: Who): Promise<TimeOff[]> {
+  const r = await demoFor(user, false);
+  if ("err" in r) return [];
+  if (!r.d) return dbMyTimeOff(r.w.key);
+  return ahead(r.d.people?.find((p) => !p.removed && p.userId === user.id)?.off);
+}
+
+/** Someone can't work then: themself (personId null), or anyone on the list when the owner says. */
+export async function addTimeOff(user: Who, personId: string | null, startsAt: string, endsAt: string): Promise<{ kind: string; id?: string; bookings?: number }> {
+  const r = await demoFor(user, false);
+  if ("err" in r || (personId && user.role !== "owner")) return { kind: "no_access" };
+  if (!r.d) return dbAddTimeOff(r.w.key, personId, startsAt, endsAt);
+  const p = r.d.people?.find((x) => !x.removed && (personId ? x.id === personId : x.userId === user.id));
+  if (!p) return { kind: "not_found" };
+  if (p.off?.some((o) => o.startsAt <= startsAt && o.endsAt >= endsAt)) return { kind: "already" };
+  const id = `off_${randomBytes(5).toString("hex")}`;
+  p.off = [...(p.off ?? []), { id, startsAt, endsAt }];
+  return { kind: "saved", id, bookings: r.d.bookings.filter((b) => b.personId === p.id && b.status === "booked" && b.startsAt < endsAt && b.endsAt > startsAt).length };
+}
+
+export async function removeTimeOff(user: Who, id: string): Promise<boolean> {
+  const r = await demoFor(user, false);
+  if ("err" in r) return false;
+  if (!r.d) return isDbId(id) && dbRemoveTimeOff(r.w.key, id);
+  const p = r.d.people?.find((x) => x.off?.some((o) => o.id === id) && (user.role === "owner" || x.userId === user.id));
+  if (!p) return false;
+  p.off = p.off!.filter((o) => o.id !== id);
+  return true;
 }
 
 export async function saveBookingPerson(user: Who, id: string | null, name: string, userId: string | null): Promise<PersonResult> {
@@ -426,12 +459,15 @@ export async function setBookingPerson(user: Who, bookingId: string, personId: s
   if (!b || b.status === "held") return { kind: "not_found" };
   if (b.status === "cancelled") return { kind: "cancelled" };
   if (personId) {
-    if (!r.d.people?.some((p) => p.id === personId && !p.removed)) return { kind: "no_person" };
+    const p = r.d.people?.find((x) => x.id === personId && !x.removed);
+    if (!p) return { kind: "no_person" };
+    if (!force && offThen(p, b.startsAt, b.endsAt)) return { kind: "off" };
     const c = force ? null : clashOf(personId, b.startsAt, b.endsAt, r.d.bookings, b.id);
     if (c) return { kind: "busy", clash: { firstName: c.firstName, service: c.service, startsAt: c.startsAt } };
   }
+  const was = b.personId;
   b.personId = personId ?? undefined;
-  return { kind: "saved" };
+  return { kind: "saved", was };
 }
 
 /** The settings, blocked times and each service's length. */

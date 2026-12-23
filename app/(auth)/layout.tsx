@@ -2,6 +2,9 @@ import { Logo } from "@/components/site/Logo";
 import Link from "next/link";
 import { HeroDemo } from "@/components/landing/HeroDemo";
 import { dbTransfersPublic } from "@/lib/payouts-db";
+import { APP_METADATA } from "@/lib/splash";
+
+export const metadata = APP_METADATA;
 
 export default async function AuthLayout({ children }: LayoutProps<"/">) {
   const transfers = await dbTransfersPublic().catch(() => false);

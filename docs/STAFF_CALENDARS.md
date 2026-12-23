@@ -22,6 +22,17 @@ A salon with three stylists sees that Bisi has the 2pm and Tola is free, and eac
 - **Taking someone off** clears their name from bookings still to come and keeps it on past ones. Removing a staff sign-in keeps the person.
 - **Tikka Plus** is needed to add people and give out bookings. When it ends, names already there stay, and taking a name off always works.
 
+## Staff look after their own day (second part, 23 Dec 2026)
+
+`supabase/migrations/20261231840000_staff_own_day.sql`, test 180.
+
+1. **Invite by name.** Settings → Team → **Invite** next to a name opens the owner's WhatsApp with a written message and one link. No email needed: whoever opens the link first joins, once, within 7 days, and their sign-in is put on their name by itself. Sending again sends the same link. Taking the name off the list kills the link. Counts towards the staff limit like an email invite.
+2. **Their day comes first.** Staff on the list open on "Hi Tola": alerts, their bookings today and the next 7 days, their days off, then the code box. A scanned Tikka still opens on its code.
+3. **Alerts on their phone** when the owner gives them a booking, moves it, cancels it or gives it to someone else, and when the customer moves or cancels it. First name, service and time, never a number. Kept in `staff_push_subscriptions`, apart from the owners' phones, so owners' alerts can never reach staff. Leaving the team stops them.
+4. **Days off.** Staff add a day, several days or some hours, only for themselves; the owner can for anyone (Change → days off). The owner gets a push ("Tola is off Fri 26 Dec", and how many bookings they have then). The person shows as **Off** when giving out a booking, and Tikka asks before giving them one. A booking they already have stays theirs, with a note on its card, until the owner gives it to someone else.
+
+Days off don't change the times customers can book: how many customers at once does that.
+
 ## Not in this part
 
-Customers choosing their stylist, each person's own days off, and an alert to staff when they're given a booking.
+Customers choosing their stylist.

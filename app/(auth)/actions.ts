@@ -1,5 +1,6 @@
 "use server";
 
+import { dbNoteInviteEmail } from "@/lib/team-db";
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -140,15 +141,18 @@ export async function acceptStaffInvite(token: string, _prev: FormState, form: F
   const name = String(form.get("name") ?? "").trim();
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
-  if (!name) return { error: "Tell us your name, so the owner knows who redeemed.", fields: { name } };
-  if (password.length < 8) return { error: "Use at least 8 characters for your password.", fields: { name } };
+  if (!name) return { error: "Tell us your name, so the owner knows who redeemed.", fields: { name, email } };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter your email address.", fields: { name, email } };
+  if (password.length < 8) return { error: "Use at least 8 characters for your password.", fields: { name, email } };
+  // Invited by name: remember the email, so confirming it brings them back to this invite.
+  await dbNoteInviteEmail(token, email).catch(() => {});
 
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: { data: { name }, emailRedirectTo: callbackUrl(accept) },
   });
-  if (error) return { error: authError(error, "We couldn't create your account. Try again in a minute."), fields: { name } };
+  if (error) return { error: authError(error, "We couldn't create your account. Try again in a minute."), fields: { name, email } };
   if (data.user && data.user.identities?.length === 0) {
     redirect(`/sign-in?next=${encodeURIComponent(accept)}&notice=existing`);
   }

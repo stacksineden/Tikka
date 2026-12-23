@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 // Makes the dashboard installable ("Add to Home Screen"), which iPhones need for new lead alerts.
-// Opens straight into the dashboard, full screen. Colours are the Tikka tokens (night, surface).
+// Opens straight into the dashboard, full screen. Colour is the Tikka token (night).
 const SHORTCUT_ICON = { src: "/brand/tikka-app-icon-192.png", sizes: "192x192", type: "image/png" };
 
 export default function manifest(): MetadataRoute.Manifest {
@@ -9,10 +9,13 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Tikka",
     short_name: "Tikka",
     description: "Your Tikka dashboard: today, bookings, customers and money.",
-    start_url: "/app",
+    // The logo page (scripts/make-splash.mjs), which goes on to /app: never a white screen while the
+    // dashboard loads. `id` stays what it was, so phones know it's the same app.
+    id: "/app",
+    start_url: "/open.html",
     scope: "/",
     display: "standalone",
-    background_color: "#FAF7F2",
+    background_color: "#1B1440",
     theme_color: "#1B1440",
     icons: [
       { src: "/brand/tikka-app-icon-192.png", sizes: "192x192", type: "image/png" },

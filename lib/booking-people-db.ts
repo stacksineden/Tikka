@@ -1,5 +1,5 @@
 import "server-only";
-import type { CalendarPerson } from "./staff-calendar";
+import type { CalendarPerson, TimeOff } from "./staff-calendar";
 import { createClient } from "./supabase/server";
 
 // The people who do the work, for real businesses (20261231820000_staff_calendars.sql). Who may do what is checked in SQL.
@@ -7,11 +7,16 @@ import { createClient } from "./supabase/server";
 export interface PersonResult {
   kind: string;
   id?: string;
+  /** Saved: who had the booking before. */
+  was?: string;
   /** Taken off: how many bookings to come now have nobody on them. */
   cleared?: number;
   /** Busy: the booking they already have then. */
   clash?: { firstName: string; service: string; startsAt: string };
 }
+
+type OffRow = { id: string; starts_at: string; ends_at: string };
+const offOf = (rows?: OffRow[] | null): TimeOff[] => (rows ?? []).map((o) => ({ id: o.id, startsAt: o.starts_at, endsAt: o.ends_at }));
 
 async function call(fn: string, args: Record<string, unknown>): Promise<PersonResult> {
   const sb = await createClient();
@@ -21,6 +26,7 @@ async function call(fn: string, args: Record<string, unknown>): Promise<PersonRe
   return {
     kind: String(r.kind),
     id: (r.id as string | null) ?? undefined,
+    was: (r.was as string | null) ?? undefined,
     cleared: r.cleared == null ? undefined : Number(r.cleared),
     clash: r.kind === "busy" ? { firstName: String(r.first_name), service: String(r.service), startsAt: String(r.starts_at) } : undefined,
   };
@@ -30,7 +36,7 @@ export async function dbBookingPeople(businessId: string): Promise<CalendarPerso
   const sb = await createClient();
   const { data, error } = await sb.rpc("booking_people", { p_business: businessId });
   if (error) throw new Error(error.message);
-  return ((data as { id: string; name: string; user_id: string | null }[] | null) ?? []).map((p) => ({ id: p.id, name: p.name, userId: p.user_id ?? undefined }));
+  return ((data as { id: string; name: string; user_id: string | null; off?: OffRow[]; invited?: boolean }[] | null) ?? []).map((p) => ({ id: p.id, name: p.name, userId: p.user_id ?? undefined, off: offOf(p.off), invited: !!p.invited }));
 }
 
 export const dbSaveBookingPerson = (businessId: string, id: string | null, name: string, userId: string | null) =>
@@ -43,4 +49,25 @@ export async function dbMyBookingPerson(businessId: string): Promise<string | nu
   const sb = await createClient();
   const { data, error } = await sb.rpc("my_booking_person", { p_business: businessId });
   return error ? null : ((data as string | null) ?? null);
+}
+
+/* ------------------------------------------ staff look after their own day (20261231840000_staff_own_day.sql) */
+
+export async function dbMyTimeOff(businessId: string): Promise<TimeOff[]> {
+  const sb = await createClient();
+  const { data } = await sb.rpc("my_time_off", { p_business: businessId });
+  return offOf(data as OffRow[] | null);
+}
+
+/** personId null: the reader themself. */
+export async function dbAddTimeOff(businessId: string, personId: string | null, startsAt: string, endsAt: string): Promise<{ kind: string; id?: string; bookings?: number }> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("add_time_off", { p_business: businessId, p_person: personId, p_from: startsAt, p_to: endsAt });
+  return error || !data ? { kind: "error" } : (data as { kind: string; id?: string; bookings?: number });
+}
+
+export async function dbRemoveTimeOff(businessId: string, id: string): Promise<boolean> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("remove_time_off", { p_business: businessId, p_off: id });
+  return !error && data === true;
 }

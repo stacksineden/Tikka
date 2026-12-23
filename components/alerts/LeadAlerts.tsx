@@ -2,7 +2,7 @@
 
 import { BellRing, Check, Loader2, Share, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { followUpNudgeStateAction, middayCheckinStateAction, morningBriefStateAction, setMorningBriefAction, setFollowUpNudgeAction, pushStateAction, removePushAction, savePushAction, setMiddayCheckinAction, setTomorrowReminderAction, testPushAction, tomorrowReminderStateAction } from "@/app/push-actions";
+import { followUpNudgeStateAction, middayCheckinStateAction, morningBriefStateAction, setMorningBriefAction, setFollowUpNudgeAction, pushStateAction, removePushAction, removeStaffPushAction, savePushAction, saveStaffPushAction, staffPushStateAction, setMiddayCheckinAction, setTomorrowReminderAction, testPushAction, tomorrowReminderStateAction } from "@/app/push-actions";
 
 // New lead alerts on the owner's phone (web push). Owners only; the server checks again.
 // - Android (and desktop Chrome, Edge, Firefox): Turn on alerts → the phone asks Allow → done.
@@ -49,7 +49,11 @@ async function registration(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.ready;
 }
 
-function useLeadAlerts(vapidKey: string) {
+/** Whose alerts: the owner's (new leads, money…), or a staff member's own bookings. */
+const OWNER = { state: pushStateAction, save: savePushAction, remove: removePushAction };
+const STAFF = { state: staffPushStateAction, save: saveStaffPushAction, remove: removeStaffPushAction };
+
+function useLeadAlerts(vapidKey: string, acts: typeof OWNER = OWNER) {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string>();
@@ -64,7 +68,7 @@ function useLeadAlerts(vapidKey: string) {
         const reg = await registration();
         const sub = await reg.pushManager.getSubscription();
         if (!sub) return live && setState("off");
-        const { on } = await pushStateAction(sub.endpoint);
+        const { on } = await acts.state(sub.endpoint);
         if (live) setState(on ? "on" : "off");
       } catch {
         if (live) setState("off");
@@ -73,7 +77,7 @@ function useLeadAlerts(vapidKey: string) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [acts]);
 
   const turnOn = useCallback(async () => {
     setBusy(true);
@@ -87,7 +91,7 @@ function useLeadAlerts(vapidKey: string) {
       const reg = await registration();
       const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(vapidKey) }));
       const json = sub.toJSON();
-      const r = await savePushAction({ endpoint: sub.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth });
+      const r = await acts.save({ endpoint: sub.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth });
       if (r.ok) setState("on");
       else setNote(r.reason === "not_owner" ? "Only the business owner can turn on lead alerts." : "That didn't go through. Try again.");
     } catch {
@@ -95,7 +99,7 @@ function useLeadAlerts(vapidKey: string) {
     } finally {
       setBusy(false);
     }
-  }, [vapidKey]);
+  }, [vapidKey, acts]);
 
   const turnOff = useCallback(async () => {
     setBusy(true);
@@ -104,7 +108,7 @@ function useLeadAlerts(vapidKey: string) {
       const reg = await registration();
       const sub = await reg.pushManager.getSubscription();
       if (sub) {
-        await removePushAction(sub.endpoint);
+        await acts.remove(sub.endpoint);
         await sub.unsubscribe();
       }
       setState("off");
@@ -113,7 +117,7 @@ function useLeadAlerts(vapidKey: string) {
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [acts]);
 
   const test = useCallback(async () => {
     setBusy(true);
@@ -385,5 +389,52 @@ function ReminderSwitch({ kind }: { kind: keyof typeof REMINDERS }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** Staff on the owner's list: told about their own bookings (given, moved, cancelled) on this phone. */
+export function StaffAlertsCard({ vapidKey }: { vapidKey: string }) {
+  const { state, busy, note, turnOn, turnOff } = useLeadAlerts(vapidKey, STAFF);
+  if (state === "loading") return null;
+  if (state === "on")
+    return (
+      <p className="text-caption flex flex-wrap items-center gap-x-2 text-ink-muted">
+        <BellRing size={16} className="shrink-0 text-success" aria-hidden="true" />
+        We&apos;ll tell this phone about your bookings.
+        <button type="button" className="min-h-11 underline underline-offset-4" disabled={busy} onClick={turnOff}>
+          Turn off
+        </button>
+      </p>
+    );
+  return (
+    <aside aria-label="Alerts about your bookings" className="grid gap-3 rounded-card bg-brand-soft p-4">
+      <h2 className="text-title flex items-center gap-2 text-[17px] leading-6">
+        <BellRing size={20} className="shrink-0 text-brand" aria-hidden="true" />
+        Know when you get a booking
+      </h2>
+      {state === "ios-install" ? (
+        <>
+          <p className="text-body">On an iPhone, add Tikka to your home screen first. It takes a minute.</p>
+          <IosSteps />
+        </>
+      ) : state === "denied" ? (
+        <p className="text-body">{denied()}</p>
+      ) : state === "unsupported" ? (
+        <p className="text-body">{UNSUPPORTED}</p>
+      ) : (
+        <>
+          <p className="text-body">We&apos;ll tell this phone when you&apos;re given a booking, or one of yours is moved or cancelled.</p>
+          <button type="button" className="btn min-h-12 w-full" disabled={busy} onClick={turnOn}>
+            {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
+            Turn on alerts
+          </button>
+        </>
+      )}
+      {note && (
+        <p role="alert" className="text-caption font-semibold text-danger">
+          {note}
+        </p>
+      )}
+    </aside>
   );
 }
