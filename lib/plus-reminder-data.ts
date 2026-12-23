@@ -5,6 +5,7 @@ import "server-only";
 // VAPID keys; without them nothing goes. Never throws.
 
 import webpush from "web-push";
+import { assistantName } from "./assistant-name";
 import { pushConfigured } from "./push";
 import { plusReminderText, type PlusReminderKind } from "./plus-reminder";
 import { adminClient } from "./supabase/admin";
@@ -22,7 +23,8 @@ export async function sendPlusReminders(): Promise<number> {
       if (!r.subscriptions?.length) continue;
       const { data: fresh } = await admin.rpc("plus_reminder_sent", { p_business: r.business_id, p_kind: r.kind, p_until: r.plus_until });
       if (fresh !== true) continue;
-      const alert = plusReminderText(r.kind, Number(r.drops_left ?? 0));
+      const { data: biz } = await admin.from("businesses").select("assistant_name").eq("id", r.business_id).maybeSingle();
+      const alert = plusReminderText(r.kind, Number(r.drops_left ?? 0), assistantName({ assistantName: biz?.assistant_name ?? undefined }));
       let got = 0;
       for (const s of r.subscriptions) {
         try {

@@ -33,6 +33,8 @@ export async function saveQuoteAction(id: string | null, input: QuoteInput, requ
     parts: (Array.isArray(input.parts) ? input.parts : []).slice(0, 5).map((p) => ({ kobo: Math.round(Number(p?.kobo) || 0), due: String(p?.due ?? "").slice(0, 10) })),
     note: input.note ? String(input.note).slice(0, 300) : undefined,
     days: Math.round(Number(input.days) || 7),
+    team: Array.isArray(input.team) ? input.team.slice(0, 13).map((t) => ({ memberId: String(t?.memberId ?? ""), kobo: Math.round(Number(t?.kobo) || 0) })) : undefined,
+    showTeam: input.showTeam !== false,
   });
   // Answering a bride's request: it leaves "Asked for a quote".
   if (r.kind === "saved" && requestId) await closeQuoteRequest(user, b, String(requestId), r.id);

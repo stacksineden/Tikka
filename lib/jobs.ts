@@ -8,12 +8,13 @@
 // (jobs carry customers' numbers, rule 4).
 
 import { timeLabel, watParts } from "./bookings";
+import type { TeamNudge } from "./circle";
 import type { FollowUp } from "./follow-up";
 import { daysBetween, dueLabel, nextStep, partText, planSteps, type PayPlan } from "./quote-parts";
 import type { PackageNudge } from "./packages";
 import type { OpeningHours } from "./types";
 
-export type JobKind = "payments" | "quotes" | "started" | "owed" | "part" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet" | "setup" | "report" | "package";
+export type JobKind = "payments" | "quotes" | "started" | "owed" | "part" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet" | "setup" | "report" | "package" | "team";
 
 /** A job's "done" as recorded: job_marks for the kinds new here, follow_up_marks for Follow up's. */
 export interface JobMark {
@@ -58,6 +59,8 @@ export interface JobsInput {
   payments: number;
   /** Brides who asked for a quote from the page and haven't had one (lib/quote-requests.ts), newest first. */
   quoteRequests?: { name: string; service: string }[];
+  /** Teams on quotes that need the owner (teamJobs() in lib/circle.ts). They go when it's sorted. */
+  team?: TeamNudge[];
   /** Balances still owed, from the sale. Today's own visits are left out (Your day takes them). */
   owed: { saleId: string; phone?: string; name: string; item: string; owedKobo: number; at: string; linkWaiting: boolean }[];
   /** Bookings paid in parts (Tikka Plus, lib/quote-parts.ts): their next payment is asked for from 3 days before. */
@@ -150,6 +153,9 @@ export function jobs(input: JobsInput): Job[] {
       action: "Open",
       count: asked.length,
     });
+
+  // 2'. Teams (lib/circle.ts): someone can't make it, hasn't answered, or is waiting to be paid.
+  for (const t of input.team ?? []) out.push({ id: `team:${t.id}`, kind: "team", title: t.title, detail: t.detail, href: t.href, action: "Open" });
 
   // 2a. Gave their details on the page and didn't finish booking: warm, so message them soon.
   for (const f of input.followUps.filter((x) => x.kind === "started"))

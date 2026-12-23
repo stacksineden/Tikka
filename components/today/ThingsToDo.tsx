@@ -78,7 +78,7 @@ export function ThingsToDo({ jobs, spark = false, plus = true, assistant = "Spar
       <p className="text-caption flex items-start gap-2 rounded-md bg-surface-sunken px-3 py-2 text-ink-muted">
         <Sparkles size={16} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
         <span>
-          <b className="text-ink">Spark, your assistant in Tikka Plus</b>, finds every job each day and writes the messages.
+          <b className="text-ink">{assistant}, your assistant in Tikka Plus</b>, finds every job each day and writes the messages.
         </span>
       </p>
       )}
@@ -106,7 +106,7 @@ export function ThingsToDo({ jobs, spark = false, plus = true, assistant = "Spar
         <Link href="/app/plus" className="flex min-h-14 items-center gap-3 rounded-md border border-line bg-brand-soft px-3 py-2.5">
           <Sparkles size={18} className="shrink-0 text-brand" aria-hidden="true" />
           <span className="text-body min-w-0 flex-1">
-            <b>Spark found {locked === 1 ? "1 more job" : `${locked} more jobs`} for you today.</b> See them all, with the messages written, on Tikka Plus.
+            <b>{assistant} found {locked === 1 ? "1 more job" : `${locked} more jobs`} for you today.</b> See them all, with the messages written, on Tikka Plus.
           </span>
           <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
         </Link>

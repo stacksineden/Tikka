@@ -60,6 +60,8 @@ import { paystackMode } from "@/lib/paystack";
 import { takeDeposits } from "@/lib/take-deposits";
 import { TakeDepositsCard } from "./TakeDepositsCard";
 import { getLoyalty, waitingRewards } from "@/lib/loyalty-data";
+import { teamJobs } from "@/lib/circle";
+import { getQuotes } from "@/lib/quotes-data";
 import { getPlusValue } from "@/lib/plus-value-data";
 import { PlusValueLine } from "@/components/plus/PlusValue";
 
@@ -195,7 +197,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       })),
     walkIns: ledger.sales
       // Buying a package isn't a visit: its money is in "came in today" and End of day.
-      .filter((s) => !s.bookingId && !s.packageId && isToday(s.at))
+      .filter((s) => !s.bookingId && !s.packageId && !s.teamJob && isToday(s.at))
       .map((s) => ({
         id: s.id,
         at: s.at,
@@ -317,6 +319,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           businessName: business.name,
           link: `${siteUrl()}/${business.slug}`,
           payments: transfers.length + maybePaid.length + partPaid.length,
+          team: teamJobs(await getQuotes(user, business).catch(() => []), now),
           quoteRequests: (await getQuoteRequests(user, business).catch(() => [])).map((r) => ({ name: r.firstName, service: r.service })),
           owed: owedList(ledger).map(({ sale, owedKobo }) => ({ saleId: sale.id, phone: sale.phone, name: who(sale.phone, sale.name), item: sale.item, owedKobo, at: sale.at, linkWaiting: linkWaiting.has(sale.id) })),
           packages: packageNudges(
@@ -429,7 +432,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         {plusEnding && (
           <Link href="/app/plus" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
             <span className="text-body min-w-0 flex-1">
-              <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep Spark&apos;s full list, your drops and your loyalty card going.
+              <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep {assistantName(business)}&apos;s full list, your drops and your loyalty card going.
             </span>
             <span className="text-label shrink-0 text-brand">Renew</span>
           </Link>

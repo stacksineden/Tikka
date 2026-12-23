@@ -8,9 +8,13 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { connection } from "next/server";
-import { demoBookQuote, demoQuoteBooking, demoQuoteTaken } from "./bookings-data";
+import { demoBookQuote, demoQuoteBooking, demoQuoteTaken, getBookings } from "./bookings-data";
+import { teamKobo, type TeamRow } from "./circle";
+import { demoSetTeam, type DemoTeamRow } from "./circle-demo";
 import { getBusiness, getBusinessBySlug, isDbId } from "./data";
 import { naira } from "./format";
+import { getLedger } from "./ledger-data";
+import { paidOf } from "./ledger";
 import type { QuotePart } from "./quote-parts";
 import { paystackMode } from "./paystack";
 import { demoAllowed } from "./session";
@@ -21,15 +25,18 @@ import type { Business, SessionUser } from "./types";
 
 type Owner = Pick<SessionUser, "id" | "role">;
 
-interface DemoQuote extends Omit<Quote, "status" | "bookingId" | "bookingToken" | "sentIt"> {
+export interface DemoQuote extends Omit<Quote, "status" | "bookingId" | "bookingToken" | "sentIt" | "team" | "job"> {
+  rows: DemoTeamRow[];
   ownerId: string;
   phone: string;
   cancelledAt?: string;
 }
 
-const demo: Map<string, DemoQuote> = ((globalThis as { __tikkaQuotes?: Map<string, DemoQuote> }).__tikkaQuotes ??= new Map());
+export const demoQuotes: Map<string, DemoQuote> = ((globalThis as { __tikkaQuotes?: Map<string, DemoQuote> }).__tikkaQuotes ??= new Map());
 
-function demoStatus(q: DemoQuote): Pick<Quote, "status" | "bookingId" | "bookingToken"> {
+const demo = demoQuotes;
+
+export function demoStatus(q: DemoQuote): Pick<Quote, "status" | "bookingId" | "bookingToken"> {
   const b = demoQuoteBooking(q.ownerId, q.id);
   if (b) return { status: "booked", bookingId: b.id, bookingToken: b.token };
   if (q.cancelledAt) return { status: "cancelled" };
@@ -37,7 +44,29 @@ function demoStatus(q: DemoQuote): Pick<Quote, "status" | "bookingId" | "booking
   return { status: "waiting" };
 }
 
-const detailOf = (lines: QuoteLine[]) => lines.map((l) => `${l.label} ${naira(l.kobo / 100)}`).join(" · ");
+const live = (q: DemoQuote) => q.rows.filter((r) => !r.removed);
+/** A team is one price: what's included is listed without anyone's amount. */
+const detailOf = (q: DemoQuote) => (live(q).length ? [...q.lines.map((l) => l.label), ...live(q).map((r) => r.does)] : q.lines.map((l) => `${l.label} ${naira(l.kobo / 100)}`)).join(" · ");
+
+/** The demo's quote as the owner sees it: the booking it became, and answers for that day only. */
+async function demoView(user: Owner, q: DemoQuote): Promise<Quote> {
+  const { rows, ...rest } = q;
+  const st = demoStatus(q);
+  let job: Quote["job"] = null;
+  if (st.bookingId) {
+    const [bookings, ledger] = await Promise.all([getBookings(user, new Date(Date.now() - 400 * 86_400_000), new Date(Date.now() + 1100 * 86_400_000)), getLedger(user)]);
+    const b = bookings.find((x) => x.id === st.bookingId);
+    if (b) job = { startsAt: b.startsAt, endsAt: b.endsAt, priceKobo: b.priceKobo ?? q.totalKobo, paidKobo: (b.depositPaidKobo ?? 0) + ledger.sales.filter((s) => s.bookingId === b.id).reduce((n, s) => n + paidOf(s), 0) };
+  }
+  const at = job?.startsAt ?? q.startsAt;
+  const team = rows
+    .filter((r) => !r.removed)
+    .map((r): TeamRow => {
+      const again = !!r.answer && !r.paidAt && r.answerFor !== at;
+      return { id: r.id, memberId: r.memberId, name: r.name, does: r.does, phone: r.phone, kobo: r.kobo, token: r.token, paidAt: r.paidAt, onTikka: r.onTikka, ...(again ? {} : { askedAt: r.askedAt, answer: r.answer, toldAt: r.toldAt }) };
+    });
+  return { ...rest, ...st, team, job };
+}
 
 interface QuoteRow {
   id: string;
@@ -62,6 +91,9 @@ interface QuoteRow {
   booking_token?: string;
   sent_it?: boolean;
   taken?: boolean;
+  team?: { id: string; member_id: string; name: string; does: string; phone: string; kobo: number; token: string; asked_at: string | null; answer: "in" | "out" | null; told_at: string | null; paid_at: string | null; on_tikka: boolean }[];
+  show_team?: boolean;
+  job?: { starts_at: string; ends_at: string; price_kobo: number; paid_kobo: number } | null;
 }
 
 function fromRow(r: QuoteRow): Quote {
@@ -70,6 +102,12 @@ function fromRow(r: QuoteRow): Quote {
     minutes: r.minutes, place: r.place ?? undefined, lines: Array.isArray(r.lines) ? r.lines : [], totalKobo: r.total_kobo,
     depositKobo: r.deposit_kobo, parts: Array.isArray(r.parts) ? r.parts : [], note: r.note ?? undefined, validUntil: r.valid_until, sentAt: r.sent_at ?? undefined,
     createdAt: r.created_at, status: r.status, bookingId: r.booking_id, bookingToken: r.booking_token, sentIt: !!r.sent_it, taken: !!r.taken,
+    showTeam: r.show_team !== false,
+    team: (Array.isArray(r.team) ? r.team : []).map((t) => ({
+      id: t.id, memberId: t.member_id, name: t.name, does: t.does, phone: t.phone, kobo: t.kobo, token: t.token, askedAt: t.asked_at ?? undefined,
+      answer: t.answer ?? undefined, toldAt: t.told_at ?? undefined, paidAt: t.paid_at ?? undefined, onTikka: t.on_tikka,
+    })),
+    job: r.job ? { startsAt: r.job.starts_at, endsAt: r.job.ends_at, priceKobo: r.job.price_kobo, paidKobo: r.job.paid_kobo } : null,
   };
 }
 
@@ -80,12 +118,14 @@ export async function getQuotes(user: Owner, b: Pick<Business, "id">): Promise<Q
   if (!isDbId(b.id)) {
     await connection();
     const business = await getBusiness({ id: user.id });
-    return [...demo.values()]
-      .filter((q) => q.ownerId === user.id)
-      .map((q) => {
-        const st = demoStatus(q);
-        return { ...q, ...st, taken: st.status === "waiting" && !!business && demoQuoteTaken(q.ownerId, business, q) };
-      });
+    return Promise.all(
+      [...demo.values()]
+        .filter((q) => q.ownerId === user.id)
+        .map(async (q) => {
+          const v = await demoView(user, q);
+          return { ...v, taken: v.status === "waiting" && !!business && demoQuoteTaken(q.ownerId, business, q) };
+        }),
+    );
   }
   const sb = await createClient();
   const { data, error } = await sb.rpc("my_quotes", { p_business: b.id });
@@ -109,11 +149,17 @@ export async function saveQuote(user: Owner, b: Pick<Business, "id">, id: string
     const was = id ? demo.get(id) : undefined;
     if (id && (!was || was.ownerId !== user.id)) return { kind: "not_found" };
     if (was && demoStatus(was).status === "booked") return { kind: "locked" };
+    const startsAt = new Date(input.startsAt).toISOString();
+    const place = input.place?.trim().slice(0, 120) || undefined;
+    const minutes = input.wholeDay ? 60 : input.minutes;
+    const changed = !!was && (was.startsAt !== startsAt || was.wholeDay !== input.wholeDay || was.minutes !== minutes || was.place !== place);
+    const rows = input.team ? demoSetTeam(user.id, was?.rows ?? [], input.team, changed) : (was?.rows ?? []);
+    if (typeof rows === "string") return { kind: rows };
     const q: DemoQuote = {
       id: was?.id ?? `qt_${randomBytes(6).toString("hex")}`, token: was?.token ?? `demo-${randomBytes(10).toString("hex")}`, ownerId: user.id,
-      firstName: input.firstName.trim().slice(0, 30), phone: input.phone, title: input.title.trim().slice(0, 60), startsAt: new Date(input.startsAt).toISOString(),
-      wholeDay: input.wholeDay, minutes: input.wholeDay ? 60 : input.minutes, place: input.place?.trim().slice(0, 120) || undefined, lines,
-      totalKobo: quoteTotal(lines), depositKobo: input.depositKobo, parts: input.parts, note: input.note?.trim().slice(0, 300) || undefined,
+      firstName: input.firstName.trim().slice(0, 30), phone: input.phone, title: input.title.trim().slice(0, 60), startsAt,
+      wholeDay: input.wholeDay, minutes, place, lines, rows, showTeam: input.showTeam ?? was?.showTeam ?? true,
+      totalKobo: quoteTotal(lines) + teamKobo(rows.filter((r) => !r.removed)), depositKobo: input.depositKobo, parts: input.parts, note: input.note?.trim().slice(0, 300) || undefined,
       validUntil: new Date(Date.now() + days * 86_400_000).toISOString(), sentAt: was?.sentAt, createdAt: was?.createdAt ?? new Date().toISOString(),
     };
     demo.set(q.id, q);
@@ -126,6 +172,7 @@ export async function saveQuote(user: Owner, b: Pick<Business, "id">, id: string
     p_data: {
       first_name: input.firstName, phone: input.phone, title: input.title, starts_at: input.startsAt, whole_day: input.wholeDay,
       minutes: input.minutes, place: input.place ?? null, lines, deposit_kobo: input.depositKobo, parts: input.parts, note: input.note ?? null, days,
+      ...(input.team ? { team: input.team.map((t) => ({ member_id: t.memberId, kobo: t.kobo })), show_team: input.showTeam !== false } : {}),
     },
   });
   if (error || !data) return { kind: "error" };
@@ -168,7 +215,7 @@ export async function bookQuote(user: Owner, business: Business, id: string, pai
     const had = demoQuoteBooking(q.ownerId, q.id);
     if (had) return { kind: "already", ...had };
     if (paid.kobo < 0 || paid.kobo > q.totalKobo) return { kind: "bad_amount" };
-    const b = demoBookQuote(q.ownerId, business, { ...q, detail: detailOf(q.lines) }, { kobo: paid.kobo, method: paid.method, at: paid.paidAt });
+    const b = demoBookQuote(q.ownerId, business, { ...q, detail: detailOf(q) }, { kobo: paid.kobo, method: paid.method, at: paid.paidAt });
     return b ? { kind: "booked", ...b } : { kind: "not_found" };
   }
   const sb = await createClient();
@@ -179,7 +226,10 @@ export async function bookQuote(user: Owner, business: Business, id: string, pai
 
 /* ------------------------------------------------------------ the bride */
 
-export interface QuotePage extends Omit<Quote, "phone" | "sentAt" | "createdAt" | "id"> {
+export interface QuotePage extends Omit<Quote, "phone" | "sentAt" | "createdAt" | "id" | "team" | "showTeam" | "job"> {
+  /** Bringing a team: one price, so the lines have none, and who's coming (named once they said yes). */
+  onePrice: boolean;
+  team: { does: string; name?: string }[];
   business: Business;
   /** How she pays the deposit: a transfer to the business, Paystack (with an email), or she messages the owner. */
   payBy: "transfer" | "paystack" | null;
@@ -199,20 +249,23 @@ export async function getQuotePage(token: string): Promise<QuotePage | null> {
     const st = demoStatus(q);
     return {
       token: q.token, firstName: q.firstName, title: q.title, startsAt: q.startsAt, wholeDay: q.wholeDay, minutes: q.minutes, place: q.place,
-      lines: q.lines, totalKobo: q.totalKobo, depositKobo: q.depositKobo, parts: q.parts, note: q.note, validUntil: q.validUntil, ...st,
+      lines: live(q).length ? q.lines.map((l) => ({ ...l, kobo: 0 })) : q.lines, onePrice: live(q).length > 0,
+      team: live(q).map((r) => ({ does: r.does, name: q.showTeam !== false && r.answer === "in" ? r.name : undefined })),
+      totalKobo: q.totalKobo, depositKobo: q.depositKobo, parts: q.parts, note: q.note, validUntil: q.validUntil, ...st,
       business, payBy: q.depositKobo > 0 ? "transfer" : null, taken: st.status === "waiting" && demoQuoteTaken(q.ownerId, business, q), demo: true,
     };
   }
   const { data, error } = await adminClient().rpc("quote_page", { p_token: token, p_mode: paystackMode() ?? "" });
   if (error || !data) return null;
-  const r = data as QuoteRow & { slug: string; pay_by: "transfer" | "paystack" | null; taken: boolean };
+  const r = data as QuoteRow & { slug: string; pay_by: "transfer" | "paystack" | null; taken: boolean; one_price?: boolean };
   const found = await getBusinessBySlug(r.slug);
   if (!found) return null;
-  const q = fromRow({ ...r, token, id: "", created_at: "", sent_at: null });
+  const team = ((r.team ?? []) as unknown as { does: string; name: string | null }[]).map((t) => ({ does: t.does, name: t.name ?? undefined }));
+  const q = fromRow({ ...r, team: [], token, id: "", created_at: "", sent_at: null });
   return {
     token, firstName: q.firstName, title: q.title, startsAt: q.startsAt, wholeDay: q.wholeDay, minutes: q.minutes, place: q.place, lines: q.lines,
     totalKobo: q.totalKobo, depositKobo: q.depositKobo, parts: q.parts, note: q.note, validUntil: q.validUntil, status: q.status, bookingId: q.bookingId,
-    bookingToken: q.bookingToken, sentIt: q.sentIt, business: found.business, payBy: r.pay_by, taken: !!r.taken, demo: false,
+    bookingToken: q.bookingToken, sentIt: q.sentIt, business: found.business, payBy: r.pay_by, taken: !!r.taken, demo: false, onePrice: !!r.one_price, team,
   };
 }
 
@@ -233,7 +286,7 @@ export async function acceptQuote(token: string, email: string | null): Promise<
     if (!business) return { kind: "not_found" };
     if (demoQuoteTaken(q.ownerId, business, q)) return { kind: "taken" };
     // A pretend deposit, paid online.
-    const b = demoBookQuote(q.ownerId, business, { ...q, detail: detailOf(q.lines) }, { kobo: q.depositKobo });
+    const b = demoBookQuote(q.ownerId, business, { ...q, detail: detailOf(q) }, { kobo: q.depositKobo });
     return b ? { kind: "booked", ...b } : { kind: "not_found" };
   }
   const { data, error } = await adminClient().rpc("accept_quote", { p_token: token, p_mode: paystackMode() ?? "", p_email: email });

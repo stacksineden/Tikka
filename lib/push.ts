@@ -1,6 +1,7 @@
 import "server-only";
 
 import webpush from "web-push";
+import { answerAlertText, TEAM_ALERT_URL } from "./circle";
 import { whenLabel } from "./bookings";
 import { CHECK_PAYMENTS_URL, transferAlertText, transferNudgeText } from "./transfers";
 import { dbTransferAlert } from "./transfers-db";
@@ -91,6 +92,20 @@ export async function sendQuoteRequestAlert(requestId: string): Promise<void> {
     await sendAll(a.subscriptions, { ...text, tag: `quote-request-${requestId}`, url: QUOTE_REQUEST_URL });
   } catch {
     // Asking never depends on its alert.
+  }
+}
+
+/** Someone on a team job said yes or no (lib/circle.ts): tell the lead. Never throws. */
+export async function sendTeamAnswerAlert(rowId: string): Promise<void> {
+  try {
+    if (!setup()) return;
+    const { data } = await adminClient().rpc("team_answer_alert", { p_row: rowId });
+    const a = data as { business_name: string; name: string; does: string; answer: "in" | "out"; quote_id: string; starts_at: string; subscriptions: Sub[] } | null;
+    if (!a || !a.subscriptions?.length) return;
+    const text = answerAlertText({ businessName: a.business_name, name: a.name, does: a.does, answer: a.answer, startsAt: a.starts_at });
+    await sendAll(a.subscriptions, { ...text, tag: `team-${rowId}`, url: `${TEAM_ALERT_URL}/${a.quote_id}/team` });
+  } catch {
+    // Answering never depends on its alert.
   }
 }
 
