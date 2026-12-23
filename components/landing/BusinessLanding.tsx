@@ -1,4 +1,4 @@
-import { BizFaq, BizFeatures, BizFinal, BizHero, BizManager, BizPricing, BizProblem, BizSteps } from "@/components/landing/ForBusinesses";
+import { BizFaq, BizFeatures, BizFinal, BizHero, BizManager, BizPricing, BizProblem, BizSteps, BizStories } from "@/components/landing/ForBusinesses";
 import { LiveTotals } from "@/components/landing/LiveTotals";
 import { StudioStrip } from "@/components/landing/StudioAndSpark";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
@@ -43,6 +43,7 @@ export async function BusinessLanding() {
         <BizSteps />
         <BizFeatures transfers={transfers} />
         <BizManager transfers={transfers} />
+        <BizStories />
         <BizPricing tiers={tiers} plusKobo={plusKobo} quarterKobo={quarterKobo} sale={sale} transfers={transfers} />
         <BizFaq tiers={tiers} plusKobo={plusKobo} quarterKobo={quarterKobo} transfers={transfers} />
         <StudioStrip />
