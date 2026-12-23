@@ -185,7 +185,7 @@ export function monthReport(input: MonthReportInput): MonthReport {
 function nextStep(r: Pick<MonthReport, "quietDay" | "noShows" | "booked" | "people">): MonthReport["next"] {
   if (r.noShows >= 3 && r.noShows * 5 >= r.booked)
     return { text: `${r.noShows} people booked and didn't come. A deposit makes people show up.`, action: "See your deposit", href: "/app/bookings?edit=1" };
-  if (r.quietDay) return { text: `${r.quietDay.name}s are quiet. Shall I find people to ask for your empty times?`, action: "Find people", ask: "Fill my empty slots" };
+  if (r.quietDay) return { text: `${r.quietDay.name}s are quiet. Shall I find people to ask for the next one?`, action: "Find people", ask: `Fill my ${r.quietDay.name}` };
   if (r.people.customers > 0) return { text: "Customers who came before are the easiest to bring back. See who's worth a message.", action: "Follow up", href: "/app/follow-up" };
   return null;
 }

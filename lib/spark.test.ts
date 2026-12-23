@@ -223,3 +223,16 @@ describe("Spark for real (22 Dec 2026)", () => {
     expect(r.cards[0].kind).toBe("plus");
   });
 });
+
+describe("best days and filling one day", () => {
+  const facts = { business: "Glow", owner: "Funmi", link: "usetikka.com/glow", now: "2026-12-23T08:00:00Z", services: [], bookings: [], owed: [], people: [], money: { monthInKobo: 0, monthSpentKobo: 0, lastMonthInKobo: 0, weekInKobo: 0 } } as unknown as SparkFacts;
+  it("fills only the day asked for", () => {
+    const r = sparkAnswer("Fill my Tuesday", facts);
+    expect(r.cards).toHaveLength(1);
+    expect(r.cards[0]).toMatchObject({ kind: "gap", title: expect.stringContaining("Tuesday") });
+    expect(sparkAnswer("Fill my empty slots", facts).text).toContain("next 3 days");
+  });
+  it("says so when it can't tell the best days yet", () => {
+    expect(sparkAnswer("Which are my best days?", facts).text).toMatch(/can't tell yet/);
+  });
+});

@@ -11,6 +11,7 @@
 import { openRange, watInstant, watParts } from "./bookings";
 import { slotLabel } from "./booking";
 import { SETUP_ASK, type SetupJob } from "./spark-setup";
+import { bestLine, dayNames, fillDayAsk, type BestDaysResult } from "./best-days";
 import type { OpeningHours } from "./types";
 
 export interface SparkBooking {
@@ -84,6 +85,8 @@ export interface SparkFacts {
   goesToCustomers?: boolean;
   /** The owner's own saved answers (20261231690000_spark_replies.sql). */
   saved?: SavedReply[];
+  /** Which days and services bring in the most (lib/best-days.ts). */
+  best?: BestDaysResult;
   /** What's worth setting up, most useful first (lib/spark-setup.ts). */
   setup?: SetupJob[];
 }
@@ -167,6 +170,7 @@ export const SPARK_ASKS = [
   "Saved answers",
   "Reply for me",
   "How much did I make this month?",
+  "Which are my best days?",
   "Remind tomorrow's customers",
 ] as const;
 
@@ -456,13 +460,15 @@ export function remindTomorrow(f: SparkFacts): SparkReply {
   };
 }
 
-/** "Fill my empty slots": the next empty stretches, who to ask for each, and the status picture. */
-export function fillSlots(f: SparkFacts): SparkReply {
+/** "Fill my empty slots": the next empty stretches, who to ask for each, and the status picture. With a
+ * weekday ("Fill my Tuesday"), the empty times on the next one. */
+export function fillSlots(f: SparkFacts, weekday?: number): SparkReply {
   const today = dayKey(f.now);
-  const gaps = emptyStretches(f).slice(0, 2);
+  const only = weekday === undefined ? null : WEEKDAY_NAMES[weekday];
+  const gaps = (only ? emptyStretches(f, 7).filter((g) => weekdayOf(g.day) === weekday) : emptyStretches(f)).slice(0, 2);
   if (!gaps.length)
     return {
-      text: "Your next 3 days are full. Nice. I'll tell you when something opens up.",
+      text: only ? `No long empty times this ${only}.` : "Your next 3 days are full. Nice. I'll tell you when something opens up.",
       cards: [],
       next: ["What's my day like?"],
     };
@@ -492,7 +498,7 @@ export function fillSlots(f: SparkFacts): SparkReply {
   );
   return {
     text: [
-      `${gaps.length === 1 ? "1 empty stretch" : `${gaps.length} empty stretches`} in the next 3 days.`,
+      `${gaps.length === 1 ? "1 empty stretch" : `${gaps.length} empty stretches`} ${only ? `on ${only}` : "in the next 3 days"}.`,
       asked ? `I picked ${asked} people to ask.` : "",
       f.examplePeople ? "(Demo: these people are examples.)" : "",
     ]
@@ -500,6 +506,28 @@ export function fillSlots(f: SparkFacts): SparkReply {
       .join(" "),
     cards,
     next: ["Who owes me?", "What's my day like?"],
+  };
+}
+
+/** "Which days are my best?" */
+export function myBestDays(f: SparkFacts): SparkReply {
+  if (!f.best?.ready)
+    return { text: "I can't tell yet. I need about a month of visits marked on Today, then I'll show you your best days.", cards: [], next: ["What's my day like?", "Fill my empty slots"] };
+  const r = f.best.r;
+  const lines = [bestLine(r)];
+  if (r.quiet) lines.push(`${dayNames([r.quiet])} are quiet.`);
+  if (r.rates.length) lines.push(`${r.rates[0].name} brings in the most for your time, about ${naira(r.rates[0].koboPerHour)} an hour.`);
+  return {
+    text: lines.join(" "),
+    cards: [
+      {
+        kind: "numbers",
+        title: "An average day",
+        items: r.days.map((d) => ({ label: d.name, value: d.kobo > 0 ? naira(d.averageKobo) : d.visits ? `${d.visits} ${d.visits === 1 ? "visit" : "visits"}` : "Nobody" })),
+        note: `From the last ${r.weeks} weeks.`,
+      },
+    ],
+    next: [r.quiet ? fillDayAsk(r.quiet.name) : "Fill my empty slots", "How much did I make this month?"],
   };
 }
 
@@ -899,7 +927,11 @@ export function sparkAnswer(
   if (done) return done;
   if (/owe|owing|debt|balance/i.test(q)) return whoOwes(f);
   if (/remind/i.test(q) && /tomorrow/i.test(q)) return remindTomorrow(f);
-  if (/empty|slot|fill|quiet|free time|gap/i.test(q)) return fillSlots(f);
+  if (/best day|busiest|busy day|quiet(est)? days?|which days?|pays? (me )?(the )?(best|most)/i.test(q)) return myBestDays(f);
+  if (/empty|slot|fill|quiet|free time|gap/i.test(q)) {
+    const day = WEEKDAY_NAMES.findIndex((n) => new RegExp(`\\b${n}s?\\b`, "i").test(q));
+    return fillSlots(f, day < 0 ? undefined : day);
+  }
   if (/tomorrow/i.test(q)) return myDay(f, "tomorrow");
   if (/my day|today|schedule|appointment|who'?s coming/i.test(q))
     return myDay(f, "today");

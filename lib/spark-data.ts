@@ -3,6 +3,7 @@ import "server-only";
 // What Spark knows (lib/spark.ts): the business's own facts, read through
 // the same loaders Today uses. Owners only: it holds customers' numbers (rule 4).
 import { bookingBill } from "@/lib/bill";
+import { bestDays } from "@/lib/best-days";
 import { getBookings } from "@/lib/bookings-data";
 import { watInstant, watParts } from "@/lib/bookings";
 import { getClients } from "@/lib/clients-data";
@@ -232,6 +233,7 @@ export async function getSparkFacts(
     assistant: assistantName(business),
     goesToCustomers: business.workPlace === "home" || business.workPlace === "both",
     saved,
+    best: bestDays(clients, business.hours, now),
     setup:
       followUp && plusUnlocked(business)
         ? setupJobs({ business, gaps: followUp.services, aftercare: followUp.aftercare, backOffer: followUp.backOffer, marks, now: new Date() })
