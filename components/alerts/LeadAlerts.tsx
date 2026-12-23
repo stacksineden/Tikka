@@ -306,7 +306,7 @@ const REMINDERS = {
   },
   midday: {
     title: "How's today going, at 1pm",
-    text: "Every day: who's done, who's next and new bookings, and a nudge to add walk-ins and anything you spent. Tap it to open Today.",
+    text: "Every day: who's done, who's next and new bookings, and a nudge to add walk-ins and anything you spent. If something urgent has been waiting, it tells you that instead.",
     state: middayCheckinStateAction,
     set: setMiddayCheckinAction,
   },

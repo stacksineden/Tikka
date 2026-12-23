@@ -7,6 +7,7 @@ import { CalendarPlus, Loader2, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { connectJobAction, jobToMoneyAction } from "@/app/app/circle-actions";
+import { passToMoneyAction } from "@/app/app/pass-actions";
 
 const PROBLEM: Record<string, string> = {
   removed: "You're not needed on this job any more.",
@@ -56,21 +57,21 @@ export function JobAnswer({ token, answer, lead }: { token: string; answer?: "in
   );
 }
 
-export function JobMine({ token, kind, business }: { token: string; kind: "connect" | "disconnect" | "money"; business: string }) {
+export function JobMine({ token, kind, business }: { token: string; kind: "connect" | "disconnect" | "money" | "passed-money"; business: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const go = () =>
     start(async () => {
-      const r = kind === "money" ? await jobToMoneyAction(token) : await connectJobAction(token, kind === "connect");
+      const r = kind === "money" ? await jobToMoneyAction(token) : kind === "passed-money" ? await passToMoneyAction(token) : await connectJobAction(token, kind === "connect");
       if (r.ok) router.refresh();
       else setError(r.error);
     });
   return (
     <div className="grid gap-1.5">
       <button type="button" disabled={pending} onClick={go} className={kind === "disconnect" ? "text-caption min-h-11 justify-self-start text-ink-muted underline underline-offset-4" : "biz-btn min-h-12 w-full border border-line-strong"}>
-        {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : kind === "money" ? <Wallet size={18} aria-hidden="true" /> : kind === "connect" ? <CalendarPlus size={18} aria-hidden="true" /> : null}
-        {kind === "connect" ? "Put it on my calendar" : kind === "money" ? "Add it to my Money" : `Not ${business}? Disconnect`}
+        {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : kind.endsWith("money") ? <Wallet size={18} aria-hidden="true" /> : kind === "connect" ? <CalendarPlus size={18} aria-hidden="true" /> : null}
+        {kind === "connect" ? "Put it on my calendar" : kind.endsWith("money") ? "Add it to my Money" : `Not ${business}? Disconnect`}
       </button>
       {error && (
         <p role="alert" className="text-caption text-danger">

@@ -161,3 +161,5 @@ Where this differs from what's above, this wins.
 **Money.** Tikka never holds, splits or refunds it; it records who owes what and what's been paid. Tikka Plus for the lead, free for everyone they invite.
 
 **Built 23 Dec 2026: Bring a team** (`supabase/migrations/20261231850000_vendor_circle.sql`, test 181; how it works is in CLAUDE.md under "Your circle"). Owners read "Your circle" everywhere, never "your team". **Pass a job comes next.** Announce it only after one real wedding has gone through it.
+
+**Built 23 Dec 2026: Pass a job** (`supabase/migrations/20261231860000_pass_a_job.sql`, test 182; how it works is in CLAUDE.md under "Pass a job"). The share is 0 to 50%. Still to do: the lawyer's look at passing a customer's details to another business (they agree on their own booking page first).

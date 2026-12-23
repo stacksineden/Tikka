@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CalendarPlus, Check, Clock, MoreHorizontal, MoveRight, Pencil, Plus, Trash2, Undo2, Star, UserX, Wallet } from "lucide-react";
+import { Ban, CalendarPlus, Check, Clock, MoreHorizontal, MoveRight, Pencil, Plus, Trash2, Undo2, Star, UsersRound, UserX, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
@@ -134,11 +134,14 @@ export function BookingsBoard({
   friendThanks = null,
   people = [],
   peopleLocked = false,
+  passes,
   ownDay = false,
 }: {
   /** Owners: the people who do the work (lib/staff-calendar.ts). Locked: Tikka Plus is over, so names only show. */
   people?: CalendarPerson[];
   peopleLocked?: boolean;
+  /** Jobs being passed to someone in the circle, a line each, by booking (lib/pass-job.ts). Unset: no passing. */
+  passes?: Record<string, string>;
   /** Staff looking at only their own bookings. */
   ownDay?: boolean;
   /** "Who sent them?": what a customer gets for sending a friend, while loyalty has one; else null. */
@@ -267,6 +270,11 @@ export function BookingsBoard({
                 {b.tikkaOffKobo ? <span className="text-caption ml-1 font-normal text-gold-text">· {naira(b.tikkaOffKobo / 100)} off with their Tikka</span> : null}
                 {b.depositPaidKobo && !settled && !b.laterPayments?.length ? <span className="text-caption ml-1 font-normal text-ink-muted">({depositHow(b)})</span> : null}
               </p>
+            )}
+            {passes?.[b.id] && !cancelled && (
+              <Link href={`/app/bookings/pass/${b.id}`} className="text-label mt-1 inline-flex min-h-11 items-center gap-1.5 text-brand underline underline-offset-4">
+                <UsersRound size={16} aria-hidden="true" /> {passes[b.id]}
+              </Link>
             )}
             {/* Paid in parts: the next payment and its date (lib/quote-parts.ts). */}
             {bill && !settled && b.plan && !b.paidInFull && (b.status === "booked" || b.status === "arrived") && nextPay && (
@@ -615,6 +623,13 @@ export function BookingsBoard({
                         <MoveRight size={18} aria-hidden="true" />
                         Move to another time
                       </button>
+                    )}
+                    {/* Can't do it: someone in their circle can (lib/pass-job.ts). */}
+                    {b.status === "booked" && passes && new Date(b.startsAt) > now && (
+                      <Link href={`/app/bookings/pass/${b.id}`} className="btn btn-secondary min-h-12 justify-start">
+                        <UsersRound size={18} aria-hidden="true" />
+                        {passes[b.id] ? "See who you're passing it to" : "Pass this job to someone"}
+                      </Link>
                     )}
                     {b.status === "booked" && canMark(b, "no_show", now) && (
                       <button type="button" className="btn btn-secondary min-h-12 justify-start" disabled={pending} onClick={() => act(() => markBookingAction(b.id, "no_show"), "no_show", () => setSheet(null))}>

@@ -2,6 +2,7 @@ import "server-only";
 
 import webpush from "web-push";
 import { answerAlertText, TEAM_ALERT_URL } from "./circle";
+import { passAlertText, passHref, type PassState } from "./pass-job";
 import { whenLabel } from "./bookings";
 import { CHECK_PAYMENTS_URL, transferAlertText, transferNudgeText } from "./transfers";
 import { dbTransferAlert } from "./transfers-db";
@@ -104,6 +105,20 @@ export async function sendTeamAnswerAlert(rowId: string): Promise<void> {
     if (!a || !a.subscriptions?.length) return;
     const text = answerAlertText({ businessName: a.business_name, name: a.name, does: a.does, answer: a.answer, startsAt: a.starts_at });
     await sendAll(a.subscriptions, { ...text, tag: `team-${rowId}`, url: `${TEAM_ALERT_URL}/${a.quote_id}/team` });
+  } catch {
+    // Answering never depends on its alert.
+  }
+}
+
+/** Someone answered about a job being passed on (lib/pass-job.ts): tell the owner passing it. First names only. Never throws. */
+export async function sendPassAlert(passId: string): Promise<void> {
+  try {
+    if (!setup()) return;
+    const { data } = await adminClient().rpc("pass_alert", { p_pass: passId });
+    const a = data as { business_name: string; name: string; customer: string; service: string; starts_at: string; booking_id: string; state: PassState; subscriptions: Sub[] } | null;
+    if (!a || !a.subscriptions?.length) return;
+    const text = passAlertText({ businessName: a.business_name, name: a.name, customer: a.customer, service: a.service, startsAt: a.starts_at, state: a.state });
+    if (text) await sendAll(a.subscriptions, { ...text, tag: `pass-${passId}`, url: passHref(a.booking_id) });
   } catch {
     // Answering never depends on its alert.
   }

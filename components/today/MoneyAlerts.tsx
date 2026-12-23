@@ -5,7 +5,7 @@
 
 import { Bell, BellRing, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { previewMiddayCheckin, previewMoneyAlert, previewMorningBrief, previewTomorrowReminder, saveMoneyPhoneAction } from "@/app/app/money-alert-actions";
+import { previewMiddayCheckin, previewMoneyAlert, previewMorningBrief, previewTomorrowReminder, previewWaitingNudge, saveMoneyPhoneAction } from "@/app/app/money-alert-actions";
 import { pushStateAction, savePushAction, testPayPushAction } from "@/app/push-actions";
 
 type State = "checking" | "unsupported" | "off" | "on" | "blocked";
@@ -107,11 +107,11 @@ export function MoneyAlerts({ vapidKey, real = false }: { vapidKey?: string; rea
     }
   }
 
-  async function sendNow(kind: "evening" | "weekly" | "tomorrow" | "midday" | "morning") {
+  async function sendNow(kind: "evening" | "weekly" | "tomorrow" | "midday" | "morning" | "waiting") {
     setBusy(kind);
     setNote("");
     try {
-      const alert = kind === "tomorrow" ? await previewTomorrowReminder() : kind === "midday" ? await previewMiddayCheckin() : kind === "morning" ? await previewMorningBrief() : await previewMoneyAlert(kind);
+      const alert = kind === "tomorrow" ? await previewTomorrowReminder() : kind === "midday" ? await previewMiddayCheckin() : kind === "morning" ? await previewMorningBrief() : kind === "waiting" ? await previewWaitingNudge() : await previewMoneyAlert(kind);
       if (!alert) return setNote(kind === "tomorrow" ? "Nothing booked for tomorrow, so no reminder." : "Nothing to send yet.");
       const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
       await reg.showNotification(alert.title, { body: alert.body, tag: (alert as { tag?: string }).tag ?? `money-${kind}`, icon: "/brand/tikka-app-icon-192.png", data: { url: alert.url } });
@@ -150,6 +150,11 @@ export function MoneyAlerts({ vapidKey, real = false }: { vapidKey?: string; rea
             {!real && (
               <button type="button" className="btn btn-secondary rounded-pill" disabled={!!busy} onClick={() => sendNow("midday")}>
                 {busy === "midday" && <Loader2 className="animate-spin" aria-hidden="true" />} Send the 1pm check-in now
+              </button>
+            )}
+            {!real && (
+              <button type="button" className="btn btn-secondary rounded-pill" disabled={!!busy} onClick={() => sendNow("waiting")}>
+                {busy === "waiting" && <Loader2 className="animate-spin" aria-hidden="true" />} Send the assistant&apos;s nudge now
               </button>
             )}
             {!real && (

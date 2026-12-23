@@ -18,6 +18,8 @@ import type { SessionUser } from "@/lib/types";
 import { visitsOwed, visitsWord } from "@/lib/packages";
 import { getPackages } from "@/lib/packages-data";
 import { teamOwed } from "@/lib/circle";
+import { passOwed } from "@/lib/pass-job";
+import { getPasses } from "@/lib/pass-job-data";
 import { getQuotes } from "@/lib/quotes-data";
 import { KeptLine } from "./KeptLine";
 import { PlusGate } from "@/components/plus/PlusGate";
@@ -37,6 +39,7 @@ export async function MoneyScreen({ user, period, top }: { user: SessionUser; pe
   const [{ report, ledger, bookings }, links, b, limit] = await Promise.all([loadMoney(user, period, now), ownerPayLinks(user), getBusiness(user), payLinkLimit(user)]);
   const packages = b ? await getPackages(user, b).catch(() => null) : null;
   const team = b ? teamOwed(await getQuotes(user, b).catch(() => [])) : undefined;
+  const passed = b ? passOwed(await getPasses(user, b).catch(() => [])) : undefined;
   const today = todayKey(now);
   const paidIds = new Set(ledger.sales.map((s) => s.bookingId).filter(Boolean));
   const unpaid = bookings.filter((x) => x.status !== "cancelled" && x.status !== "no_show" && new Date(x.startsAt) >= new Date(watInstant(today, 0)) && new Date(x.startsAt) < now && !paidIds.has(x.id)).length;
@@ -55,6 +58,7 @@ export async function MoneyScreen({ user, period, top }: { user: SessionUser; pe
       real={isDbId(user.id)}
       plus={!b || plusUnlocked(b)}
       team={team}
+      passed={passed}
       visits={packages ? visitsOwed(packages.sold, today) : undefined}
     />
   );
@@ -62,8 +66,10 @@ export async function MoneyScreen({ user, period, top }: { user: SessionUser; pe
 
 /** The screen itself, from data already loaded (also drawn with sample data in development). */
 export function MoneyView({
-  r, period, today, top, owed, regular, links, limit, businessName, unpaid, real, href = "/app/money", plus = true, visits, team,
+  r, period, today, top, owed, regular, links, limit, businessName, unpaid, real, href = "/app/money", plus = true, visits, team, passed,
 }: {
+  /** Money in to send to whoever took a job the owner passed (lib/pass-job.ts). */
+  passed?: ReturnType<typeof passOwed>;
   /** Money in that belongs to people the owner brought on a job (lib/circle.ts). */
   team?: ReturnType<typeof teamOwed>;
   r: MoneyReport;
@@ -154,6 +160,15 @@ export function MoneyView({
               <span className="min-w-0 flex-1">
                 <b className="text-body block font-bold">{naira(team.kobo)} of your money is for your circle</b>
                 <span className="text-caption block">Your customer paid it to you for {team.people === 1 ? "1 person" : `${team.people} people`} from your circle. Pay them, then mark it.</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0" aria-hidden="true" />
+            </Link>
+          )}
+          {!!passed?.kobo && (
+            <Link href={passed.href ?? "/app/quotes/circle"} className="flex items-center gap-3 rounded-md bg-gold-soft px-4 py-3.5">
+              <span className="min-w-0 flex-1">
+                <b className="text-body block font-bold">{naira(passed.kobo)} of your money is for {passed.people === 1 ? "someone" : "people"} you passed a job to</b>
+                <span className="text-caption block">Your customer paid it to you before you passed the job. Send it on, then mark it.</span>
               </span>
               <ChevronRight size={18} className="shrink-0" aria-hidden="true" />
             </Link>

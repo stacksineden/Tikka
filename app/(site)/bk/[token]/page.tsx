@@ -25,6 +25,8 @@ import { getBookingPackage } from "@/lib/packages-data";
 import { PassReview } from "@/components/bookings/PassReview";
 import { ComeBackCard } from "@/components/claim/ComeBack";
 import { getComeBack } from "@/lib/come-back";
+import { PassOfferCard } from "@/components/bookings/PassOfferCard";
+import { getPassOffer } from "@/lib/pass-job-data";
 import { PassChange } from "@/components/bookings/PassChange";
 import { place } from "@/lib/format";
 import { bookingNumber } from "@/lib/page";
@@ -63,6 +65,9 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
   // A booking the owner added was arranged in a chat: its price may differ from the page's, so the
   // pass never shows a balance amount, and it's moved or cancelled by messaging the business.
   const byOwner = pass.source === "owner";
+  // The business can't do it and suggests someone, or it's with them now (lib/pass-job.ts).
+  const offer = pass.status === "booked" || pass.status === "cancelled" ? await getPassOffer(token) : null;
+  const passedOn = offer?.state === "moved";
   // The customer can move (24 hours' notice) or cancel within the booking rules.
   const change = byOwner ? null : await passBooking(token);
   // After they came in: rate the visit here (once, within 30 days).
@@ -73,7 +78,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
   const pack = await getBookingPackage(token);
   const b = pass.business;
   const number = bookingNumber(b);
-  const cancelled = pass.status === "cancelled";
+  const cancelled = pass.status === "cancelled" && !passedOn;
   const message = cancelled ? `Hi ${b.name}, about my ${pass.service} booking (Ref ${pass.code}).` : bookedMessage(b.name, pass);
   const style = { "--biz": b.brandColor, "--on-biz": b.onBrandColor } as React.CSSProperties;
   const when = dateBlock(pass.startsAt);
@@ -87,6 +92,8 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
       <Link href={`/${b.slug}`} className="text-label text-ink-muted">
         ← {b.name}
       </Link>
+
+      {offer && <PassOfferCard token={token} offer={offer} business={b.name} service={pass.service} when={`${when.weekday} ${when.day} ${when.month} at ${when.time}`} />}
 
       <section className="bk-ticket" data-cancelled={cancelled || undefined} aria-label="Your booking">
         <div className="bk-head px-5 pb-5 pt-4">
@@ -104,7 +111,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
             </div>
             <span className="bk-stamp" data-quiet={pass.status === "held" || cancelled || undefined}>
               {pass.status === "booked" || pass.status === "arrived" ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : null}
-              {STATUS[pass.status] ?? "Booked"}
+              {passedOn ? `With ${offer.name.split(" ")[0]} now` : (STATUS[pass.status] ?? "Booked")}
               {pass.moved && !cancelled ? " · new time" : ""}
             </span>
           </div>
@@ -136,12 +143,12 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
               <dd>{pass.detail}</dd>
             </div>
           )}
-          <div className="bk-row flex items-start gap-2.5 text-body" style={{ "--i": 1 } as React.CSSProperties}>
+          {!passedOn && <div className="bk-row flex items-start gap-2.5 text-body" style={{ "--i": 1 } as React.CSSProperties}>
             <MapPin size={17} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
             <dt className="sr-only">Where</dt>
             <dd>{pass.homeArea || pass.home ? `${b.name} comes to you${pass.homeArea ? `: ${pass.homeArea}` : " at the address you gave"}` : `${b.name}, ${b.address || place(b.area, b.city)}`}</dd>
-          </div>
-          {pack ? (
+          </div>}
+          {passedOn ? null : pack ? (
             <div className="bk-row flex items-start gap-2.5" style={{ "--i": 2 } as React.CSSProperties}>
               <Wallet size={17} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
               <dt className="sr-only">Payment</dt>
@@ -180,7 +187,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
               </dd>
             </div>
           ) : null}
-          {pass.status !== "held" && (
+          {pass.status !== "held" && !passedOn && (
             <div className="bk-row mt-1 flex items-end justify-between gap-3 border-t border-line pt-4" style={{ "--i": 3 } as React.CSSProperties}>
               <div>
                 <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">Booking ref</dt>
@@ -247,7 +254,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
         </section>
       )}
 
-      {pass.status === "held" ? null : cancelled ? (
+      {pass.status === "held" || passedOn || offer?.state === "ask" ? null : cancelled ? (
         <p className="text-body rounded-md bg-surface-sunken px-4 py-3">
           {/* The customer can cancel from here too, so don't say who did. */}
           This booking was cancelled. Message {b.name} to find another time.
@@ -259,7 +266,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
           Hi {pass.firstName}, you&apos;re booked. Show this page or your ref when you arrive.{change ? "" : ` To move or cancel, message ${b.name}.`}
         </p>
       )}
-      {change && pass.status === "booked" && (
+      {change && pass.status === "booked" && offer?.state !== "ask" && (
         <PassChange token={token} slug={change.slug} minutes={change.minutes} gap={change.gap} eventDay={change.eventDay} startsAt={change.startsAt} depositKobo={pass.depositPaidKobo ?? 0} rules={b.bookingRules ?? []} />
       )}
 
