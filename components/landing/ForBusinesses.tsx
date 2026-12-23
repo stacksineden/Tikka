@@ -264,7 +264,7 @@ export function BizManager({ transfers = false }: { transfers?: boolean }) {
           ))}
           <li className="rounded-card border border-dashed border-on-night-muted/40 p-5">
             <Sparkles size={22} className="text-on-night-muted" aria-hidden="true" />
-            <h3 className="text-title mt-3 text-on-night">Spark, your assistant · coming soon</h3>
+            <h3 className="text-title mt-3 text-on-night">Spark, your assistant</h3>
             <p className="text-body mt-1.5 text-on-night-muted">Ask in plain words and it finds these for you, writes the messages and fills your empty slots. Part of Tikka Plus.</p>
           </li>
         </ul>
