@@ -58,6 +58,7 @@ const EXAMPLE_PEOPLE: SparkPerson[] = [
 ];
 /** Follow up's reasons, most worth a free time first. */
 const RANK: Record<string, number> = {
+  started: 0,
   due: 1,
   next_visit: 2,
   expiring: 2,

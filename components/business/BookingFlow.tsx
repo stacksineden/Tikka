@@ -326,8 +326,19 @@ export function BookingFlow({
     setError("");
     setStep(steps[index - 1]);
   }
+  /** Continue on their details: tells the business who wanted what, in case they don't finish. Never waited for. */
+  function noteStart() {
+    if (!b.live || tikka || !svc || !dayKey || time === null) return;
+    fetch("/api/book-v2/started", {
+      method: "POST",
+      keepalive: true,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ slug: b.slug, serviceId: svc.id, startsAt: new Date(watInstant(dayKey, time)).toISOString(), name, phone }),
+    }).catch(() => undefined);
+  }
   function next() {
     setError("");
+    if (step === "details") noteStart();
     setStep(steps[index + 1]);
   }
 
@@ -692,7 +703,7 @@ export function BookingFlow({
               <>
                 {!tikka && (
                   <>
-                    <p className="text-body text-ink-muted">{b.name} uses these to reach you about your booking.</p>
+                    <p className="text-body text-ink-muted">{b.name} uses these to message you about this booking, even if you don&apos;t finish it.</p>
                     <Input id="bf-name" label="Your name" value={name} onChange={setName} placeholder="e.g. Chiamaka" autoComplete="name" />
                     <Input id="bf-phone" label="WhatsApp number" value={phone} onChange={setPhone} placeholder="0803 000 0000" inputMode="tel" autoComplete="tel-national" />
                   </>

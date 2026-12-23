@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cronAllowed } from "@/lib/cron-auth";
+import { dbPurgeBookingStarts } from "@/lib/booking-starts-db";
 import { runDailySummaries } from "@/lib/data";
 import { removeOrphanMedia } from "@/lib/media-cleanup";
 import { removeOrphanStreamVideos } from "@/lib/stream";
@@ -29,7 +30,9 @@ export async function GET(request: Request) {
   const referralsRewarded = await dbRewardReferrals().catch(() => -1);
   // Mondays: each owner with alerts on hears how many people opened their page last week.
   const visitDigests = isMondayWat(now) ? await sendVisitDigests() : 0;
+  // Bookings people started and didn't finish: deleted after 30 days.
+  const startsPurged = await dbPurgeBookingStarts().catch(() => -1);
   // Tikka Plus ends in 3 days, or today: a reminder to the owners' phones.
   const plusReminders = await sendPlusReminders();
-  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests, plusReminders });
+  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests, plusReminders, startsPurged });
 }

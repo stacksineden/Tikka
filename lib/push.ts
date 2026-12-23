@@ -5,6 +5,7 @@ import { whenLabel } from "./bookings";
 import { CHECK_PAYMENTS_URL, transferAlertText, transferNudgeText } from "./transfers";
 import { dbTransferAlert } from "./transfers-db";
 import { BOOKING_ALERT_URL, bookingAlertText, DEPOSITS_LIVE_URL, depositsLiveText, depositText, LEAD_ALERT_URL, leadAlertText, PAY_ALERT_URL, payAlertText, testAlertText } from "./lead-alert";
+import { START_ALERT_URL, startAlertText } from "./booking-starts";
 import { QUOTE_REQUEST_URL, requestAlertText } from "./quote-requests";
 import { adminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
@@ -132,6 +133,20 @@ export async function sendTransferNudge(kind: "booking" | "link", id: string): P
     await sendAll(a.subscriptions, { ...text, tag: `transfer-${id}`, url: CHECK_PAYMENTS_URL });
   } catch {
     // The customer's payment never depends on the owner's alert.
+  }
+}
+
+/** They gave their details 30 minutes ago and never finished booking: tell the owner once. Never throws. */
+export async function sendBookingStartAlert(id: string): Promise<void> {
+  try {
+    if (!setup()) return;
+    const { data } = await adminClient().rpc("booking_start_alert", { p_id: id });
+    const a = data as { business_name: string; first_name: string; service: string; starts_at: string; subscriptions: Sub[] } | null;
+    if (!a || !a.subscriptions?.length) return;
+    const text = startAlertText({ businessName: a.business_name, firstName: a.first_name, service: a.service, startsAt: a.starts_at });
+    await sendAll(a.subscriptions, { ...text, tag: `start-${id}`, url: START_ALERT_URL });
+  } catch {
+    // Booking never depends on its alert.
   }
 }
 

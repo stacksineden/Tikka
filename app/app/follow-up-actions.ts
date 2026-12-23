@@ -8,7 +8,7 @@ import { getOwnerUser } from "@/lib/session";
 
 // Follow up (lib/follow-up.ts): Send and Done record the row so it leaves the list. Owners only.
 
-const KINDS = new Set(["claimed", "expiring", "aftercare", "unused", "next_visit", "due", "friend", "review", "back"]);
+const KINDS = new Set(["started", "claimed", "expiring", "aftercare", "unused", "next_visit", "due", "friend", "review", "back"]);
 
 export async function markFollowUpAction(input: { phone: string; kind: string; ref: string; skipped?: boolean; undo?: boolean }): Promise<{ ok: boolean }> {
   const user = await getOwnerUser();

@@ -164,3 +164,16 @@ describe("today's status (Tikka Plus)", () => {
     expect(jobsSummary(list)).toBe("1 status to post");
   });
 });
+
+describe("didn't finish booking", () => {
+  it("comes before balances and is free for everyone", () => {
+    const list = jobs({
+      ...base,
+      owed: [{ saleId: "s1", phone: "+2348030000001", name: "Bisi", item: "Braids", owedKobo: 600000, at: "2026-01-01T12:00:00Z", linkWaiting: false }],
+      followUps: [fu(), fu({ kind: "started", ref: "st1", clientKey: null, name: "Ada", phone: "+2348030000099", why: "Wanted Gel X nails" })],
+    });
+    expect(list.map((j) => j.kind)).toEqual(["started", "owed", "follow_up"]);
+    expect(list[0]).toMatchObject({ title: "Ada didn't finish booking", free: true, mark: { via: "follow_up", kind: "started", ref: "st1" } });
+    expect(list[2].free).toBeUndefined();
+  });
+});

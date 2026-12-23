@@ -4,6 +4,7 @@
 // tests agree. Owners only (the caller checks, rule 4). Business-first words: no "Tikka", no "drop".
 
 import { reviewAskMessage, watParts } from "./bookings";
+import { startMessage, startWhen, type BookingStart } from "./booking-starts";
 import { BRING_BACK_DAYS } from "./bring-back";
 import type { Client } from "./clients";
 import { clientStage, REVIEW_ASK_DAYS } from "./client-stages";
@@ -12,10 +13,11 @@ import { aftercareMessage, tipsFor } from "./aftercare";
 import { nextVisitGapDays } from "./next-visit";
 import { templateCategory, type TemplateCategory } from "./templates";
 
-export type FollowUpKind = "claimed" | "expiring" | "aftercare" | "unused" | "friend" | "next_visit" | "review" | "due" | "card" | "back";
+export type FollowUpKind = "started" | "claimed" | "expiring" | "aftercare" | "unused" | "friend" | "next_visit" | "review" | "due" | "card" | "back";
 
 /** Most pressing first: one row per person shows the first that fits. */
 export const FOLLOW_UP_KINDS: { id: FollowUpKind; label: string }[] = [
+  { id: "started", label: "Didn't finish booking" },
   { id: "claimed", label: "Claimed today" },
   { id: "expiring", label: "Runs out tomorrow" },
   { id: "aftercare", label: "Aftercare" },
@@ -119,6 +121,8 @@ export interface FollowUpInput {
    * (lowercase). Null: off (no Tikka Plus), so no aftercare rows.
    */
   aftercare?: { own: Record<string, string> } | null;
+  /** Gave their details on the page and didn't finish booking, in the last 7 days (lib/booking-starts.ts). */
+  starts?: BookingStart[];
   now: Date;
 }
 
@@ -128,7 +132,8 @@ export const AFTERCARE_DAYS = 2;
 export interface FollowUp {
   /** One per person: their number. */
   phone: string;
-  clientKey: string;
+  /** Their page in the client book; null when they aren't a customer yet (didn't finish booking). */
+  clientKey: string | null;
   name: string;
   kind: FollowUpKind;
   /** What the mark is about (Tikka, booking, day, friend, month). */
@@ -192,11 +197,25 @@ export function followUps(input: FollowUpInput): FollowUp[] {
   const nextByPhone = new Map<string, NextVisitTikka[]>();
   for (const n of input.nextVisits) nextByPhone.set(n.phone, [...(nextByPhone.get(n.phone) ?? []), n]);
 
+  // Didn't finish booking: theirs until Send or Done, or something is booked.
+  const starts = new Map((input.starts ?? []).filter((s) => !isMarked(s.phone, "started", s.id)).map((s) => [s.phone, s]));
+  const started = (s: BookingStart, name: string) => ({
+    kind: "started" as const,
+    ref: s.id,
+    why: `Wanted ${s.service} · ${startWhen(s.startsAt)}`,
+    message: startMessage({ ...s, firstName: name }, biz, link, now),
+  });
+
   for (const c of input.clients) {
     if (!c.phone) continue;
     const phone = c.phone;
     const name = first(c.name);
     const found: Omit<FollowUp, "also" | "phone" | "clientKey" | "name">[] = [];
+    const start = starts.get(phone);
+    if (start) {
+      starts.delete(phone);
+      found.push(started(start, name));
+    }
     // Only the current drop's Tikkas (decided 20 Dec 2026: an owner sent a long list of old claimers).
     const tikkas = c.history.filter((h) => h.kind === "tikka" && h.status === "claimed" && h.claimId && !!input.currentDrop && h.dropId === input.currentDrop);
 
@@ -314,6 +333,8 @@ export function followUps(input: FollowUpInput): FollowUp[] {
     const [main, ...rest] = found;
     out.push({ ...main, phone, clientKey: c.key, name: c.name, also: [...new Set(rest.map((r) => r.kind))].filter((k) => k !== main.kind) });
   }
+  // The rest aren't customers yet.
+  for (const s of starts.values()) out.push({ ...started(s, first(s.firstName)), phone: s.phone, clientKey: null, name: s.firstName, also: [] });
   const rank = (k: FollowUpKind) => FOLLOW_UP_KINDS.findIndex((x) => x.id === k);
   return out.sort((a, b) => rank(a.kind) - rank(b.kind) || a.name.localeCompare(b.name));
 }

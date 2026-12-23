@@ -4,7 +4,9 @@ import { runReminders } from "@/lib/data";
 import { adminClient } from "@/lib/supabase/admin";
 import { checkPaymentTries } from "@/lib/payment-tries";
 import { paystackMode, verifyDetail } from "@/lib/paystack";
-import { sendTransferAlert, sendTransferNudge } from "@/lib/push";
+import { startAlertHours } from "@/lib/booking-starts";
+import { dbStartAlerted, dbStartsToAlert } from "@/lib/booking-starts-db";
+import { sendBookingStartAlert, sendTransferAlert, sendTransferNudge } from "@/lib/push";
 import { dbTransferNudged, dbTransferReminded, dbTransfersToNudge, dbTransfersToRemind } from "@/lib/transfers-db";
 import { processQueue } from "@/lib/whatsapp/send";
 
@@ -40,11 +42,20 @@ export async function GET(request: Request) {
     await sendTransferNudge(t.kind, t.id);
     transferNudges++;
   }
+  // Gave their name and number 30 minutes ago and didn't finish booking: tell the owner once, in the day.
+  let bookingStarts = 0;
+  if (startAlertHours(new Date()))
+    for (const id of await dbStartsToAlert().catch(() => [])) {
+      if (!(await dbStartAlerted(id).catch(() => false))) continue;
+      await sendBookingStartAlert(id);
+      bookingStarts++;
+    }
   // DEMO: the demo store's reminders.
   const demoReminders = await runReminders(new Date());
   return NextResponse.json({
     transferReminders,
     transferNudges,
+    bookingStarts,
     ok: true,
     queued: { reminders: reminders.data, alerts: alerts.data },
     abandoned: abandoned.data,
