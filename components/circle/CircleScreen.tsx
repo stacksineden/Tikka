@@ -9,9 +9,10 @@ import { useState, useTransition } from "react";
 import { removeMemberAction } from "@/app/app/circle-actions";
 import type { CircleMember } from "@/lib/circle";
 import { formatPhone } from "@/lib/clients";
+import { CircleLink } from "./CircleLink";
 import { MemberSheet } from "./MemberSheet";
 
-export function CircleScreen({ people, canAdd }: { people: CircleMember[]; canAdd: boolean }) {
+export function CircleScreen({ people, canAdd, business, link }: { people: CircleMember[]; canAdd: boolean; business: string; link: string | null }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -28,8 +29,9 @@ export function CircleScreen({ people, canAdd }: { people: CircleMember[]; canAd
     <>
       <div className="grid gap-1">
         <h1 className="text-heading">Your circle</h1>
-        <p className="text-body text-ink-muted">People you trust and bring on jobs. Nobody else can see this list.</p>
+        <p className="text-body text-ink-muted">People you trust and bring on jobs. Set it up now, so you&apos;re ready when a job comes. Nobody else can see this list.</p>
       </div>
+      {link && <CircleLink key={link} link={link} business={business} />}
       {people.length > 0 ? (
         <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface-raised">
           {people.map((m) => (
@@ -37,7 +39,7 @@ export function CircleScreen({ people, canAdd }: { people: CircleMember[]; canAd
               <button type="button" className="flex min-h-12 w-full items-center gap-3 text-left" aria-expanded={open === m.id} onClick={() => setOpen(open === m.id ? null : m.id)}>
                 <span className="min-w-0 flex-1">
                   <b className="block [overflow-wrap:anywhere]">{m.name}</b>
-                  <span className="text-caption block text-ink-muted">{m.does}</span>
+                  <span className="text-caption block text-ink-muted">{m.does}{m.joinedAt ? " · joined from your link" : ""}</span>
                 </span>
                 {m.onTikka && <span className="text-caption shrink-0 rounded-pill bg-success-soft px-2.5 py-1 font-semibold text-success">On Tikka</span>}
                 <ChevronDown size={18} className={`shrink-0 text-ink-muted ${open === m.id ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -61,7 +63,7 @@ export function CircleScreen({ people, canAdd }: { people: CircleMember[]; canAd
       ) : (
         <div className="grid justify-items-center gap-2 rounded-card border border-line bg-surface-raised px-4 py-6 text-center">
           <UsersRound size={28} className="text-brand" aria-hidden="true" />
-          <p className="text-body text-ink-muted">Start with who you already work with, like your gele artist or your photographer.</p>
+          <p className="text-body text-ink-muted">{link ? "Nobody yet. When someone joins from your link, they show here." : "Start with who you already work with, like your gele artist or your photographer."}</p>
         </div>
       )}
       {note && (
@@ -70,8 +72,8 @@ export function CircleScreen({ people, canAdd }: { people: CircleMember[]; canAd
         </p>
       )}
       {canAdd && (
-        <button type="button" className={`btn btn-lg w-full ${people.length ? "btn-secondary" : "btn-primary"}`} onClick={() => setAdding(true)}>
-          <Plus aria-hidden="true" /> Add someone
+        <button type="button" className={`btn btn-lg w-full ${people.length || link ? "btn-secondary" : "btn-primary"}`} onClick={() => setAdding(true)}>
+          <Plus aria-hidden="true" /> {link ? "Add someone yourself" : "Add someone"}
         </button>
       )}
       {people.length > 0 && canAdd && (

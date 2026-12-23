@@ -9,7 +9,7 @@ import { randomBytes } from "node:crypto";
 import { connection } from "next/server";
 import { demoQuoteBooking, getBookings } from "./bookings-data";
 import { jobStart, type CircleMember, type TeamJob } from "./circle";
-import { demoCircle, newDemoRow } from "./circle-demo";
+import { demoCircle, demoCircleLink, demoCircleLinks, newDemoRow } from "./circle-demo";
 import { getBusiness, getBusinessBySlug, isDbId } from "./data";
 import { addExpense, removeExpense, tagExpense } from "./ledger-data";
 import { demoQuotes, demoStatus, type DemoQuote } from "./quotes-data";
@@ -27,12 +27,12 @@ export async function getCircle(user: Owner, b: Biz): Promise<CircleMember[]> {
   if (user.role !== "owner") return [];
   if (!isDbId(b.id)) {
     await connection();
-    return demoCircle(user.id).filter((m) => !m.removed).map(({ id, name, does, phone, onTikka }) => ({ id, name, does, phone, onTikka }));
+    return demoCircle(user.id).filter((m) => !m.removed).map(({ id, name, does, phone, onTikka, joinedAt }) => ({ id, name, does, phone, onTikka, joinedAt }));
   }
   const sb = await createClient();
   const { data, error } = await sb.rpc("my_circle", { p_business: b.id });
   if (error || !Array.isArray(data)) return [];
-  return (data as { id: string; name: string; does: string; phone: string; on_tikka: boolean }[]).map((m) => ({ id: m.id, name: m.name, does: m.does, phone: m.phone, onTikka: m.on_tikka }));
+  return (data as { id: string; name: string; does: string; phone: string; on_tikka: boolean; joined_at?: string | null }[]).map((m) => ({ id: m.id, name: m.name, does: m.does, phone: m.phone, onTikka: m.on_tikka, joinedAt: m.joined_at ?? undefined }));
 }
 
 export type MemberResult = { kind: string; id?: string; name?: string };
@@ -69,6 +69,52 @@ export async function removeCircleMember(user: Owner, b: Biz, id: string): Promi
   const sb = await createClient();
   const { data, error } = await sb.rpc("remove_circle_member", { p_business: b.id, p_id: id });
   return !error && data === true;
+}
+
+/* ------------------------------------------------------------ the circle's own link (20261231880000_circle_link.sql) */
+
+/** The owner's link, made the first time. Null without Tikka Plus. `fresh`: a new one, so the old stops working. */
+export async function getCircleLink(user: Owner, b: Biz, fresh = false): Promise<string | null> {
+  if (user.role !== "owner") return null;
+  if (!isDbId(b.id)) {
+    await connection();
+    return demoCircleLink(user.id, fresh);
+  }
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("circle_link", { p_business: b.id, p_new: fresh });
+  return error || typeof data !== "string" ? null : data;
+}
+
+/** What the link opens to: whose circle, and whether anyone can still join. */
+export async function getCircleInvite(token: string): Promise<{ lead: Business; open: boolean; ref?: string } | null> {
+  await connection();
+  if (!TOKEN.test(token)) return null;
+  if (token.startsWith("demo-")) {
+    const owner = demoAllowed ? demoCircleLinks.get(token) : undefined;
+    const lead = owner ? await getBusiness({ id: owner }) : null;
+    return lead ? { lead, open: true } : null;
+  }
+  const { data, error } = await adminClient().rpc("circle_invite", { p_token: token });
+  if (error || !data) return null;
+  const v = data as { slug: string; ref: string | null; open: boolean };
+  const found = await getBusinessBySlug(v.slug);
+  return found ? { lead: found.business, open: v.open === true, ref: v.ref ?? undefined } : null;
+}
+
+/** The route has cleaned the name, what they do and the number. A number already in answers "joined" too, without an id. */
+export async function joinCircle(token: string, m: { name: string; does: string; phone: string }, viewer: Biz | null): Promise<{ kind: string; id?: string }> {
+  if (!TOKEN.test(token)) return { kind: "not_found" };
+  if (token.startsWith("demo-")) {
+    const owner = demoAllowed ? demoCircleLinks.get(token) : undefined;
+    if (!owner) return { kind: "not_found" };
+    const c = demoCircle(owner);
+    if (c.some((x) => !x.removed && x.phone === m.phone)) return { kind: "joined" };
+    const id = `cm_${randomBytes(6).toString("hex")}`;
+    c.push({ id, ...m, onTikka: false, joinedAt: new Date().toISOString() });
+    return { kind: "joined", id };
+  }
+  const { data, error } = await adminClient().rpc("join_circle", { p_token: token, p_name: m.name, p_does: m.does, p_phone: m.phone, p_viewer: viewer && isDbId(viewer.id) ? viewer.id : null });
+  return error || !data ? { kind: "error" } : (data as { kind: string; id?: string });
 }
 
 /* ------------------------------------------------------------ the team on a job */

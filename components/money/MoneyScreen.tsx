@@ -165,7 +165,7 @@ export function MoneyView({
             </Link>
           )}
           {!!passed?.kobo && (
-            <Link href={passed.href ?? "/app/quotes/circle"} className="flex items-center gap-3 rounded-md bg-gold-soft px-4 py-3.5">
+            <Link href={passed.href ?? "/app/circle"} className="flex items-center gap-3 rounded-md bg-gold-soft px-4 py-3.5">
               <span className="min-w-0 flex-1">
                 <b className="text-body block font-bold">{naira(passed.kobo)} of your money is for {passed.people === 1 ? "someone" : "people"} you passed a job to</b>
                 <span className="text-caption block">Your customer paid it to you before you passed the job. Send it on, then mark it.</span>

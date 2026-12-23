@@ -14,6 +14,17 @@ export interface DemoTeamRow extends TeamRow {
 }
 
 const circles: Map<string, DemoMember[]> = ((globalThis as { __tikkaCircle?: Map<string, DemoMember[]> }).__tikkaCircle ??= new Map());
+/** The demo's circle links: link to owner. */
+export const demoCircleLinks: Map<string, string> = ((globalThis as { __tikkaCircleLinks?: Map<string, string> }).__tikkaCircleLinks ??= new Map());
+export function demoCircleLink(ownerId: string, fresh: boolean): string {
+  const had = [...demoCircleLinks].find(([, o]) => o === ownerId)?.[0];
+  if (had && !fresh) return had;
+  if (had) demoCircleLinks.delete(had);
+  const token = `demo-${randomBytes(8).toString("hex")}`;
+  demoCircleLinks.set(token, ownerId);
+  return token;
+}
+
 export function demoCircle(ownerId: string): DemoMember[] {
   let c = circles.get(ownerId);
   if (!c) circles.set(ownerId, (c = []));

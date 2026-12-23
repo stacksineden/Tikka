@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addToTeam, connectTeamJob, markTeamSent, payTeamMember, removeCircleMember, removeFromTeam, saveCircleMember, teamPayToMoney } from "@/lib/circle-data";
+import { addToTeam, connectTeamJob, getCircleLink, markTeamSent, payTeamMember, removeCircleMember, removeFromTeam, saveCircleMember, teamPayToMoney } from "@/lib/circle-data";
 import { CIRCLE_LIMITS } from "@/lib/circle";
 import { phoneKey } from "@/lib/clients";
 import { getBusiness } from "@/lib/data";
@@ -32,7 +32,7 @@ async function me() {
   return user && b ? { user, b } : null;
 }
 function refresh() {
-  for (const p of ["/app/quotes", "/app/money", "/app"]) revalidatePath(p, p === "/app/quotes" ? "layout" : "page");
+  for (const p of ["/app/quotes", "/app/circle", "/app/money", "/app"]) revalidatePath(p, p === "/app/quotes" ? "layout" : "page");
 }
 const clean = (s: unknown, max: number) => String(s ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 
@@ -55,6 +55,15 @@ export async function saveMemberAction(id: string | null, m: { name: string; doe
 export async function removeMemberAction(id: string): Promise<Result> {
   const x = await me();
   if (!x || !(await removeCircleMember(x.user, x.b, String(id)))) return fail("");
+  refresh();
+  return { ok: true };
+}
+
+/** A new link; the old one stops working. People already in stay. */
+export async function newCircleLinkAction(): Promise<Result> {
+  const x = await me();
+  if (!x) return fail("");
+  if (!(await getCircleLink(x.user, x.b, true))) return fail("needs_plus");
   refresh();
   return { ok: true };
 }

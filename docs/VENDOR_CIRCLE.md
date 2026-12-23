@@ -163,3 +163,5 @@ Where this differs from what's above, this wins.
 **Built 23 Dec 2026: Bring a team** (`supabase/migrations/20261231850000_vendor_circle.sql`, test 181; how it works is in CLAUDE.md under "Your circle"). Owners read "Your circle" everywhere, never "your team". **Pass a job comes next.** Announce it only after one real wedding has gone through it.
 
 **Built 23 Dec 2026: Pass a job** (`supabase/migrations/20261231860000_pass_a_job.sql`, test 182; how it works is in CLAUDE.md under "Pass a job"). The share is 0 to 50%. Still to do: the lawyer's look at passing a customer's details to another business (they agree on their own booking page first).
+
+**24 Dec 2026: the circle's own link.** The founder: an owner with no team on the ground should have their circle ready before a job comes, by sharing a link people join from, not by gathering people when the job arrives. Built (`supabase/migrations/20261231880000_circle_link.sql`, test 184), and Your circle moved from inside Quotes to the menu.

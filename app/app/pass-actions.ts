@@ -29,7 +29,7 @@ async function me() {
   return user && b ? { user, b } : null;
 }
 function refresh() {
-  for (const p of ["/app/bookings", "/app/money", "/app", "/app/quotes/circle"]) revalidatePath(p, p === "/app/bookings" ? "layout" : "page");
+  for (const p of ["/app/bookings", "/app/money", "/app", "/app/circle"]) revalidatePath(p, p === "/app/bookings" ? "layout" : "page");
 }
 
 export async function startPassAction(bookingId: string, memberId: string, percent: number): Promise<Result> {

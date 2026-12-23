@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerAlertText, askMessage, bookedMessage, namesOf, teamJobs, teamLine, teamOwed, teamReady, teamStep, type TeamRow } from "./circle";
+import { answerAlertText, askMessage, bookedMessage, circleMessage, circleUrl, joinedAlertText, namesOf, teamJobs, teamLine, teamOwed, teamReady, teamStep, type TeamRow } from "./circle";
 import { quoteProblem, type Quote, type QuoteInput } from "./quotes";
 
 const now = new Date("2027-01-10T09:00:00Z");
@@ -94,5 +94,16 @@ describe("a quote with a team", () => {
     expect(quoteProblem(base, now)).toBeNull();
     expect(quoteProblem({ ...base, team: [{ memberId: "a", kobo: 0 }] }, now)).toBe("bad_team");
     expect(quoteProblem({ ...base, team: [...base.team!, ...base.team!] }, now)).toBe("bad_team");
+  });
+});
+
+describe("the circle's own link", () => {
+  it("reads as the owner, says why, and ends with the link", () => {
+    const url = circleUrl("https://usetikka.com", "abc123");
+    expect(url).toBe("https://usetikka.com/circle/abc123");
+    expect(circleMessage("Kemi Glam", url)).toMatch(/^Hi! It's Kemi Glam\. .* https:\/\/usetikka\.com\/circle\/abc123$/);
+  });
+  it("tells the owner who joined, by first name", () => {
+    expect(joinedAlertText({ businessName: "Kemi Glam", name: "Ada Obi", does: "Gele" })).toEqual({ title: "Ada joined your circle · Kemi Glam", body: "Gele. You can bring them on your next job." });
   });
 });

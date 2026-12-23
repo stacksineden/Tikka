@@ -39,7 +39,7 @@ export function QuoteList({ quotes, requests = [], circle = 0, businessName, fre
         <Plus aria-hidden="true" /> Send a quote
       </Link>
 
-      <Link href="/app/quotes/circle" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+      <Link href="/app/circle" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
         <UsersRound size={20} className="shrink-0 text-brand" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <b className="block">Your circle{circle > 0 && <span className="text-ink-muted"> · {circle}</span>}</b>
