@@ -231,7 +231,7 @@ export function BizManager({ transfers = false }: { transfers?: boolean }) {
     { t: "Things to do, every morning", d: "Who to remind about tomorrow, who still owes you, who to message today. One button each, and the message is written for you.", I: ListChecks },
     { t: "Your day at 7am", d: "A note on your phone: how many are coming, who's first, and what's still owed.", I: Sunrise },
     transfers
-      ? { t: "No more fake alerts", d: "When a customer says they've paid, you check your bank app balance and tap Got it. Screenshots don't book anyone.", I: ShieldCheck }
+      ? { t: "No more fake alerts", d: "When a customer says they've paid, you check your bank app balance and confirm it came in. Screenshots don't book anyone.", I: ShieldCheck }
       : { t: "Payments you can trust", d: "Deposits and payment links are confirmed before a booking is held. Screenshots don't book anyone.", I: ShieldCheck },
     { t: "People who owe you", d: "Every balance in one list, with a reminder you send from your own WhatsApp.", I: Wallet },
     { t: "Follow up", d: "Who's due back, who hasn't come in for a while, who to ask for a review. Each one a tap to WhatsApp.", I: MessageCircle },

@@ -309,7 +309,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         <Section
           id="transfers-h"
           title="Direct transfers"
-          note="Customers pay deposits and payment links by bank transfer straight to the business's own account; the owner taps Got it. Tikka takes 0%. Switch on only once the lawyer has cleared the terms and privacy text. Off: everything stays on Paystack as before."
+          note="Customers pay deposits and payment links by bank transfer straight to the business's own account; the owner confirms it came in. Tikka takes 0%. Switch on only once the lawyer has cleared the terms and privacy text. Off: everything stays on Paystack as before."
         >
           <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
             <p className="text-body">

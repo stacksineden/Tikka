@@ -21,14 +21,14 @@ export function accountDigits(n: string): string {
   return n.replace(/\D/g, "").slice(0, 10);
 }
 
-/** "₦10,000 from Ada?" · "Ada says they sent ₦10,000 for Full glam. Check your bank app, then tap Got it." */
+/** "₦10,000 from Ada?" · "Ada says they sent ₦10,000 for Full glam. Check your bank app, then say if it came in." */
 export function transferAlertText(a: { businessName: string; firstName: string; kobo: number; what: string | null; reminder?: boolean }): { title: string; body: string } {
   const who = a.firstName.trim() || "A customer";
   const amount = naira(a.kobo / 100);
   const what = a.what?.trim() ? ` for ${a.what.trim()}` : "";
   return a.reminder
-    ? { title: `Still to check: ${amount} from ${who}`, body: `${who} is waiting to hear if you got ${amount}${what}. Check your bank app, then tap Got it or Not received.` }
-    : { title: `${amount} from ${who}? · ${a.businessName}`, body: `${who} says they sent ${amount}${what}. Check your bank app, then tap Got it.` };
+    ? { title: `Still to check: ${amount} from ${who}`, body: `${who} is waiting to hear if you got ${amount}${what}. Check your bank app, then say if it came in.` }
+    : { title: `${amount} from ${who}? · ${a.businessName}`, body: `${who} says they sent ${amount}${what}. Check your bank app, then say if it came in.` };
 }
 
 /** They copied the account number but never tapped "I've sent it": "Did ₦20,000 come in from Bisi?" */
@@ -103,11 +103,11 @@ export function payWords(transfers: boolean): PayWords {
       bannerTitle: "0% on bank transfers. Every naira is yours.",
       arrives: "Straight to your account · 0% fees",
       depositBody:
-        "Customers pay a small deposit to hold their time, by bank transfer straight into your account. Tikka takes 0%. You check your bank app and tap Got it. If they don't come, the deposit is already yours.",
+        "Customers pay a small deposit to hold their time, by bank transfer straight into your account. Tikka takes 0%. You check your bank app and confirm it came in. If they don't come, the deposit is already yours.",
       depositLead: "0% fees. Every naira goes straight to your account.",
       depositSmall: `Cards are optional, with a fee of ${TIKKA_FEE_LINE}. We check your ID before payments switch on.`,
       faqHow:
-        "Add your ID and bank account in Get paid. Once we've checked them, customers pay deposits and payment links by bank transfer straight to your account, and you tap Got it when it's in. Tikka never holds your money.",
+        "Add your ID and bank account in Get paid. Once we've checked them, customers pay deposits and payment links by bank transfer straight to your account, and you confirm when it's in. Tikka never holds your money.",
       faqFee: `No. Tikka takes 0% on bank transfers: the money goes straight into your account and every naira is yours. Cards are optional; a card payment has a fee of ${TIKKA_FEE_LINE}, and you choose who pays it.`,
       pricingLine: `Bank transfers: 0%. Customers pay straight into your account. Cards are optional, with a fee of ${TIKKA_FEE_LINE}.`,
       costLine: `Tikka takes 0% on bank transfers. Cards are optional, with a fee of ${TIKKA_FEE_LINE}.`,
