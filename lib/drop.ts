@@ -52,11 +52,32 @@ export interface DraftReward {
 export type Days = 7 | 14 | 30;
 export const DAY_CHOICES: Days[] = [7, 14, 30];
 /** "Open for": how long the drop runs. */
-export type RunDays = 3 | 5 | 7 | 14 | 30;
-export const RUN_CHOICES: RunDays[] = [3, 5, 7, 14, 30];
-/** The nearest "Open for" choice that covers this many days. */
+export type RunDays = 3 | 5 | 7;
+export const RUN_CHOICES: RunDays[] = [3, 5, 7];
+/** The nearest "Open for" choice that covers this many days; older, longer drops become 7. */
 export function runDaysFor(days: number): RunDays {
-  return RUN_CHOICES.find((d) => days <= d) ?? 30;
+  return RUN_CHOICES.find((d) => days <= d) ?? 7;
+}
+
+/**
+ * Few places and a short time to claim (decided 24 Dec 2026): a drop is only worth hurrying for when
+ * it's really limited. 50 is for big salons, under More options. Drops already out keep their size.
+ */
+export const PLACE_CHOICES = [10, 20, 30] as const;
+export const DEFAULT_PLACES = 20;
+export const MAX_PLACES = 50;
+/** Days to leave between two drops. A suggestion, never a block. */
+export const DROP_BREAK_DAYS = 14;
+/** Drops published from here on can't be extended or topped up: "until Sunday" and "20 places" stay true. */
+export const FIXED_ONCE_LIVE_FROM = "2026-12-25T00:00:00+01:00";
+
+export function fixedOnceLive(d: { publishedAt?: string }): boolean {
+  return !!d.publishedAt && Date.parse(d.publishedAt) >= Date.parse(FIXED_ONCE_LIVE_FROM);
+}
+
+/** The smallest number of places on offer that covers this many people. */
+function placesFor(n: number): number {
+  return PLACE_CHOICES.find((c) => n <= c) ?? MAX_PLACES;
 }
 
 export type AudienceBand = "under_300" | "300_1000" | "1000_5000" | "over_5000";
@@ -344,10 +365,10 @@ export function blankDraft(now: Date, category?: TemplateCategory): DropDraft {
   const base: DropDraft = {
     goal: "new_customers",
     name: "",
-    total: 50,
+    total: DEFAULT_PLACES,
     startMode: "now",
     startsAt: addDays(now, 1, 9),
-    endsAt: addDays(now, 14, 21),
+    endsAt: addDays(now, 3, 21),
     mix: "balanced",
     rewards: [newReward("legendary"), newReward("rare"), newReward("thank_you", { what: "Priority booking" })],
     finish: "foil",
@@ -356,7 +377,7 @@ export function blankDraft(now: Date, category?: TemplateCategory): DropDraft {
     newReservedPct: 70,
     showOnMarketplace: true,
     marketplaceCap: null,
-    durationDays: 14,
+    durationDays: 3,
     validityDays: 14,
     validWeekdays: null,
     bounceBack: defaultBounceBack(category),
@@ -385,11 +406,6 @@ export function shortValidityHint(category: string, validityDays: number): strin
 export function suggestDropSize(views: number | null | undefined): number | null {
   if (!views || !Number.isFinite(views) || views <= 0) return null;
   return Math.min(LIMITS.maxTotal, Math.max(20, Math.round(views / 2 / 10) * 10));
-}
-
-/** Half the audience is more than one drop can take without talking to Tikka. */
-export function audienceOverMax(views: number | null | undefined): boolean {
-  return !!views && views / 2 > LIMITS.maxTotal;
 }
 
 /** Files the number into the old audience band, for the drops.audience_band column. */
@@ -429,7 +445,7 @@ export function draftFromTemplate(d: DropDraft, t: DropTemplate): DropDraft {
     templateId: t.id,
     name: !d.name.trim() || d.templateId ? t.name : d.name,
     rewards,
-    validityDays: t.validityDays,
+    validityDays: 14,
     validWeekdays: t.goal === "quiet_days" ? t.validWeekdays : null,
     bounceBack: t.bounceBack ? { ...t.bounceBack, on: true } : { ...DEFAULT_BOUNCE_BACK },
   };
@@ -449,20 +465,44 @@ export function withDuration(d: DropDraft, days: RunDays, now: Date): DropDraft 
   return { ...d, durationDays: days, endsAt: addDays(startDate, days, 21) };
 }
 
+/**
+ * A draft from before the limits, or a copy of a bigger, longer drop, brought within them. Its own
+ * numbers stay when they already fit.
+ */
+export function withinLimits(d: DropDraft, now: Date): DropDraft {
+  const sized = d.total > MAX_PLACES ? setTotal(d, DEFAULT_PLACES) : d;
+  const capped = sized.marketplaceCap && sized.marketplaceCap > sized.total ? { ...sized, marketplaceCap: null } : sized;
+  const days = runDaysFor(capped.durationDays);
+  return days === capped.durationDays ? capped : withDuration(capped, days, now);
+}
+
+/**
+ * The last drop ended (or ends) less than two weeks before this one opens: the day to suggest
+ * instead. Null when there's enough of a break.
+ */
+export function dropBreak(lastEndsAt: string | null | undefined, d: Pick<DropDraft, "startMode" | "startsAt">, now: Date): { startsAt: string; iso: string } | null {
+  const last = lastEndsAt ? new Date(lastEndsAt) : null;
+  if (!last || Number.isNaN(last.getTime())) return null;
+  const start = d.startMode === "now" ? now : new Date(watToIso(d.startsAt));
+  if (Number.isNaN(start.getTime()) || start.getTime() >= last.getTime() + (DROP_BREAK_DAYS - 1) * 86_400_000) return null;
+  const startsAt = addDays(last, DROP_BREAK_DAYS, 9);
+  return new Date(watToIso(startsAt)) > now ? { startsAt, iso: watToIso(startsAt) } : null;
+}
+
 /** "Run it again": same rewards and rules, fresh name and dates. */
 export function copyDraft(from: DropDraft, now: Date, fromId: string): DropDraft {
   const fresh = blankDraft(now);
-  return {
+  return withinLimits({
     ...from,
     id: undefined,
     name: `${from.name} (again)`.slice(0, LIMITS.name),
     startMode: "now",
     startsAt: fresh.startsAt,
-    endsAt: addDays(now, from.durationDays ?? 14, 21),
+    endsAt: addDays(now, from.durationDays ?? 3, 21),
     rewards: from.rewards.map((r) => newReward(r.tier, { ...r, id: undefined })),
     ignoredWarnings: [],
     copiedFrom: fromId,
-  };
+  }, now);
 }
 
 /* ---------------------------------------------------- builder steps */
@@ -550,7 +590,7 @@ export function validateStep1(d: DropDraft, now: Date): Errors {
   if (!d.name.trim()) e.name = "Name your drop, e.g. December Glow.";
   else if (d.name.trim().length > LIMITS.name) e.name = `Keep it under ${LIMITS.name} characters.`;
   if (!Number.isInteger(d.total) || d.total < LIMITS.minTotal) e.total = `A drop needs at least ${LIMITS.minTotal} Tikkas.`;
-  else if (d.total > LIMITS.maxTotal) e.total = `For more than ${count(LIMITS.maxTotal)} Tikkas in one drop, talk to us.`;
+  else if (d.total > MAX_PLACES) e.total = `A drop can have up to ${MAX_PLACES} Tikkas. Fewer places get people moving.`;
 
   const start = d.startMode === "now" ? now : new Date(watToIso(d.startsAt));
   if (d.startMode === "later") {
@@ -560,7 +600,8 @@ export function validateStep1(d: DropDraft, now: Date): Errors {
   const end = new Date(watToIso(d.endsAt));
   if (!d.endsAt || Number.isNaN(end.getTime())) e.endsAt = "Pick when it ends.";
   else if (end.getTime() < start.getTime() + 60 * 60_000) e.endsAt = "End it at least an hour after it opens.";
-  else if (end.getTime() > start.getTime() + LIMITS.maxDays * 86_400_000) e.endsAt = `A drop can run for up to ${LIMITS.maxDays} days.`;
+  // It closes at 9pm on the last day, so 7 days can be a little over 7 × 24 hours.
+  else if (end.getTime() > start.getTime() + 8 * 86_400_000) e.endsAt = "A drop can be open for up to 7 days. Pick 3, 5 or 7.";
   return e;
 }
 
@@ -615,21 +656,17 @@ export interface PastDrop {
   claimed: number;
 }
 
-/** "Your last drop, September Reset, ran out: 400 of 400 claimed. Try 500." */
+/** "September Reset ran out (20 of 20 claimed). Try 30." Always one of the sizes on offer. */
 export function sizeAdvice(last: PastDrop | undefined): { text: string; suggest: number } | null {
   if (!last || last.total === 0) return null;
-  const round = (n: number) => Math.max(LIMITS.minTotal, Math.ceil(n / 50) * 50);
-  const rate = last.claimed / last.total;
-  if (rate >= 0.9) {
-    const suggest = round(last.claimed * 1.25);
+  const claimed = `(${count(last.claimed)} of ${count(last.total)} claimed)`;
+  if (last.claimed / last.total >= 0.9) {
+    const suggest = placesFor(last.claimed + 1);
     const how = last.claimed >= last.total ? "ran out" : "nearly ran out";
-    return { suggest, text: `${last.name} ${how} (${count(last.claimed)} of ${count(last.total)} claimed). Try ${count(suggest)}.` };
+    return { suggest, text: `${last.name} ${how} ${claimed}. Try ${count(suggest)}.` };
   }
-  const suggest = round(last.claimed * 1.15);
-  return {
-    suggest,
-    text: `${last.name}: ${count(last.claimed)} of ${count(last.total)} claimed. Around ${count(suggest)} should be enough.`,
-  };
+  const suggest = Math.min(30, placesFor(last.claimed));
+  return { suggest, text: `Your last drop, ${last.name}, didn't fill ${claimed}. Try ${count(suggest)}.` };
 }
 
 export const FINISHES: { id: Finish; label: string; note: string }[] = [

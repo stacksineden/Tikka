@@ -17,7 +17,7 @@ import { ResultsCard } from "@/components/drops/ResultsCard";
 import { cameBackAgain } from "@/lib/report";
 import { getClients } from "@/lib/clients-data";
 import { getBusiness, getDrop, getDropDashboard, getDropFeed, getDropReport, getDropTiers, getDrops, getLeads, getPosters } from "@/lib/data";
-import { LIMITS } from "@/lib/drop";
+import { fixedOnceLive, LIMITS } from "@/lib/drop";
 import { clockTime, count, nairaShort, percent, shortDate, timeLeft } from "@/lib/format";
 import { SOURCE_LABEL } from "@/lib/leads";
 import { rewardHook } from "@/lib/posters";
@@ -92,7 +92,8 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
   const tier = tiers.find((t) => t.id === drop.tierId);
   const running = drop.status === "live" || drop.status === "scheduled";
   const left = Math.max(0, drop.total - drop.claimed);
-  const maxEndsAt = new Date(new Date(drop.startsAt).getTime() + LIMITS.maxDays * 86_400_000).toISOString();
+  // A drop keeps its end date (lib/drop.ts); ones published before 25 Dec 2026 can still be extended.
+  const maxEndsAt = fixedOnceLive(drop) ? drop.endsAt : new Date(new Date(drop.startsAt).getTime() + LIMITS.maxDays * 86_400_000).toISOString();
   const imgQuery = `b=${encodeURIComponent(business.slug)}&d=${encodeURIComponent(drop.slug)}`;
   const sourceRows = [
     ...CHANNELS.map((ch, i) => ({ ...ch, qr: channelQrs[i], ...(stats.bySource.find((s) => s.source === ch.c) ?? { views: 0, claims: 0 }) })),
@@ -166,7 +167,7 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
       </section>
 
       <div className="flex flex-wrap items-center gap-2">
-        {drop.status !== "ended" && <AddTikkas dropId={drop.id} total={drop.total} tier={tier} tiers={tiers} />}
+        {drop.status !== "ended" && !fixedOnceLive(drop) && <AddTikkas dropId={drop.id} total={drop.total} tier={tier} tiers={tiers} />}
         {running && <DropActions dropId={drop.id} startsAt={drop.startsAt} endsAt={drop.endsAt} maxEndsAt={maxEndsAt} />}
         <Link href={`/app/drops/new?from=${drop.id}`} className="btn btn-ghost">
           <RotateCcw />

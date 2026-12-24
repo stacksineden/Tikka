@@ -32,7 +32,7 @@
     },
     {
       "title": "How many, and when",
-      "body": "Tell Tikka about how many people see what you post, and it suggests how many Tikkas to make. Then choose when it opens (as soon as you publish, or on a date), when it ends, and how long each Tikka lasts after someone claims it: 7, 14 or 30 days.\n\n\"Card style\", \"Who can claim\" and the marketplace settings are under More options. The usual choices are already set."
+      "body": "Pick 10, 20 or 30 Tikkas (a big salon can pick 50 under More options). Then choose when it opens (as soon as you publish, or on a date), whether people have 3, 5 or 7 days to claim, and how long each Tikka lasts after someone claims it: 7, 14 or 30 days. A few places and a short time get people moving.\n\n\"Card style\", \"Who can claim\" and the marketplace settings are under More options. The usual choices are already set."
     },
     {
       "title": "Check and publish",
@@ -44,9 +44,9 @@
     }
   ],
   "tips": [
-    "Make a few more Tikkas than you expect people to claim. Running out turns people away.",
+    "Leave about two weeks between drops, so people don't just wait for the next one.",
     "Keep conditions short and clear. A customer should understand them at a glance.",
-    "Once it's published you can extend the end date, add Tikkas or end it early, but not change the rewards.",
+    "Once it's published, the end date, the number of Tikkas and the rewards can't change. You can still end it early.",
     "You can run one drop at a time, and schedule your next one while it runs."
   ],
   "published": true,

@@ -11,9 +11,12 @@ import { ClaimPreview, type PreviewBusiness, type PreviewDrop } from "@/componen
 import { TextInput } from "@/components/setup/Fields";
 import { RarityBadge } from "@/components/tikka/RarityBadge";
 import {
-  audienceOverMax,
   bounceBackLabel,
   DAY_CHOICES,
+  DEFAULT_PLACES,
+  dropBreak,
+  MAX_PLACES,
+  PLACE_CHOICES,
   draftFromTemplate,
   dropItems,
   flowFor,
@@ -32,7 +35,6 @@ import {
   RUN_CHOICES,
   setTotal,
   splitCondition,
-  suggestDropSize,
   summary,
   tierCount,
   TIERS,
@@ -50,9 +52,9 @@ import {
   type Screen,
   shortValidityHint,
 } from "@/lib/drop";
-import { applyFix, dropCheck, suggestedSize } from "@/lib/dropcheck";
+import { applyFix, dropCheck } from "@/lib/dropcheck";
 import { clockTime, count, shortDate } from "@/lib/format";
-import { guaranteeLine, maxSelfServe, overMaxLine, priceLabel, publishLabel, quoteDrop, quoteLine, type DropTier, type PlusQuoteContext } from "@/lib/pricing";
+import { guaranteeLine, priceLabel, publishLabel, quoteDrop, quoteLine, type DropTier, type PlusQuoteContext } from "@/lib/pricing";
 import { daysLabel, GOALS, type DropTemplate, type Goal } from "@/lib/templates";
 import type { Business, Tier } from "@/lib/types";
 import type { Voucher } from "@/lib/vouchers";
@@ -62,8 +64,6 @@ import { CardNameField } from "./CardNameField";
 import { LiveCard } from "./LiveCard";
 import { MIXED_DROPS } from "@/lib/features";
 
-/** Quick picks for how many Tikkas. Any size is one price (flat pricing), so these aren't price levels. */
-const SIZE_PICKS = [50, 100, 200, 500, 1000];
 import { TierStep, TIER_COPY } from "./TierStep";
 
 /**
@@ -121,6 +121,7 @@ function Builder({
   vouchers,
   plus,
   pastSuggest,
+  lastEndsAt = null,
   editing,
   spark,
   pageClaims = false,
@@ -140,6 +141,8 @@ function Builder({
   plus: PlusQuoteContext;
   /** A size suggested from the last drop's real numbers. */
   pastSuggest: { text: string; suggest: number } | null;
+  /** When the latest drop ends or ended, for the two-week break suggestion. */
+  lastEndsAt?: string | null;
   editing: boolean;
   /** Spark's "coming soon" teaser (PRD B12); null once this business has hidden it. */
   spark: { onList: boolean } | null;
@@ -434,7 +437,7 @@ function Builder({
             />
           )}
           {screen === "when" && (
-            <Heading title="How many, and when?" body="We'll suggest a size from how many people see your posts.">
+            <Heading title="How many, and when?" body="A few places and a short time to claim get people moving.">
               <StepWhen
                 draft={draft}
                 errors={errors}
@@ -443,6 +446,7 @@ function Builder({
                 plus={plus}
                 business={business}
                 pastSuggest={pastSuggest}
+                lastEndsAt={lastEndsAt}
                 openedAt={openedAt}
                 update={update}
                 patch={patch}
@@ -451,8 +455,8 @@ function Builder({
             </Heading>
           )}
           {screen === "review" && (
-            <Heading title="Your drop" body={summary(filled)}>
-              <StepReview draft={draft} filled={filled} errors={errors} update={update} patch={patch} opensLabel={opensLabel} face={face} expiry={expiry} loyaltyOn={loyaltyOn} />
+            <Heading title="Your drop" body={(isOneReward(filled) ? `${count(filled.total)} Tikkas, the same reward for everyone` : summary(filled))}>
+              <StepReview draft={draft} filled={filled} errors={errors} update={update} patch={patch} opensLabel={opensLabel} face={face} expiry={expiry} loyaltyOn={loyaltyOn} breakHint={<BreakHint draft={draft} lastEndsAt={lastEndsAt} now={new Date(openedAt)} update={update} />} />
               {cardNudge && draft.id && (
                 <Link
                   href={`/app/settings/card?back=${encodeURIComponent(`/app/drops/new?draft=${draft.id}&step=review`)}`}
@@ -782,6 +786,7 @@ function StepWhen({
   plus,
   business,
   pastSuggest,
+  lastEndsAt,
   openedAt,
   update,
   patch,
@@ -794,17 +799,16 @@ function StepWhen({
   plus: PlusQuoteContext;
   business: Business;
   pastSuggest: { text: string; suggest: number } | null;
+  lastEndsAt: string | null;
   openedAt: number;
   update: (d: DropDraft, touched?: string[]) => void;
   patch: (p: Partial<DropDraft>) => void;
   pageClaims: boolean;
 }) {
   const now = new Date(openedAt);
-  const viewsSuggest = suggestDropSize(draft.audienceViews);
-  const suggest = suggestedSize(draft) ?? pastSuggest?.suggest ?? null;
-  // Flat pricing: any size is one price, so these are just quick picks, never price levels.
-  const picks = [...new Set([...SIZE_PICKS, ...(suggest && suggest <= maxSelfServe(tiers) ? [suggest] : [])])].sort((a, b) => a - b);
-  const [showExact, setShowExact] = useState(!picks.includes(draft.total));
+  const suggest = pastSuggest?.suggest ?? DEFAULT_PLACES;
+  // 50 is under More options; it (or an older draft's own number) joins the row once it's picked or suggested.
+  const picks = [...new Set<number>([...PLACE_CHOICES, suggest, ...(draft.total >= LIMITS.minTotal && draft.total <= MAX_PLACES ? [draft.total] : [])])].sort((a, b) => a - b);
   const setSize = (n: number) => update(setTotal(draft, n), ["total", "counts"]);
   const ctx = { vouchers, founding: business.foundingMember, now, plus };
   const q = draft.total >= LIMITS.minTotal ? quoteDrop(tiers, ctx, draft.total) : null;
@@ -812,62 +816,20 @@ function StepWhen({
 
   return (
     <>
-      <section className="grid gap-2" aria-labelledby="aud-h">
-        <label htmlFor="aud-views" id="aud-h" className="text-title text-[17px]">
-          About how many people see your posts or status?
-        </label>
-        <div className="flex items-center gap-2">
-          <input
-            id="aud-views"
-            className="input w-36 text-center text-[18px] font-semibold tabular-nums"
-            inputMode="numeric"
-            placeholder="e.g. 80"
-            value={draft.audienceViews ? String(draft.audienceViews) : ""}
-            onChange={(e) => patch({ audienceViews: Number(e.target.value.replace(/\D/g, "").slice(0, 6)) || null })}
-          />
-          <span className="text-body text-ink-muted">people</span>
-        </div>
-        {viewsSuggest ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-line bg-surface-raised p-3">
-            <p className="text-body min-w-0 flex-1">
-              <span className="font-semibold">We suggest {count(viewsSuggest)} Tikkas.</span> A drop that runs out gets people moving.
-            </p>
-            {draft.total !== viewsSuggest && (
-              <button
-                type="button"
-                className="btn btn-secondary min-h-11 shrink-0 px-4 text-label"
-                onClick={() => {
-                  setShowExact(false);
-                  setSize(viewsSuggest);
-                }}
-              >
-                Use {count(viewsSuggest)}
-              </button>
-            )}
-            {audienceOverMax(draft.audienceViews) && <p className="text-caption w-full text-ink-muted">{overMaxLine(tiers)}</p>}
-          </div>
-        ) : (
-          <p className="text-caption text-ink-muted">{pastSuggest?.text ?? "Skip it if you're not sure. You can pick a size below."}</p>
-        )}
-      </section>
-
       <section className="grid gap-2" aria-labelledby="size-h">
         <h2 id="size-h" className="text-title text-[17px]">
           How many Tikkas?
         </h2>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="size-h">
           {picks.map((n) => {
-            const on = !showExact && draft.total === n;
+            const on = draft.total === n;
             return (
               <button
                 key={n}
                 type="button"
                 role="radio"
                 aria-checked={on}
-                onClick={() => {
-                  setShowExact(false);
-                  setSize(n);
-                }}
+                onClick={() => setSize(n)}
                 className={`inline-flex min-h-12 min-w-16 items-center justify-center gap-1.5 rounded-pill border px-4 text-label tabular-nums ${
                   on ? "border-brand bg-brand-soft text-brand" : "border-line bg-surface-raised text-ink"
                 }`}
@@ -877,29 +839,8 @@ function StepWhen({
               </button>
             );
           })}
-          <button
-            type="button"
-            role="radio"
-            aria-checked={showExact}
-            onClick={() => setShowExact(true)}
-            className={`inline-flex min-h-12 items-center rounded-pill border px-4 text-label ${showExact ? "border-brand bg-brand-soft text-brand" : "border-line bg-surface-raised text-ink"}`}
-          >
-            Another number
-          </button>
         </div>
-        {showExact && (
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              className="input w-32 text-center text-[18px] font-semibold tabular-nums"
-              inputMode="numeric"
-              aria-label="Number of Tikkas"
-              value={draft.total || ""}
-              aria-invalid={!!errors.total}
-              onChange={(e) => setSize(Number(e.target.value.replace(/\D/g, "").slice(0, 5)) || 0)}
-            />
-            <span className="text-body text-ink-muted">Tikkas</span>
-          </div>
-        )}
+        <p className="text-caption text-ink-muted">{pastSuggest?.text ?? "20 suits most businesses. A few places get people moving."}</p>
         {errors.total && (
           <p role="alert" className="text-caption font-semibold text-danger">
             {errors.total}
@@ -908,10 +849,10 @@ function StepWhen({
         {q && q.kind !== "contact" && (
           <p className="text-body flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-card border border-line bg-surface-raised p-3">
             <span className="font-semibold">{quoteLine(q)}</span>
-            <span className="text-caption text-ink-muted">{q.kind === "voucher" ? "Any size up to 1,000" : q.kind === "plus" || q.kind === "included" ? "As many drops as you like with Tikka Plus" : "The same price for any size"}</span>
+            <span className="text-caption text-ink-muted">{q.kind === "voucher" ? `Any size up to ${MAX_PLACES}` : q.kind === "plus" || q.kind === "included" ? "As many drops as you like with Tikka Plus" : "The same price for any size"}</span>
           </p>
         )}
-        {draft.total >= LIMITS.minTotal && !errors.total && (
+        {!isOneReward(draft) && draft.total >= LIMITS.minTotal && !errors.total && (
           <p className="text-body flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-line bg-surface-sunken p-3">
             <span className="font-semibold">{count(draft.total)} Tikkas:</span>
             {(
@@ -974,6 +915,7 @@ function StepWhen({
             {errors.startsAt}
           </p>
         )}
+        <BreakHint draft={draft} lastEndsAt={lastEndsAt} now={now} update={update} />
       </section>
 
       <section className="grid gap-2" aria-labelledby="dur-h">
@@ -1048,12 +990,33 @@ function StepWhen({
         </section>
       )}
 
-      <MoreOptions draft={draft} errors={errors} patch={patch} pageClaims={pageClaims} />
+      <MoreOptions draft={draft} errors={errors} patch={patch} pageClaims={pageClaims} onSize={setSize} />
     </>
   );
 }
 
-function MoreOptions({ draft, errors, patch, pageClaims }: { draft: DropDraft; errors: Errors; patch: (p: Partial<DropDraft>) => void; pageClaims: boolean }) {
+/** Drops too close together teach people to wait for the next one: suggest a two-week break, never block. */
+function BreakHint({ draft, lastEndsAt, now, update }: { draft: DropDraft; lastEndsAt: string | null; now: Date; update: (d: DropDraft, touched?: string[]) => void }) {
+  const rest = dropBreak(lastEndsAt, draft, now);
+  if (!rest || !lastEndsAt) return null;
+  const over = Date.parse(lastEndsAt) <= now.getTime();
+  return (
+    <div className="grid gap-2 rounded-card border border-line bg-brand-soft p-3">
+      <p className="text-body">
+        Your last drop {over ? "ended" : "ends"} {shortDate(lastEndsAt)}. Leave about two weeks between drops, so people don&apos;t just wait for the next one.
+      </p>
+      <button
+        type="button"
+        className="btn btn-secondary min-h-11 justify-self-start px-4 text-label"
+        onClick={() => update(withDuration({ ...draft, startMode: "later", startsAt: rest.startsAt }, draft.durationDays, new Date()), ["startsAt", "endsAt"])}
+      >
+        Start on {shortDate(rest.iso)}
+      </button>
+    </div>
+  );
+}
+
+function MoreOptions({ draft, errors, patch, pageClaims, onSize }: { draft: DropDraft; errors: Errors; patch: (p: Partial<DropDraft>) => void; pageClaims: boolean; onSize: (n: number) => void }) {
   const open = !!(errors.periodDays || errors.newReservedPct || errors.marketplaceCap);
   return (
     <details className="group rounded-card border border-line bg-surface-raised" open={open || undefined}>
@@ -1064,6 +1027,13 @@ function MoreOptions({ draft, errors, patch, pageClaims }: { draft: DropDraft; e
         </span>
       </summary>
       <div className="grid gap-5 border-t border-line p-4">
+        <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3">
+          <span className="grid gap-1">
+            <span className="text-label">{MAX_PLACES} Tikkas, for a big salon</span>
+            <span className="text-caption text-ink-muted">The most one drop can have. Pick it only if your team can serve that many.</span>
+          </span>
+          <input type="checkbox" checked={draft.total === MAX_PLACES} onChange={(e) => onSize(e.target.checked ? MAX_PLACES : DEFAULT_PLACES)} className="size-6 shrink-0 accent-[var(--brand)]" />
+        </label>
         {pageClaims && (
           <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3">
             <span className="grid gap-1">
@@ -1162,8 +1132,11 @@ function StepReview({
   face,
   expiry,
   loyaltyOn = false,
+  breakHint,
 }: {
   loyaltyOn?: boolean;
+  /** "Leave about two weeks": here too, because Run it again opens on this screen. */
+  breakHint?: React.ReactNode;
   draft: DropDraft;
   filled: DropDraft;
   errors: Errors;
@@ -1248,6 +1221,8 @@ function StepReview({
         {warnings.length > 0 && <p className="text-caption text-ink-muted">These are suggestions. You can still publish.</p>}
       </section>
 
+      {breakHint}
+
       <dl className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface-raised">
         {rows.map(([k, v]) => (
           <div key={k} className="grid gap-0.5 px-4 py-3 sm:grid-cols-[9rem_1fr] sm:gap-4">
@@ -1256,7 +1231,7 @@ function StepReview({
           </div>
         ))}
       </dl>
-      <p className="text-caption text-ink-muted">After publishing you can extend the end date, add Tikkas or end the drop early, but not change the rewards.</p>
+      <p className="text-caption text-ink-muted">Once it&apos;s published, the end date, the number of Tikkas and the rewards can&apos;t change. You can still end it early.</p>
     </>
   );
 }

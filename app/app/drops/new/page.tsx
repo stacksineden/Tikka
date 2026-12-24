@@ -6,12 +6,11 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { SimpleBuilder } from "@/components/drops/SimpleBuilder";
 import { getBusiness, getDrop, getDrops, getDropTemplates, getDropTiers, getVouchers, plusQuoteContext } from "@/lib/data";
-import { blankDraft, copyDraft, setTotal, showsCardNudge, sizeAdvice } from "@/lib/drop";
+import { blankDraft, copyDraft, showsCardNudge, sizeAdvice, withinLimits } from "@/lib/drop";
 import { getSessionUser } from "@/lib/session";
 import { sparkState } from "@/lib/studio-db";
 import { templateCategory } from "@/lib/templates";
 import { getLoyalty, loyaltyLive } from "@/lib/loyalty-data";
-import { usable } from "@/lib/vouchers";
 import { LoadingGrid } from "@/components/ui/Loading";
 
 export const metadata: Metadata = { title: "Create a drop" };
@@ -48,7 +47,7 @@ async function Builder({ searchParams }: { searchParams: PageProps<"/app/drops/n
     const found = await getDrop(user, draftId, now);
     if (!found) redirect("/app/drops");
     if (found.drop.status !== "draft") redirect(`/app/drops/${draftId}`);
-    initial = found.draft;
+    initial = withinLimits(found.draft, now);
     editing = true;
     // Back from Card look ("Make your card yours"): straight to the check, where they left it.
     screen = sp.step === "review" ? "review" : "offer";
@@ -59,14 +58,19 @@ async function Builder({ searchParams }: { searchParams: PageProps<"/app/drops/n
       initial = copyDraft(found.draft, now, fromId);
       screen = "review";
     }
-  } else {
-    // First drop: 200 Tikkas to start with (any size up to 1,000 is free; the owner can change it).
-    if (vouchers.some((v) => v.source === "signup" && usable(v, now))) initial = setTotal(initial, 200);
   }
 
   // A size suggested from the most recent drop that has finished (or nearly sold out).
   const past = drops.find((d) => d.status === "ended" || d.status === "sold_out" || (d.status === "live" && d.claimed / d.total > 0.9));
   const pastSuggest = sizeAdvice(past ? { name: past.name, total: past.total, claimed: past.claimed } : undefined);
+
+  // For the "leave a two-week break" suggestion: when the latest drop ends (or ended). One that ran out is over now.
+  const lastEndsAt =
+    drops
+      .filter((d) => d.status !== "draft" && d.id !== draftId)
+      .map((d) => (d.status === "sold_out" && Date.parse(d.endsAt) > now.getTime() ? now.toISOString() : d.endsAt))
+      .sort((a, b) => Date.parse(a) - Date.parse(b))
+      .at(-1) ?? null;
 
   return (
     <SimpleBuilder
@@ -79,6 +83,7 @@ async function Builder({ searchParams }: { searchParams: PageProps<"/app/drops/n
       vouchers={vouchers}
       plus={plus}
       pastSuggest={pastSuggest}
+      lastEndsAt={lastEndsAt}
       editing={editing}
       spark={!SPARK_TEASERS || spark.dismissed.includes("spark_builder") ? null : { onList: spark.onList }}
       pageClaims={claimMode() === "page"}

@@ -51,7 +51,7 @@ export const NAV_NEW_GROUPS: NavGroup[] = [
       { href: "/app/packages", label: "Packages", Icon: Package },
       { href: "/app/drops", label: "Drops", Icon: Layers },
       { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
-      // Frozen since Phase 1 (lib/features.ts): still in Settings → Your business.
+      // Back in the menus since 24 Dec 2026 (lib/features.ts).
       ...(FRIEND_PITCH ? [{ href: "/app/friends", label: "Bring a friend", Icon: HandHeart }] : []),
       { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText },
       { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
