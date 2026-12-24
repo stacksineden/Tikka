@@ -1,5 +1,6 @@
 import "@/components/business/site.css";
 import type { Metadata } from "next";
+import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { ArrowLeft, CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { NotHere } from "@/components/site/NotHere";
@@ -14,7 +15,7 @@ import { ShareButton } from "@/components/business/ShareButton";
 import { Logo } from "@/components/site/Logo";
 import { getBusinessBySlug } from "@/lib/data";
 import { place } from "@/lib/format";
-import { isPageStyle, pageStyle, priceText, showsLocation, whereLine, withGroups } from "@/lib/page";
+import { chatLink, isPageStyle, pageStyle, priceText, showsLocation, whereLine, withGroups } from "@/lib/page";
 import { StyleCollection } from "@/components/business/styles/StyleCollection";
 import { collectionLine, portfolioView } from "@/lib/portfolio";
 import { collectionBooking } from "@/components/business/CollectionBooking";
@@ -79,6 +80,7 @@ async function CollectionPage({ params, searchParams }: { params: Props["params"
   // without online bookings).
   const booking = await collectionBooking(ownerId, b, c, look);
   const book = booking.href;
+  const wa = chatLink(b);
   const bookAttrs = booking.attrs;
   const bookLabel = c.service?.quote ? `Get a quote for ${c.service.name}` : c.service ? `Book ${c.service.name}` : "data-book" in bookAttrs ? "Book a time" : "Book on WhatsApp";
   if (look === "photography") {
@@ -138,6 +140,13 @@ async function CollectionPage({ params, searchParams }: { params: Props["params"
                 </a>
               </span>
             )}
+            {wa && (
+              <span className="hidden sm:block">
+                <a href={wa} target="_blank" rel="noopener noreferrer" className="biz-btn border border-ink text-ink">
+                  <ActionIcon kind="whatsapp" /> WhatsApp
+                </a>
+              </span>
+            )}
             <ShareButton url={url} title={`${c.name} · ${b.name}`} className="biz-btn border border-ink bg-transparent text-ink" />
           </div>
 
@@ -187,11 +196,16 @@ async function CollectionPage({ params, searchParams }: { params: Props["params"
 
       {/* Phones: booking stays one tap away. */}
       {book && (
-        <div className="fixed inset-x-0 bottom-0 z-20 bg-surface-raised/95 px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur sm:hidden">
-          <a href={book} target="_blank" rel="noopener noreferrer" {...bookAttrs} className="biz-btn w-full bg-ink text-surface-raised">
+        <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2 bg-surface-raised/95 px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur sm:hidden">
+          <a href={book} target="_blank" rel="noopener noreferrer" {...bookAttrs} className="biz-btn min-w-0 flex-1 bg-ink text-surface-raised">
             <CalendarDays size={18} aria-hidden="true" />
             {bookLabel}
           </a>
+          {wa && (
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="biz-btn border border-ink px-4 text-ink">
+              <ActionIcon kind="whatsapp" /> WhatsApp
+            </a>
+          )}
         </div>
       )}
       {booking.sheets}

@@ -61,7 +61,7 @@ declare biz uuid := (select v from t where k = 'biz'); tola uuid := (select v fr
 begin
   assert public.set_choose_person(biz, true) = 'saved', 'on';
   assert public.set_person_services(biz, ada, array[' Pedicure ', 'pedicure', '']) = 'saved', 'only pedicure';
-  assert public.booking_people(biz) -> 0 -> 'services' = '["pedicure"]'::jsonb, (public.booking_people(biz))::text;
+  assert public.booking_people(biz) -> 1 -> 'services' = '["pedicure"]'::jsonb, (public.booking_people(biz))::text;
   assert public.set_person_services(biz, gen_random_uuid(), null) = 'not_found', 'unknown';
   perform public.add_time_off(biz, tola, (select at from s where k = 'd10') - interval '3 hours', (select at from s where k = 'd10') + interval '3 hours');
 end $$;
@@ -82,7 +82,7 @@ begin
   insert into t values ('bk', (r ->> 'id')::uuid);
   assert (select person_id = tola and asked_person_id = tola from public.bookings where id = (r ->> 'id')::uuid), 'Tola has it';
   assert public.booking_pass(tok) ->> 'with_person' = 'Tola' and public.booking_pass(tok) ->> 'chosen_person' = tola::text, 'on the pass';
-  assert jsonb_array_length(public.booking_choosers(biz) -> 1 -> 'busy') = 2 and public.booking_choosers(biz)::text not like '%Bisi%', (public.booking_choosers(biz))::text;
+  assert jsonb_array_length(public.booking_choosers(biz) -> 2 -> 'busy') = 2 and public.booking_choosers(biz)::text not like '%Bisi%', (public.booking_choosers(biz))::text;
   -- Taken, half over it, and nothing is left behind (no booking, no lead).
   r := public.book_time_with(tola, biz, ped, d3 + interval '30 minutes', 'Kemi', '+2348031870002', '{}', null, null, null, false, 'v', 'live', null);
   assert r ->> 'kind' = 'person_busy', r::text;
@@ -94,7 +94,7 @@ begin
   r := public.book_time_with(tola, biz, gel, (select at from s where k = 'd10'), 'Kemi', '+2348031870003', '{}', null, null, null, false, 'v', 'live', null);
   assert r ->> 'kind' = 'person_busy', 'off that day: ' || r::text;
   r := public.book_time_v2(biz, gel, d3, 'Zainab', '+2348031870004', '{}', null, null, null, false, 'v', 'live', null);
-  assert r ->> 'kind' = 'booked' and (select person_id is null and asked_person_id is null from public.bookings where id = (r ->> 'id')::uuid), 'anyone, as before';
+  assert r ->> 'kind' = 'booked' and (select person_id = private.owner_person(biz) and asked_person_id is null from public.bookings where id = (r ->> 'id')::uuid), 'anyone goes to the owner';
   -- Moving it from the pass keeps the person, so the time must suit them.
   assert public.change_from_pass(tok, 'move', d3 + interval '1 hour') ->> 'kind' = 'person_busy', 'Tola has Kemi then';
   assert public.change_from_pass(tok, 'move', (select at from s where k = 'd4')) ->> 'kind' = 'moved', 'a free day';
@@ -107,7 +107,7 @@ begin
   update public.bookings set hold_expires_at = now() - interval '1 minute' where view_token = tok;
   assert public.book_time_with(tola, biz, gel, (select at from s where k = 'd6'), 'Uju', '+2348031870006', '{}', null, null, null, false, 'v', 'live', null) ->> 'kind' = 'pay', 'free again';
   assert public.mark_transfer_sent(tok) ->> 'kind' not in ('not_found', 'taken'), 'still theirs to pay';
-  assert (select person_id is null and asked_person_id = tola from public.bookings where view_token = tok), 'the owner picks who';
+  assert (select person_id = private.owner_person(biz) and asked_person_id = tola from public.bookings where view_token = tok), 'back to the owner';
 end $$;
 
 set local role authenticated;

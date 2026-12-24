@@ -7,7 +7,8 @@ import { hasPlus } from "@/lib/plus";
 import { ServiceTabs } from "./ServiceTabs";
 import { StyleMotion } from "./StyleMotion";
 import { StyleViewer } from "./StyleViewer";
-import { Contacts, MadeWith, nameSize, pad, pageData, Pic, Stars, StickyBar, StyleDropBand, ViewTile, Words, longText, type StylePageProps } from "./data";
+import { Contacts, MadeWith, nameSize, pad, pageData, Pic, Stars, StickyBar, StyleDropBand, ViewTile, WaButton, Words, longText, type StylePageProps } from "./data";
+import { SeasonScene } from "@/components/business/Season";
 
 // Minimal portfolio (design/page-styles/photo-minimal.html): a white gallery wall. Swiss type,
 // hairlines, numbers in Space Mono (the business's colour marks them), an index of collections
@@ -66,6 +67,7 @@ export function PortfolioPage(props: StylePageProps) {
 
       {/* 1. The opening: the name across the page, a line, then the photo uncovering itself. */}
       <section id="top" className="pf-hero pf-wrap" aria-labelledby="pf-name">
+        <SeasonScene look="portfolio" />
         <p className="pf-cap pf-in" style={{ "--d": 0 } as React.CSSProperties}>
           <span>{b.category}</span>
           <span>{d.where}</span>
@@ -93,6 +95,7 @@ export function PortfolioPage(props: StylePageProps) {
                 Book an appointment <ArrowRight size={18} aria-hidden="true" />
               </a>
             )}
+            <WaButton href={d.waHref} cls="pf-wa" />
           </div>
         </div>
         {d.hero && (
@@ -370,6 +373,7 @@ export function PortfolioPage(props: StylePageProps) {
             <Words text="Say hello" />
           </h2>
         )}
+        <WaButton href={d.waHref} cls="pf-wa pf-wa-end" />
       </section>
 
       <footer className="pf-foot pf-wrap">

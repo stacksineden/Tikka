@@ -205,7 +205,7 @@ export function BookingsBoard({
   const [whose, setWhose] = useState<string | null>(null);
   const picked = whose === "none" || people.some((p) => p.id === whose) ? whose : null;
   const shown = picked ? bookings.filter((b) => (picked === "none" ? !b.personId : b.personId === picked)) : bookings;
-  const nobody = people.length ? bookings.filter((b) => !b.personId && b.status === "booked" && watParts(b.startsAt).day >= today).length : 0;
+  const nobody = people.length > 1 ? bookings.filter((b) => !b.personId && b.status === "booked" && watParts(b.startsAt).day >= today).length : 0;
   const live = shown.filter((b) => b.status !== "cancelled");
   const marking = staff ? [] : live.filter((b) => needsMarking(b, now) && watParts(b.startsAt).day < today);
   const todays = shown.filter((b) => watParts(b.startsAt).day === today);
@@ -377,7 +377,7 @@ export function BookingsBoard({
           </button>
         </div>
       )}
-      {!staff && people.length > 0 && (
+      {!staff && people.length > 1 && (
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Whose bookings">
           {[{ id: null, name: "Everyone" }, ...people, ...(nobody || picked === "none" ? [{ id: "none", name: `Nobody yet (${nobody})` }] : [])].map((p) => (
             <span key={p.id ?? "all"} className="shrink-0">
@@ -388,7 +388,7 @@ export function BookingsBoard({
           ))}
         </div>
       )}
-      {!staff && !todayOnly && !people.length && base.capacity > 1 && (
+      {!staff && !todayOnly && people.length < 2 && base.capacity > 1 && (
         <Link href="/app/settings/team#work" className="text-label inline-flex min-h-11 items-center justify-self-start text-brand underline underline-offset-4">
           Work with a team? Say who&apos;s doing each booking
         </Link>
@@ -971,7 +971,7 @@ function AddForm({
       {asksPeople && <PeopleField people={people} onChange={setPeople} eachKobo={price * 100} />}
       <ForceToggle force={force} setForce={(v) => (setForce(v), setAt(null))} />
       <TimePicker key={`${serviceId}-${force}`} rules={rules} minutes={minutes} force={force} onPick={setAt} startDay={prefill?.startDay} />
-      {at && team.length > 0 && <WhoPicker people={team} startsAt={at} minutes={minutes} all={all} value={personId} onChange={setPersonId} />}
+      {at && team.length > 1 && <WhoPicker service={isOther ? otherLabel : (svc?.name ?? "")} people={team} startsAt={at} minutes={minutes} all={all} value={personId} onChange={setPersonId} />}
       <label className="grid gap-1">
         <span className="text-label">Their name</span>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required readOnly={!!tikka} />

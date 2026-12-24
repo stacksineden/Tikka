@@ -77,8 +77,8 @@
 
 /* Phones: Book and WhatsApp within thumb reach. */
 .st-bar { position: fixed; inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 12px; z-index: 30; display: flex; gap: 8px; padding: 6px; border-radius: 999px; animation: st-up .8s var(--ease) 1.2s both; }
-.st-bar-main { flex: 1; min-height: 50px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 650; font-size: 16px; }
-.st-bar-wa { flex: 0 0 50px; min-height: 50px; border-radius: 999px; display: grid; place-items: center; }
+.st-bar-main { flex: 1; min-width: 0; min-height: 50px; padding: 0 14px; text-align: center; line-height: 1.15; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 650; font-size: 16px; }
+.st-bar-wa { flex: none; min-height: 50px; padding: 0 18px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 650; font-size: 15px; }
 .st-bar-wa svg { width: 22px; height: 22px; }
 @media (min-width: 900px) { .st-bar { display: none; } }
 

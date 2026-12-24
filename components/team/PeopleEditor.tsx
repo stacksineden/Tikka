@@ -19,6 +19,7 @@ const PROBLEM: Record<string, string> = {
   sign_in_taken: "That sign-in already belongs to someone on your list.",
   not_on_team: "They're not on your team any more. Refresh and try again.",
   needs_plus: "Adding people is part of Tikka Plus.",
+  only_you: "You're the only one on the list, so every booking is yours.",
   too_many: "That's 30 people, the most for now.",
 };
 const say = (kind: string) => PROBLEM[kind] ?? "That didn't work. Try again.";
@@ -52,7 +53,7 @@ export function PeopleEditor({
       setName("");
     });
   const choosing = !locked && !!choose?.on;
-  const signInOf = (p: CalendarPerson) => (p.userId === me.userId ? "You" : signIns.find((s) => s.userId === p.userId) ? "Joined · sees their own bookings" : p.invited ? "Invited · hasn't joined yet" : "Can't see their bookings yet");
+  const signInOf = (p: CalendarPerson) => (p.owner ? "You · every booking is yours unless you change it" : signIns.find((s) => s.userId === p.userId) ? "Joined · sees their own bookings" : p.invited ? "Invited · hasn't joined yet" : "Can't see their bookings yet");
   const openInvite = (p: CalendarPerson) => {
     setError("");
     setNote("");
@@ -111,7 +112,7 @@ export function PeopleEditor({
           <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3">
             <span>
               <span className="text-body block font-semibold">Let customers choose who they want</span>
-              <span className="text-caption block text-ink-muted">They see these names when they pick a time. Anyone is picked first, and you still decide who does those.</span>
+              <span className="text-caption block text-ink-muted">They see these names when they pick a time. You&apos;re picked first. If they tap Anyone, it&apos;s yours when you&apos;re free.</span>
             </span>
             <input
               type="checkbox"
@@ -183,6 +184,7 @@ export function PeopleEditor({
             services={choosing ? services : []}
             pending={pending}
             error={error}
+            alone={people.length === 1}
             onSave={(n, userId, does) =>
               start(async () => {
                 setError("");
@@ -196,7 +198,7 @@ export function PeopleEditor({
                 setError("");
                 const r = await removePersonAction(edit.id).catch(() => ({ kind: "error" }) as Awaited<ReturnType<typeof removePersonAction>>);
                 if (r.kind !== "removed") return setError(say(r.kind));
-                setNote(`${edit.name} is off your list.${r.cleared ? ` ${r.cleared === 1 ? "1 booking to come has" : `${r.cleared} bookings to come have`} nobody on ${r.cleared === 1 ? "it" : "them"} now.` : ""}`);
+                setNote(`${edit.name} is off your list.${r.given ? ` ${r.given === 1 ? "1 booking" : `${r.given} bookings`} to come ${r.given === 1 ? "is" : "are"} yours now.` : ""}${r.cleared ? ` ${r.cleared === 1 ? "1 booking to come has" : `${r.cleared} bookings to come have`} nobody on ${r.cleared === 1 ? "it" : "them"} now.` : ""}`);
                 setEdit(null);
               })
             }
@@ -207,20 +209,20 @@ export function PeopleEditor({
   );
 }
 
-function EditPerson({ p, services, signIns, locked, pending, error, onSave, onRemove }: { /** Empty: customers don't choose, so it isn't asked. */ services: string[]; p: CalendarPerson; signIns: { userId: string; name: string }[]; locked: boolean; pending: boolean; error: string; onSave: (name: string, userId: string | null, services?: string[] | null) => void; onRemove: () => void }) {
+function EditPerson({ alone, p, services, signIns, locked, pending, error, onSave, onRemove }: { /** The only one on the list: can't come off it. */ alone: boolean; /** Empty: customers don't choose, so it isn't asked. */ services: string[]; p: CalendarPerson; signIns: { userId: string; name: string }[]; locked: boolean; pending: boolean; error: string; onSave: (name: string, userId: string | null, services?: string[] | null) => void; onRemove: () => void }) {
   const [name, setName] = useState(p.name);
   const [userId, setUserId] = useState<string | null>(p.userId ?? null);
   // What they do, for customers choosing: null is everything.
   const [does, setDoes] = useState<string[] | null>(p.services ? services.filter((s) => doesService(p, s)).map(serviceKey) : null);
   return (
     <div className="mt-4 grid gap-4">
-      {!locked && (
+      {(!locked || p.owner) && (
         <>
           <label className="grid gap-1">
-            <span className="text-label">Name</span>
+            <span className="text-label">{p.owner ? "Your name, as customers know you" : "Name"}</span>
             <input className="input" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} autoComplete="off" />
           </label>
-          <div className="grid gap-2">
+          {!p.owner && <div className="grid gap-2">
             <span className="text-label">Which sign-in is theirs?</span>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Their sign-in">
               <Chip on={!userId} onClick={() => setUserId(null)}>
@@ -233,7 +235,7 @@ function EditPerson({ p, services, signIns, locked, pending, error, onSave, onRe
               ))}
             </div>
             <span className="text-caption text-ink-muted">Inviting them by name sets this for you. Pick one only if they already sign in.</span>
-          </div>
+          </div>}
           {services.length > 0 && (
             <div className="grid gap-2">
               <span className="text-label">What can customers book {p.name} for?</span>
@@ -264,11 +266,15 @@ function EditPerson({ p, services, signIns, locked, pending, error, onSave, onRe
           </button>
         </>
       )}
+      {!alone && (
+        <>
       <TimeOffCard off={p.off ?? []} person={{ id: p.id, name: p.name }} />
       <button type="button" className="btn btn-ghost min-h-12 text-danger" disabled={pending} onClick={onRemove}>
         Take {p.name} off the list
       </button>
-      <p className="text-caption -mt-2 text-ink-muted">Bookings to come will have nobody on them. Past ones keep the name.</p>
+      <p className="text-caption -mt-2 text-ink-muted">{p.owner ? "New bookings won't come to you by themselves, and the ones you have to come will have nobody on them." : "Their bookings to come go to you when you're free."} Past ones keep the name.</p>
+        </>
+      )}
       <p role="alert" className="text-caption min-h-5 text-danger">
         {error}
       </p>

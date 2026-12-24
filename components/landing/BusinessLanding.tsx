@@ -1,4 +1,5 @@
 import { BizFaq, BizFeatures, BizFinal, BizHero, BizManager, BizPricing, BizProblem, BizSteps, BizStories } from "@/components/landing/ForBusinesses";
+import { ChristmasString } from "@/components/landing/ChristmasLights";
 import { LiveTotals } from "@/components/landing/LiveTotals";
 import { StudioStrip } from "@/components/landing/StudioAndSpark";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
@@ -34,6 +35,7 @@ export async function BusinessLanding() {
       </div>
       <main className="overflow-x-clip">
         <div className="stage bg-night">
+          <ChristmasString />
           <BizHero transfers={transfers} />
           <Suspense fallback={null}>
             <LiveTotals />

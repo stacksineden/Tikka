@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BookingDay } from "./booking";
-import { choosersFor, clashOf, cleanPersonName, daysFor, doesLine, needsTelling, personChangedMessage, whoIsFree, type Chooser, type Slot } from "./staff-calendar";
+import { choosersFor, clashOf, cleanPersonName, daysFor, defaultPerson, doesLine, firstChoice, needsTelling, personChangedMessage, whoIsFree, worksAlone, type Chooser, type Slot } from "./staff-calendar";
 
 const at = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 26, h - 1, m)).toISOString();
 const slot = (id: string, personId: string | undefined, from: number, to: number, status = "booked"): Slot => ({ id, personId, startsAt: at(from), endsAt: at(to), firstName: id, service: "Braids", status });
@@ -72,7 +72,35 @@ describe("customers choose who they want", () => {
     expect(needsTelling({ ...b, personId: undefined }, now)).toBe(false);
     expect(needsTelling(b, new Date("2026-12-29T09:00:00.000Z"))).toBe(false);
     const m = personChangedMessage("Glow Studio", { firstName: "Bisi", service: "Braids", startsAt: "2026-12-28T13:00:00.000Z" }, "Tola", "Ada");
-    expect(m).toContain("You asked for Tola for your Braids on Mon 28 Dec, 2:00pm");
+    expect(m).toContain("You booked your Braids with Tola on Mon 28 Dec, 2:00pm");
     expect(m).toContain("Ada will take care of you");
+  });
+});
+
+describe("the owner is the default", () => {
+  const me = { id: "me", name: "Amaka", owner: true };
+  const tola = { id: "tola", name: "Tola" };
+  const slot = (h: number): [string, string] => [`2026-12-28T${h}:00:00Z`, `2026-12-28T${h + 1}:00:00Z`];
+  const mine: Slot = { id: "b", personId: "me", startsAt: slot(10)[0], endsAt: slot(10)[1], firstName: "Bisi", service: "Braids", status: "booked" };
+
+  it("has every booking while they work alone, two at once included", () => {
+    expect(worksAlone([me])).toBe(true);
+    expect(worksAlone([tola])).toBe(false);
+    expect(defaultPerson([me], "Braids", ...slot(10), [mine])).toBe(me);
+  });
+
+  it("with others, only when they're free, not off, and do it", () => {
+    expect(defaultPerson([me, tola], "Braids", ...slot(11), [mine])).toBe(me);
+    expect(defaultPerson([me, tola], "Braids", ...slot(10), [mine])).toBeNull();
+    expect(defaultPerson([{ ...me, services: ["nails"] }, tola], "Braids", ...slot(11), [])).toBeNull();
+    expect(defaultPerson([{ ...me, off: [{ id: "o", startsAt: slot(10)[0], endsAt: slot(12)[1] }] }, tola], "Braids", ...slot(11), [])).toBeNull();
+    expect(defaultPerson([tola], "Braids", ...slot(11), [])).toBeNull();
+  });
+
+  it("is picked first on the booking sheet, else Anyone", () => {
+    const a: Chooser = { id: "tola", name: "Tola", busy: [] };
+    const b: Chooser = { id: "me", name: "Amaka", owner: true, busy: [] };
+    expect(firstChoice([a, b])).toBe(b);
+    expect(firstChoice([a])).toBeNull();
   });
 });

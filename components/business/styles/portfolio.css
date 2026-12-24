@@ -51,6 +51,10 @@
 .pf-cta-link { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; width: fit-content; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
 .pf-cta-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: 2px; background: var(--ink); transform-origin: 0 50%; transition: transform .5s var(--ease); }
 .pf-cta-link:hover::after { transform: scaleX(.3); }
+.pf-wa { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; min-height: 48px; padding: 0 20px; border: 1px solid var(--ink); font-size: 16px; font-weight: 600; transition: background .3s, color .3s; }
+.pf-wa:hover { background: var(--ink); color: var(--bg); }
+.pf-wa svg { width: 18px; height: 18px; flex: none; }
+.pf-wa-end { margin-top: 36px; }
 .pf-cta-link svg { transition: transform .5s var(--ease); }
 .pf-cta-link:hover svg { transform: translateX(6px); }
 .pf-small { font-size: 16px; }

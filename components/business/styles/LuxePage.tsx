@@ -7,7 +7,8 @@ import { hasPlus } from "@/lib/plus";
 import { ServiceTabs } from "./ServiceTabs";
 import { StyleMotion } from "./StyleMotion";
 import { StyleViewer } from "./StyleViewer";
-import { Contacts, MadeWith, nameSize, pad, pageData, Pic, Stars, StickyBar, StyleDropBand, ViewTile, Words, longText, type StylePageProps } from "./data";
+import { Contacts, MadeWith, nameSize, pad, pageData, Pic, Stars, StickyBar, StyleDropBand, ViewTile, WaButton, Words, longText, type StylePageProps } from "./data";
+import { SeasonScene } from "@/components/business/Season";
 
 // Luxe (design/page-styles/beauty-luxe.html): dark and rich, like a hotel spa or a couture house.
 // A full-screen opening that settles, the name in light Fraunces, numbered chapters, services as a
@@ -66,6 +67,7 @@ export function LuxePage(props: StylePageProps) {
 
       {/* 1. The opening: the photo settles, the name rises, a line draws under it. */}
       <section id="top" className="lx-hero" aria-labelledby="lx-name">
+        <SeasonScene look="luxe" />
         <div className="lx-hero-media">
           {d.hero ? <Pic url={d.hero} sizes="100vw" focal={d.heroPos} eager par={0.18} className="lx-hero-img" /> : <div className="lx-hero-img lx-blank" />}
         </div>
@@ -99,6 +101,7 @@ export function LuxePage(props: StylePageProps) {
                 Book an appointment <ArrowUpRight size={17} aria-hidden="true" />
               </a>
             )}
+            <WaButton href={d.waHref} cls="lx-btn lx-btn-ghost" />
             {sections.has("portfolio") && (
               <a href="#work" className="lx-btn lx-btn-ghost">
                 See the work

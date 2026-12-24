@@ -32,13 +32,14 @@ import { Gallery } from "@/components/business/Gallery";
 import { Reveal } from "@/components/business/Reveal";
 import { ServicesSection } from "@/components/business/ServicesSection";
 import { Logo } from "@/components/site/Logo";
+import { SeasonScene } from "@/components/business/Season";
 import { ACTION_LABEL, ActionIcon, actionHref } from "@/components/tikka/ActionIcon";
 import { isSocial } from "@/lib/social";
 import { demoDepositRule, getBookingDeposits, getBookingRules, getTikkaForBooking, serviceLengths } from "@/lib/bookings-data";
 import { paystackMode } from "@/lib/paystack";
 import { getBusinessBySlug, getBusinessReviews, getPageDrops, isDbId } from "@/lib/data";
 import { count, place } from "@/lib/format";
-import { bookableOnline, bookingLink, bookingNumber, focalPosition, priceText, quoteWhatsApp, heroHeadline, isPageStyle, pageStyle, serviceGroups, showsLocation, visibleSections, whereLine, withGroups } from "@/lib/page";
+import { bookableOnline, bookingLink, bookingNumber, chatLink, focalPosition, priceText, quoteWhatsApp, heroHeadline, isPageStyle, pageStyle, serviceGroups, showsLocation, visibleSections, whereLine, withGroups } from "@/lib/page";
 import { photoSrcSet } from "@/lib/media-path";
 import { collectionLine, portfolioView, withServicePhotos } from "@/lib/portfolio";
 import { SITE } from "@/lib/qr";
@@ -205,6 +206,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
   // Each service's link: a quote service asks on WhatsApp until the Get a quote sheet takes over.
   const serviceLinks = b.services.map((s) => (s.quote ? (quoteWhatsApp(b, s) ?? "#quote") : (external ?? bookingLink(b, s) ?? (calendar ? "#book" : null))));
   const bookProps = { href: book ?? undefined, target: "_blank", rel: "noopener noreferrer", ...(sheet ? { "data-book": "" } : {}) };
+  const wa = chatLink(b);
   const call = b.actions.find((a) => a.kind === "call");
   const socials = b.actions.filter((a) => isSocial(a.kind));
   const loc = place(b.area, b.city);
@@ -353,6 +355,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
         {/* The scrim: darker at the top for the nav and much darker at the bottom, plus a soft
             shade behind the intro, so the words read on any photo. */}
         <div className="biz-hero-scrim absolute inset-0 -z-10" aria-hidden="true" />
+        <SeasonScene look="beauty" />
 
         <nav className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 pt-4 sm:px-8 sm:pt-6" aria-label={b.name}>
           <span className="flex min-w-0 items-center gap-3">
@@ -378,7 +381,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
           )}
         </nav>
 
-        <div className="mt-auto w-full px-4 pb-6 sm:px-8 sm:pb-8">
+        <div className="biz-hero-words mt-auto w-full px-4 pb-6 sm:px-8 sm:pb-8">
           <div className="biz-fade-in biz-hero-text mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-x-8 gap-y-3">
             <div className="max-w-md">
               {/* Four levels: trust chips, the intro (the loudest), where, then the action. */}
@@ -399,11 +402,18 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
                 <MapPin size={14} aria-hidden="true" />
                 {whereLine(b)}
               </p>
-              {book && (
-                <div>
-                  <a {...bookProps} className="biz-link gap-1.5 text-[17px]">
-                    Book an appointment <ArrowUpRight size={18} aria-hidden="true" />
-                  </a>
+              {(book || wa) && (
+                <div className="mt-2 mb-3 flex flex-wrap items-center gap-x-6 gap-y-3">
+                  {book && (
+                    <a {...bookProps} className="biz-link gap-1.5 text-[17px]">
+                      Book an appointment <ArrowUpRight size={18} aria-hidden="true" />
+                    </a>
+                  )}
+                  {wa && (
+                    <a href={wa} target="_blank" rel="noopener noreferrer" className="biz-btn border border-on-night/60 text-on-night">
+                      <ActionIcon kind="whatsapp" /> WhatsApp
+                    </a>
+                  )}
                 </div>
               )}
             </div>
@@ -655,6 +665,11 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
                 {sheet ? "Book a time" : "Book an appointment"}
               </a>
             )}
+            {wa && (
+              <a href={wa} target="_blank" rel="noopener noreferrer" className="biz-btn border" style={{ borderColor: b.onBrandColor }}>
+                <ActionIcon kind="whatsapp" /> WhatsApp
+              </a>
+            )}
             {call && (
               <a href={actionHref("call", call.value)} className="biz-btn border" style={{ borderColor: b.onBrandColor }}>
                 <ActionIcon kind="call" />
@@ -689,11 +704,16 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
 
       {/* Phones: booking stays one tap away. */}
       {book && (
-        <div className="fixed inset-x-0 bottom-0 z-20 bg-surface-raised/95 px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur sm:hidden">
-          <a {...bookProps} className="biz-btn w-full bg-ink text-surface-raised">
+        <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2 bg-surface-raised/95 px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur sm:hidden">
+          <a {...bookProps} className="biz-btn flex-1 bg-ink text-surface-raised">
             <CalendarDays size={18} aria-hidden="true" />
             {sheet ? "Book a time" : "Book an appointment"}
           </a>
+          {wa && (
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="biz-btn border border-ink px-4 text-ink">
+              <ActionIcon kind="whatsapp" /> WhatsApp
+            </a>
+          )}
         </div>
       )}
 

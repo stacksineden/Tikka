@@ -48,7 +48,7 @@ begin
   r := public.save_booking_person(biz, null, 'Tola', staff);
   assert r ->> 'kind' = 'saved', r::text; insert into t values ('tola', (r ->> 'id')::uuid);
   assert public.save_booking_person(biz, (select v from t where k = 'bisi'), 'Bisi', staff) ->> 'kind' = 'sign_in_taken', 'one sign-in each';
-  assert jsonb_array_length(public.booking_people(biz)) = 2, 'two people';
+  assert jsonb_array_length(public.booking_people(biz)) = 3, 'the owner and two people';
 
   assert public.set_booking_person(biz, (select v from t where k = 'ada'), (select v from t where k = 'tola')) ->> 'kind' = 'saved', 'given';
   r := public.set_booking_person(biz, (select v from t where k = 'tolu'), (select v from t where k = 'tola'));
@@ -107,11 +107,11 @@ begin
   assert public.set_booking_person(biz, (select v from t where k = 'tolu'), (select v from t where k = 'tola')) ->> 'kind' = 'needs_plus', 'needs Plus';
   assert public.set_booking_person(biz, (select v from t where k = 'tolu'), null) ->> 'kind' = 'saved', 'always off';
   r := public.remove_booking_person(biz, (select v from t where k = 'tola'));
-  assert r ->> 'kind' = 'removed' and (r ->> 'cleared')::int = 1, r::text;
+  assert r ->> 'kind' = 'removed' and (r ->> 'given')::int = 1, r::text;
   r := public.get_bookings(biz, now() - interval '5 days', now() + interval '10 days');
   assert (select x ->> 'person_name' from jsonb_array_elements(r) x where x ->> 'first_name' = 'Kemi') = 'Tola', 'the past keeps the name';
-  assert (select x ->> 'person_name' from jsonb_array_elements(r) x where x ->> 'first_name' = 'Ada') is null, 'still to come: nobody';
-  assert jsonb_array_length(public.booking_people(biz)) = 1, 'off the list';
+  assert (select x ->> 'person_name' from jsonb_array_elements(r) x where x ->> 'first_name' = 'Ada') = 'owner178', 'still to come: the owner';
+  assert jsonb_array_length(public.booking_people(biz)) = 2, 'off the list';
 end $$;
 reset role;
 rollback;
