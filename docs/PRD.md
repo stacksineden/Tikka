@@ -15,7 +15,7 @@ The pitch: drops turn people who see a business into customers who come in, and 
 | Drop goal | Every drop has one: **Get new customers**, **Bring customers back** or **Fill quiet days** |
 | Builder | Four plain-language screens, starting from ready-made offers for the business's category and goal. A first-time owner publishes in under 2 minutes |
 | Drops | One live drop per business at a time, plus at most one scheduled next drop. At most 30 days long |
-| Tikka expiry | Each Tikka lasts 7, 14 or 30 days after it's claimed (default 14), even past the drop's end: a claim on the last day gets its full time. The owner can give one Tikka one extra week, once, never past 30 days from the claim ("Give more time", B8); customers are never told it exists |
+| Tikka expiry | Each Tikka lasts 7 or 14 days after it's claimed (default 7; 30 on drops from before 25 Dec 2026), even past the drop's end: a claim on the last day gets its full time. The owner can give one Tikka one extra week, once, never past 30 days from the claim ("Give more time", B8); customers are never told it exists |
 | Bounce-back | Optional: redeeming a Tikka issues a "next visit" Tikka automatically |
 | Card look | Business sets logo, brand colour and card background (colour, pattern or photo). Card styles: Matte, Foil, Holo (Holo free during the pilot) |
 | Business profile on the card | Overview, Services, **Reviews** and **Video** tabs, plus action buttons |
@@ -192,7 +192,7 @@ Server-rendered and fast on 4G (thumbnails first, lazy-loaded). Indexable, with 
 - **`usetikka.com/q`**: "Enter the code on the poster" with one field; a wrong code says so plainly. This is the fallback for when a camera won't scan.
 - **The printables explain themselves.** A QR alone tells people nothing, so every print kit format carries:
   - the business's logo (or initials) in its brand colour, name, and "Lekki, Lagos";
-  - a big headline, "Scan for a reward" ("Scan for a free gift" until 12 Dec 2026), and the hook line (editable; the default is evergreen, "There's a reward from us waiting inside. Some are bigger than others.", with the current drop's best reward offered as a one-tap alternative);
+  - a big headline, "Scan for a reward" ("Scan for a free gift" until 12 Dec 2026), and the hook line (editable; the default is evergreen, "There's a reward from us waiting inside. Scan to see yours.", with the current drop's reward offered as a one-tap alternative);
   - the QR inside the Tikka ticket shape (notches and perforation);
   - three steps: "Scan with your phone camera" · "Claim it with your WhatsApp number" · "Show it at the counter";
   - the typed fallback: "Camera not working? Go to usetikka.com/q and enter K7M2QP";
@@ -295,7 +295,7 @@ Each drop: status (Draft, Scheduled, Live, Sold out, Ended), goal, dates, cards 
 - **Ask them to do something first** (collapsed, Legendary and Rare): makes it an action card; staff tick it before confirming.
 
 **"How many, and when?"**
-- **Changed 24 Dec 2026:** 10, 20 or 30 Tikkas (20 to start; 50 under More options), open for 3, 5 or 7 days (3 to start), each Tikka lasts 14 days to start; no audience question, no extending or adding once live, and a two-week break between drops is suggested. The next two points are how it was before.
+- **Changed 24 Dec 2026:** 10, 15 or 20 Tikkas (10 to start, nothing higher), open for 1, 2 or 3 days (3 to start), each Tikka lasts 7 days (14 for quiet days, or if they pick it); no audience question, no extending or adding once live, and a two-week break between drops is suggested. The next two points are how it was before.
 - "About how many people see your posts or status?" A number box (blank is fine). Tikka suggests half of it, rounded to the nearest 10, at least 20 and at most 1,000: "We suggest 40 Tikkas. A drop that runs out gets people moving." with "Use 40", and the size marked "suggested" in the quick picks. Over 1,000: "For more than 1,000 Tikkas in one drop, talk to us." After a past drop, suggest from its real numbers. (`suggestDropSize()` in `lib/drop.ts`, docs/REVENUE_PLAN.md item 3; the number is kept in the draft and filed into `drops.audience_band`.)
 - **How many Tikkas:** quick picks 50 · 100 · 200 · 500 · 1,000 (the suggested size marked "suggested") and "Another number". Under them one price line, never with a number of Tikkas: "Free (your first drop) · Any size up to 1,000", "Drop · ₦10,000 · The same price for any size", or "Covered by your season pack". A first drop starts at 200. Over 1,000: "For more than 1,000 Tikkas in one drop, talk to us" (only shown when they type more).
 - **When does it start?** "As soon as I publish" or "On a date" (then the date and time).

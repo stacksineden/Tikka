@@ -7,7 +7,7 @@ import type { Business } from "@/lib/types";
 // The printable QR poster (PRD A7). Designed once at A5 trim (148 × 210 mm) in millimetres;
 // other sizes zoom it. It explains itself: who it's from, what to do, and a typed fallback.
 // Customer words, business first (decided 8 Dec 2026): a reward to open ("Scan for a reward", 12 Dec 2026, was "a free gift"), never "Tikka" as a
-// word people must already know; curiosity from "some are bigger than others", no gambling words.
+// word people must already know; curiosity from "scan to see yours", no gambling words.
 // Nothing drop-specific, so it never needs reprinting.
 
 export type PosterBusiness = Pick<Business, "name" | "initials" | "logoUrl" | "brandColor" | "onBrandColor" | "area" | "city">;

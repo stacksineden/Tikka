@@ -447,8 +447,10 @@ export function ClaimFlow({
   const showPack = beat === "sealed" || beat === "opening" || beat === "closed";
   const showCard = !showPack || beat === "opening";
   const profileBeat = beat === "front" || beat === "claim" || beat === "verifying";
+  // The day and time, not a ticking clock: it reads the same on the server and never jumps.
+  const closes = `${shortDate(drop.endsAt)}, ${clockTime(drop.endsAt)}`;
   const opensLabel = `Opens ${shortDate(drop.startsAt)}, ${clockTime(drop.startsAt)}`;
-  const low = drop.left / drop.total < 0.1;
+  const low = drop.left <= 3 || drop.left / drop.total < 0.1;
   const legendary = card?.tier === "legendary";
   const rootCls = [charging ? "is-charging" : "", flipped ? "is-flipped" : "", beat === "revealed" ? "is-revealed" : "", holdBeat ? "is-ready" : ""].join(" ");
 
@@ -863,9 +865,9 @@ export function ClaimFlow({
                     ? `Thanks for coming to ${face.name}`
                     : `Show it at ${face.name} by ${shortDate(card.expiresAt)}`
                 : beat === "sealed" && status === "live"
-                  ? "Free · takes a minute"
+                  ? `Free · closes ${closes}`
                   : status === "live"
-                    ? `${count(drop.left)} of ${count(drop.total)} left · One per WhatsApp number${counterCheck ? " · checked at the counter" : ""}`
+                    ? `${count(drop.left)} of ${count(drop.total)} left · closes ${closes}${counterCheck ? " · your WhatsApp is checked at the counter" : ""}`
                     : status === "scheduled"
                       ? opensLabel
                       : `${face.name}'s next drop is one tap away`)}

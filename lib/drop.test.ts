@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  shortValidityHint,
   publishWindowProblem,
   applyMix,
   blankDraft,
@@ -91,12 +90,12 @@ describe("labels and summary", () => {
 describe("validation", () => {
   it("step 1: name, size and dates", () => {
     expect(validateStep1(draft(), NOW)).toEqual({});
-    const e = validateStep1(draft({ name: "", total: 5, startMode: "later", startsAt: "2026-10-19T09:00" }), NOW);
+    const e = validateStep1(draft({ name: "", total: 5, startMode: "later", startsAt: "2026-10-19T09:00", endsAt: "2026-10-21T21:00" }), NOW);
     expect(Object.keys(e).sort()).toEqual(["name", "startsAt", "total"]);
     expect(validateStep1(draft({ endsAt: "2026-10-20T10:30" }), NOW).endsAt).toBeDefined();
-    expect(validateStep1(draft({ endsAt: "2026-11-25T10:00" }), NOW).endsAt).toMatch(/up to 7 days/);
-    expect(validateStep1(draft({ endsAt: "2026-10-27T21:00" }), NOW).endsAt).toBeUndefined();
-    expect(validateStep1(draft({ total: 1001 }), NOW).total).toBe("A drop can have up to 50 Tikkas. Fewer places get people moving.");
+    expect(validateStep1(draft({ endsAt: "2026-11-25T10:00" }), NOW).endsAt).toMatch(/up to 3 days/);
+    expect(validateStep1(draft({ endsAt: "2026-10-23T21:00" }), NOW).endsAt).toBeUndefined();
+    expect(validateStep1(draft({ total: 1001 }), NOW).total).toBe("A drop can have up to 20 Tikkas. Fewer places get people moving.");
   });
 
   it("step 2: every reward that's given out needs its details", () => {
@@ -136,35 +135,37 @@ describe("dates, copies and size advice", () => {
   });
 
   it("suggests a size on offer from the last drop", () => {
-    expect(sizeAdvice({ name: "October Glow", total: 20, claimed: 20 })).toEqual({ suggest: 30, text: "October Glow ran out (20 of 20 claimed). Try 30." });
+    expect(sizeAdvice({ name: "October Glow", total: 10, claimed: 10 })).toEqual({ suggest: 15, text: "October Glow ran out (10 of 10 claimed). Try 15." });
     expect(sizeAdvice({ name: "October Glow", total: 20, claimed: 19 })?.text).toBe("October Glow nearly ran out (19 of 20 claimed). Try 20.");
-    expect(sizeAdvice({ name: "Big one", total: 400, claimed: 400 })?.suggest).toBe(50);
+    expect(sizeAdvice({ name: "Big one", total: 400, claimed: 400 })?.suggest).toBe(20);
     expect(sizeAdvice({ name: "Quiet one", total: 30, claimed: 8 })?.suggest).toBe(10);
-    expect(sizeAdvice({ name: "Quiet one", total: 400, claimed: 120 })?.suggest).toBe(30);
+    expect(sizeAdvice({ name: "Quiet one", total: 400, claimed: 120 })?.suggest).toBe(20);
     expect(sizeAdvice(undefined)).toBeNull();
   });
 });
 
 describe("few places, a short time (24 Dec 2026)", () => {
-  it("starts at 20 Tikkas, 3 days to claim and 14 to use it, and passes its own checks", () => {
+  it("starts at 10 Tikkas, 3 days to claim and 7 to use it (14 for quiet days), and passes its own checks", () => {
     const d = draft();
-    expect([d.total, d.durationDays, d.validityDays]).toEqual([20, 3, 14]);
+    expect([d.total, d.durationDays, d.validityDays]).toEqual([10, 3, 7]);
+    expect(withGoal(d, "quiet_days").validityDays).toBe(14);
     expect(validateStep1(d, NOW)).toEqual({});
   });
 
-  it("takes 7 days and 50 Tikkas, and nothing over", () => {
+  it("takes 3 days and 20 Tikkas, and nothing over", () => {
     const early = new Date("2026-10-20T00:05:00+01:00");
-    expect(validateStep1(withDuration(draft({ total: 50 }), 7, early), early)).toEqual({});
-    expect(validateStep1(draft({ total: 51 }), NOW).total).toMatch(/up to 50/);
-    expect(validateStep1(draft({ endsAt: "2026-10-29T21:00" }), NOW).endsAt).toMatch(/up to 7 days/);
+    expect(validateStep1(withDuration(draft({ total: 20 }), 3, early), early)).toEqual({});
+    expect(validateStep1(draft({ total: 21 }), NOW).total).toMatch(/up to 20/);
+    expect(validateStep3(draft({ validityDays: 30 })).validityDays).toBeDefined();
+    expect(validateStep1(draft({ endsAt: "2026-10-29T21:00" }), NOW).endsAt).toMatch(/up to 3 days/);
   });
 
   it("brings an older draft or a copy of a bigger drop within the limits, and leaves one that fits", () => {
-    const old = { ...draft({ marketplaceCap: 100 }), total: 200, durationDays: 14 as unknown as DropDraft["durationDays"], endsAt: "2026-11-03T21:00" };
+    const old = { ...draft({ marketplaceCap: 100 }), total: 200, validityDays: 30 as const, durationDays: 14 as unknown as DropDraft["durationDays"], endsAt: "2026-11-03T21:00" };
     const d = withinLimits(old, NOW);
-    expect([d.total, d.durationDays, d.endsAt, d.marketplaceCap]).toEqual([20, 7, "2026-10-27T21:00", null]);
-    expect(d.rewards.reduce((n, r) => n + r.count, 0)).toBe(20);
-    expect(copyDraft(old, NOW, "x").total).toBe(20);
+    expect([d.total, d.durationDays, d.endsAt, d.validityDays, d.marketplaceCap]).toEqual([10, 3, "2026-10-23T21:00", 14, null]);
+    expect(d.rewards.reduce((n, r) => n + r.count, 0)).toBe(10);
+    expect(copyDraft(old, NOW, "x").total).toBe(10);
     const fits = draft({ total: 12 });
     expect(withinLimits(fits, NOW)).toBe(fits);
   });
@@ -278,15 +279,6 @@ describe("the reward mix by drop size", () => {
     const own = setTierCount({ ...setTotal(applyMix(blankDraft(new Date("2026-11-17T10:00:00+01:00")), "balanced"), 40), mix: "custom" }, "legendary", 5);
     expect(tierCount(own, "legendary")).toBe(5);
     expect(tierCount(setTotal(own, 60), "legendary")).toBe(5);
-  });
-});
-
-describe("shortValidityHint", () => {
-  it("nudges 7 days towards 14 where people book ahead", () => {
-    expect(shortValidityHint("Beauty", 7)).toMatch(/14 days/);
-    expect(shortValidityHint("Wellness", 7)).not.toBeNull();
-    expect(shortValidityHint("Beauty", 14)).toBeNull();
-    expect(shortValidityHint("Food & drinks", 7)).toBeNull();
   });
 });
 

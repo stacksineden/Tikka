@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { deepen } from "./color";
-import { count, place } from "./format";
+import { count, place, shortDate } from "./format";
 import { packCountLabel, packLines } from "./pack";
 import { rosette, waveRings } from "./guilloche";
 import { printWave } from "./print-wave";
@@ -218,7 +218,8 @@ const SIZES: Record<Layout, { width: number; height: number }> = {
 
 export async function dropImage(b: Business, drop: PublicDrop, layout: Layout, link: string, download?: string): Promise<ImageResponse> {
   const loadedFonts = await loadFonts();
-  const label = drop.status === "scheduled" ? "Coming soon" : "Limited drop";
+  // The reason to hurry, first and big: how many places, and the day it closes.
+  const label = drop.status === "scheduled" ? `${count(drop.total)} places · opens ${shortDate(drop.startsAt)}` : `${count(drop.total)} places · closes ${shortDate(drop.endsAt)}`;
   const base = { width: "100%", height: "100%", display: "flex", background: TOKENS.night, color: TOKENS.onNight, fontFamily: "Bricolage" } as const;
 
   const art =
@@ -226,7 +227,7 @@ export async function dropImage(b: Business, drop: PublicDrop, layout: Layout, l
       <div style={{ ...base, alignItems: "center", padding: "0 90px", gap: 80 }}>
         <Wrapper b={b} drop={drop} s={1} />
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-          <div style={{ display: "flex", fontSize: 20, color: TOKENS.gold, ...mono }}>{label}</div>
+          <div style={{ display: "flex", fontSize: 30, fontWeight: 800, color: TOKENS.gold, ...mono }}>{label}</div>
           <div style={{ display: "flex", fontSize: 66, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2, marginTop: 18 }}>{b.name} has something for you</div>
           <div style={{ display: "flex", fontSize: 28, fontWeight: 500, color: TOKENS.onNightMuted, marginTop: 18 }}>
             {b.category} · {place(b.area, b.city)}
@@ -237,7 +238,7 @@ export async function dropImage(b: Business, drop: PublicDrop, layout: Layout, l
     ) : (
       // Status and square: stacked and centred, with the link written out (images can't hold a tap).
       <div style={{ ...base, flexDirection: "column", alignItems: "center", justifyContent: "center", padding: layout === "status" ? "120px 80px" : "70px 80px", textAlign: "center" }}>
-        <div style={{ display: "flex", fontSize: layout === "status" ? 30 : 24, color: TOKENS.gold, ...mono }}>{label}</div>
+        <div style={{ display: "flex", fontSize: layout === "status" ? 44 : 32, fontWeight: 800, color: TOKENS.gold, ...mono }}>{label}</div>
         <div style={{ display: "flex", fontSize: layout === "status" ? 92 : 58, fontWeight: 800, lineHeight: 1.04, letterSpacing: -2, marginTop: 24, justifyContent: "center" }}>
           {b.name} has something for you
         </div>
