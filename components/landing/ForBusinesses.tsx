@@ -1,8 +1,7 @@
 import { CalendarCheck, Car, Check, Clock3, Globe, Layers, ListChecks, MessageCircle, ReceiptText, ShieldCheck, Smartphone, Sparkles, Sunrise, Users, UserX, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { Tick } from "@/components/tikka/glyphs";
 import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./FeatureVisuals";
-import { HeroDemo } from "./HeroDemo";
+import { HeroPhones } from "./HeroPhones";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
 import { PLUS_FEATURES, PLUS_GUARANTEE, SETUP_PRICE_KOBO } from "@/lib/plus";
 import { setupWhatsApp } from "@/lib/studio-shared";
@@ -24,46 +23,37 @@ function Eyebrow({ children, onNight = false }: { children: React.ReactNode; onN
 
 /* ---------------------------------------------------------------- Hero */
 
+// The hero (24 Dec 2026): what the owner gets in one line, and Tikka doing it on real screens (HeroPhones).
 export function BizHero({ transfers = false }: { transfers?: boolean }) {
   const pay = payWords(transfers);
   return (
-    <section className="hs-words relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-8 px-5 pt-4 pb-10 sm:gap-10 sm:pt-6 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-6 lg:pb-14">
-      <div className="max-w-xl">
-        {/* Phones get the short version of everything above the demo (one look, then the phone). */}
-        <Eyebrow onNight>
-          <span className="sm:hidden">Makeup, lashes, beauty, photography</span>
-          <span className="hidden sm:inline">For makeup, lashes, beauty and photography across Nigeria</span>
-        </Eyebrow>
-        <h1 className="mt-3 text-[34px] leading-[38px] sm:mt-4 font-extrabold tracking-[-0.03em] text-on-night sm:text-display-xl sm:leading-[58px] sm:tracking-[-0.025em]">
-          Your booking page, with a business manager behind it
-        </h1>
-        <p className="text-body-lg mt-4 max-w-lg text-on-night-muted sm:mt-5">
-          Customers see your work and prices, pick a time and pay the deposit straight into your account.<span className="hidden sm:inline"> Every morning, Tikka tells you who&apos;s coming, who owes you and who to message.</span>
-        </p>
-        <p className="mt-4 inline-flex items-center gap-2 rounded-pill bg-night-raised px-3.5 py-2 text-[15px] font-extrabold whitespace-nowrap text-on-night ring-1 ring-on-night-muted/30 sm:mt-5 sm:text-lg">
-          <Tick className="size-5 shrink-0 text-gold" />
-          {pay.heroChip}
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
-          <Link href="/sign-up" className="btn btn-paper btn-lg">
-            Start free
-          </Link>
-          <a href="#website" className="btn btn-lg bg-transparent text-on-night ring-1 ring-on-night-muted/40 hover:bg-night-raised">
-            See how it works
-          </a>
-        </div>
-        <ul className="text-label mt-8 hidden flex-wrap gap-x-5 gap-y-2 text-on-night-muted sm:flex">
-          {["Free website and bookings", pay.heroTick, "Customers need no app"].map((t) => (
-            <li key={t} className="flex items-center gap-1.5">
-              <Tick className="size-4 text-gold" />
-              {t}
-            </li>
-          ))}
-        </ul>
+    <section className="hero-words relative mx-auto max-w-6xl px-5 sm:px-6 sm:text-center">
+      <Eyebrow onNight>
+        <span className="block max-w-[165px] sm:max-w-none">
+          <span className="max-sm:hidden">For </span>makeup, lashes, beauty and photography
+        </span>
+      </Eyebrow>
+      <h1 className="mt-3 max-w-[270px] text-[min(35px,9vw)] leading-[1.06] font-extrabold tracking-[-0.035em] text-on-night sm:mx-auto sm:max-w-none sm:text-[60px] sm:leading-[62px] sm:text-balance lg:max-w-[11.5em] lg:text-[64px] lg:leading-[66px]">
+        Get booked <br className="sm:hidden" />
+        while your <br className="sm:hidden" />
+        hands are busy
+      </h1>
+      <p className="mx-auto mt-5 max-w-[620px] text-[17px] leading-[26px] text-on-night-muted sm:mt-4 sm:text-[19px] sm:leading-[29px]">
+        Reply late and they book someone else. With Tikka, they see your price, pick a time and pay the deposit while you work.
+      </p>
+      <div className="mt-8 flex items-center gap-2.5 sm:mt-5 sm:justify-center sm:gap-3">
+        <Link href="/sign-up" className="btn btn-paper btn-lg max-sm:flex-1 max-sm:px-3">
+          Start free
+        </Link>
+        <a href="#website" className="btn btn-lg bg-transparent whitespace-nowrap text-on-night ring-1 ring-on-night-muted/40 hover:bg-night-raised max-sm:flex-1 max-sm:px-2 max-sm:text-[15px]">
+          See how it works
+        </a>
       </div>
-      <div className="hs-aside relative isolate flex justify-center lg:justify-end">
-        <HeroDemo transfers={transfers} />
+      <p className="mt-4 text-[15px] font-semibold text-on-night max-sm:hidden">{pay.heroChip}</p>
+      <div className="-mx-5 mt-14 overflow-hidden px-5 pb-10 sm:mx-0 sm:mt-5 sm:px-0 sm:pt-2 min-[900px]:overflow-x-visible min-[900px]:overflow-y-clip min-[900px]:pb-0">
+        <HeroPhones base="/landing/hero" />
       </div>
+      <p className="-mt-4 pb-8 text-center text-[15px] font-semibold text-on-night sm:hidden">{pay.heroChip}</p>
     </section>
   );
 }

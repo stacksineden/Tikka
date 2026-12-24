@@ -31,7 +31,7 @@ export async function BusinessLanding() {
   return (
     <div className="relative isolate">
       {/* The season hangs from the very top, behind the header's and the hero's words. */}
-      <HomeSeason />
+      <HomeSeason reveal />
       <div className="stage -mb-px bg-night pb-px">
         <SiteHeader />
       </div>
