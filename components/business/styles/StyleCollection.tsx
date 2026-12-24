@@ -7,14 +7,13 @@ import "./collection.css";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { ShareButton } from "@/components/business/ShareButton";
-import { actionHref } from "@/components/tikka/ActionIcon";
-import { priceText } from "@/lib/page";
+import { chatLink, priceText } from "@/lib/page";
 import { collectionLine, type ShownCollection } from "@/lib/portfolio";
 import { hasPlus } from "@/lib/plus";
 import type { Business } from "@/lib/types";
 import { StyleMotion } from "./StyleMotion";
 import { StyleViewer } from "./StyleViewer";
-import { coverUrl, MadeWith, nameSize, pad, Pic, StickyBar, ViewTile, Words } from "./data";
+import { coverUrl, MadeWith, nameSize, pad, Pic, StickyBar, ViewTile, WaButton, Words } from "./data";
 
 // One collection on its own page (usetikka.com/<business>/work/<collection>) in the business page's
 // own style: Luxe, Soft studio, Minimal portfolio or Film. The link a business shares to show only
@@ -30,7 +29,7 @@ export function StyleCollection({ look, b, c, others, book, bookAttrs = {}, book
   const n = c.photos.length;
   const p = PREFIX[look];
   const bookProps = book ? { href: book, target: "_blank", rel: "noopener noreferrer", ...bookAttrs } : {};
-  const wa = b.actions.find((a) => a.kind === "whatsapp");
+  const wa = chatLink(b) ?? undefined;
 
   return (
     <div id="biz" data-theme="light" className={`st st-${look} sc`} style={style}>
@@ -71,6 +70,7 @@ export function StyleCollection({ look, b, c, others, book, bookAttrs = {}, book
                 {bookLabel} <ArrowUpRight size={17} aria-hidden="true" />
               </a>
             )}
+            <WaButton href={wa} cls="sc-btn sc-btn-line" />
             <ShareButton url={url} title={`${c.name} · ${b.name}`} className="sc-btn sc-btn-line" />
           </div>
         </div>
@@ -147,7 +147,7 @@ export function StyleCollection({ look, b, c, others, book, bookAttrs = {}, book
         {!hasPlus(b) && <MadeWith className="sc-made" />}
       </footer>
 
-      <StickyBar cls={p} book={book} bookProps={bookProps} wa={wa ? actionHref("whatsapp", wa.value) : undefined} label={bookLabel} />
+      <StickyBar cls={p} book={book} bookProps={bookProps} wa={wa} label={bookLabel} />
     </div>
   );
 }

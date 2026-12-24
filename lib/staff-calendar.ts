@@ -16,6 +16,8 @@ export interface CalendarPerson {
   id: string;
   name: string;
   userId?: string;
+  /** The business owner: first on the list, and on every booking unless someone else is picked. */
+  owner?: boolean;
   /** When they can't work, soonest first. */
   off?: TimeOff[];
   /** What they do, by service name in lowercase; absent: everything (customers choosing who they want). */
@@ -94,6 +96,8 @@ export function whoIsFree(people: CalendarPerson[], startsAt: string, endsAt: st
 export interface Chooser {
   id: string;
   name: string;
+  /** The business owner: picked first on the booking sheet. */
+  owner?: boolean;
   /** Lowercase service names; absent: everything. */
   services?: string[] | null;
   /** [start, end) ISO times. */
@@ -110,6 +114,22 @@ export function choosersFor(people: Chooser[] | null | undefined, service: { nam
   if (!service || service.eventDay) return [];
   const list = (people ?? []).filter((p) => doesService(p, service.name));
   return list.length >= 2 ? list : [];
+}
+
+/** Who's picked before the customer touches anything: the owner, else Anyone (null). */
+export const firstChoice = (choosers: Chooser[]): Chooser | null => choosers.find((p) => p.owner) ?? null;
+
+/** Only the owner on the list: there's nobody to pick, so names just show. */
+export const worksAlone = (people: CalendarPerson[]) => people.length === 1 && !!people[0].owner;
+
+/**
+ * Who a booking goes to when nobody is picked, like private.default_person(): the owner; with others on
+ * the list, only when they do that service and are free then.
+ */
+export function defaultPerson(people: CalendarPerson[], service: string, startsAt: string, endsAt: string, all: Slot[], ignoreId?: string): CalendarPerson | null {
+  const owner = people.find((p) => p.owner);
+  if (!owner || worksAlone(people)) return owner ?? null;
+  return doesService(owner, service) && !clashOf(owner.id, startsAt, endsAt, all, ignoreId) && !offThen(owner, startsAt, endsAt) ? owner : null;
 }
 
 /** The business's free days with only the times this person is free too (the gap after included). */
@@ -140,5 +160,5 @@ export function needsTelling(b: { askedId?: string; askedTold?: boolean; personI
 
 /** From the owner's own WhatsApp. */
 export function personChangedMessage(business: string, b: { firstName: string; service: string; startsAt: string }, asked: string, now: string): string {
-  return `Hi ${b.firstName}, it's ${business}. You asked for ${asked} for your ${b.service} on ${whenLabel(b.startsAt)}, but ${asked} can't do it this time. ${now} will take care of you instead, same day and time. Is that okay with you?`;
+  return `Hi ${b.firstName}, it's ${business}. You booked your ${b.service} with ${asked} on ${whenLabel(b.startsAt)}, but ${asked} can't do it this time. ${now} will take care of you instead, same day and time. Is that okay with you?`;
 }

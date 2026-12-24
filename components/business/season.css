@@ -1,0 +1,72 @@
+/* The season on business pages (Season.tsx). Hidden unless the season script marks the page
+   data-greet="christmas" or "newyear" (lib/promo.ts). */
+.ss { display: none; }
+[data-greet] .ss { position: absolute; inset: 0; z-index: 0; display: block; overflow: hidden; pointer-events: none; }
+[data-greet="christmas"] .ss-ny, [data-greet="newyear"] .ss-xmas { display: none; }
+.ss i { position: absolute; background: center / contain no-repeat; animation: ss-in 1.4s cubic-bezier(.2, .8, .2, 1) .2s both; }
+@keyframes ss-in { from { opacity: 0; transform: translateY(-28px) rotate(-3deg); } to { opacity: 1; transform: none; } }
+.ss p { position: absolute; margin: 0; font-family: var(--serif); font-style: italic; font-weight: 300; line-height: .98; letter-spacing: -.02em; }
+.ss p span { max-width: 4.35em; }
+[data-greet="christmas"] .ss .ss-xmas, [data-greet="newyear"] .ss .ss-ny { display: block; }
+/* Luxe: the wreath hangs around the Book button */
+.ss-luxe i { width: 312px; height: 312px; right: -91px; top: -119px; background-image: url("/season/luxe.webp"); filter: drop-shadow(0 14px 22px rgba(0,0,0,.45)); }
+.ss-luxe p { left: 20px; top: 88px; font-size: 34px; color: color-mix(in oklab, var(--gold) 34%, #fff); text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+/* On a short phone the words start just under the greeting, never on it. */
+[data-greet] .lx-hero-in { padding-top: 176px; }
+[data-greet] .lx-name { text-shadow: 0 0 10px rgba(0,0,0,.85), 0 1px 3px rgba(0,0,0,.8); }
+@media (min-width: 900px) {
+  .ss-luxe i { width: 540px; height: 540px; right: -160px; top: -217px; }
+  .ss-luxe p { left: 50px; top: 120px; font-size: 54px; }
+  .ss p span { max-width: none; }
+}
+/* Editorial: the branch wraps the corner under the Book button, behind the words */
+[data-greet] .ss-beauty { z-index: -1; }
+.ss-beauty i { width: 226px; height: 226px; right: -14px; top: 54px; background-image: url("/season/beauty.webp"); filter: drop-shadow(0 10px 16px rgba(0,0,0,.4)); }
+.ss-beauty p { left: 16px; top: 92px; font-family: var(--font-biz-serif), Georgia, serif; font-weight: 400; font-size: 32px; color: #fff; text-shadow: 0 2px 16px rgba(0,0,0,.6); }
+[data-greet] .biz-hero-words { padding-top: 98px; }
+@media (min-width: 900px) {
+  .ss-beauty i { width: 470px; height: 470px; right: -24px; top: 74px; }
+  .ss-beauty p { left: 32px; top: 128px; font-size: 54px; }
+}
+/* Soft studio: three baubles on ribbon, hanging from behind the menu (the picture's ribbons run on up) */
+.ss-soft i { width: 184px; height: 220px; right: 4px; top: -6px; background-image: url("/season/soft.webp"); filter: drop-shadow(0 12px 16px rgba(0,0,0,.3)); }
+.ss-soft p { left: 22px; top: 88px; font-weight: 400; font-size: 32px; color: #fff; text-shadow: 0 2px 16px rgba(0,0,0,.55); }
+[data-greet] .sf-hero-in { padding-top: 214px; }
+@media (min-width: 900px) {
+  .ss-soft i { width: 400px; height: 478px; right: 4%; top: -40px; }
+  .ss-soft p { left: 56px; top: 130px; font-size: 54px; }
+  [data-greet] .sf-hero .sf-sticker { margin-top: 90px; }
+}
+/* Gallery: a frosted branch from the corner, two glass baubles full of lights */
+.ss-photography i { width: 244px; height: 244px; right: 0; top: 0; background-image: url("/season/photography.webp"); filter: drop-shadow(0 12px 18px rgba(0,0,0,.4)); }
+[data-greet] .pg-hero-in { position: relative; z-index: 1; }
+.ss-photography p { left: 16px; top: 196px; font-family: var(--pg-serif); font-weight: 300; font-size: 34px; color: #fff; text-shadow: 0 2px 16px rgba(0,0,0,.7); }
+[data-greet] .pg-bar .pg-wrap { text-shadow: 0 0 8px rgba(0,0,0,.95), 0 1px 3px rgba(0,0,0,.9); }
+[data-greet] .pg-bar .pg-btn { text-shadow: none; }
+@media (min-width: 900px) {
+  .ss-photography i { width: 520px; height: 520px; top: 0; }
+  [data-greet] .pg-hero-in { position: relative; z-index: 1; }
+.ss-photography p { left: 40px; top: 130px; font-size: 54px; }
+}
+/* Minimal portfolio: one paper star. This page opens with words, not a photo, so the words start under it. */
+[data-greet] .pf-hero { position: relative; z-index: 0; padding-top: 212px; }
+[data-greet] .ss-portfolio { z-index: -1; }
+.ss-portfolio i { width: 178px; height: 195px; right: 4px; top: 10px; background-image: url("/season/portfolio.webp"); filter: drop-shadow(0 12px 14px rgba(0,0,0,.2)); }
+.ss-portfolio p { left: 0; top: 98px; font-weight: 400; font-size: 36px; color: var(--ink); }
+@media (min-width: 900px) {
+  [data-greet] .pf-hero { padding-top: 240px; }
+  .ss-portfolio i { width: 350px; height: 383px; right: 190px; top: 0; }
+  .ss-portfolio p { left: 0; top: 130px; font-size: 54px; }
+}
+/* Film: a snowy branch with a brass star */
+.ss-film i { width: 250px; height: 250px; right: 0; top: 0; background-image: url("/season/film.webp"); filter: drop-shadow(0 12px 18px rgba(0,0,0,.5)); }
+.ss-film p { left: 20px; top: 140px; font-weight: 300; font-size: 34px; color: var(--paper); text-shadow: 0 2px 16px rgba(0,0,0,.7); }
+[data-greet] .fm-open-in { padding-top: 232px; }
+[data-greet] .fm-top > a:last-child, [data-greet] .fm-top > button:last-child { background: rgba(10,10,10,.82); }
+[data-greet] .fm-mark { text-shadow: 0 0 8px rgba(0,0,0,.9); }
+@media (min-width: 900px) {
+  .ss-film i { width: 540px; height: 540px; }
+  .ss-film p { left: max(20px, calc(50% - 620px)); top: 130px; font-size: 54px; }
+  [data-greet] .fm-open-in { padding-top: 200px; }
+}
+@media (prefers-reduced-motion: reduce) { .ss i { animation: none; } }

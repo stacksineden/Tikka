@@ -22,7 +22,7 @@ import { feeWords, zoneFee, zoneOptions, type TravelZone, type TravelZones } fro
 import { clampQty, countText, perText, unitRange, unitWord } from "@/lib/units";
 import { groupAnchor, needsPrice, priceText, QUOTE_PRICE, servicesByGroup } from "@/lib/page";
 import { noShowNotice } from "@/lib/no-show";
-import { choosersFor, daysFor, type Chooser } from "@/lib/staff-calendar";
+import { choosersFor, daysFor, firstChoice, type Chooser } from "@/lib/staff-calendar";
 
 export interface FlowBusiness {
   slug: string;
@@ -156,9 +156,9 @@ export function BookingFlow({
   const [svc, setSvc] = useState<ServiceItem | null>(null);
   const [step, setStep] = useState<Step>("option");
   const [rules, setRules] = useState<BookingRules | null>(null);
-  // Who they want, when the owner lets customers choose (docs/STAFF_CALENDARS.md); null is Anyone.
+  // Who they want, when the owner lets customers choose (docs/STAFF_CALENDARS.md); null is Anyone; undefined: not touched, so the owner.
   const [team, setTeam] = useState<Chooser[] | null>(null);
-  const [personId, setPersonId] = useState<string | null>(null);
+  const [personId, setPersonId] = useState<string | null | undefined>(undefined);
   const [option, setOption] = useState<number | null>(null);
   const [qty, setQty] = useState(1);
   const [home, setHome] = useState<boolean | null>(null);
@@ -209,7 +209,7 @@ export function BookingFlow({
     setFull(false);
     setDemoCover(null);
     setPayAll(false);
-    setPersonId(null);
+    setPersonId(undefined);
     setStep(stepsFor(s, b, !!tikka, p)[0]);
     if (!ref.current?.open) ref.current?.showModal();
     void loadTimes().catch(() => setError("Couldn't load the free times. Check your connection."));
@@ -340,7 +340,8 @@ export function BookingFlow({
   const anyDays = useMemo(() => (rules && svc && !svc.eventDay ? freeDays(rules, price?.minutes ?? 60, new Date(), tikka?.until ?? pack?.until, after) : []), [rules, svc, price?.minutes, after, tikka?.until, pack?.until]);
   // Only when two or more people do this service. Choosing one leaves only the times they're free too.
   const choosers = choosersFor(team, svc);
-  const person = choosers.find((p) => p.id === personId) ?? null;
+  const first = firstChoice(choosers);
+  const person = personId === undefined ? first : (choosers.find((p) => p.id === personId) ?? null);
   const days = useMemo(() => (person ? daysFor(anyDays, person.busy, price?.minutes ?? 60, after) : anyDays), [person, anyDays, price?.minutes, after]);
   function choose(p: Chooser | null) {
     setPersonId(p?.id ?? null);
@@ -634,7 +635,7 @@ export function BookingFlow({
                           Who would you like?
                         </span>
                         <div className="flex flex-wrap gap-2" role="group" aria-labelledby="bf-who">
-                          {[null, ...choosers].map((p) => (
+                          {(first ? [...choosers, null] : [null, ...choosers]).map((p) => (
                             <button
                               key={p?.id ?? "any"}
                               type="button"

@@ -132,6 +132,12 @@ export function bookingNumber(b: Pick<Business, "actions" | "ownerWhatsapp">): s
   return raw ? normalizeNgPhone(raw) : null;
 }
 
+/** The WhatsApp button next to Book on every page style: a chat, with the first words written. */
+export function chatLink(b: Pick<Business, "name" | "actions" | "ownerWhatsapp">): string | null {
+  const n = bookingNumber(b);
+  return n ? `https://wa.me/${n.slice(1)}?text=${encodeURIComponent(`Hi ${b.name}, I have a question.`)}` : null;
+}
+
 /** "Hi Glow Studio, I'd like to book Knotless braids (₦25,000)." */
 export function bookingLink(b: Pick<Business, "name" | "actions" | "ownerWhatsapp">, s?: Pick<ServiceItem, "name" | "price" | "priceKind">): string | null {
   const n = bookingNumber(b);

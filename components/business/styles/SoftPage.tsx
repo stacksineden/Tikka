@@ -7,7 +7,8 @@ import { hasPlus } from "@/lib/plus";
 import { ServiceTabs } from "./ServiceTabs";
 import { StyleMotion } from "./StyleMotion";
 import { StyleViewer } from "./StyleViewer";
-import { Contacts, MadeWith, nameSize, pageData, Pic, Stars, StickyBar, StyleDropBand, ViewTile, Words, longText, type StylePageProps } from "./data";
+import { Contacts, MadeWith, nameSize, pageData, Pic, Stars, StickyBar, StyleDropBand, ViewTile, WaButton, Words, longText, type StylePageProps } from "./data";
+import { SeasonScene } from "@/components/business/Season";
 
 // Soft studio (design/page-styles/beauty-soft.html): light, airy and rounded, for nails, lashes and
 // brows. The business colour as a soft tint, a floating bar, a rounded photo with stickers that
@@ -65,6 +66,7 @@ export function SoftPage(props: StylePageProps) {
         <div className="sf-hero-card">
           <div className="sf-hero-media">{d.hero ? <Pic url={d.hero} sizes="100vw" focal={d.heroPos} eager par={0.12} /> : <div className="sf-blank" />}</div>
           <div className="sf-hero-shade" aria-hidden="true" />
+          <SeasonScene look="soft" />
           <div className="sf-hero-in">
             <div className="sf-chips sf-in" style={{ "--d": 0 } as React.CSSProperties}>
               {today && today !== "Closed" && (
@@ -94,6 +96,7 @@ export function SoftPage(props: StylePageProps) {
                   Book an appointment <ArrowUpRight size={17} aria-hidden="true" />
                 </a>
               )}
+              <WaButton href={d.waHref} cls="sf-btn sf-btn-glass" />
               {sections.has("services") && (
                 <a href="#services" className="sf-btn sf-btn-glass">
                   Services

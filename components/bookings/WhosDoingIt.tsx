@@ -7,7 +7,7 @@ import { personToldAction, setWhoAction } from "@/app/app/booking-people-actions
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { whatsappLink } from "@/lib/booking";
 import { timeLabel } from "@/lib/bookings";
-import { clashOf, needsTelling, offLabel, offThen, personChangedMessage, whoIsFree, type CalendarPerson, type Slot } from "@/lib/staff-calendar";
+import { clashOf, defaultPerson, needsTelling, offLabel, offThen, personChangedMessage, whoIsFree, worksAlone, type CalendarPerson, type Slot } from "@/lib/staff-calendar";
 import { Sheet } from "./Sheet";
 
 // "With Bisi" or "Who's doing it?" on a booking (docs/STAFF_CALENDARS.md): one tap opens the people, free
@@ -32,6 +32,13 @@ export function WhosDoingIt({ b, people, all, businessName, locked = false }: { 
   const [now] = useState(() => new Date());
   if (!people.length && !b.personName) return null;
   if (locked && !b.personName) return null;
+  // Working alone, every booking is the owner's: the name shows, with nothing to decide.
+  if (worksAlone(people) && (!b.personId || b.personId === people[0].id))
+    return b.personName ? (
+      <p className="text-label inline-flex items-center gap-1.5 text-ink-muted">
+        <UserRound size={16} className="shrink-0" aria-hidden="true" /> With {b.personName}
+      </p>
+    ) : null;
   const clash = b.personId && (b.status === "booked" || b.status === "arrived") ? clashOf(b.personId, b.startsAt, b.endsAt, all, b.id) : null;
 
   const off = b.personId && b.status === "booked" ? offThen(people.find((p) => p.id === b.personId), b.startsAt, b.endsAt) : null;
@@ -54,9 +61,9 @@ export function WhosDoingIt({ b, people, all, businessName, locked = false }: { 
         <UserRound size={16} className="shrink-0" aria-hidden="true" />
         <span className="underline decoration-line-strong underline-offset-4">{b.personName ? `With ${b.personName}` : "Who's doing it?"}</span>
       </button>
-      {b.askedName && (b.status === "booked" || b.status === "arrived") && (
+      {b.askedName && b.askedId !== b.personId && (b.status === "booked" || b.status === "arrived") && (
         <p className="text-caption text-ink-muted">
-          {b.firstName} chose {b.askedName}
+          {b.firstName} booked with {b.askedName}
         </p>
       )}
       {/* They chose Tola and it's Ada's now: they should hear it from the business, not find out at the door. */}
@@ -78,7 +85,7 @@ export function WhosDoingIt({ b, people, all, businessName, locked = false }: { 
         </p>
       )}
       {open && (
-        <Sheet open onClose={close} title={sure ? "Are you sure?" : "Who's doing it?"} sub={sure ? undefined : `${b.firstName} · ${b.service} · ${timeLabel(b.startsAt)}${b.askedName ? ` · chose ${b.askedName}` : ""}`}>
+        <Sheet open onClose={close} title={sure ? "Are you sure?" : "Who's doing it?"} sub={sure ? undefined : `${b.firstName} · ${b.service} · ${timeLabel(b.startsAt)}${b.askedName ? ` · booked with ${b.askedName}` : ""}`}>
           {sure ? (
             <div className="mt-4 grid gap-2">
               <p className="text-body">{sure.line} Give them this one too?</p>
@@ -91,8 +98,8 @@ export function WhosDoingIt({ b, people, all, businessName, locked = false }: { 
             </div>
           ) : (
             <ul className="mt-4 divide-y divide-line overflow-hidden rounded-card border border-line">
-              {!locked &&
-                whoIsFree(people, b.startsAt, b.endsAt, all, b.id).map(({ person, clash: c, off: o }) => (
+              {(!locked || people.some((p) => p.owner)) &&
+                whoIsFree(locked ? people.filter((p) => p.owner) : people, b.startsAt, b.endsAt, all, b.id).map(({ person, clash: c, off: o }) => (
                   <li key={person.id}>
                     <button type="button" disabled={pending} aria-pressed={person.id === b.personId} onClick={() => (person.id === b.personId ? close() : pick(person.id, person.name))} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left active:bg-surface-sunken">
                       <span className="text-body min-w-0 font-semibold">{person.name}</span>
@@ -121,18 +128,17 @@ export function WhosDoingIt({ b, people, all, businessName, locked = false }: { 
   );
 }
 
-/** The same question on Add a booking, once a time is picked. Optional; says so when they're busy then. */
-export function WhoPicker({ people, startsAt, minutes, all, value, onChange }: { people: CalendarPerson[]; startsAt: string; minutes: number; all: Slot[]; value: string | null; onChange: (id: string | null) => void }) {
+/** The same question on Add a booking, once a time is picked. The owner, unless someone else is picked; says so when they're busy then. */
+export function WhoPicker({ service, people, startsAt, minutes, all, value, onChange }: { service: string; people: CalendarPerson[]; startsAt: string; minutes: number; all: Slot[]; value: string | null; onChange: (id: string) => void }) {
   const list = whoIsFree(people, startsAt, new Date(Date.parse(startsAt) + minutes * 60_000).toISOString(), all);
-  const picked = list.find((x) => x.person.id === value);
+  const on = value ?? defaultPerson(people, service, startsAt, new Date(Date.parse(startsAt) + minutes * 60_000).toISOString(), all)?.id;
+  const picked = list.find((x) => x.person.id === on);
   return (
     <div className="grid gap-2">
-      <span className="text-label">
-        Who&apos;s doing it? <span className="font-normal text-ink-muted">(optional)</span>
-      </span>
+      <span className="text-label">Who&apos;s doing it?</span>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Who's doing it">
         {list.map(({ person, clash, off }) => (
-          <button key={person.id} type="button" aria-pressed={person.id === value} onClick={() => onChange(person.id === value ? null : person.id)} className={`min-h-11 rounded-pill border px-4 text-sm font-semibold ${person.id === value ? "border-brand bg-brand text-on-brand" : "border-line bg-surface-raised text-ink"}`}>
+          <button key={person.id} type="button" aria-pressed={person.id === on} onClick={() => onChange(person.id)} className={`min-h-11 rounded-pill border px-4 text-sm font-semibold ${person.id === on ? "border-brand bg-brand text-on-brand" : "border-line bg-surface-raised text-ink"}`}>
             {person.name}
             <span className="ml-1.5 font-normal opacity-80">{off ? "off" : clash ? "busy" : "free"}</span>
           </button>

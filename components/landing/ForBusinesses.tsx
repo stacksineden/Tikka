@@ -1,6 +1,7 @@
 import { CalendarCheck, Car, Check, Clock3, Globe, Layers, ListChecks, MessageCircle, ReceiptText, ShieldCheck, Smartphone, Sparkles, Sunrise, Users, UserX, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Tick } from "@/components/tikka/glyphs";
+import { ChristmasTree } from "./ChristmasLights";
 import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./FeatureVisuals";
 import { HeroDemo } from "./HeroDemo";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
@@ -31,8 +32,8 @@ export function BizHero({ transfers = false }: { transfers?: boolean }) {
       <div className="max-w-xl">
         {/* Phones get the short version of everything above the demo (one look, then the phone). */}
         <Eyebrow onNight>
-          <span className="sm:hidden">Makeup, lashes and beauty</span>
-          <span className="hidden sm:inline">For makeup artists, lash techs and beauty businesses across Nigeria</span>
+          <span className="sm:hidden">Makeup, lashes, beauty, photography</span>
+          <span className="hidden sm:inline">For makeup, lashes, beauty and photography across Nigeria</span>
         </Eyebrow>
         <h1 className="mt-3 text-[34px] leading-[38px] sm:mt-4 font-extrabold tracking-[-0.03em] text-on-night sm:text-display-xl sm:leading-[58px] sm:tracking-[-0.025em]">
           Your booking page, with a business manager behind it
@@ -61,7 +62,8 @@ export function BizHero({ transfers = false }: { transfers?: boolean }) {
           ))}
         </ul>
       </div>
-      <div className="flex justify-center lg:justify-end">
+      <div className="relative isolate flex justify-center lg:justify-end">
+        <ChristmasTree />
         <HeroDemo transfers={transfers} />
       </div>
     </section>

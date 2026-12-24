@@ -154,6 +154,8 @@
 .pg-chip b { color: var(--gold); }
 .pg-hero h1 { overflow-wrap: anywhere; font-family: var(--pg-serif); font-weight: 200; line-height: 0.86; letter-spacing: -0.05em; font-variation-settings: "opsz" 144; }
 .pg-hero-meta { display: grid; gap: 14px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--pg-rule); }
+.pg-hero-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.pg-btn svg { flex: none; width: 18px; height: 18px; }
 .pg-hero-meta p { max-width: 38ch; color: color-mix(in oklab, var(--pg-fg) 86%, transparent); }
 @media (min-width: 768px) { .pg-hero-meta { grid-template-columns: 1fr auto; align-items: end; } .pg-hero-in { padding-bottom: 44px; } }
 
@@ -294,6 +296,7 @@
 .pg-dock { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 40; display: flex; gap: 8px; transform: translateY(150%); transition: transform 0.5s var(--pg-ease); }
 .pg-dock.show { transform: none; }
 .pg-dock .pg-btn { flex: 1; min-height: 52px; box-shadow: 0 12px 32px color-mix(in oklab, var(--pg-shade) 60%, transparent); }
+.pg-dock .pg-dock-wa { flex: none; padding: 0 18px; border: 1px solid var(--pg-rule); background: var(--pg-bg); color: var(--pg-fg); }
 @media (min-width: 900px) { .pg-dock { display: none; } }
 
 /* ---------- Full-screen layers ---------- */

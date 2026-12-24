@@ -6,7 +6,7 @@ import { DropBand } from "@/components/business/DropBand";
 import { ACTION_LABEL, ActionIcon, actionHref } from "@/components/tikka/ActionIcon";
 import { count, naira, place } from "@/lib/format";
 import { photoSrcSet } from "@/lib/media-path";
-import { focalPosition, heroHeadline, priceText, QUOTE_PRICE, showsLocation, whereLine, type PageDrop, type SectionId } from "@/lib/page";
+import { chatLink, focalPosition, heroHeadline, priceText, QUOTE_PRICE, showsLocation, whereLine, type PageDrop, type SectionId } from "@/lib/page";
 import { cameraChips } from "@/lib/photo-meta";
 import { collectionLine, portfolioView, type ShownCollection } from "@/lib/portfolio";
 import { formatTime } from "@/lib/setup";
@@ -15,6 +15,7 @@ import type { Business, OpeningHours, PageStyle, PortfolioPhoto, Review } from "
 import { PhotoStage, type StageCollection, type StagePhoto } from "./PhotoStage";
 import { blurBox } from "@/lib/blur";
 import { hasPlus } from "@/lib/plus";
+import { SeasonScene } from "@/components/business/Season";
 
 // The Photography style of the free business page (PRD A5; prototype in
 // design/page-styles/photography.html). The same content and the same booking as the beauty page;
@@ -136,6 +137,7 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
   const playSheet = !!heroSrc && sheetFrames.length >= 6;
   const pick = Math.min(4, sheetFrames.length - 1);
 
+  const wa = chatLink(b);
   const bookLink = (className: string, children: React.ReactNode) =>
     book ? (
       <a {...bookProps} className={className}>
@@ -226,6 +228,7 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
             <img src={heroSrc} alt="" fetchPriority="high" decoding="async" style={{ objectPosition: page.heroImageUrl ? focalPosition(page.heroFocal) : "50% 40%" }} />
           )}
         </div>
+        <SeasonScene look="photography" />
         <div className="pg-wrap pg-hero-in">
           {((b.verified || b.idChecked) || b.rating) && (
             <div className="pg-chips">
@@ -244,6 +247,22 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
             <p>{intro}</p>
             <span className="pg-mono pg-muted">{where}</span>
           </div>
+          {(book || wa) && (
+            <div className="pg-hero-acts">
+              {bookLink(
+                "pg-btn pg-btn-paper",
+                <>
+                  <CalendarDays size={18} aria-hidden="true" />
+                  {sheet ? "Book a time" : "Book a session"}
+                </>,
+              )}
+              {wa && (
+                <a href={wa} target="_blank" rel="noopener noreferrer" className="pg-btn pg-btn-line">
+                  <ActionIcon kind="whatsapp" /> WhatsApp
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -600,6 +619,11 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
                 {sheet ? "Book a time" : "Book a session"}
               </>,
             )}
+            {wa && (
+              <a href={wa} target="_blank" rel="noopener noreferrer" className="pg-btn pg-btn-line">
+                <ActionIcon kind="whatsapp" /> WhatsApp
+              </a>
+            )}
             {call && (
               <a href={actionHref("call", call.value)} className="pg-btn pg-btn-line">
                 <ActionIcon kind="call" />
@@ -640,6 +664,11 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
             <CalendarDays size={18} aria-hidden="true" />
             {sheet ? "Book a time" : "Book a session"}
           </a>
+          {wa && (
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="pg-btn pg-dock-wa">
+              <ActionIcon kind="whatsapp" /> WhatsApp
+            </a>
+          )}
         </div>
       )}
 

@@ -5,7 +5,7 @@ import { NotifyMe } from "@/components/market/NotifyMe";
 import { claimMode } from "@/lib/claim-mode";
 import { ACTION_LABEL, ActionIcon, actionHref } from "@/components/tikka/ActionIcon";
 import { clockTime, count, naira, place, shortDate } from "@/lib/format";
-import { focalPosition, heroHeadline, priceText, QUOTE_PRICE, servicesByGroup, showsLocation, whereLine, type PageDrop } from "@/lib/page";
+import { chatLink, focalPosition, heroHeadline, priceText, QUOTE_PRICE, servicesByGroup, showsLocation, whereLine, type PageDrop } from "@/lib/page";
 import { collectionLine, coverStill, portfolioView } from "@/lib/portfolio";
 import { photoSrcSet, smallOf } from "@/lib/media-path";
 import { blurProps } from "@/lib/blur";
@@ -29,7 +29,6 @@ export function pageData({ b, reviews, serviceLinks, deposits, sheet, sections, 
   const work = portfolioView(b);
   const q = preview ? `?preview=${preview}` : "";
   const collections = work.collections.map((c) => ({ ...c, href: `/${b.slug}/work/${c.slug}${q}`, line: collectionLine(c) }));
-  const wa = b.actions.find((a) => a.kind === "whatsapp");
   const call = b.actions.find((a) => a.kind === "call");
   const services = b.services.map((s, i) => {
     const price = s.quote ? "" : s.priceKind === "ask" || s.price === null ? "" : priceText(s);
@@ -82,7 +81,7 @@ export function pageData({ b, reviews, serviceLinks, deposits, sheet, sections, 
     address: b.address?.trim() || "",
     loc,
     mapsHref: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address || `${b.name}, ${loc}`)}`,
-    waHref: wa ? actionHref("whatsapp", wa.value) : undefined,
+    waHref: chatLink(b) ?? undefined,
     callHref: call ? actionHref("call", call.value) : undefined,
     socials: b.actions.filter((a) => isSocial(a.kind)).map((a) => ({ kind: a.kind, href: actionHref(a.kind, a.value), label: ACTION_LABEL[a.kind] })),
     hours: b.hours ? hoursRows(b.hours) : [],
@@ -219,6 +218,15 @@ export function Stars({ n }: { n: number }) {
   );
 }
 
+/** The WhatsApp button beside Book, in the style's own button. */
+export function WaButton({ href, cls }: { href?: string | null; cls: string }) {
+  return href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
+      <ActionIcon kind="whatsapp" /> WhatsApp
+    </a>
+  ) : null;
+}
+
 /** Call, WhatsApp and social links as a row of the style's own buttons. */
 export function Contacts({ d, cls }: { d: PageData; cls: string }) {
   return (
@@ -302,8 +310,8 @@ export function StickyBar({ cls, book, bookProps, wa, label = "Book a time" }: {
         </a>
       )}
       {wa && (
-        <a href={wa} target="_blank" rel="noopener noreferrer" className="st-bar-wa" aria-label="WhatsApp">
-          <ActionIcon kind="whatsapp" />
+        <a href={wa} target="_blank" rel="noopener noreferrer" className="st-bar-wa">
+          <ActionIcon kind="whatsapp" /> WhatsApp
         </a>
       )}
     </div>

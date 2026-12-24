@@ -12,6 +12,8 @@ export interface PersonResult {
   was?: string;
   /** Taken off: how many bookings to come now have nobody on them. */
   cleared?: number;
+  /** Taken off: how many went to the owner. */
+  given?: number;
   /** Busy: the booking they already have then. */
   clash?: { firstName: string; service: string; startsAt: string };
 }
@@ -29,6 +31,7 @@ async function call(fn: string, args: Record<string, unknown>): Promise<PersonRe
     id: (r.id as string | null) ?? undefined,
     was: (r.was as string | null) ?? undefined,
     cleared: r.cleared == null ? undefined : Number(r.cleared),
+    given: r.given == null ? undefined : Number(r.given),
     clash: r.kind === "busy" ? { firstName: String(r.first_name), service: String(r.service), startsAt: String(r.starts_at) } : undefined,
   };
 }
@@ -37,7 +40,7 @@ export async function dbBookingPeople(businessId: string): Promise<CalendarPerso
   const sb = await createClient();
   const { data, error } = await sb.rpc("booking_people", { p_business: businessId });
   if (error) throw new Error(error.message);
-  return ((data as { id: string; name: string; user_id: string | null; services?: string[] | null; off?: OffRow[]; invited?: boolean }[] | null) ?? []).map((p) => ({ id: p.id, name: p.name, userId: p.user_id ?? undefined, services: p.services ?? undefined, off: offOf(p.off), invited: !!p.invited }));
+  return ((data as { id: string; owner?: boolean; name: string; user_id: string | null; services?: string[] | null; off?: OffRow[]; invited?: boolean }[] | null) ?? []).map((p) => ({ id: p.id, name: p.name, userId: p.user_id ?? undefined, owner: !!p.owner, services: p.services ?? undefined, off: offOf(p.off), invited: !!p.invited }));
 }
 
 export const dbSaveBookingPerson = (businessId: string, id: string | null, name: string, userId: string | null) =>

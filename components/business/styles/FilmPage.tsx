@@ -7,7 +7,8 @@ import { hasPlus } from "@/lib/plus";
 import { ServiceTabs } from "./ServiceTabs";
 import { StyleMotion } from "./StyleMotion";
 import { StyleViewer } from "./StyleViewer";
-import { Contacts, MadeWith, nameSize, pad, pageData, Pic, Stars, StickyBar, StyleDropBand, ViewTile, Words, longText, type StylePageProps } from "./data";
+import { Contacts, MadeWith, nameSize, pad, pageData, Pic, Stars, StickyBar, StyleDropBand, ViewTile, WaButton, Words, longText, type StylePageProps } from "./data";
+import { SeasonScene } from "@/components/business/Season";
 
 // Film (design/page-styles/photo-film.html): full-screen frames told in chapters, for weddings and
 // events. A black screen, letterbox bars that open on arrival, a fine grain, timecodes in Space
@@ -61,6 +62,7 @@ export function FilmPage(props: StylePageProps) {
       <section id="top" className="fm-open" aria-labelledby="fm-name">
         <div className="fm-open-media">{d.hero ? <Pic url={d.hero} sizes="100vw" focal={d.heroPos} eager par={0.2} /> : <div className="fm-blank" />}</div>
         <div className="fm-open-shade" aria-hidden="true" />
+        <SeasonScene look="film" />
         <i className="fm-lb fm-lb-t" aria-hidden="true" />
         <i className="fm-lb fm-lb-b" aria-hidden="true" />
         <div className="fm-open-in">
@@ -91,6 +93,7 @@ export function FilmPage(props: StylePageProps) {
                 Book an appointment <ArrowUpRight size={17} aria-hidden="true" />
               </a>
             )}
+            <WaButton href={d.waHref} cls="fm-btn fm-btn-line" />
             {sections.has("portfolio") && (
               <a href="#work" className="fm-btn fm-btn-line">
                 Watch the work

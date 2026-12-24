@@ -35,21 +35,24 @@ async function Team() {
 
       {/* Who does the work (docs/STAFF_CALENDARS.md): a name is enough; a sign-in shows them their own day. */}
       <div id="work" className="scroll-mt-20">
-        {locked && !people.length ? (
-          <PlusGate title="See who's doing each booking" lines={["Bisi has the 2pm, Tola is free: you see it before you say yes.", "Each person signs in and sees their own day, never your customers' numbers."]} />
-        ) : (
+        {locked && !people.length ? null : (
           <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-6" aria-labelledby="work-h">
             <h2 id="work-h" className="text-title text-[17px] leading-6">
               Who does the work
             </h2>
-            <p className="text-body mt-1 text-ink-muted">Add their names, then say who&apos;s doing each booking on Today or Calendar.</p>
+            <p className="text-body mt-1 text-ink-muted">{people.length < 2 ? "Every booking is yours. If other people work with you, add their names and give them the ones they're doing." : "Bookings are yours unless you give them to someone else, on Today or Calendar."}</p>
             <PeopleEditor people={people} choose={choose} services={(b?.services ?? []).filter((s) => !s.eventDay && !s.quote).map((s) => s.name)} business={b?.name ?? "us"} signIns={team.staff.map((m) => ({ userId: m.userId, name: m.name }))} me={{ userId: user.id, name: myName.length >= 2 ? myName : "Me" }} locked={locked} />
-            {people.length > 0 && (
+            {people.length > 1 && (
               <Link href="/app/team-pay" className="text-label mt-3 inline-flex min-h-11 items-center text-brand underline underline-offset-4">
                 What each person has earned
               </Link>
             )}
           </section>
+        )}
+        {locked && people.length < 2 && (
+          <div className={people.length ? "mt-4" : ""}>
+            <PlusGate title="See who's doing each booking" lines={["Bisi has the 2pm, Tola is free: you see it before you say yes.", "Each person signs in and sees their own day, never your customers' numbers."]} />
+          </div>
         )}
       </div>
 

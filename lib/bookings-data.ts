@@ -1,6 +1,6 @@
 import { zoneFee } from "./travel";
 import { dbBookingPeople, dbMyBookingPerson, dbRemoveBookingPerson, dbSaveBookingPerson, dbSetBookingPerson, dbMyTimeOff, dbAddTimeOff, dbRemoveTimeOff, dbChooseState, dbChoosers, dbPersonChangeTold, dbSetChoose, dbSetPersonServices, type PersonResult } from "./booking-people-db";
-import { clashOf, doesService, offThen, type CalendarPerson, type Chooser, type TimeOff } from "./staff-calendar";
+import { clashOf, defaultPerson, doesService, offThen, type CalendarPerson, type Chooser, type TimeOff } from "./staff-calendar";
 import "server-only";
 
 import { randomBytes } from "node:crypto";
@@ -104,6 +104,7 @@ interface DemoBook {
   /** Customers choose who they want. */
   choosePerson?: boolean;
 }
+const DEMO_OWNER = "Amaka";
 const demo: Map<string, DemoBook> = ((globalThis as { __tikkaBookings?: Map<string, DemoBook> }).__tikkaBookings ??= new Map());
 
 const ALPHABET = "ACDEFGHJKMNPQRTUVWXY34679";
@@ -133,6 +134,8 @@ function demoBook(ownerId: string, b: Business | null): DemoBook | null {
     minutes: Object.fromEntries(b.services.filter((s) => s.id).map((s) => [s.id!, s.minutes ?? parseDuration(s.duration)])),
     bookings: [],
     blocks: [],
+    // The owner is on the list from the start (add_owner_person() for real ones).
+    people: [{ id: `per_${ownerId}`, name: DEMO_OWNER, userId: ownerId, owner: true }],
   };
   if (seeded && b.services.length >= 2) {
     const today = watParts(new Date()).day;
@@ -153,8 +156,15 @@ function demoBook(ownerId: string, b: Business | null): DemoBook | null {
       seed(tomorrow, 720, b.services[0], "Kemi", "+2348031110003", "page"),
     );
   }
+  for (const x of d.bookings) x.personId = d.people![0].id;
   demo.set(ownerId, d);
   return d;
+}
+
+/** Adds a booking, the owner's unless someone was picked (the booking_default_person trigger). */
+function demoAdd(d: DemoBook, x: DemoBooking) {
+  if (!x.personId) x.personId = defaultPerson((d.people ?? []).filter((p) => !p.removed), x.service, x.startsAt, x.endsAt, d.bookings)?.id;
+  d.bookings.push(x);
 }
 
 /** NEW DIRECTION: a booking's gap after it (clean-up, travel), from its service and whether it's a home visit. */
@@ -261,7 +271,7 @@ export async function bookTime(
     status: "booked", code: demoCode(), viewToken: randomBytes(12).toString("hex"), moved: false, createdAt: new Date().toISOString(),
     futureOffers: input.futureOffers,
   };
-  d.bookings.push(b);
+  demoAdd(d, b);
   return { kind: "booked", token: b.viewToken!, code: b.code, id: b.id };
 }
 
@@ -377,7 +387,7 @@ export async function getBookingPeople(user: Who): Promise<CalendarPerson[]> {
   const r = await demoFor(user, true);
   if ("err" in r) return [];
   if (!r.d) return dbBookingPeople(r.w.key).catch(() => []);
-  return (r.d.people ?? []).filter((p) => !p.removed).map(({ id, name, userId, services, off }) => ({ id, name, userId, services, off: ahead(off) }));
+  return (r.d.people ?? []).filter((p) => !p.removed).map(({ id, name, userId, owner, services, off }) => ({ id, name, userId, owner, services, off: ahead(off) }));
 }
 
 /** The reader's own name on that list, or null: staff on it see their own day on Redeem. */
@@ -432,12 +442,13 @@ export async function saveBookingPerson(user: Who, id: string | null, name: stri
   if (id) {
     const p = people.find((x) => x.id === id && !x.removed);
     if (!p) return { kind: "not_found" };
-    Object.assign(p, { name, userId: userId ?? undefined });
+    Object.assign(p, { name, userId: p.owner ? p.userId : (userId ?? undefined) });
     return { kind: "saved", id };
   }
   if (on.length >= 30) return { kind: "too_many" };
-  const made = { id: `per_${randomBytes(5).toString("hex")}`, name, userId: userId ?? undefined };
-  people.push(made);
+  const made = { id: `per_${randomBytes(5).toString("hex")}`, name, userId: userId ?? undefined, owner: userId === user.id || undefined };
+  if (made.owner) people.unshift(made);
+  else people.push(made);
   return { kind: "saved", id: made.id };
 }
 
@@ -447,10 +458,17 @@ export async function removeBookingPerson(user: Who, id: string): Promise<Person
   if (!r.d) return dbRemoveBookingPerson(r.w.key, id);
   const p = r.d.people?.find((x) => x.id === id && !x.removed);
   if (!p) return { kind: "not_found" };
+  const left = r.d.people!.filter((x) => !x.removed && x.id !== id);
+  if (p.owner && !left.length) return { kind: "only_you" };
   Object.assign(p, { removed: true, userId: undefined });
+  if (!left.length) {
+    left.push({ id: `per_${randomBytes(5).toString("hex")}`, name: DEMO_OWNER, userId: user.id, owner: true });
+    r.d.people!.unshift(left[0]);
+  }
   const ahead = r.d.bookings.filter((b) => b.personId === id && b.status === "booked" && Date.parse(b.endsAt) > Date.now());
-  for (const b of ahead) b.personId = undefined;
-  return { kind: "removed", cleared: ahead.length };
+  for (const b of ahead) b.personId = defaultPerson(left, b.service, b.startsAt, b.endsAt, r.d.bookings, b.id)?.id;
+  const given = ahead.filter((b) => b.personId).length;
+  return { kind: "removed", cleared: ahead.length - given, given };
 }
 
 /** Who's doing a booking (null: nobody). 'busy' with what they already have then, unless `force`. */
@@ -518,7 +536,7 @@ export async function getChoosers(ownerKey: string, business: Business): Promise
   if (isDbId(ownerKey)) return dbChoosers(business.id).catch(() => null);
   const d = demoBook(ownerKey, business);
   if (!d?.choosePerson || !d.setup.enabled) return null;
-  return (d.people ?? []).filter((p) => !p.removed).map((p) => ({ id: p.id, name: p.name, services: p.services, busy: demoPersonBusy(d, business, p.id) }));
+  return (d.people ?? []).filter((p) => !p.removed).map((p) => ({ id: p.id, name: p.name, owner: p.owner, services: p.services, busy: demoPersonBusy(d, business, p.id) }));
 }
 
 function demoPersonBusy(d: DemoBook, b: Business, personId: string, ignore?: string): [string, string][] {
@@ -624,7 +642,7 @@ export async function bookTimeV2(
     personId: input.personId, askedId: input.personId,
     detail: [price.detail, input.answers?.trim()].filter(Boolean).join(" · ").slice(0, 200) || undefined,
   };
-  d.bookings.push(b);
+  demoAdd(d, b);
   return { kind: "booked", token: b.viewToken!, code: b.code, id: b.id };
 }
 
@@ -687,7 +705,7 @@ export function demoBookQuote(ownerId: string, business: Business, q: DemoQuoteF
     plan: q.parts.length ? { hold: q.depositKobo, parts: q.parts } : undefined,
     homeArea: q.place, detail: q.detail.slice(0, 200) || undefined, quoteId: q.id, wholeDay: q.wholeDay,
   };
-  d.bookings.push(b);
+  demoAdd(d, b);
   return { id: b.id, token: b.viewToken! };
 }
 
@@ -907,7 +925,7 @@ export async function seedDemoDay(user: Pick<SessionUser, "id" | "role" | "busin
     const start = new Date(watInstant(day, min));
     const id = `bk_sample_${day}_${min}`;
     if (d.bookings.some((x) => x.id === id)) return;
-    d.bookings.push({
+    demoAdd(d, {
       id, service: s.name, serviceId: s.id, minutes, startsAt: start.toISOString(), endsAt: new Date(start.getTime() + minutes * 60_000).toISOString(),
       firstName: first, phone, source: "page", status: "booked", code: demoCode(), viewToken: randomBytes(12).toString("hex"), moved: false,
       createdAt: new Date(now.getTime() - (2 + i) * 86_400_000).toISOString(), futureOffers: true,
@@ -953,7 +971,7 @@ export async function addBooking(
     if (name.length < 2 || !Number.isFinite(kobo) || kobo < 0 || kobo > 1_000_000_000) return { kind: "bad_item" };
     const problem = walkIn ? null : demoProblem(d, w.business, start, DEFAULT_MINUTES, null, b.force, {});
     if (problem) return { kind: problem };
-    d.bookings.push({
+    demoAdd(d, {
       id: `bk_${randomBytes(6).toString("hex")}`, service: name, minutes: DEFAULT_MINUTES, startsAt: start.toISOString(),
       endsAt: new Date(start.getTime() + DEFAULT_MINUTES * 60_000).toISOString(), firstName: b.firstName, phone: b.phone ?? undefined,
       source: "owner", status: "booked", code: demoCode(), viewToken: randomBytes(12).toString("hex"), moved: false,
@@ -969,7 +987,7 @@ export async function addBooking(
   const minutes = priced ? priced.minutes : (d.minutes[svc.id!] ?? DEFAULT_MINUTES);
   const problem = walkIn ? null : demoProblem(d, w.business, start, minutes, null, b.force, { serviceId: svc.id });
   if (problem) return { kind: problem };
-  d.bookings.push({
+  demoAdd(d, {
     id: `bk_${randomBytes(6).toString("hex")}`, service: svc.name, serviceId: svc.id, minutes, startsAt: start.toISOString(),
     endsAt: new Date(start.getTime() + minutes * 60_000).toISOString(), firstName: b.firstName, phone: b.phone ?? undefined,
     source: "owner", status: "booked", code: demoCode(), viewToken: randomBytes(12).toString("hex"), moved: false,
@@ -1392,7 +1410,7 @@ export async function bookForTikka(
     status: "booked", code: demoCode(), viewToken: randomBytes(12).toString("hex"), moved: false, createdAt: new Date().toISOString(),
     futureOffers: false, claimId: token,
   };
-  d.bookings.push(b);
+  demoAdd(d, b);
   return { kind: "booked", token: b.viewToken!, code: b.code, id: b.id };
 }
 

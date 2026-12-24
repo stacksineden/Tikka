@@ -25,7 +25,7 @@ begin
   assert r ->> 'kind' = 'invited', r::text;
   insert into s values ('tok', r ->> 'token');
   assert public.invite_person(biz, (select v from t where k = 'tola')) ->> 'token' = r ->> 'token', 'the same link again';
-  assert (public.booking_people(biz) -> 0 ->> 'invited')::boolean, 'shown as invited';
+  assert (public.booking_people(biz) -> 1 ->> 'invited')::boolean, 'shown as invited';
   assert public.invite_info(r ->> 'token') ->> 'person' = 'Tola' and public.invite_info(r ->> 'token') ->> 'email' is null, 'whose';
   assert public.invite_person(biz, gen_random_uuid()) ->> 'kind' = 'not_found', 'unknown';
   -- Off the list: the link dies.
@@ -38,7 +38,7 @@ begin
   perform public.set_booking_person(biz, (r ->> 'id')::uuid, (select v from t where k = 'tola'), false);
   -- The owner opening the link themself changes nothing.
   perform public.accept_invite((select v from s where k = 'tok'));
-  assert public.booking_people(biz) -> 0 ->> 'user_id' is null, 'not the owner''s name';
+  assert public.booking_people(biz) -> 1 ->> 'user_id' is null, 'not the owner''s name';
 end $$;
 -- Tola joins with any email.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-c180-000000000002","role":"authenticated"}', true);
@@ -84,7 +84,7 @@ declare
   biz uuid := (select v from t where k = 'biz');
   r jsonb;
 begin
-  assert jsonb_array_length(public.booking_people(biz) -> 0 -> 'off') = 1, 'the owner sees it';
+  assert jsonb_array_length(public.booking_people(biz) -> 1 -> 'off') = 1, 'the owner sees it';
   assert public.invite_person(biz, (select v from t where k = 'tola')) ->> 'kind' = 'connected', 'already in';
   perform public.set_booking_person(biz, (select v from t where k = 'bk'), null, false);
   assert public.set_booking_person(biz, (select v from t where k = 'bk'), (select v from t where k = 'tola'), false) ->> 'kind' = 'off', 'off then';

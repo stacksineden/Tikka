@@ -35,5 +35,15 @@ export function lastDayLabel(endsAt: string): string {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Lagos" }).format(last);
 }
 
-/** The inline script that marks the page as Christmas before it paints (the hat shows by CSS). */
-export const SEASON_SCRIPT = `(function(){var n=Date.now();if(n>=${new Date(CHRISTMAS.from).getTime()}&&n<${new Date(CHRISTMAS.until).getTime()})document.documentElement.dataset.season="christmas";})();`;
+/** The greeting on business pages (components/business/Season.tsx): Merry Christmas, then Happy New
+ *  Year for the first week of January (WAT). */
+export const GREETING = { christmas: CHRISTMAS.from, newYear: "2027-01-01T00:00:00+01:00", until: "2027-01-08T00:00:00+01:00" } as const;
+
+export function greetingAt(now = new Date()): "christmas" | "newyear" | null {
+  if (!inWindow({ from: GREETING.christmas, until: GREETING.until }, now)) return null;
+  return now.getTime() < new Date(GREETING.newYear).getTime() ? "christmas" : "newyear";
+}
+
+/** The inline script that marks the page before it paints: the season (the hat and the homepage's
+ *  lights) and the greeting on business pages. Everything shows by CSS. */
+export const SEASON_SCRIPT = `(function(){var n=Date.now();if(n>=${new Date(GREETING.christmas).getTime()}&&n<${new Date(GREETING.until).getTime()})document.documentElement.dataset.greet=n<${new Date(GREETING.newYear).getTime()}?"christmas":"newyear";if(n>=${new Date(CHRISTMAS.from).getTime()}&&n<${new Date(CHRISTMAS.until).getTime()})document.documentElement.dataset.season="christmas";})();`;
