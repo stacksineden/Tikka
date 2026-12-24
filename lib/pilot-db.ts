@@ -4,7 +4,7 @@ import { ownedBusinessId } from "./business-db";
 import { adminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
 
-// The pilot's tools (supabase/migrations/20261224150000_active_and_referrals.sql): who counts as an
+// The pilot's tools (supabase/migrations/20261224150000_active_and_referrals.sql; what counts as active: 20261231930000_active_by_use.sql): who counts as an
 // active business, Tikka admin's "link in bio" tick, and invites that earn a free month of Plus.
 
 export interface ActiveRow {
@@ -19,12 +19,18 @@ export interface ActiveRow {
   bookings: boolean;
   /** Tikka admin ticked: their Tikka link is in their bio. */
   bio: boolean;
-  /** A real customer booking in the last 14 days. */
-  booked: boolean;
+  /** Used Tikka in the last 14 days, in any of the ways below. */
+  used: boolean;
+  /** In the last 14 days: booked by customers online, and added by the owner. */
+  online: number;
+  added: number;
+  linksPaid: number;
+  sales: number;
+  redeemed: number;
   lastBooking?: string;
 }
 
-/** admin_active_businesses(): every real business with its four checks, active first. */
+/** admin_active_businesses(): every real business with its checks, active first. */
 export async function dbAdminActive(): Promise<ActiveRow[]> {
   const sb = await createClient();
   const { data, error } = await sb.rpc("admin_active_businesses");
@@ -39,7 +45,12 @@ export async function dbAdminActive(): Promise<ActiveRow[]> {
     page: r.page === true,
     bookings: r.bookings === true,
     bio: r.bio === true,
-    booked: r.booked === true,
+    used: r.used === true,
+    online: Number(r.online ?? 0),
+    added: Number(r.added ?? 0),
+    linksPaid: Number(r.links_paid ?? 0),
+    sales: Number(r.sales ?? 0),
+    redeemed: Number(r.redeemed ?? 0),
     lastBooking: (r.last_booking as string | null) ?? undefined,
   }));
 }
