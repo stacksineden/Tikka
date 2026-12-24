@@ -20,19 +20,17 @@ describe("drop check", () => {
     expect(ids(applyFix(d, "no_purchase"))).not.toContain("no_purchase");
   });
 
-  it("warns about 30-day Tikkas, an empty thank-you and a missing bounce-back", () => {
+  it("warns about an empty thank-you and a missing bounce-back", () => {
     const d = fromTemplate("beauty-new-1");
     const bad: DropDraft = {
       ...d,
-      validityDays: 30,
       bounceBack: { ...d.bounceBack, on: false },
       rewards: d.rewards.map((r) => (r.tier === "thank_you" ? { ...r, type: "perk", value: null, what: "" } : r)),
     };
-    expect(ids(bad)).toEqual(["long_validity", "empty_thank_you", "no_bounce_back"]);
+    expect(ids(bad)).toEqual(["empty_thank_you", "no_bounce_back"]);
     let fixed = bad;
     for (const w of dropCheck(bad)) fixed = applyFix(fixed, w.id);
     expect(ids(fixed)).toEqual([]);
-    expect(fixed.validityDays).toBe(14);
   });
 
   it("warns when the drop is much bigger than the audience, and fixes the size", () => {
@@ -88,10 +86,10 @@ describe("drop check", () => {
 });
 
 describe("drafts from templates", () => {
-  it("scales the tiers to 20 places, sets the goal's rules, days and bounce-back", () => {
+  it("scales the tiers to 10 places, sets the goal's rules, days and bounce-back", () => {
     const d = fromTemplate("beauty-quiet-1");
-    expect(d.total).toBe(20);
-    expect([tierCount(d, "legendary"), tierCount(d, "rare"), tierCount(d, "thank_you")]).toEqual([1, 3, 16]);
+    expect(d.total).toBe(10);
+    expect([tierCount(d, "legendary"), tierCount(d, "rare"), tierCount(d, "thank_you")]).toEqual([1, 2, 7]);
     expect(d.goal).toBe("quiet_days");
     expect(d.validWeekdays).toEqual([1, 2, 3]);
     expect(d.name).toBe("Midweek glow");

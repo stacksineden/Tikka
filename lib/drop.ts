@@ -48,24 +48,29 @@ export interface DraftReward {
   text?: string;
 }
 
-/** "Each Tikka lasts". */
+/** "Each Tikka lasts". New drops pick 7 or 14; drops from before 25 Dec 2026 can be 30. */
 export type Days = 7 | 14 | 30;
-export const DAY_CHOICES: Days[] = [7, 14, 30];
+export const DAY_CHOICES: Days[] = [7, 14];
+/** 7 days to come in; 14 when it only works on some weekdays, or there would be one chance to use it. */
+export function daysFor(goal: Goal): Days {
+  return goal === "quiet_days" ? 14 : 7;
+}
 /** "Open for": how long the drop runs. */
-export type RunDays = 3 | 5 | 7;
-export const RUN_CHOICES: RunDays[] = [3, 5, 7];
-/** The nearest "Open for" choice that covers this many days; older, longer drops become 7. */
+export type RunDays = 1 | 2 | 3;
+export const RUN_CHOICES: RunDays[] = [1, 2, 3];
+/** The nearest "Open for" choice that covers this many days; older, longer drops become 3. */
 export function runDaysFor(days: number): RunDays {
-  return RUN_CHOICES.find((d) => days <= d) ?? 7;
+  return RUN_CHOICES.find((d) => days <= d) ?? 3;
 }
 
 /**
  * Few places and a short time to claim (decided 24 Dec 2026): a drop is only worth hurrying for when
- * it's really limited. 50 is for big salons, under More options. Drops already out keep their size.
+ * it's really limited, in places and in time. The same for every business, with no way to go higher.
+ * Drops already out keep their size.
  */
-export const PLACE_CHOICES = [10, 20, 30] as const;
-export const DEFAULT_PLACES = 20;
-export const MAX_PLACES = 50;
+export const PLACE_CHOICES = [10, 15, 20] as const;
+export const DEFAULT_PLACES = 10;
+export const MAX_PLACES = 20;
 /** Days to leave between two drops. A suggestion, never a block. */
 export const DROP_BREAK_DAYS = 14;
 /** Drops published from here on can't be extended or topped up: "until Sunday" and "20 places" stay true. */
@@ -378,24 +383,13 @@ export function blankDraft(now: Date, category?: TemplateCategory): DropDraft {
     showOnMarketplace: true,
     marketplaceCap: null,
     durationDays: 3,
-    validityDays: 14,
+    validityDays: daysFor("new_customers"),
     validWeekdays: null,
     bounceBack: defaultBounceBack(category),
     audienceBand: null,
     ignoredWarnings: [],
   };
   return applyMix(base, "balanced");
-}
-
-/** Categories where people plan a visit ahead (hair, events, clinics), so 7 days is often too short. */
-const PLAN_AHEAD = new Set(["Beauty", "Photography", "Wellness", "Fashion", "Events", "Health"]);
-
-/**
- * The builder's nudge when an owner picks 7 days in a category where people book ahead: a short
- * Tikka loses the customer whose hair isn't ready yet. Null otherwise.
- */
-export function shortValidityHint(category: string, validityDays: number): string | null {
-  return validityDays === 7 && PLAN_AHEAD.has(category) ? "Most clients book a week or two ahead. 14 days gives them time to come." : null;
 }
 
 /**
@@ -429,6 +423,7 @@ export function withGoal(d: DropDraft, goal: Goal): DropDraft {
   return {
     ...d,
     goal,
+    validityDays: goal === d.goal ? d.validityDays : daysFor(goal),
     eligibility: goal === "new_customers" ? "new_only" : d.eligibility === "new_only" ? "once_per_drop" : d.eligibility,
     newReservedPct: goal === d.goal ? d.newReservedPct : reservedPctFor(goal),
     validWeekdays: goal === "quiet_days" ? (d.validWeekdays ?? [1, 2, 3]) : null,
@@ -445,7 +440,7 @@ export function draftFromTemplate(d: DropDraft, t: DropTemplate): DropDraft {
     templateId: t.id,
     name: !d.name.trim() || d.templateId ? t.name : d.name,
     rewards,
-    validityDays: 14,
+    validityDays: daysFor(t.goal),
     validWeekdays: t.goal === "quiet_days" ? t.validWeekdays : null,
     bounceBack: t.bounceBack ? { ...t.bounceBack, on: true } : { ...DEFAULT_BOUNCE_BACK },
   };
@@ -472,8 +467,9 @@ export function withDuration(d: DropDraft, days: RunDays, now: Date): DropDraft 
 export function withinLimits(d: DropDraft, now: Date): DropDraft {
   const sized = d.total > MAX_PLACES ? setTotal(d, DEFAULT_PLACES) : d;
   const capped = sized.marketplaceCap && sized.marketplaceCap > sized.total ? { ...sized, marketplaceCap: null } : sized;
-  const days = runDaysFor(capped.durationDays);
-  return days === capped.durationDays ? capped : withDuration(capped, days, now);
+  const lasts = DAY_CHOICES.includes(capped.validityDays) ? capped : { ...capped, validityDays: 14 as Days };
+  const days = runDaysFor(lasts.durationDays);
+  return days === lasts.durationDays ? lasts : withDuration(lasts, days, now);
 }
 
 /**
@@ -600,8 +596,8 @@ export function validateStep1(d: DropDraft, now: Date): Errors {
   const end = new Date(watToIso(d.endsAt));
   if (!d.endsAt || Number.isNaN(end.getTime())) e.endsAt = "Pick when it ends.";
   else if (end.getTime() < start.getTime() + 60 * 60_000) e.endsAt = "End it at least an hour after it opens.";
-  // It closes at 9pm on the last day, so 7 days can be a little over 7 × 24 hours.
-  else if (end.getTime() > start.getTime() + 8 * 86_400_000) e.endsAt = "A drop can be open for up to 7 days. Pick 3, 5 or 7.";
+  // It closes at 9pm on the last day, so 3 days can be a little over 3 × 24 hours.
+  else if (end.getTime() > start.getTime() + 4 * 86_400_000) e.endsAt = "A drop can be open for up to 3 days. Pick 1, 2 or 3.";
   return e;
 }
 
@@ -628,7 +624,7 @@ export function validateStep2(d: DropDraft): Errors {
 export function validateStep3(d: DropDraft): Errors {
   const e: Errors = {};
   if (d.goal === "quiet_days" && !d.validWeekdays?.length) e.validWeekdays = "Pick at least one day people can use it.";
-  if (!DAY_CHOICES.includes(d.validityDays)) e.validityDays = "Pick 7, 14 or 30 days.";
+  if (!DAY_CHOICES.includes(d.validityDays)) e.validityDays = "Pick 7 or 14 days.";
   if (d.bounceBack.on) {
     const b = d.bounceBack;
     if (b.type === "percent_off" && (!b.value || b.value < 1 || b.value > 100)) e.bounceBack = "Enter a percentage from 1 to 100.";
@@ -665,7 +661,7 @@ export function sizeAdvice(last: PastDrop | undefined): { text: string; suggest:
     const how = last.claimed >= last.total ? "ran out" : "nearly ran out";
     return { suggest, text: `${last.name} ${how} ${claimed}. Try ${count(suggest)}.` };
   }
-  const suggest = Math.min(30, placesFor(last.claimed));
+  const suggest = placesFor(last.claimed);
   return { suggest, text: `Your last drop, ${last.name}, didn't fill ${claimed}. Try ${count(suggest)}.` };
 }
 

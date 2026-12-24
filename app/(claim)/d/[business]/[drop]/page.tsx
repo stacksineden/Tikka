@@ -9,7 +9,7 @@ import { claimMode, turnstileSiteKey } from "@/lib/claim-mode";
 import { faceFromBusiness } from "@/components/tikka/TikkaCard";
 import { claimCookie, claimProfile, parseSource, VISITOR_COOKIE } from "@/lib/claim";
 import { getBrowserClaim, getBusinessBySlug, getBusinessReviews, getPublicDrop, posterOf, recordEvent } from "@/lib/data";
-import { count, place } from "@/lib/format";
+import { count, place, shortDate } from "@/lib/format";
 import { qrSvg } from "@/lib/qr";
 import { counterLink } from "@/lib/codes";
 import { siteUrl } from "@/lib/supabase/env";
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/d/[business]/[dro
   // Plain words for people who've never heard of Tikka: this is what WhatsApp and the browser tab
   // show when the link is shared, so it matches the page's own headline ("Get a reward from …").
   const title = `Get a reward from ${b.name}`;
-  const description = `${b.name} in ${place(b.area, b.city)} is giving rewards to ${count(d.total)} people. Open the link to see yours, then use it at ${b.name}.`;
+  const description = `${b.name} in ${place(b.area, b.city)} is giving rewards to ${count(d.total)} people, until ${shortDate(d.endsAt)}. Open the link to see yours, then use it at ${b.name}.`;
   const image = `/api/og/drop?b=${encodeURIComponent(business)}&d=${encodeURIComponent(drop)}`;
   return {
     title: { absolute: title },

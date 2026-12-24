@@ -139,11 +139,11 @@ describe("A condition written in words", () => {
 });
 
 describe("Open for", () => {
-  it("offers 3 and 5 days, and rounds others up to 7", () => {
-    expect(runDaysFor(3)).toBe(3);
-    expect(runDaysFor(4)).toBe(5);
-    expect(runDaysFor(6)).toBe(7);
-    expect(runDaysFor(20)).toBe(7);
+  it("offers 1, 2 and 3 days, and longer ones become 3", () => {
+    expect(runDaysFor(1)).toBe(1);
+    expect(runDaysFor(2)).toBe(2);
+    expect(runDaysFor(7)).toBe(3);
+    expect(runDaysFor(20)).toBe(3);
   });
 });
 

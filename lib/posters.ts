@@ -17,7 +17,7 @@ export interface Poster {
 export const POSTER_CODE_LENGTH = 6;
 export const LABEL_MAX = 30;
 export const HOOK_MAX = 80;
-export const DEFAULT_HOOK = "There's a reward from us waiting inside. Some are bigger than others.";
+export const DEFAULT_HOOK = "There's a reward from us waiting inside. Scan to see yours.";
 
 export function newPosterCode(rng: Rng = cryptoRng()): string {
   let s = "";
@@ -62,9 +62,9 @@ export function validateHook(hook: string): string | null {
   return null;
 }
 
-/** The current drop's best reward, as a hook line people can choose instead of the evergreen one. */
-export function rewardHook(bestReward: string | undefined): string | null {
-  return bestReward ? `${bestReward} and more inside. Scan to see what you get.`.slice(0, HOOK_MAX) : null;
+/** The current drop's reward, as a hook line people can choose instead of the evergreen one. */
+export function rewardHook(reward: string | undefined): string | null {
+  return reward ? `${reward}. Only a few places, so scan now.`.slice(0, HOOK_MAX) : null;
 }
 
 /** "K7M 2QP": easier to read off a poster. */

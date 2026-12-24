@@ -50,7 +50,6 @@ import {
   type DropDraft,
   type Errors,
   type Screen,
-  shortValidityHint,
 } from "@/lib/drop";
 import { applyFix, dropCheck } from "@/lib/dropcheck";
 import { clockTime, count, shortDate } from "@/lib/format";
@@ -807,7 +806,7 @@ function StepWhen({
 }) {
   const now = new Date(openedAt);
   const suggest = pastSuggest?.suggest ?? DEFAULT_PLACES;
-  // 50 is under More options; it (or an older draft's own number) joins the row once it's picked or suggested.
+  // An older draft's own number (12) joins the row.
   const picks = [...new Set<number>([...PLACE_CHOICES, suggest, ...(draft.total >= LIMITS.minTotal && draft.total <= MAX_PLACES ? [draft.total] : [])])].sort((a, b) => a - b);
   const setSize = (n: number) => update(setTotal(draft, n), ["total", "counts"]);
   const ctx = { vouchers, founding: business.foundingMember, now, plus };
@@ -840,7 +839,7 @@ function StepWhen({
             );
           })}
         </div>
-        <p className="text-caption text-ink-muted">{pastSuggest?.text ?? "20 suits most businesses. A few places get people moving."}</p>
+        <p className="text-caption text-ink-muted">{pastSuggest?.text ?? "Start with 10. When it fills, people come faster for the next one."}</p>
         {errors.total && (
           <p role="alert" className="text-caption font-semibold text-danger">
             {errors.total}
@@ -925,7 +924,7 @@ function StepWhen({
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="dur-h">
           {RUN_CHOICES.map((d) => (
             <Chip key={d} on={draft.durationDays === d} onClick={() => update(withDuration(draft, d, new Date()), ["endsAt"])}>
-              {d} days
+              {d === 1 ? "1 day" : `${d} days`}
             </Chip>
           ))}
         </div>
@@ -949,10 +948,7 @@ function StepWhen({
             </Chip>
           ))}
         </div>
-        <p className="text-caption text-ink-muted">Counted from when each person claims, even after the drop closes.</p>
-        {shortValidityHint(business.category, draft.validityDays) && (
-          <p className="text-caption rounded-md bg-brand-soft px-3 py-2 text-ink">{shortValidityHint(business.category, draft.validityDays)}</p>
-        )}
+        <p className="text-caption text-ink-muted">Counted from when each person claims. 7 days brings them in soonest; pick 14 if your customers book ahead.</p>
       </section>
 
       {draft.goal === "quiet_days" && (
@@ -990,7 +986,7 @@ function StepWhen({
         </section>
       )}
 
-      <MoreOptions draft={draft} errors={errors} patch={patch} pageClaims={pageClaims} onSize={setSize} />
+      <MoreOptions draft={draft} errors={errors} patch={patch} pageClaims={pageClaims} />
     </>
   );
 }
@@ -1016,7 +1012,7 @@ function BreakHint({ draft, lastEndsAt, now, update }: { draft: DropDraft; lastE
   );
 }
 
-function MoreOptions({ draft, errors, patch, pageClaims, onSize }: { draft: DropDraft; errors: Errors; patch: (p: Partial<DropDraft>) => void; pageClaims: boolean; onSize: (n: number) => void }) {
+function MoreOptions({ draft, errors, patch, pageClaims }: { draft: DropDraft; errors: Errors; patch: (p: Partial<DropDraft>) => void; pageClaims: boolean }) {
   const open = !!(errors.periodDays || errors.newReservedPct || errors.marketplaceCap);
   return (
     <details className="group rounded-card border border-line bg-surface-raised" open={open || undefined}>
@@ -1027,13 +1023,6 @@ function MoreOptions({ draft, errors, patch, pageClaims, onSize }: { draft: Drop
         </span>
       </summary>
       <div className="grid gap-5 border-t border-line p-4">
-        <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3">
-          <span className="grid gap-1">
-            <span className="text-label">{MAX_PLACES} Tikkas, for a big salon</span>
-            <span className="text-caption text-ink-muted">The most one drop can have. Pick it only if your team can serve that many.</span>
-          </span>
-          <input type="checkbox" checked={draft.total === MAX_PLACES} onChange={(e) => onSize(e.target.checked ? MAX_PLACES : DEFAULT_PLACES)} className="size-6 shrink-0 accent-[var(--brand)]" />
-        </label>
         {pageClaims && (
           <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3">
             <span className="grid gap-1">

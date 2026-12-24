@@ -6,7 +6,7 @@ import { applyMix, AUDIENCE, DEFAULT_BOUNCE_BACK, needsPurchase, setTierCount, s
 import type { Tier } from "./types";
 import { count } from "./format";
 
-export type WarningId = "no_purchase" | "long_validity" | "empty_thank_you" | "too_big" | "no_bounce_back" | "big_legendary" | "tier_order";
+export type WarningId = "no_purchase" | "empty_thank_you" | "too_big" | "no_bounce_back" | "big_legendary" | "tier_order";
 
 export interface DropWarning {
   id: WarningId;
@@ -29,9 +29,6 @@ export function dropCheck(d: DropDraft): DropWarning[] {
   const top = filled.rewards.filter((r) => r.tier !== "thank_you" && r.count > 0);
   if (top.length && !top.some(needsPurchase)) {
     w.push({ id: "no_purchase", text: "You may attract people who only want freebies.", fix: `Add "${FIX_RARE_TERMS}" to Rare` });
-  }
-  if (d.validityDays === 30) {
-    w.push({ id: "long_validity", text: "Shorter deadlines get more people through the door.", fix: "Change to 14 days" });
   }
   if (filled.rewards.some((r) => r.tier === "thank_you" && r.count > 0 && !r.what.trim() && r.type !== "percent_off" && r.type !== "naira_off")) {
     w.push({ id: "empty_thank_you", text: "People may feel disappointed.", fix: `Use "${SUGGESTED_THANK_YOU}"` });
@@ -107,8 +104,6 @@ export function applyFix(d: DropDraft, id: WarningId): DropDraft {
         }),
       };
     }
-    case "long_validity":
-      return { ...d, validityDays: 14 };
     case "empty_thank_you":
       return { ...d, rewards: d.rewards.map((r) => (r.tier === "thank_you" ? { ...r, type: "percent_off", value: 10, what: "any service" } : r)) };
     case "too_big": {
