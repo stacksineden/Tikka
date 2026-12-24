@@ -742,7 +742,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         <Section
           id="active-h"
           title={`Active businesses · ${count(activeCount)} of 200`}
-          note="Active = 3+ photos and a price, bookings on, their Tikka link in their bio (tick it after you've looked), and a real customer booking in the last 14 days."
+          note="Active = 3+ photos and a price, and used Tikka in the last 14 days: a customer booked online, they added a booking, a payment link was paid, they recorded a payment, or a Tikka was used. Tikka's own businesses are left out."
         >
           {activeRows.length === 0 ? (
             <p className="text-body text-ink-muted">No businesses yet.</p>
@@ -762,9 +762,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
                     {(
                       [
                         [x.page, "Photos and prices"],
-                        [x.bookings, "Bookings on"],
-                        [x.bio, "Link in bio"],
-                        [x.booked, x.lastBooking ? `Last booking ${shortDate(x.lastBooking)}` : "No booking yet"],
+                        [x.used, x.used ? "Used in the last 14 days" : "Not used in the last 14 days"],
                       ] as [boolean, string][]
                     ).map(([ok, label]) => (
                       <li key={label} className={`rounded-pill px-2.5 py-1 ${ok ? "bg-success-soft text-success" : "bg-gold-soft text-gold-text"}`}>
@@ -772,6 +770,27 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
                       </li>
                     ))}
                   </ul>
+                  {x.used && (
+                    <p className="text-caption text-ink-muted">
+                      Last 14 days:{" "}
+                      {(
+                        [
+                          [x.online, "booked online"],
+                          [x.added, "added by them"],
+                          [x.linksPaid, x.linksPaid === 1 ? "payment link paid" : "payment links paid"],
+                          [x.sales, x.sales === 1 ? "sale recorded" : "sales recorded"],
+                          [x.redeemed, x.redeemed === 1 ? "Tikka used" : "Tikkas used"],
+                        ] as [number, string][]
+                      )
+                        .filter(([n]) => n > 0)
+                        .map(([n, label]) => `${count(n)} ${label}`)
+                        .join(" · ")}
+                    </p>
+                  )}
+                  <p className="text-caption text-ink-muted">
+                    Bookings {x.bookings ? "on" : "off"} · link {x.bio ? "in their bio" : "not in their bio yet"}
+                    {x.lastBooking ? ` · last online booking ${shortDate(x.lastBooking)}` : ""}
+                  </p>
                   <form action={adminBioLinkAction.bind(null, x.id, !x.bio)}>
                     <SaveButton className="btn btn-secondary min-h-11 px-4 text-label">{x.bio ? "Untick link in bio" : "Link is in their bio"}</SaveButton>
                   </form>
