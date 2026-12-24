@@ -13,7 +13,7 @@ export const SAMPLE_BUSINESSES: Record<"makeup" | "photo", { business: Omit<Post
     business: { name: "Glam by Tolu", slug: "glambytolu", brandColor: "#8E2C48", onBrandColor: "#FFFFFF", where: "Lekki, Lagos" },
     styles: ["beauty", "luxe", "soft", "photography", "portfolio", "film"],
     posts: {
-      service: { kind: "service", service: "Soft glam", price: "₦35,000", detail: "2 hours · Lekki, Lagos", photo: "/dev/contact-cards/imole-headshot.webp" },
+      service: { kind: "service", service: "Soft glam", price: "₦35,000", detail: "2 hours · Lekki, Lagos", photo: "/dev/contact-cards/plain.webp" },
       free: {
         kind: "free",
         days: [
@@ -23,15 +23,15 @@ export const SAMPLE_BUSINESSES: Record<"makeup" | "photo", { business: Omit<Post
         ],
         photo: "/dev/contact-cards/glow-salon.webp",
       },
-      review: { kind: "review", text: "My makeup lasted from the church to the after-party. Not one touch-up.", who: "Ada", service: "Bridal makeup", photo: "/dev/contact-cards/imole-headshot.webp" },
-      before_after: { kind: "before_after", service: "Soft glam", price: "₦35,000", before: "/dev/contact-cards/imole-headshot.webp", after: "/dev/contact-cards/imole-headshot.webp" },
+      review: { kind: "review", text: "My makeup lasted from the church to the after-party. Not one touch-up.", who: "Ada", service: "Bridal makeup", photo: "/dev/contact-cards/plain.webp" },
+      before_after: { kind: "before_after", service: "Soft glam", price: "₦35,000", before: "/dev/contact-cards/plain.webp", after: "/dev/contact-cards/plain.webp" },
     },
   },
   photo: {
     business: { name: "Imole Studio", slug: "imolestudio", brandColor: "#1F6F5C", onBrandColor: "#FFFFFF", where: "Bodija, Ibadan" },
     styles: ["photography", "portfolio", "film", "beauty", "luxe", "soft"],
     posts: {
-      service: { kind: "service", service: "Graduation shoot", price: "₦60,000", detail: "1 hour · 15 edited photos", photo: "/dev/contact-cards/imole-graduation.webp" },
+      service: { kind: "service", service: "Graduation shoot", price: "₦60,000", detail: "1 hour · 15 edited photos", photo: "/dev/contact-cards/plain.webp" },
       free: {
         kind: "free",
         days: [
@@ -39,10 +39,10 @@ export const SAMPLE_BUSINESSES: Record<"makeup" | "photo", { business: Omit<Post
           { day: "Sun", times: ["3:00pm"] },
           { day: "Tue", times: ["10:00am"] },
         ],
-        photo: "/dev/contact-cards/imole-nurse.webp",
+        photo: "/dev/contact-cards/plain.webp",
       },
-      review: { kind: "review", text: "Everyone kept asking who my photographer was.", who: "Kemi", service: "Graduation shoot", photo: "/dev/contact-cards/imole-graduation.webp" },
-      before_after: { kind: "before_after", service: "Studio portrait", price: "₦45,000", before: "/dev/contact-cards/imole-nurse.webp", after: "/dev/contact-cards/imole-nurse.webp" },
+      review: { kind: "review", text: "Everyone kept asking who my photographer was.", who: "Kemi", service: "Graduation shoot", photo: "/dev/contact-cards/plain.webp" },
+      before_after: { kind: "before_after", service: "Studio portrait", price: "₦45,000", before: "/dev/contact-cards/plain.webp", after: "/dev/contact-cards/plain.webp" },
     },
   },
 };

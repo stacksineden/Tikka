@@ -9,15 +9,15 @@ import type { PortfolioPhoto } from "@/lib/types";
 
 // DEV ONLY: every business card style, front and back, for the demo studios, at real size. For
 // checking the card face (components/contact-cards/CardFace.tsx) against the approved prototype
-// (design/business-cards/prototype.html). The demo portfolios' photos aren't in the repo, so the
-// prototype's photos stand in.
+// (design/business-cards/prototype.html). The demo portfolios' photos aren't in the repo, so a
+// plain picture stands in (never a real client's photo on a made-up studio).
 
 export const metadata: Metadata = { title: "Business cards", robots: { index: false, follow: false } };
 
 const photo = (id: string): PortfolioPhoto => ({ id, kind: "photo", url: `/dev/contact-cards/${id}.webp`, thumbUrl: `/dev/contact-cards/${id}.webp` });
 const STAND_INS: Record<string, PortfolioPhoto[]> = {
   glowstudio: [photo("glow-salon")],
-  "imole-studio": [photo("imole-headshot"), photo("imole-graduation"), photo("imole-nurse")],
+  "imole-studio": [photo("plain")],
 };
 const PEOPLE: Record<string, { name: string; role: string }> = {
   glowstudio: { name: "Funmi Adeyemi", role: "Founder & skin therapist" },

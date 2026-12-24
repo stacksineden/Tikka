@@ -1,5 +1,5 @@
 import { BizFaq, BizFeatures, BizFinal, BizHero, BizManager, BizPricing, BizProblem, BizSteps, BizStories } from "@/components/landing/ForBusinesses";
-import { ChristmasString } from "@/components/landing/ChristmasLights";
+import { HomeSeason } from "@/components/landing/HomeSeason";
 import { LiveTotals } from "@/components/landing/LiveTotals";
 import { StudioStrip } from "@/components/landing/StudioAndSpark";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
@@ -29,13 +29,14 @@ export async function BusinessLanding() {
   const plusKobo = prices?.monthKobo ?? null;
   const quarterKobo = prices?.quarterKobo ?? null;
   return (
-    <>
-      <div className="stage bg-night">
+    <div className="relative isolate">
+      {/* The season hangs from the very top, behind the header's and the hero's words. */}
+      <HomeSeason />
+      <div className="stage -mb-px bg-night pb-px">
         <SiteHeader />
       </div>
       <main className="overflow-x-clip">
         <div className="stage bg-night">
-          <ChristmasString />
           <BizHero transfers={transfers} />
           <Suspense fallback={null}>
             <LiveTotals />
@@ -61,6 +62,6 @@ export async function BusinessLanding() {
           was={sale.fullKobo ? priceLabel(sale.fullKobo) : undefined}
         />
       )}
-    </>
+    </div>
   );
 }
