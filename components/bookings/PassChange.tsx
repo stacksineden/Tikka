@@ -7,15 +7,17 @@ import { CalendarClock, CalendarX, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { slotLabel } from "@/lib/booking";
+import { daysFor, type Chooser } from "@/lib/staff-calendar";
 import { freeDays, PROBLEM_TEXT, watInstant, watParts, type BookingRules } from "@/lib/bookings";
 import { Sheet } from "@/components/today/Sheet";
 
 const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
 
-export function PassChange({ token, slug, minutes, gap = 0, eventDay, startsAt, depositKobo, rules }: { token: string; slug: string; minutes: number; gap?: number; eventDay: boolean; startsAt: string; depositKobo: number; rules: string[] }) {
+export function PassChange({ token, slug, minutes, gap = 0, eventDay, startsAt, depositKobo, rules, personId }: { /** They chose this person: only times that suit them. */ personId?: string; token: string; slug: string; minutes: number; gap?: number; eventDay: boolean; startsAt: string; depositKobo: number; rules: string[] }) {
   const router = useRouter();
   const [open, setOpen] = useState<"menu" | "move" | "cancel" | null>(null);
   const [free, setFree] = useState<BookingRules | null>(null);
+  const [busyThen, setBusyThen] = useState<[string, string][]>([]);
   const [dayKey, setDayKey] = useState<string | null>(null);
   const [time, setTime] = useState<number | null>(null);
   const [date, setDate] = useState("");
@@ -26,7 +28,7 @@ export function PassChange({ token, slug, minutes, gap = 0, eventDay, startsAt, 
   const [canMove] = useState(() => new Date(startsAt).getTime() - Date.now() >= notice);
   const [minDate] = useState(() => new Date(Date.now() + notice).toISOString().slice(0, 10));
   const moveRule = rules.find((r) => /move/i.test(r)) ?? "To move your booking, tell us at least 24 hours before.";
-  const days = useMemo(() => (free ? freeDays(free, minutes, new Date(), undefined, gap).filter((d) => d.slots.length) : []), [free, minutes, gap]);
+  const days = useMemo(() => (free ? daysFor(freeDays(free, minutes, new Date(), undefined, gap), busyThen, minutes, gap).filter((d) => d.slots.length) : []), [free, busyThen, minutes, gap]);
 
   async function send(body: object) {
     setBusy(true);
@@ -34,7 +36,7 @@ export function PassChange({ token, slug, minutes, gap = 0, eventDay, startsAt, 
     try {
       const res = await fetch("/api/book-v2/change", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token, ...body }) });
       const r = (await res.json()) as { ok: boolean; reason?: string };
-      if (!r.ok) return setError(r.reason === "too_late" ? "It's too close to the time to move it. Message the business." : (PROBLEM_TEXT[r.reason ?? ""] ?? "Something went wrong. Try again."));
+      if (!r.ok) return setError(r.reason === "too_late" ? "It's too close to the time to move it. Message the business." : r.reason === "person_busy" ? "They're not free then. Pick another time." : (PROBLEM_TEXT[r.reason ?? ""] ?? "Something went wrong. Try again."));
       setOpen(null);
       router.refresh();
     } catch {
@@ -49,7 +51,10 @@ export function PassChange({ token, slug, minutes, gap = 0, eventDay, startsAt, 
     if (!eventDay)
       void fetch(`/api/book?slug=${encodeURIComponent(slug)}`, { cache: "no-store" })
         .then((r) => r.json())
-        .then((d: { rules: BookingRules | null }) => setFree(d.rules));
+        .then((d: { rules: BookingRules | null; people?: Chooser[] | null }) => {
+          setBusyThen(d.people?.find((p) => p.id === personId)?.busy ?? []);
+          setFree(d.rules);
+        });
   }
 
   const keepMinute = watParts(startsAt).minute;

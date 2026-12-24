@@ -70,6 +70,8 @@ export async function sendLeadAlert(viewToken: string): Promise<void> {
 
 /** After a booking: tell the business's owner(s). Never throws, never shows the customer's number. */
 export async function sendBookingAlert(bookingId: string): Promise<void> {
+  // The customer chose who does it: that person hears too, once it's really booked.
+  await sendStaffAlert("given", { bookingId });
   try {
     if (!setup()) return;
     const { data } = await adminClient().rpc("booking_alert", { p_booking: bookingId });

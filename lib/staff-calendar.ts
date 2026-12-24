@@ -1,7 +1,8 @@
 // Staff calendars (docs/STAFF_CALENDARS.md): who is doing each booking, and who is free then. Pure rules;
 // the same clash rule is in set_booking_person() (20261231820000_staff_calendars.sql).
 
-import { dayLabel, timeLabel, watInstant, watParts } from "./bookings";
+import type { BookingDay } from "./booking";
+import { dayLabel, timeLabel, watInstant, watParts, whenLabel } from "./bookings";
 
 /** When someone can't work: whole days (midnight to midnight, WAT) or part of one. */
 export interface TimeOff {
@@ -17,6 +18,8 @@ export interface CalendarPerson {
   userId?: string;
   /** When they can't work, soonest first. */
   off?: TimeOff[];
+  /** What they do, by service name in lowercase; absent: everything (customers choosing who they want). */
+  services?: string[];
   /** Sent an invite they haven't used yet. */
   invited?: boolean;
 }
@@ -83,4 +86,59 @@ export function offFrom(x: { day: string; last?: string; fromMin?: number; toMin
 export function whoIsFree(people: CalendarPerson[], startsAt: string, endsAt: string, all: Slot[], ignoreId?: string): { person: CalendarPerson; clash: Slot | null; off: TimeOff | null }[] {
   const list = people.map((person) => ({ person, clash: clashOf(person.id, startsAt, endsAt, all, ignoreId), off: offThen(person, startsAt, endsAt) }));
   return [...list.filter((x) => !x.clash && !x.off), ...list.filter((x) => x.clash && !x.off), ...list.filter((x) => x.off)];
+}
+
+/* ------------------------------------------ customers choose who they want (20261231910000_choose_person.sql) */
+
+/** Someone a customer can choose: when they're taken, never why or by whom. */
+export interface Chooser {
+  id: string;
+  name: string;
+  /** Lowercase service names; absent: everything. */
+  services?: string[] | null;
+  /** [start, end) ISO times. */
+  busy: [string, string][];
+}
+
+export const serviceKey = (name: string) => name.trim().toLowerCase();
+
+/** Do they do this service? */
+export const doesService = (p: { services?: string[] | null }, service: string) => !p.services || p.services.includes(serviceKey(service));
+
+/** The people to offer for a service: only when there's a real choice, two or more. Never for whole days. */
+export function choosersFor(people: Chooser[] | null | undefined, service: { name: string; eventDay?: boolean } | null | undefined): Chooser[] {
+  if (!service || service.eventDay) return [];
+  const list = (people ?? []).filter((p) => doesService(p, service.name));
+  return list.length >= 2 ? list : [];
+}
+
+/** The business's free days with only the times this person is free too (the gap after included). */
+export function daysFor(days: BookingDay[], busy: [string, string][], minutes: number, after = 0): BookingDay[] {
+  const spans = busy.map(([a, b]) => [Date.parse(a), Date.parse(b)]);
+  return days.map((d) => ({
+    ...d,
+    slots: d.slots.filter((t) => {
+      const from = watInstant(d.key, t);
+      const to = from + (minutes + after) * 60_000;
+      return !spans.some(([a, b]) => a < to && b > from);
+    }),
+  }));
+}
+
+/** "Everything", "Braids, Cornrows and 2 more", or that customers can't choose them. */
+export function doesLine(p: { services?: string[] | null }, services: string[]): string {
+  if (!p.services) return "Does everything";
+  const does = services.filter((s) => doesService(p, s));
+  if (!does.length) return "Customers can't choose them yet";
+  return `Does ${does.slice(0, 2).join(does.length === 2 ? " and " : ", ")}${does.length > 2 ? ` and ${does.length - 2} more` : ""}`;
+}
+
+/** The customer chose someone, the owner gave it to someone else, and nobody has told them yet. */
+export function needsTelling(b: { askedId?: string; askedTold?: boolean; personId?: string; status: string; endsAt: string }, now: Date): boolean {
+  return !!b.askedId && !!b.personId && b.personId !== b.askedId && !b.askedTold && b.status === "booked" && Date.parse(b.endsAt) > now.getTime();
+}
+
+/** From the owner's own WhatsApp. */
+export function personChangedMessage(business: string, b: { firstName: string; service: string; startsAt: string }, asked: string, now: string): string {
+  return `Hi ${b.firstName}, it's ${business}. You asked for ${asked} for your ${b.service} on ${whenLabel(b.startsAt)}, but ${asked} can't do it this time. ${now} will take care of you instead, same day and time. Is that okay with you?`;
 }

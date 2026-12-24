@@ -8,7 +8,7 @@ import { SettingsPage } from "@/components/settings/SettingsPage";
 import { InviteStaffForm, RemoveStaffButton } from "@/components/team/TeamForms";
 import { PeopleEditor } from "@/components/team/PeopleEditor";
 import { PlusGate } from "@/components/plus/PlusGate";
-import { getBookingPeople } from "@/lib/bookings-data";
+import { getBookingPeople, getChooseState } from "@/lib/bookings-data";
 import { getBusiness, getTeam } from "@/lib/data";
 import { plusUnlocked } from "@/lib/plus";
 import { shortDate } from "@/lib/format";
@@ -22,7 +22,7 @@ async function Team() {
   if (!user) redirect("/app/redeem");
   const team = await getTeam(user);
   if (!team) redirect("/app/redeem");
-  const [people, b] = await Promise.all([getBookingPeople(user), getBusiness(user)]);
+  const [people, b, choose] = await Promise.all([getBookingPeople(user), getBusiness(user), getChooseState(user)]);
   const locked = !b || !plusUnlocked(b);
   const myName = user.name && user.name !== "there" ? user.name.trim().split(/\s+/)[0].slice(0, 30) : "";
 
@@ -43,7 +43,7 @@ async function Team() {
               Who does the work
             </h2>
             <p className="text-body mt-1 text-ink-muted">Add their names, then say who&apos;s doing each booking on Today or Calendar.</p>
-            <PeopleEditor people={people} business={b?.name ?? "us"} signIns={team.staff.map((m) => ({ userId: m.userId, name: m.name }))} me={{ userId: user.id, name: myName.length >= 2 ? myName : "Me" }} locked={locked} />
+            <PeopleEditor people={people} choose={choose} services={(b?.services ?? []).filter((s) => !s.eventDay && !s.quote).map((s) => s.name)} business={b?.name ?? "us"} signIns={team.staff.map((m) => ({ userId: m.userId, name: m.name }))} me={{ userId: user.id, name: myName.length >= 2 ? myName : "Me" }} locked={locked} />
             {people.length > 0 && (
               <Link href="/app/team-pay" className="text-label mt-3 inline-flex min-h-11 items-center text-brand underline underline-offset-4">
                 What each person has earned

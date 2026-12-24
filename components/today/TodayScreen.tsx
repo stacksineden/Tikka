@@ -38,8 +38,8 @@ import { priceText } from "@/lib/page";
 import type { ServiceItem } from "@/lib/types";
 import { TAKEN_LABEL, type TakenHow } from "@/lib/bill";
 import { Chip, NairaInput, Sheet } from "./Sheet";
-import { WhosDoingIt } from "@/components/bookings/WhosDoingIt";
-import type { CalendarPerson, Slot } from "@/lib/staff-calendar";
+import { WhosDoingIt, type WhoSlot } from "@/components/bookings/WhosDoingIt";
+import type { CalendarPerson } from "@/lib/staff-calendar";
 import { WhenComing } from "@/components/bookings/WhenComing";
 import type { LoyaltyOffer } from "./DayRow";
 
@@ -53,6 +53,10 @@ export interface TodayAppt {
   /** Who's doing it (staff calendars). */
   personId?: string;
   personName?: string;
+  /** Who the customer chose, and whether they know someone else is doing it. */
+  askedId?: string;
+  askedName?: string;
+  askedTold?: boolean;
   /** "₦16,000 · ₦10,000 paid · ₦6,000 left" (lib/bill.ts), the same line as Calendar. */
   billText: string;
   time: string;
@@ -192,10 +196,10 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
     return key && day && !later ? `/app/bookings?for=${encodeURIComponent(key)}&on=${day}` : undefined;
   };
   // Who's doing each booking (staff calendars), on its card.
-  const slots: (Slot & { personName?: string })[] = [...d.appts, ...(d.earlier ?? [])].map((a) => ({ id: a.id, personId: a.personId, personName: a.personName, startsAt: a.at, endsAt: a.endsAt, firstName: a.first, service: a.service, status: a.status }));
+  const slots: WhoSlot[] = [...d.appts, ...(d.earlier ?? [])].map((a) => ({ id: a.id, personId: a.personId, personName: a.personName, askedId: a.askedId, askedName: a.askedName, askedTold: a.askedTold, phone: a.phone, startsAt: a.at, endsAt: a.endsAt, firstName: a.first, service: a.service, status: a.status }));
   const whoFor = (x: DayItem) => {
     const s = slots.find((y) => y.id === x.bookingId);
-    return s ? <WhosDoingIt b={s} people={d.people} all={slots} locked={d.peopleLocked} /> : undefined;
+    return s ? <WhosDoingIt b={s} businessName={d.businessName} people={d.people} all={slots} locked={d.peopleLocked} /> : undefined;
   };
   const doneWith = (x: DayItem) => (message: string) => {
     const href = nextVisitHref(x);

@@ -3,9 +3,11 @@
 import { Check, Loader2, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { setWhoAction } from "@/app/app/booking-people-actions";
+import { personToldAction, setWhoAction } from "@/app/app/booking-people-actions";
+import { ActionIcon } from "@/components/tikka/ActionIcon";
+import { whatsappLink } from "@/lib/booking";
 import { timeLabel } from "@/lib/bookings";
-import { clashOf, offLabel, offThen, whoIsFree, type CalendarPerson, type Slot } from "@/lib/staff-calendar";
+import { clashOf, needsTelling, offLabel, offThen, personChangedMessage, whoIsFree, type CalendarPerson, type Slot } from "@/lib/staff-calendar";
 import { Sheet } from "./Sheet";
 
 // "With Bisi" or "Who's doing it?" on a booking (docs/STAFF_CALENDARS.md): one tap opens the people, free
@@ -18,12 +20,16 @@ const PROBLEM: Record<string, string> = {
 };
 const has = (c: Slot) => `has ${c.firstName} at ${timeLabel(c.startsAt)}`;
 
-export function WhosDoingIt({ b, people, all, locked = false }: { b: Slot & { personName?: string }; people: CalendarPerson[]; all: Slot[]; /** Tikka Plus is over: names show, but aren't given out. */ locked?: boolean }) {
+/** A booking on a card: who has it, and who the customer chose. */
+export type WhoSlot = Slot & { personName?: string; phone?: string; askedId?: string; askedName?: string; askedTold?: boolean };
+
+export function WhosDoingIt({ b, people, all, businessName, locked = false }: { b: WhoSlot; businessName: string; people: CalendarPerson[]; all: Slot[]; /** Tikka Plus is over: names show, but aren't given out. */ locked?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [sure, setSure] = useState<{ id: string; name: string; line: string } | null>(null);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
+  const [now] = useState(() => new Date());
   if (!people.length && !b.personName) return null;
   if (locked && !b.personName) return null;
   const clash = b.personId && (b.status === "booked" || b.status === "arrived") ? clashOf(b.personId, b.startsAt, b.endsAt, all, b.id) : null;
@@ -48,6 +54,23 @@ export function WhosDoingIt({ b, people, all, locked = false }: { b: Slot & { pe
         <UserRound size={16} className="shrink-0" aria-hidden="true" />
         <span className="underline decoration-line-strong underline-offset-4">{b.personName ? `With ${b.personName}` : "Who's doing it?"}</span>
       </button>
+      {b.askedName && (b.status === "booked" || b.status === "arrived") && (
+        <p className="text-caption text-ink-muted">
+          {b.firstName} chose {b.askedName}
+        </p>
+      )}
+      {/* They chose Tola and it's Ada's now: they should hear it from the business, not find out at the door. */}
+      {b.phone && b.askedName && b.personName && needsTelling(b, now) && (
+        <a
+          href={whatsappLink(b.phone, personChangedMessage(businessName, b, b.askedName, b.personName))}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => void personToldAction(b.id).then(() => router.refresh())}
+          className="btn btn-secondary mt-1 min-h-11 justify-self-start"
+        >
+          <ActionIcon kind="whatsapp" /> Tell {b.firstName} it&apos;s {b.personName} now
+        </a>
+      )}
       {clash && <p className="text-caption font-semibold text-gold-text">{b.personName} also {has(clash)}</p>}
       {off && (
         <p className="text-caption font-semibold text-gold-text">
@@ -55,7 +78,7 @@ export function WhosDoingIt({ b, people, all, locked = false }: { b: Slot & { pe
         </p>
       )}
       {open && (
-        <Sheet open onClose={close} title={sure ? "Are you sure?" : "Who's doing it?"} sub={sure ? undefined : `${b.firstName} · ${b.service} · ${timeLabel(b.startsAt)}`}>
+        <Sheet open onClose={close} title={sure ? "Are you sure?" : "Who's doing it?"} sub={sure ? undefined : `${b.firstName} · ${b.service} · ${timeLabel(b.startsAt)}${b.askedName ? ` · chose ${b.askedName}` : ""}`}>
           {sure ? (
             <div className="mt-4 grid gap-2">
               <p className="text-body">{sure.line} Give them this one too?</p>

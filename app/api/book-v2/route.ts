@@ -59,6 +59,8 @@ export async function POST(request: Request) {
     via?: string;
     /** A friend's loyalty card link ("Bring a friend"): their card token. */
     ref?: string;
+    /** Who they want (docs/STAFF_CALENDARS.md); absent: anyone. */
+    person?: string;
   } | null;
   if (!body?.slug || !body.serviceId || !body.startsAt || Number.isNaN(Date.parse(body.startsAt))) return fail("not_found", 400);
   const found = await getBusinessBySlug(body.slug);
@@ -87,10 +89,13 @@ export async function POST(request: Request) {
   const area = typeof body.area === "string" ? body.area.slice(0, 60) : undefined;
   const answers = typeof body.answers === "string" ? body.answers.slice(0, 300) : undefined;
 
+  const personId = typeof body.person === "string" && /^[\w-]{6,60}$/.test(body.person) ? body.person : undefined;
+  if (real && personId && !isDbId(personId)) return fail("no_person", 400);
+
   const ref = !tikka && typeof body.ref === "string" && /^[\w-]{8,40}$/.test(body.ref) ? body.ref : undefined;
   if (!real) {
     const covered = !tikka && (await demoPackageCover(found.ownerId, found.business, phone, service.name, startsAt)) !== null;
-    const r = await bookTimeV2(body.slug, { serviceId: body.serviceId, startsAt, choice, firstName: name, phone, address, area, answers, tikka, covered });
+    const r = await bookTimeV2(body.slug, { serviceId: body.serviceId, startsAt, choice, firstName: name, phone, address, area, answers, tikka, covered, personId });
     if (r.kind === "booked" && ref) await recordReferral(ref, { phone, name });
     if ((r.kind === "booked" || r.kind === "already") && "token" in r) return NextResponse.json({ ok: true, token: r.token, already: r.kind === "already" }, { headers: noStore });
     return fail(r.kind);
@@ -109,7 +114,7 @@ export async function POST(request: Request) {
   let r: BookResult;
   if (tikka) {
     // A Tikka booking takes no deposit and keeps the Tikka's own rules, with the choice (book_for_claim_v2()).
-    r = await bookForTikka(body.slug, tikka, body.serviceId, startsAt, { choice, answers });
+    r = await bookForTikka(body.slug, tikka, body.serviceId, startsAt, { choice, answers, personId });
     if (r.kind === "already" && "token" in r) return withVisitor(NextResponse.json({ ok: true, token: r.token, already: true }, { headers: noStore }));
   } else {
     r = await dbBookTimeV2({
@@ -125,6 +130,7 @@ export async function POST(request: Request) {
       futureOffers: body.futureOffers === true,
       visitorId,
       mode: paystackMode(),
+      personId,
       email: typeof body.email === "string" ? body.email.trim().slice(0, 120) : null,
     });
   }

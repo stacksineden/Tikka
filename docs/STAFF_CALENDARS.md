@@ -15,7 +15,7 @@ A salon with three stylists sees that Bisi has the 2pm and Tola is free, and eac
 
 ## The rules
 
-- **A booking from the page comes in with nobody on it.** The owner gives it out. Customers don't pick a person yet.
+- **A booking from the page comes in with nobody on it.** The owner gives it out, unless the customer chose someone (below).
 - **One person, two bookings at once:** Tikka says so and asks. The owner can go ahead (one stylist often has two heads going). A booking moved later on top of another shows the same warning on its card.
 - **How many customers at once doesn't change.** That number still decides which times are free.
 - **Staff never see phone numbers or home addresses**, as before (rule 4). Only the owner names people and gives out bookings.
@@ -33,6 +33,16 @@ A salon with three stylists sees that Bisi has the 2pm and Tola is free, and eac
 
 Days off don't change the times customers can book: how many customers at once does that.
 
-## Not in this part
+## Customers choose who they want (third part, 24 Dec 2026)
 
-Customers choosing their stylist.
+`supabase/migrations/20261231910000_choose_person.sql`, test 187.
+
+1. **The owner turns it on**: Settings → Team → Who does the work → **Let customers choose who they want** (from two people; Tikka Plus). Off by default. Change next to a name says what customers can book them for: everything, or only some services (kept by the service's name).
+2. **The customer sees one row above the free times**: "Who would you like? Anyone · Tola · Ada". Anyone is already chosen, so it adds no step. Choosing Tola leaves only the times Tola is free (bookings, gaps and days off). It shows only when two or more people do that service, and never for whole days or quotes.
+3. **The booking comes in with Tola on it**, or it isn't made at all. Tola gets the alert once it's really booked. "With Tola" is on the check screen and the pass, and moving it from the pass only offers Tola's times.
+4. **If the owner gives it to someone else**, the card says "Bisi chose Tola" with **Tell Bisi it's Ada now** (from the owner's own WhatsApp) until it's tapped.
+5. **Anyone** works as before: nobody on it, and the owner decides.
+
+How many customers at once still decides whether the business has a free time, so with 3 people and "1 at a time" a second person can't be booked: the switch says so and links to the setting. A deposit's hold keeps Tola's time too; if it runs out, someone else books Tola and the first customer pays late, the booking stays and the owner decides who does it.
+
+The browser only gets names, what each person does and when they're taken, never why or by whom.

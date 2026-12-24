@@ -1,7 +1,7 @@
 import "@/components/business/site.css";
 import "@/components/bookings/pass.css";
 import type { Metadata } from "next";
-import { Check, Clock, MapPin, Ticket, Wallet } from "lucide-react";
+import { Check, Clock, MapPin, Ticket, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -136,6 +136,13 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
             <dt className="sr-only">How long</dt>
             <dd>{change?.eventDay ? "The whole day is yours" : lengthLabel(pass.minutes)}</dd>
           </div>
+          {pass.withPerson && !passedOn && (
+            <div className="bk-row flex items-center gap-2.5 text-body" style={{ "--i": 0 } as React.CSSProperties}>
+              <UserRound size={17} className="shrink-0 text-ink-muted" aria-hidden="true" />
+              <dt className="sr-only">Who</dt>
+              <dd>With {pass.withPerson}</dd>
+            </div>
+          )}
           {pass.detail && (
             <div className="bk-row flex items-start gap-2.5 text-body" style={{ "--i": 0 } as React.CSSProperties}>
               <Check size={17} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
@@ -267,7 +274,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
         </p>
       )}
       {change && pass.status === "booked" && offer?.state !== "ask" && (
-        <PassChange token={token} slug={change.slug} minutes={change.minutes} gap={change.gap} eventDay={change.eventDay} startsAt={change.startsAt} depositKobo={pass.depositPaidKobo ?? 0} rules={b.bookingRules ?? []} />
+        <PassChange token={token} slug={change.slug} minutes={change.minutes} gap={change.gap} eventDay={change.eventDay} startsAt={change.startsAt} personId={change.personId} depositKobo={pass.depositPaidKobo ?? 0} rules={b.bookingRules ?? []} />
       )}
 
       {review && <PassReview token={token} businessName={b.name} shownAs={review.shownAs} state={review.state} review={review.review} />}

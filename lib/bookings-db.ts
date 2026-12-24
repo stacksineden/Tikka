@@ -49,6 +49,9 @@ export function bookingFrom(r: Row): Booking {
     personId: (r.person_id as string | null) ?? undefined,
     personName: (r.person_name as string | null) ?? undefined,
     mine: r.mine === true,
+    askedId: (r.asked_id as string | null) ?? undefined,
+    askedName: (r.asked_name as string | null) ?? undefined,
+    askedTold: r.asked_told === true,
   };
 }
 
@@ -130,6 +133,8 @@ export interface BookingPass {
   plan?: Booking["plan"];
   laterPayments?: Booking["laterPayments"];
   settled?: boolean;
+  /** They chose who does it: the name on it now. */
+  withPerson?: string;
   /** Paid by transfer to the business (docs/DIRECT_TRANSFERS.md): the account while it's held, and where it's at. */
   transfer?: {
     account: TransferAccount | null;
@@ -179,6 +184,7 @@ export async function dbBookingPass(token: string): Promise<BookingPass | null> 
     plan: planFrom(r.plan),
     laterPayments: laterFrom(r.later_payments),
     settled: r.settled === true,
+    withPerson: (r.with_person as string | null) ?? undefined,
     transfer:
       r.pay_by === "transfer"
         ? {
@@ -238,8 +244,11 @@ export async function dbBookTimeV2(input: {
   visitorId: string;
   mode: "test" | "live" | null;
   email: string | null;
+  /** The person they chose (book_time_with(): that person too, or no booking). */
+  personId?: string;
 }): Promise<BookResult> {
-  const { data, error } = await adminClient().rpc("book_time_v2", {
+  const { data, error } = await adminClient().rpc(input.personId ? "book_time_with" : "book_time_v2", {
+    ...(input.personId ? { p_person: input.personId } : {}),
     p_business: input.businessId,
     p_service: input.serviceId,
     p_start: input.startsAt,
@@ -390,12 +399,12 @@ export async function dbRemoveWaitlist(businessId: string, id: string): Promise<
 }
 
 /** What moving from the pass needs: the business, the booking's own time and gap, and whether it's an event day. */
-export async function dbPassBooking(token: string): Promise<{ slug: string; minutes: number; gap: number; eventDay: boolean; startsAt: string } | null> {
+export async function dbPassBooking(token: string): Promise<{ slug: string; minutes: number; gap: number; eventDay: boolean; startsAt: string; personId?: string } | null> {
   if (!/^[0-9a-f]{24}$/.test(token)) return null;
   const { data, error } = await adminClient().rpc("booking_pass", { p_token: token });
   if (error || !data) return null;
   const r = data as Row;
-  return { slug: String(r.business_slug), minutes: Number(r.minutes), gap: Number(r.gap_minutes ?? 0), eventDay: r.event_day === true, startsAt: String(r.starts_at) };
+  return { slug: String(r.business_slug), minutes: Number(r.minutes), gap: Number(r.gap_minutes ?? 0), eventDay: r.event_day === true, startsAt: String(r.starts_at), personId: (r.chosen_person as string | null) ?? undefined };
 }
 
 export async function dbBookings(businessId: string, from: Date, to: Date): Promise<Booking[]> {
@@ -590,8 +599,9 @@ export async function dbTikkaInfo(token: string): Promise<TikkaInfo | null> {
 }
 
 /** book_for_claim_v2(): the claimer books a time to use their Tikka, with the choice (server only). */
-export async function dbBookForClaim(token: string, serviceId: string, startsAt: string, picks?: { choice?: Record<string, unknown>; answers?: string }): Promise<BookResult> {
-  const { data, error } = await adminClient().rpc("book_for_claim_v2", {
+export async function dbBookForClaim(token: string, serviceId: string, startsAt: string, picks?: { choice?: Record<string, unknown>; answers?: string; personId?: string }): Promise<BookResult> {
+  const { data, error } = await adminClient().rpc(picks?.personId ? "book_for_claim_with" : "book_for_claim_v2", {
+    ...(picks?.personId ? { p_person: picks.personId } : {}),
     p_view_token: token,
     p_service: serviceId,
     p_start: startsAt,

@@ -1,6 +1,6 @@
 import { zoneFee } from "./travel";
-import { dbBookingPeople, dbMyBookingPerson, dbRemoveBookingPerson, dbSaveBookingPerson, dbSetBookingPerson, dbMyTimeOff, dbAddTimeOff, dbRemoveTimeOff, type PersonResult } from "./booking-people-db";
-import { clashOf, offThen, type CalendarPerson, type TimeOff } from "./staff-calendar";
+import { dbBookingPeople, dbMyBookingPerson, dbRemoveBookingPerson, dbSaveBookingPerson, dbSetBookingPerson, dbMyTimeOff, dbAddTimeOff, dbRemoveTimeOff, dbChooseState, dbChoosers, dbPersonChangeTold, dbSetChoose, dbSetPersonServices, type PersonResult } from "./booking-people-db";
+import { clashOf, doesService, offThen, type CalendarPerson, type Chooser, type TimeOff } from "./staff-calendar";
 import "server-only";
 
 import { randomBytes } from "node:crypto";
@@ -101,6 +101,8 @@ interface DemoBook {
   forgiven?: Record<string, string>;
   /** The people who do the work (lib/staff-calendar.ts); past bookings keep the name of someone taken off. */
   people?: (CalendarPerson & { removed?: boolean })[];
+  /** Customers choose who they want. */
+  choosePerson?: boolean;
 }
 const demo: Map<string, DemoBook> = ((globalThis as { __tikkaBookings?: Map<string, DemoBook> }).__tikkaBookings ??= new Map());
 
@@ -277,6 +279,7 @@ export async function getBookingPass(token: string): Promise<(BookingPass & { bu
       // NEW DIRECTION (demo only): the price, deposit and home visit from the new booking sheet.
       priceKobo: b.priceKobo, priceKind: b.priceKind, depositPaidKobo: b.depositPaidKobo, depositCounts: b.depositCounts, homeArea: b.homeArea, detail: b.detail,
       source: b.source, paidInFull: b.paidInFull, depositMethod: b.depositMethod, depositPaidAt: b.depositPaidAt,
+      withPerson: b.askedId ? d.people?.find((p) => p.id === b.personId)?.name : undefined,
       plan: b.plan, laterPayments: b.laterPayments, settled: !!b.plan && (await getLedger({ id: ownerKey, role: "owner" })).sales.some((s) => s.bookingId === b.id),
       tikka: b.claimId && demoTikkaForBooking(b.claimId) ? { token: b.claimId, reward: demoTikkaForBooking(b.claimId)!.reward, used: demoTikkaForBooking(b.claimId)!.redeemed } : undefined,
     };
@@ -361,7 +364,7 @@ export async function getBookings(user: Pick<SessionUser, "id" | "role" | "busin
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
     .map((x) => {
       const p = d.people?.find((y) => y.id === x.personId);
-      return { ...strip(x, w.owner), personId: p?.id, personName: p?.name, mine: !!p?.userId && p.userId === user.id };
+      return { ...strip(x, w.owner), personId: p?.id, personName: p?.name, mine: !!p?.userId && p.userId === user.id, askedId: w.owner ? x.askedId : undefined, askedName: w.owner ? d.people?.find((y) => y.id === x.askedId)?.name : undefined };
     });
 }
 
@@ -374,7 +377,7 @@ export async function getBookingPeople(user: Who): Promise<CalendarPerson[]> {
   const r = await demoFor(user, true);
   if ("err" in r) return [];
   if (!r.d) return dbBookingPeople(r.w.key).catch(() => []);
-  return (r.d.people ?? []).filter((p) => !p.removed).map(({ id, name, userId, off }) => ({ id, name, userId, off: ahead(off) }));
+  return (r.d.people ?? []).filter((p) => !p.removed).map(({ id, name, userId, services, off }) => ({ id, name, userId, services, off: ahead(off) }));
 }
 
 /** The reader's own name on that list, or null: staff on it see their own day on Redeem. */
@@ -467,8 +470,64 @@ export async function setBookingPerson(user: Who, bookingId: string, personId: s
   }
   const was = b.personId;
   b.personId = personId ?? undefined;
+  if (was !== b.personId) b.askedTold = false;
   return { kind: "saved", was };
 }
+
+/* ------------------------------------------ customers choose who they want (docs/STAFF_CALENDARS.md) */
+
+/** The owner's switch and how many customers at once; null when bookings aren't set up. */
+export async function getChooseState(user: Who): Promise<{ on: boolean; capacity: number } | null> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return null;
+  if (!r.d) return dbChooseState(r.w.key);
+  return r.d.setup.setUp ? { on: !!r.d.choosePerson, capacity: r.d.setup.capacity } : null;
+}
+
+export async function setChoose(user: Who, on: boolean): Promise<string> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return "no_access";
+  if (!r.d) return dbSetChoose(r.w.key, on);
+  r.d.choosePerson = on;
+  return "saved";
+}
+
+/** What someone does: lowercase service names, or null for everything. */
+export async function setPersonServices(user: Who, personId: string, services: string[] | null): Promise<string> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return "no_access";
+  if (!r.d) return dbSetPersonServices(r.w.key, personId, services);
+  const p = r.d.people?.find((x) => x.id === personId && !x.removed);
+  if (!p) return "not_found";
+  p.services = services ?? undefined;
+  return "saved";
+}
+
+/** The owner told the customer someone else is doing it. */
+export async function personChangeTold(user: Who, bookingId: string): Promise<boolean> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return false;
+  if (!r.d) return dbPersonChangeTold(r.w.key, bookingId);
+  const b = r.d.bookings.find((x) => x.id === bookingId && x.askedId);
+  if (b) b.askedTold = true;
+  return !!b;
+}
+
+/** Who a customer can choose on the booking sheet, or null when the owner hasn't turned it on. */
+export async function getChoosers(ownerKey: string, business: Business): Promise<Chooser[] | null> {
+  if (isDbId(ownerKey)) return dbChoosers(business.id).catch(() => null);
+  const d = demoBook(ownerKey, business);
+  if (!d?.choosePerson || !d.setup.enabled) return null;
+  return (d.people ?? []).filter((p) => !p.removed).map((p) => ({ id: p.id, name: p.name, services: p.services, busy: demoPersonBusy(d, business, p.id) }));
+}
+
+function demoPersonBusy(d: DemoBook, b: Business, personId: string, ignore?: string): [string, string][] {
+  const mine = d.bookings.filter((x) => x.personId === personId && x.status !== "cancelled" && x.id !== ignore).map((x) => busyWithGap(b, x).map((t) => new Date(t).toISOString()) as [string, string]);
+  return [...mine, ...(d.people?.find((p) => p.id === personId)?.off ?? []).map((o) => [o.startsAt, o.endsAt] as [string, string])];
+}
+
+const demoPersonTaken = (d: DemoBook, b: Business, personId: string, from: number, to: number, ignore?: string) =>
+  demoPersonBusy(d, b, personId, ignore).some(([x, y]) => Date.parse(x) < to && Date.parse(y) > from);
 
 /** The settings, blocked times and each service's length. */
 export async function getBookingSetup(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">): Promise<(BookingSetup & { minutes: Record<string, number | null> }) | null> {
@@ -505,7 +564,7 @@ export async function saveBookingSettings(
  */
 export async function bookTimeV2(
   slug: string,
-  input: { serviceId: string; startsAt: string; choice: BookingChoice; firstName: string; phone: string; address?: string; area?: string; answers?: string; tikka?: string; covered?: boolean },
+  input: { serviceId: string; startsAt: string; choice: BookingChoice; firstName: string; phone: string; address?: string; area?: string; answers?: string; tikka?: string; covered?: boolean; personId?: string },
 ): Promise<BookResult> {
   const found = await getBusinessBySlug(slug);
   if (!found || isDbId(found.ownerId) || !found.business.trades?.length) return { kind: "not_found" };
@@ -549,6 +608,11 @@ export async function bookTimeV2(
     if (problem) return { kind: problem };
     end = new Date(start.getTime() + price.minutes * 60_000);
   }
+  if (input.personId) {
+    const p = d.people?.find((x) => x.id === input.personId && !x.removed);
+    if (!d.choosePerson || !p || svc.eventDay || !doesService(p, svc.name)) return { kind: "no_person" };
+    if (demoPersonTaken(d, business, p.id, start.getTime(), end.getTime() + gapAfter(business, svc, home) * 60_000)) return { kind: "person_busy" };
+  }
   if (!tikka && d.bookings.filter((x) => x.phone === who.phone && x.status === "booked" && new Date(x.startsAt).getTime() > Date.now()).length >= MAX_UPCOMING) return { kind: "too_many" };
   const b: DemoBooking = {
     id: `bk_${randomBytes(6).toString("hex")}`, service: svc.name, serviceId: svc.id, minutes: Math.round((end.getTime() - start.getTime()) / 60_000),
@@ -557,6 +621,7 @@ export async function bookTimeV2(
     claimId: tikka ? input.tikka : undefined,
     priceKobo: price.totalNaira * 100, priceKind: "fixed", depositPaidKobo: price.depositNaira ? price.depositNaira * 100 : undefined, depositCounts: full || (d.setup.deposit?.counts ?? true),
     homeArea: home ? [input.address?.trim(), input.area?.trim()].filter(Boolean).join(", ").slice(0, 120) || business.city : undefined,
+    personId: input.personId, askedId: input.personId,
     detail: [price.detail, input.answers?.trim()].filter(Boolean).join(" · ").slice(0, 200) || undefined,
   };
   d.bookings.push(b);
@@ -775,6 +840,7 @@ export async function changeFromPass(token: string, change: { kind: "cancel" } |
     } else {
       const problem = demoProblem(d, owner, start, b.minutes, b.id, false, { serviceId: b.serviceId, home: !!b.homeArea });
       if (problem) return { ok: false, reason: problem };
+      if (b.askedId && b.askedId === b.personId && demoPersonTaken(d, owner, b.askedId, start.getTime(), start.getTime() + (b.minutes + bookingGap(owner, b)) * 60_000, b.id)) return { ok: false, reason: "person_busy" };
       b.startsAt = start.toISOString();
       b.endsAt = new Date(start.getTime() + b.minutes * 60_000).toISOString();
     }
@@ -795,14 +861,14 @@ export function demoBookingByToken(token: string): { ownerId: string; booking: B
 }
 
 /** The pass's booking, for moving it (its business and service): the demo store, else the database. */
-export async function passBooking(token: string): Promise<{ slug: string; serviceId?: string; minutes: number; gap: number; eventDay: boolean; startsAt: string } | null> {
+export async function passBooking(token: string): Promise<{ slug: string; serviceId?: string; minutes: number; gap: number; eventDay: boolean; startsAt: string; personId?: string } | null> {
   for (const [ownerKey, d] of demo) {
     const b = d.bookings.find((x) => x.viewToken === token);
     if (!b) continue;
     const owner = await getBusiness({ id: ownerKey });
     if (!owner?.trades?.length) return null;
     const svc = owner.services.find((s) => s.id === b.serviceId);
-    return { slug: owner.slug, serviceId: b.serviceId, minutes: b.minutes, gap: bookingGap(owner, b), eventDay: !!svc?.eventDay, startsAt: b.startsAt };
+    return { slug: owner.slug, serviceId: b.serviceId, minutes: b.minutes, gap: bookingGap(owner, b), eventDay: !!svc?.eventDay, startsAt: b.startsAt, personId: b.askedId && b.askedId === b.personId ? b.askedId : undefined };
   }
   return dbPassBooking(token);
 }
@@ -1302,7 +1368,7 @@ export async function bookForTikka(
   token: string,
   serviceId: string,
   startsAt: string,
-  picks?: { choice?: Record<string, unknown>; answers?: string },
+  picks?: { choice?: Record<string, unknown>; answers?: string; personId?: string },
 ): Promise<BookResult> {
   const found = await getBusinessBySlug(slug);
   if (!found) return { kind: "not_found" };
