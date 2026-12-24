@@ -43,6 +43,8 @@
 @media (min-width: 900px) {
   .hp { height: 430px; max-width: 1040px; padding-top: 0; }
   .hp-cap { display: none; }
+  /* The phones fade into the page instead of being cut off. */
+  .hp::after { content: ""; position: absolute; inset: auto -20% 0; height: 90px; z-index: 4; background: linear-gradient(transparent, var(--night)); }
   .hp-stack { position: static; display: block; }
   .hp-phone { position: absolute; top: 0; left: 50%; width: 300px; margin-left: -150px; }
   .hp-body { padding: 8px; border-radius: 46px; }
@@ -59,9 +61,9 @@
 @keyframes hp-f4 { 0%, 20.68% { transform: none; opacity: 0; } 21.14%, 32.73% { transform: none; opacity: 1; } 34.55% { transform: translateY(101%); opacity: 1; } 34.59%, 100% { transform: translateY(101%); opacity: 0; } }
 @keyframes hp-f5 { 0%, 24.77% { transform: translateX(100%); opacity: 1; } 26.59%, 32.73% { transform: none; opacity: 1; } 34.55% { transform: translateY(101%); opacity: 1; } 34.59%, 100% { transform: translateX(100%); opacity: 0; } }
 @keyframes hp-tap { 0% { opacity: 0; transform: scale(1.7); } 1% { opacity: 1; transform: scale(1); } 1.64% { opacity: 1; transform: scale(.78); } 2.82%, 100% { opacity: 0; transform: scale(1.25); } }
-@keyframes hp-m2 { 0%, 36.36% { opacity: 0; } 37.73%, 100% { opacity: 1; } }
-@keyframes hp-m3 { 0%, 52.73% { opacity: 0; } 54.55%, 98.18% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes hp-m4 { 0%, 85.91% { opacity: 0; } 87.27%, 98.18% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes hp-m2 { 0%, 36.82% { opacity: 0; } 37.18%, 100% { opacity: 1; } }
+@keyframes hp-m3 { 0%, 53.64% { opacity: 0; } 54%, 99.64% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes hp-m4 { 0%, 86.36% { opacity: 0; } 86.73%, 99.64% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes hp-push { 0% { opacity: 0; transform: translateY(-120%); } 2.05%, 11.36% { opacity: 1; transform: none; } 13.18%, 100% { opacity: 0; transform: translateY(-120%); } }
 @keyframes hp-swap-l { 0%, 30.91% { opacity: 1; transform: none; } 32.73% { opacity: 0; transform: translateX(-60%) scale(.9); } 32.77%, 97.73% { opacity: 0; transform: translateX(60%) scale(.9); } 100% { opacity: 1; transform: none; } }
 @keyframes hp-swap-m { 0% { opacity: 0; transform: translateX(-60%) scale(.9); } 0.05%, 31.36% { opacity: 0; transform: translateX(60%) scale(.9); } 33.64%, 48.64% { opacity: 1; transform: none; } 50.45% { opacity: 0; transform: translateX(-60%) scale(.9); } 50.5%, 80.91% { opacity: 0; transform: translateX(60%) scale(.9); } 83.18%, 97.27% { opacity: 1; transform: none; } 99.55%, 100% { opacity: 0; transform: translateX(-60%) scale(.9); } }

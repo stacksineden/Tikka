@@ -27,7 +27,7 @@ function Eyebrow({ children, onNight = false }: { children: React.ReactNode; onN
 export function BizHero({ transfers = false }: { transfers?: boolean }) {
   const pay = payWords(transfers);
   return (
-    <section className="hero-words relative mx-auto max-w-6xl px-5 sm:px-6 sm:text-center">
+    <section className="hero-words relative mx-auto max-w-6xl px-5 pb-8 sm:px-6 sm:pb-12 sm:text-center lg:pb-20">
       <Eyebrow onNight>
         <span className="block max-w-[165px] sm:max-w-none">
           <span className="max-sm:hidden">For </span>makeup, lashes, beauty and photography
