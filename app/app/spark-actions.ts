@@ -9,6 +9,7 @@ import { newExperience } from "@/lib/experience";
 import { SPARK_ON } from "@/lib/features";
 import { plusUnlocked } from "@/lib/plus";
 import { sparkAnswer, sparkBrief, sparkLocked, type SparkAct, type SparkReply } from "@/lib/spark";
+import type { MoveAsk } from "@/lib/spark-move";
 import { getSparkFacts } from "@/lib/spark-data";
 import { removeSavedReply, saveSavedReply } from "@/lib/spark-replies-data";
 import { getOwnerUser } from "@/lib/session";
@@ -35,15 +36,25 @@ export async function sparkStartAction(): Promise<SparkReply | null> {
   return c.plus ? sparkBrief(c.facts) : sparkLocked(c.facts);
 }
 
+/** What the assistant was asking about, sent back by the browser: only these fields, only in their shape. */
+function cleanAsk(a: MoveAsk | undefined): MoveAsk | undefined {
+  if (!a || typeof a !== "object") return undefined;
+  return {
+    id: typeof a.id === "string" ? a.id : undefined,
+    day: typeof a.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.day) ? a.day : undefined,
+    minute: Number.isInteger(a.minute) && a.minute! >= 0 && a.minute! < 1440 ? a.minute : undefined,
+  };
+}
+
 /** One question in, one answer out. `replying`: the owner is pasting a customer's message for "Reply for me". */
-export async function sparkAskAction(question: string, replying = false): Promise<SparkReply | null> {
+export async function sparkAskAction(question: string, replying = false, asked?: MoveAsk): Promise<SparkReply | null> {
   const q = String(question ?? "")
     .slice(0, 1000)
     .trim();
   if (!q) return null;
   const c = await context();
   if (!c) return null;
-  return c.plus ? sparkAnswer(q, c.facts, !!replying) : sparkLocked(c.facts, q);
+  return c.plus ? sparkAnswer(q, c.facts, !!replying, cleanAsk(asked)) : sparkLocked(c.facts, q);
 }
 
 const METHODS = ["cash", "transfer", "card"] as const;
@@ -75,7 +86,7 @@ export async function sparkApproveAction(act: SparkAct): Promise<{ ok: true } | 
       return r.ok ? { ok: true } : { ok: false, error: "That didn't save. Take the payment on Today." };
     }
     case "move": {
-      if (!f.bookings.some((x) => x.id === act.bookingId)) return { ok: false, error: "Move this one on Calendar." };
+      if (![...f.bookings, ...(f.later ?? [])].some((x) => x.id === act.bookingId)) return { ok: false, error: "Move this one on Calendar." };
       const r = await moveBookingAction(act.bookingId, String(act.startsAt), act.force === true);
       return r.kind === "moved" ? { ok: true } : { ok: false, error: "That time doesn't work. Move it on Calendar." };
     }

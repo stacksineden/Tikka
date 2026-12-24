@@ -101,11 +101,13 @@ export function SparkPanel({ name: given = DEFAULT_ASSISTANT }: { name?: string 
     const question = q.trim();
     if (!question || pending) return;
     const wasReplying = replying;
+    const before = turns.at(-1);
+    const asked = before?.from === "spark" ? before.reply.asked : undefined;
     setTurns((t) => [...t, { from: "owner", text: question }]);
     setText("");
     setFailed(false);
     start(async () => {
-      const [r] = await Promise.all([sparkAskAction(question, wasReplying).catch(() => null), typingPause()]);
+      const [r] = await Promise.all([sparkAskAction(question, wasReplying, asked).catch(() => null), typingPause()]);
       if (!r) return setFailed(true);
       setReplying(/^reply for me/i.test(question) && !wasReplying);
       setTurns((t) => [...t, { from: "spark", reply: r }]);

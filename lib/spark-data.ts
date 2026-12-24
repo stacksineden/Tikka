@@ -191,6 +191,20 @@ export async function getSparkFacts(
   );
   const week = moneyBetween(ledger, depositsOf(all), weekStart(now), now);
 
+  const counts = (b: (typeof coming)[number]) => b.status !== "cancelled" && b.status !== "held";
+  const fact = (b: (typeof coming)[number]) => ({
+    id: b.id,
+    name: who(b.phone, b.firstName),
+    phone: b.phone,
+    service: b.service,
+    startsAt: b.startsAt,
+    endsAt: b.endsAt,
+    status: b.status,
+    leftKobo: bookingBill(b, paidFor.get(b.id)).leftKobo,
+    token: b.viewToken,
+    saleId: paidFor.get(b.id)?.id,
+  });
+
   return {
     business: business.name,
     owner: (user.name && user.name !== "there"
@@ -203,20 +217,9 @@ export async function getSparkFacts(
     services: business.services
       .filter((s) => !s.quote)
       .map((s) => ({ name: s.name, price: priceText(s), minutes: s.minutes })),
-    bookings: bookings
-      .filter((b) => b.status !== "cancelled" && b.status !== "held")
-      .map((b) => ({
-        id: b.id,
-        name: who(b.phone, b.firstName),
-        phone: b.phone,
-        service: b.service,
-        startsAt: b.startsAt,
-        endsAt: b.endsAt,
-        status: b.status,
-        leftKobo: bookingBill(b, paidFor.get(b.id)).leftKobo,
-        token: b.viewToken,
-        saleId: paidFor.get(b.id)?.id,
-      })),
+    bookings: bookings.filter(counts).map(fact),
+    // Further ahead: only so a wedding in March can be found when the owner asks to move it.
+    later: coming.filter((b) => b.status === "booked" && new Date(b.startsAt).getTime() >= start.getTime() + 8 * DAY).map(fact),
     owed: owedList(ledger)
       .filter(({ sale }) => watParts(sale.at).day < today)
       .map(({ sale, owedKobo }) => ({

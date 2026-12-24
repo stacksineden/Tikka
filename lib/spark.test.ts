@@ -149,7 +149,9 @@ describe("doing things by asking", () => {
   });
 
   it("moves a booking and warns about a clash", () => {
-    const r = moveBooking("Move Tola to 9am tomorrow", facts());
+    // Already booked for that very time: it says so and asks, with nothing to approve.
+    expect(moveBooking("Move Tola to 9am tomorrow", facts())).toMatchObject({ cards: [], asked: { id: "b2" } });
+    const r = moveBooking("Move Tola to 10am tomorrow", facts());
     expect(r?.cards[0]).toMatchObject({
       kind: "approve",
       title: "Move Tola's Knotless braids",

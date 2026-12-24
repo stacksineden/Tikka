@@ -12,6 +12,7 @@ import { openRange, watInstant, watParts } from "./bookings";
 import { slotLabel } from "./booking";
 import { SETUP_ASK, type SetupJob } from "./spark-setup";
 import { bestLine, dayNames, fillDayAsk, type BestDaysResult } from "./best-days";
+import { readMove, type MoveAsk } from "./spark-move";
 import type { OpeningHours } from "./types";
 
 export interface SparkBooking {
@@ -59,6 +60,8 @@ export interface SparkFacts {
   services: { name: string; price: string; minutes?: number }[];
   /** Today and the next 7 days, not cancelled. */
   bookings: SparkBooking[];
+  /** Bookings after that, up to a year: only for finding one to move. */
+  later?: SparkBooking[];
   /** Balances from earlier days. */
   owed: {
     name: string;
@@ -163,6 +166,8 @@ export interface SparkReply {
   cards: SparkCard[];
   /** What to ask next, as tappable chips. */
   next: string[];
+  /** It asked which booking or when to: the owner's next words may be the answer. */
+  asked?: MoveAsk;
 }
 
 export const SPARK_ASKS = [
@@ -571,15 +576,6 @@ function amountIn(text: string): number | null {
   const n = Number(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1);
   return n > 0 ? Math.round(n * 100) : null;
 }
-const TIME_RE = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i;
-function minuteIn(text: string): number | null {
-  const m = TIME_RE.exec(text);
-  if (!m) return null;
-  let h = Number(m[1]) % 12;
-  if (m[3].toLowerCase() === "pm") h += 12;
-  return h * 60 + Number(m[2] ?? 0);
-}
-
 /** The person a message is about: a name that matches today's and coming bookings or who owes. */
 function whoIn(text: string, f: SparkFacts): string | null {
   const names = [
@@ -644,48 +640,97 @@ export function recordPayment(text: string, f: SparkFacts): SparkReply | null {
   };
 }
 
-/** "Move Tola to 3pm" */
-export function moveBooking(text: string, f: SparkFacts): SparkReply | null {
-  if (!/\bmove\b|\bchange\b|\bshift\b/i.test(text)) return null;
-  const minute = minuteIn(text);
-  const name = whoIn(text, f);
-  const b = name
-    ? f.bookings.find((x) => x.name === name && x.status === "booked")
-    : null;
-  if (!b || minute == null) return null;
+/** "tomorrow", else "Monday 28 Dec": a move can go weeks ahead, so the date is always there. */
+function dateName(key: string, today: string): string {
+  const name = dayName(key, today);
+  if (name === "today" || name === "tomorrow") return name;
+  return `${name} ${new Date(`${key}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`;
+}
+const whenText = (day: string, minute: number, today: string) => `${dateName(day, today)} at ${shortTime(minute)}`;
+/** A chip for one booking: "Ola · Monday 28 Dec 1pm". */
+const bookingChip = (b: { name: string; startsAt: string }, today: string) => {
+  const p = watParts(b.startsAt);
+  return `${first(b.name)} · ${capital(dateName(p.day, today))} ${shortTime(p.minute)}`;
+};
+
+/**
+ * "Move Tola to 3pm", "Can we move the appointment to the 28th" (lib/spark-move.ts reads it). A day
+ * without a time keeps the time; what's missing is asked for, never guessed.
+ */
+export function moveBooking(text: string, f: SparkFacts, asked?: MoveAsk): SparkReply | null {
+  const all = [...f.bookings, ...(f.later ?? [])];
+  const read = readMove(text, all, f.now, asked);
+  if (read.kind === "none") return null;
+  if (read.kind === "nothing") return { text: "Nothing is booked, so there's nothing to move.", cards: [], next: ["What's my day like?", "Fill my empty slots"] };
   const today = dayKey(f.now);
-  const day = /tomorrow/i.test(text)
-    ? addDays(today, 1)
-    : /\btoday\b/i.test(text)
-      ? today
-      : dayKey(b.startsAt);
+  if (read.kind === "which") {
+    const { day, minute } = read.when;
+    return {
+      text: read.unknown ? "I couldn't tell which booking you mean. Which one should I move?" : "Which booking should I move?",
+      cards: [],
+      next: read.choices.slice(0, 5).map((b) => bookingChip(b, today)),
+      asked: { day, minute },
+    };
+  }
+  const b = all.find((x) => x.id === read.booking.id)!;
+  const who = first(b.name);
+  const own = watParts(b.startsAt);
   const len = (Date.parse(b.endsAt) - Date.parse(b.startsAt)) / 60_000;
+  const { when } = read;
+  const askWhen = (say: string): SparkReply => ({
+    text: say,
+    cards: [],
+    next: emptyStretches(f, 7, len)
+      .filter((g) => g.day !== own.day && g.from <= own.minute && own.minute + len <= g.to)
+      .slice(0, 3)
+      .map((g) => `${capital(dateName(g.day, today))} ${shortTime(own.minute)}`),
+    asked: { id: b.id },
+  });
+  if (!when.day && when.minute === undefined && !when.part)
+    return askWhen(`When should I move ${who}'s ${b.service} to? It's ${whenText(own.day, own.minute, today)} now. Tell me the day, the time, or both.`);
+  const day = when.day ?? own.day;
+  if (when.minute === undefined && when.part) {
+    const [from, to] = PART_MINUTES[when.part];
+    if (own.minute < from || own.minute >= to)
+      return { text: `What time ${dateName(day, today)} ${when.part}?`, cards: [], next: [], asked: { id: b.id, day } };
+  }
+  const minute = when.minute ?? own.minute;
   const start = watInstant(day, minute);
-  const clash = f.bookings.find(
+  if (start === Date.parse(b.startsAt)) return askWhen(`${who} is already booked for ${whenText(day, minute, today)}. When should I move it to?`);
+  if (start <= Date.parse(f.now)) return askWhen(`${capital(whenText(day, minute, today))} has already passed. When should I move ${who} to?`);
+  const clash = all.find(
     (x) =>
       x.id !== b.id &&
       x.status !== "cancelled" &&
+      x.status !== "no_show" &&
       Date.parse(x.startsAt) < start + len * 60_000 &&
       Date.parse(x.endsAt) > start,
   );
+  const range = openRange(f.hours, weekdayOf(day));
+  const outside = !range || minute < range[0] || minute + len > range[1];
+  const to = whenText(day, minute, today);
   return {
     text: clash
-      ? `${first(clash.name)} is booked then (${shortTime(watParts(clash.startsAt).minute)}). Still move ${first(b.name)}?`
-      : `Here's the change. After you approve, tell ${first(b.name)} from your WhatsApp.`,
+      ? `${first(clash.name)} is booked then (${shortTime(watParts(clash.startsAt).minute)}). Still move ${who}?`
+      : !range
+        ? `You're closed on ${WEEKDAY_NAMES[weekdayOf(day)]}s. Still move ${who}?`
+        : outside
+          ? `That's outside your opening hours. Still move ${who}?`
+          : `Here's the change. After you approve, tell ${who} from your WhatsApp.`,
     cards: [
       {
         kind: "approve",
-        title: `Move ${first(b.name)}'s ${b.service}`,
+        title: `Move ${who}'s ${b.service}`,
         lines: [
-          `From ${capital(dayName(dayKey(b.startsAt), today))} ${shortTime(watParts(b.startsAt).minute)}`,
-          `To ${capital(dayName(day, today))} ${shortTime(minute)}`,
+          `From ${whenText(own.day, own.minute, today)}`,
+          `To ${to}${when.minute === undefined ? " (same time)" : ""}`,
         ],
         approve: "Approve",
-        done: `Moved. ${first(b.name)} is now ${dayName(day, today)} at ${shortTime(minute)}.`,
-        act: { kind: "move", bookingId: b.id, startsAt: new Date(start).toISOString(), force: !!clash },
+        done: `Moved. ${who} is now booked for ${to}.`,
+        act: { kind: "move", bookingId: b.id, startsAt: new Date(start).toISOString(), force: !!clash || outside },
         tell: {
           phone: b.phone,
-          text: `Hi ${first(b.name)}, I've moved your ${b.service} to ${dayName(day, today)} at ${shortTime(minute)}. Is that still good for you?`,
+          text: `Hi ${who}, I've moved your ${b.service} to ${to}. Is that still good for you?`,
         },
       },
     ],
@@ -914,6 +959,7 @@ export function sparkAnswer(
   question: string,
   f: SparkFacts,
   replying = false,
+  asked?: MoveAsk,
 ): SparkReply {
   const q = question.trim();
   if (replying) return replyFor(q, f);
@@ -926,8 +972,14 @@ export function sparkAnswer(
   }
   if (q === SETUP_ASK || /\bset\b.{0,20}\bup\b|\bsetup\b|what'?s missing|improve my page/i.test(q)) return setUpNext(f);
   if (/saved answer|my answers|answers/i.test(q)) return savedAnswers(f);
-  const done = recordPayment(q, f) ?? moveBooking(q, f) ?? blockTime(q, f);
+  const done = recordPayment(q, f) ?? moveBooking(q, f, asked) ?? blockTime(q, f);
   if (done) return done;
+  if (/\bcancel/i.test(q))
+    return {
+      text: "I can't cancel a booking for you yet. On Calendar, open the booking, tap More, then Cancel the booking.",
+      cards: [],
+      next: ["What's my day like?"],
+    };
   if (/owe|owing|debt|balance/i.test(q)) return whoOwes(f);
   if (/remind/i.test(q) && /tomorrow/i.test(q)) return remindTomorrow(f);
   if (/best day|busiest|busy day|quiet(est)? days?|which days?|pays? (me )?(the )?(best|most)/i.test(q)) return myBestDays(f);
