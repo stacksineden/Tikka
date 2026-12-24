@@ -1,13 +1,11 @@
 import { Logo } from "@/components/site/Logo";
 import Link from "next/link";
-import { HeroDemo } from "@/components/landing/HeroDemo";
-import { dbTransfersPublic } from "@/lib/payouts-db";
+import { HeroPhones } from "@/components/landing/HeroPhones";
 import { APP_METADATA } from "@/lib/splash";
 
 export const metadata = APP_METADATA;
 
-export default async function AuthLayout({ children }: LayoutProps<"/">) {
-  const transfers = await dbTransfersPublic().catch(() => false);
+export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1fr_minmax(0,560px)]">
       <div className="flex flex-col px-4 py-6 sm:px-10">
@@ -19,12 +17,16 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
         <p className="text-caption text-center text-ink-muted">© 2026 Tikka</p>
       </div>
 
-      {/* What Tikka does now, the same story as the For businesses hero: they ask the price, book a free time, pay the deposit, you see your week. */}
-      <aside className="stage relative hidden overflow-hidden bg-night px-8 lg:flex lg:flex-col lg:items-center lg:justify-center">
-        <HeroDemo transfers={transfers} />
-        <p className="text-body-lg mt-10 max-w-[360px] text-center text-on-night-muted">
-          <span className="text-on-night">From &ldquo;How much?&rdquo; to a paid booking.</span> Your bookings, deposits and customers in one place.
-        </p>
+      {/* The homepage hero's story, so signing up feels like the same place. Wide screens only: on a phone the form comes first. */}
+      <aside className="relative hidden bg-night lg:block">
+        <div className="sticky top-0 flex h-dvh flex-col items-center justify-center overflow-hidden px-8">
+          <HeroPhones base="/landing/hero" solo />
+          <p className="text-heading relative mt-9 text-center text-on-night">
+            Get booked while
+            <br />
+            your hands are busy
+          </p>
+        </div>
       </aside>
     </div>
   );

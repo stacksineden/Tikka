@@ -40,19 +40,22 @@
 .hp-l { animation: hp-swap-l var(--t) var(--z) infinite both; }
 .hp-m { animation: hp-swap-m var(--t) var(--z) infinite both; }
 .hp-r { animation: hp-swap-r var(--t) var(--z) infinite both; }
+/* Beside a form (sign in, sign up): one phone at a time on wide screens too, never taller than the window. */
+.hp-solo { --z: .5s; max-width: min(335px, calc((100dvh - 250px) * .54)); }
+.hp-solo .hp-cap { inset-inline: -40px; }
 @media (min-width: 900px) {
-  .hp { height: 430px; max-width: 1040px; padding-top: 0; }
-  .hp-cap { display: none; }
+  .hp:not(.hp-solo) { height: 430px; max-width: 1040px; padding-top: 0; }
+  .hp:not(.hp-solo) .hp-cap { display: none; }
   /* The phones fade into the page instead of being cut off. */
-  .hp::after { content: ""; position: absolute; inset: auto -20% 0; height: 90px; z-index: 4; background: linear-gradient(transparent, var(--night)); }
-  .hp-stack { position: static; display: block; }
-  .hp-phone { position: absolute; top: 0; left: 50%; width: 300px; margin-left: -150px; }
-  .hp-body { padding: 8px; border-radius: 46px; }
-  .hp-scr { aspect-ratio: 390 / 844; border-radius: 38px; }
-  .hp-tap { left: var(--tx); top: var(--ty); }
-  .hp-l { translate: -318px 44px; rotate: -4deg; animation-name: hp-lift-l; }
-  .hp-r { translate: 318px 44px; rotate: 4deg; animation-name: hp-lift-r; }
-  .hp-m { z-index: 2; animation: hp-in .9s cubic-bezier(.2,.8,.2,1) both; }
+  .hp:not(.hp-solo)::after { content: ""; position: absolute; inset: auto -20% 0; height: 90px; z-index: 4; background: linear-gradient(transparent, var(--night)); }
+  .hp:not(.hp-solo) .hp-stack { position: static; display: block; }
+  .hp:not(.hp-solo) .hp-phone { position: absolute; top: 0; left: 50%; width: 300px; margin-left: -150px; }
+  .hp:not(.hp-solo) .hp-body { padding: 8px; border-radius: 46px; }
+  .hp:not(.hp-solo) .hp-scr { aspect-ratio: 390 / 844; border-radius: 38px; }
+  .hp:not(.hp-solo) .hp-tap { left: var(--tx); top: var(--ty); }
+  .hp:not(.hp-solo) .hp-l { translate: -318px 44px; rotate: -4deg; animation-name: hp-lift-l; }
+  .hp:not(.hp-solo) .hp-r { translate: 318px 44px; rotate: 4deg; animation-name: hp-lift-r; }
+  .hp:not(.hp-solo) .hp-m { z-index: 2; animation: hp-in .9s cubic-bezier(.2,.8,.2,1) both; }
 }
 @keyframes hp-in { from { opacity: 0; transform: translateY(60px); } }
 @keyframes hp-f1 { 0%, 7.27% { transform: none; } 10.91%, 34.55% { transform: translateY(-100%); } 34.59% { transform: none; opacity: 0; } 37.27%, 100% { transform: none; opacity: 1; } }
@@ -78,6 +81,7 @@
   .hp-tap, .hp-push, .hp-cap.c1, .hp-c .f2, .hp-c .f3, .hp-c .f4, .hp-c .f5, .hp-m .m3, .hp-m .m4 { display: none; }
 }
 @media (prefers-reduced-motion: reduce) and (max-width: 899px) { .hp-c { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hp-solo .hp-c { display: none; } }
 
 /* The words above: on phones they start beside the baubles, with room under the logo. */
 .hero-words { padding-top: 48px; }
