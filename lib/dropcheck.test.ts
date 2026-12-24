@@ -88,10 +88,10 @@ describe("drop check", () => {
 });
 
 describe("drafts from templates", () => {
-  it("scales to 4/16/80 at 50, sets the goal's rules, days and bounce-back", () => {
+  it("scales the tiers to 20 places, sets the goal's rules, days and bounce-back", () => {
     const d = fromTemplate("beauty-quiet-1");
-    expect(d.total).toBe(50);
-    expect([tierCount(d, "legendary"), tierCount(d, "rare"), tierCount(d, "thank_you")]).toEqual([2, 8, 40]);
+    expect(d.total).toBe(20);
+    expect([tierCount(d, "legendary"), tierCount(d, "rare"), tierCount(d, "thank_you")]).toEqual([1, 3, 16]);
     expect(d.goal).toBe("quiet_days");
     expect(d.validWeekdays).toEqual([1, 2, 3]);
     expect(d.name).toBe("Midweek glow");

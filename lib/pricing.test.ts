@@ -5,7 +5,6 @@ import {
   fromPrice,
   guaranteeLine,
   maxSelfServe,
-  overMaxLine,
   packLine,
   packPrice,
   paidTiers,
@@ -92,7 +91,6 @@ describe("quoteDrop", () => {
   it("can't self-publish over 1,000", () => {
     expect(quoteDrop(TIERS, fresh, 1001)).toEqual({ kind: "contact", maxSelfServe: 1000 });
     expect(quoteLine(quoteDrop(TIERS, usedUp, 5000))).toBe("For more than 1,000 Tikkas in one drop, talk to us");
-    expect(overMaxLine(TIERS)).toBe("For more than 1,000 Tikkas in one drop, talk to us.");
     expect(maxSelfServe(TIERS)).toBe(1000);
   });
 

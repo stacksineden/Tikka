@@ -20,9 +20,12 @@ import {
   validateStep3,
   watToIso,
   withThankYouFilled,
+  withDuration,
   withGoal,
   type DropDraft,
-  audienceOverMax,
+  dropBreak,
+  fixedOnceLive,
+  withinLimits,
   bandFor,
   suggestDropSize,
 } from "./drop";
@@ -91,9 +94,9 @@ describe("validation", () => {
     const e = validateStep1(draft({ name: "", total: 5, startMode: "later", startsAt: "2026-10-19T09:00" }), NOW);
     expect(Object.keys(e).sort()).toEqual(["name", "startsAt", "total"]);
     expect(validateStep1(draft({ endsAt: "2026-10-20T10:30" }), NOW).endsAt).toBeDefined();
-    expect(validateStep1(draft({ endsAt: "2026-11-25T10:00" }), NOW).endsAt).toMatch(/30 days/);
-    expect(validateStep1(draft({ endsAt: "2026-11-19T09:00" }), NOW).endsAt).toBeUndefined();
-    expect(validateStep1(draft({ total: 1001 }), NOW).total).toBe("For more than 1,000 Tikkas in one drop, talk to us.");
+    expect(validateStep1(draft({ endsAt: "2026-11-25T10:00" }), NOW).endsAt).toMatch(/up to 7 days/);
+    expect(validateStep1(draft({ endsAt: "2026-10-27T21:00" }), NOW).endsAt).toBeUndefined();
+    expect(validateStep1(draft({ total: 1001 }), NOW).total).toBe("A drop can have up to 50 Tikkas. Fewer places get people moving.");
   });
 
   it("step 2: every reward that's given out needs its details", () => {
@@ -132,14 +135,52 @@ describe("dates, copies and size advice", () => {
     expect(copy.rewards[0].id).not.toBe(from.rewards[0].id);
   });
 
-  it("suggests a size from the last drop", () => {
-    expect(sizeAdvice({ name: "September Reset", total: 400, claimed: 400 })).toEqual({
-      suggest: 500,
-      text: "September Reset ran out (400 of 400 claimed). Try 500.",
-    });
-    expect(sizeAdvice({ name: "October Glow", total: 600, claimed: 577 })?.text).toBe("October Glow nearly ran out (577 of 600 claimed). Try 750.");
-    expect(sizeAdvice({ name: "Quiet one", total: 400, claimed: 120 })?.suggest).toBe(150);
+  it("suggests a size on offer from the last drop", () => {
+    expect(sizeAdvice({ name: "October Glow", total: 20, claimed: 20 })).toEqual({ suggest: 30, text: "October Glow ran out (20 of 20 claimed). Try 30." });
+    expect(sizeAdvice({ name: "October Glow", total: 20, claimed: 19 })?.text).toBe("October Glow nearly ran out (19 of 20 claimed). Try 20.");
+    expect(sizeAdvice({ name: "Big one", total: 400, claimed: 400 })?.suggest).toBe(50);
+    expect(sizeAdvice({ name: "Quiet one", total: 30, claimed: 8 })?.suggest).toBe(10);
+    expect(sizeAdvice({ name: "Quiet one", total: 400, claimed: 120 })?.suggest).toBe(30);
     expect(sizeAdvice(undefined)).toBeNull();
+  });
+});
+
+describe("few places, a short time (24 Dec 2026)", () => {
+  it("starts at 20 Tikkas, 3 days to claim and 14 to use it, and passes its own checks", () => {
+    const d = draft();
+    expect([d.total, d.durationDays, d.validityDays]).toEqual([20, 3, 14]);
+    expect(validateStep1(d, NOW)).toEqual({});
+  });
+
+  it("takes 7 days and 50 Tikkas, and nothing over", () => {
+    const early = new Date("2026-10-20T00:05:00+01:00");
+    expect(validateStep1(withDuration(draft({ total: 50 }), 7, early), early)).toEqual({});
+    expect(validateStep1(draft({ total: 51 }), NOW).total).toMatch(/up to 50/);
+    expect(validateStep1(draft({ endsAt: "2026-10-29T21:00" }), NOW).endsAt).toMatch(/up to 7 days/);
+  });
+
+  it("brings an older draft or a copy of a bigger drop within the limits, and leaves one that fits", () => {
+    const old = { ...draft({ marketplaceCap: 100 }), total: 200, durationDays: 14 as unknown as DropDraft["durationDays"], endsAt: "2026-11-03T21:00" };
+    const d = withinLimits(old, NOW);
+    expect([d.total, d.durationDays, d.endsAt, d.marketplaceCap]).toEqual([20, 7, "2026-10-27T21:00", null]);
+    expect(d.rewards.reduce((n, r) => n + r.count, 0)).toBe(20);
+    expect(copyDraft(old, NOW, "x").total).toBe(20);
+    const fits = draft({ total: 12 });
+    expect(withinLimits(fits, NOW)).toBe(fits);
+  });
+
+  it("suggests two weeks between drops, only when they're closer", () => {
+    const now = { startMode: "now" as const, startsAt: "" };
+    expect(dropBreak("2026-10-15T21:00:00+01:00", now, NOW)?.startsAt).toBe("2026-10-29T09:00");
+    expect(dropBreak("2026-10-15T21:00:00+01:00", { startMode: "later", startsAt: "2026-10-29T09:00" }, NOW)).toBeNull();
+    expect(dropBreak("2026-10-01T21:00:00+01:00", now, NOW)).toBeNull();
+    expect(dropBreak(null, now, NOW)).toBeNull();
+  });
+
+  it("keeps the end date and size of drops published from 25 Dec 2026", () => {
+    expect(fixedOnceLive({ publishedAt: "2026-12-26T10:00:00+01:00" })).toBe(true);
+    expect(fixedOnceLive({ publishedAt: "2026-12-20T10:00:00+01:00" })).toBe(false);
+    expect(fixedOnceLive({})).toBe(false);
   });
 });
 
@@ -180,12 +221,6 @@ describe("the size suggestion from the audience", () => {
     expect(suggestDropSize(null)).toBeNull();
     expect(suggestDropSize(undefined)).toBeNull();
     expect(suggestDropSize(0)).toBeNull();
-  });
-
-  it("says when half the audience is more than one drop can take", () => {
-    expect(audienceOverMax(2000)).toBe(false);
-    expect(audienceOverMax(2001)).toBe(true);
-    expect(audienceOverMax(null)).toBe(false);
   });
 
   it("files the number into the old audience band for the database", () => {

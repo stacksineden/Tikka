@@ -67,11 +67,6 @@ export function maxSelfServe(tiers: DropTier[]): number {
   return paidTier(tiers)?.maxCards ?? 1000;
 }
 
-/** "For more than 1,000 Tikkas in one drop, talk to us." */
-export function overMaxLine(tiers: DropTier[]): string {
-  return `For more than ${count(maxSelfServe(tiers))} Tikkas in one drop, talk to us.`;
-}
-
 /** Tikka Plus, for pricing a drop (decided 3 Dec 2026): has it now, its monthly price, the extra drop price. */
 export interface PlusQuoteContext {
   active: boolean;

@@ -62,7 +62,7 @@ import {
   type ConfirmResult,
   type DigitsResult,
 } from "./redeem";
-import { bounceBackLabel, cardNameOf, DEFAULT_BOUNCE_BACK, LIMITS, publishWindowProblem, rewardLabel, runDaysFor, watToIso, type DraftReward, type DropDraft } from "./drop";
+import { bounceBackLabel, cardNameOf, DEFAULT_BOUNCE_BACK, fixedOnceLive, LIMITS, publishWindowProblem, rewardLabel, runDaysFor, watToIso, type DraftReward, type DropDraft } from "./drop";
 import { appendCounts } from "./deck";
 import { evaluateGuarantee, guaranteeMessage, type GuaranteeClaim } from "./guarantee";
 import dropPacks from "./mock/drop_packs.json";
@@ -826,6 +826,8 @@ export type AddTikkasResult =
 /** add_tikkas: free up to 1,000 Tikkas (or an old Large drop's own size); past that, talk to us. */
 export async function addTikkas(user: Pick<SessionUser, "id" | "role">, dropId: string, extra: number): Promise<AddTikkasResult> {
   if (user.role !== "owner") return { ok: false, error: "Only the owner can add Tikkas." };
+  const target = await getDrop(user, dropId);
+  if (target && fixedOnceLive(target.drop)) return { ok: false, error: "A drop keeps the number of Tikkas it started with." };
   if (isDbId(user.id)) {
     if (!Number.isInteger(extra) || extra < 10) return { ok: false, error: "Add at least 10 Tikkas." };
     try {
@@ -2601,6 +2603,8 @@ export type DropChangeResult = { ok: true } | { ok: false; error: string };
 /** Extend the end date: later than now and the current end, at most 30 days after it started. */
 export async function extendDrop(user: Pick<SessionUser, "id" | "role">, dropId: string, endsAtIso: string): Promise<DropChangeResult> {
   if (user.role !== "owner") return { ok: false, error: "Only the owner can change a drop." };
+  const target = await getDrop(user, dropId);
+  if (target && fixedOnceLive(target.drop)) return { ok: false, error: "A drop ends when it said it would, so the end date can't move." };
   if (isDbId(user.id)) {
     const problem = await dbExtend(dropId, endsAtIso);
     return problem ? { ok: false, error: problem } : { ok: true };
