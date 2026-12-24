@@ -5,12 +5,12 @@ import { ownerReferral } from "@/lib/loyalty-data";
 // for real accounts (docs/DB_MOVE.md step 4), and so do pay links from Today (step 6).
 
 import { revalidatePath } from "next/cache";
-import { addBooking, addToBooking, getBookings, markBooking, seedDemoDay, setBookingPeople, setBookingPrice } from "@/lib/bookings-data";
+import { addBooking, addToBooking, depositLinkOptions, getBookings, markBooking, seedDemoDay, setBookingPeople, setBookingPrice } from "@/lib/bookings-data";
 import { cleanPeople, groupWords } from "@/lib/group";
 import { bookingBill } from "@/lib/bill";
 import { normalizeNgPhone } from "@/lib/setup";
 import { PROBLEM_TEXT, todayKey, watInstant, watParts } from "@/lib/bookings";
-import { dbCloseVisit } from "@/lib/bookings-db";
+import { dbCloseVisit, type DepositLinkOption } from "@/lib/bookings-db";
 import type { BookingChoice } from "@/lib/booking-price";
 import { phoneKey } from "@/lib/clients";
 import { getBusiness, isDbId } from "@/lib/data";
@@ -73,9 +73,16 @@ export async function paidAction(input: {
   added?: { label: string; naira: number };
   /** Loyalty rewards ticked (a booked visit only): checked on the server, then taken off the total. */
   rewards?: RewardPick[];
-}): Promise<{ ok: true; loyalty?: string; offNaira?: number } | { ok: false }> {
+  /** They said it isn't the payment link this customer already paid. */
+  another?: boolean;
+}): Promise<{ ok: true; loyalty?: string; offNaira?: number } | { ok: false; link?: DepositLinkOption }> {
   const user = await getOwnerUser();
   if (!user || !METHODS.includes(input.method)) return { ok: false as const };
+  // Already paid by a payment link that's on no booking: ask if it's the same money, before anything is saved.
+  if (input.bookingId && input.paidNaira > 0 && input.another !== true) {
+    const [link] = await depositLinkOptions(user, String(input.bookingId));
+    if (link) return { ok: false as const, link };
+  }
   // Every customer has a WhatsApp number: a booking brings its own; a New sale must give one.
   const phone = phoneKey(input.phone) ?? undefined;
   if (!input.bookingId && (!phone || String(input.name ?? "").trim().length < 2)) return { ok: false as const };

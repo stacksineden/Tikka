@@ -36,7 +36,7 @@ export function SpentEdit({
     return (
       <p className={`text-body flex items-center gap-1.5 ${panel ? "mt-4 rounded-md bg-surface-raised p-4 text-ink" : "text-success lg:col-span-4"}`} role="status">
         <Check size={18} aria-hidden="true" />
-        {state.naira ? `Saved. ${naira(state.naira)} added to your drop's results.` : "Saved. No amount for this visit."}
+        {state.naira ? `Saved. ${first} spent ${naira(state.naira)}.` : "Saved. No amount for this visit."}
       </p>
     );
   }
@@ -67,7 +67,7 @@ export function SpentEdit({
     setState({ kind: "saving" });
     try {
       const r = await setSpentAction(target, value);
-      setState(r.kind === "saved" ? { kind: "saved", naira: r.naira } : { kind: "error", text: spentProblem(r.kind) });
+      setState(r.kind === "saved" ? { kind: "saved", naira: r.naira } : { kind: "error", text: spentProblem(r.kind, r.kind === "on_booking" ? r.naira : 0) });
     } catch {
       setState({ kind: "error", text: "No connection. Check your data and try again." });
     }
@@ -100,7 +100,7 @@ export function SpentEdit({
           className="h-14 w-0 min-w-0 flex-1 bg-transparent px-2 text-[24px] font-bold tabular-nums outline-none"
         />
       </div>
-      <p className="text-caption -mt-1 text-ink-muted">This adds to your drop&apos;s results. Leave it empty to remove the amount.</p>
+      <p className="text-caption -mt-1 text-ink-muted">Everything they paid for this visit, deposit included. Leave it empty to remove the amount.</p>
       {state.kind === "error" && (
         <p role="alert" className="text-caption font-semibold text-danger">
           {state.text}

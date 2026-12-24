@@ -25,7 +25,7 @@ import {
 import { depositOn } from "./presets";
 import { nextStep, planSteps, todayWat, type LaterPayment, type QuotePart } from "./quote-parts";
 import { countNoShows, DEFAULT_NO_SHOW_RULE, paysInFull, type NoShowRule, type NoShowStatus } from "./no-show";
-import { getLedger } from "./ledger-data";
+import { dropDemoSale, getLedger } from "./ledger-data";
 import { priceBooking, type BookingChoice } from "./booking-price";
 import {
   dbAddBooking,
@@ -996,19 +996,32 @@ export async function demoPayPart(token: string, all: boolean): Promise<{ kind: 
   return null;
 }
 
-/** A customer's paid pay links that can be this booking's deposit (owners, real businesses; the demo has none). */
+/** A customer's paid payment links, on no booking yet, that can be this booking's deposit. Owners only. */
 export async function depositLinkOptions(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, bookingId: string): Promise<DepositLinkOption[]> {
   const r = await demoFor(user, true);
-  if ("err" in r || r.d) return [];
-  return dbDepositLinkOptions(r.w.key, bookingId);
+  if ("err" in r) return [];
+  if (!r.d) return dbDepositLinkOptions(r.w.key, bookingId);
+  const b = r.d.bookings.find((x) => x.id === bookingId);
+  const { sales } = await getLedger(user);
+  if (!b?.phone || (b.status !== "booked" && b.status !== "arrived") || b.depositPaidKobo || sales.some((s) => s.bookingId === bookingId)) return [];
+  return sales
+    .filter((s) => !s.bookingId && !s.packageId && !s.teamJob && s.phone === b.phone && s.payments.length === 1 && s.payments[0].method === "pay_link")
+    .map((s) => ({ id: s.id, kobo: s.payments[0].kobo, note: s.item, paidAt: s.payments[0].at }))
+    .sort((x, y) => y.paidAt.localeCompare(x.paidAt));
 }
 
 /** Use one of those payments as the booking's deposit. */
 export async function payLinkDeposit(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, bookingId: string, linkId: string): Promise<string> {
   const r = await demoFor(user, true);
   if ("err" in r) return String(r.err!.kind);
-  if (r.d) return "not_found";
-  return dbPayLinkDeposit(r.w.key, bookingId, linkId);
+  if (!r.d) return dbPayLinkDeposit(r.w.key, bookingId, linkId);
+  const link = (await depositLinkOptions(user, bookingId)).find((l) => l.id === linkId);
+  const b = r.d.bookings.find((x) => x.id === bookingId);
+  if (!link || !b) return "not_allowed";
+  Object.assign(b, { depositPaidKobo: link.kobo, depositPaidAt: link.paidAt, depositMethod: "pay_link", depositCounts: true });
+  if (b.priceKobo != null && link.kobo > b.priceKobo) b.priceKobo = link.kobo;
+  dropDemoSale(user, linkId);
+  return "saved";
 }
 
 /** "Add to bill" on a booking before it's marked paid: its price goes up and its detail says what. Owners only. */
