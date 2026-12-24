@@ -1414,7 +1414,7 @@ function StartFlowScreens({
                     onClick={() => setPayHow("transfer")}
                     icon={Landmark}
                     title="Bank transfer"
-                    body="They send it straight to your bank account. You check your bank app and tap Got it. Tikka takes 0%."
+                    body="They send it straight to your bank account. You check your bank app and confirm it came in. Tikka takes 0%."
                   />
                   <Choice
                     on={payHow === "both"}

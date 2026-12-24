@@ -11,10 +11,10 @@ describe("transfers", () => {
   it("words the owner's alert plainly, without the phone number", () => {
     const t = transferAlertText({ businessName: "Glow Studio", firstName: "Ada", kobo: 1_000_000, what: "Full glam" });
     expect(t.title).toBe("₦10,000 from Ada? · Glow Studio");
-    expect(t.body).toBe("Ada says they sent ₦10,000 for Full glam. Check your bank app, then tap Got it.");
+    expect(t.body).toBe("Ada says they sent ₦10,000 for Full glam. Check your bank app, then say if it came in.");
     const r = transferAlertText({ businessName: "Glow Studio", firstName: "", kobo: 500_000, what: null, reminder: true });
     expect(r.title).toBe("Still to check: ₦5,000 from A customer");
-    expect(r.body).toContain("Got it or Not received");
+    expect(r.body).toContain("then say if it came in");
   });
 
   it("says how long ago they sent it", () => {

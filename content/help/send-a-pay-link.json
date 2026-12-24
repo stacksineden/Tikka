@@ -39,12 +39,12 @@
       },
       {
         "title": "Check it came in",
-        "body": "You get a notification when they say they've sent it. Open Check payments, check your bank app balance, and tap Got it. It's then marked paid, counts in your week's money and settles what they owed, and they can see a receipt."
+        "body": "You get a notification when they say they've sent it. Open Check payments, check your bank app balance, and tap \"₦10,000 came in\" (with their amount). It's then marked paid, counts in your week's money and settles what they owed, and they can see a receipt."
       }
     ],
     "tips": [
       "Payment links need Get paid set up, like deposits.",
-      "Check your bank app balance, not an SMS or a screenshot, before you tap Got it."
+      "Check your bank app balance, not an SMS or a screenshot, before you say it came in."
     ]
   },
   "published": true

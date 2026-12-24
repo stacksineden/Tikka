@@ -41,7 +41,7 @@ export function CheckPayments({ rows, unsent = [], parts = [], businessName }: {
   return (
     <div className="grid gap-3">
       <p className="text-body rounded-md bg-gold-soft px-4 py-3">
-        <b>Check your bank app balance, not an SMS or a screenshot.</b> Fake alerts look real. Only tap Got it when the money is in your account.
+        <b>Check your bank app balance, not an SMS or a screenshot.</b> Fake alerts look real. Only say it came in when the money is in your account.
       </p>
       {left.length === 0 && <p className="text-body rounded-card border border-dashed border-line-strong bg-surface-raised p-4">Nobody says they sent one right now.</p>}
       {rows.map((r) =>
@@ -77,7 +77,7 @@ export function CheckPayments({ rows, unsent = [], parts = [], businessName }: {
   );
 }
 
-/** "copied your account number 12 min ago" · "you said Not received" · "link sent 2 hours ago". */
+/** "copied your account number 12 min ago" · "you said nothing came in" · "link sent 2 hours ago". */
 function unsentLine(u: Unsent): string {
   if (u.notReceived) return "you said it hadn't come in yet";
   if (u.copiedAt) return `copied your account number ${sentAgo(u.copiedAt)}`;

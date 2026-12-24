@@ -49,7 +49,7 @@
       },
       {
         "title": "Check it came in",
-        "body": "You get a notification: \"₦10,000 from Ada?\". Open Check payments (from Today, Money or Calendar), check your bank app balance, and tap Got it: they're booked. Not received gives them 2 more hours. If a different amount came in, type what you got."
+        "body": "You get a notification: \"₦10,000 from Ada?\". Open Check payments (from Today, Money or Calendar), check your bank app balance, and tap \"₦10,000 came in\": they're booked. \"Nothing came in\" gives them 2 more hours. If it was another amount, tap \"A different amount came in\" and type what you got."
       },
       {
         "title": "When they come in",
@@ -58,7 +58,7 @@
     ],
     "tips": [
       "Bank transfers are 0%: every naira is yours. If you take cards too, a card deposit has Tikka's fee (3%, at least ₦200, never more than ₦2,500), and you choose who pays it.",
-      "Only tap Got it when the money is in your bank app. Fake alerts and screenshots look real.",
+      "Only say it came in when you can see the money in your bank app. Fake alerts and screenshots look real.",
       "Tikka doesn't refund deposits. If you agree a refund with a customer, send it from your bank.",
       "Bookings you add yourself never ask for a deposit."
     ]

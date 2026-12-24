@@ -164,7 +164,7 @@ async function GetPaid() {
               <p className="mt-2 text-[22px] leading-tight font-extrabold tracking-[-0.01em]">0% on bank transfers. Every naira is yours.</p>
               <ul className="text-body mt-2 grid gap-1.5">
                 <li>The money goes straight from your customer&apos;s bank to yours. Tikka never holds it.</li>
-                <li>When a customer says they&apos;ve sent it, check your bank app, then tap Got it.</li>
+                <li>When a customer says they&apos;ve sent it, check your bank app, then tap that it came in.</li>
                 <li>One payment can be up to {naira(state!.maxKobo / 100)}. Need more? Message Tikka.</li>
               </ul>
             </section>
