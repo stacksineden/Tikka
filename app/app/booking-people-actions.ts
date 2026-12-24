@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import type { PersonResult } from "@/lib/booking-people-db";
-import { addTimeOff, getBookingPeople, removeBookingPerson, removeTimeOff, saveBookingPerson, setBookingPerson } from "@/lib/bookings-data";
+import { addTimeOff, getBookingPeople, personChangeTold, removeBookingPerson, removeTimeOff, saveBookingPerson, setBookingPerson, setChoose, setPersonServices } from "@/lib/bookings-data";
 import { invitePerson, isDbId } from "@/lib/data";
 import { sendStaffAlert, sendTimeOffAlert } from "@/lib/push";
 import { getOwnerUser, getSessionUser } from "@/lib/session";
 import { siteUrl } from "@/lib/supabase/env";
-import { cleanPersonName, offFrom } from "@/lib/staff-calendar";
+import { cleanPersonName, offFrom, serviceKey } from "@/lib/staff-calendar";
 
 // Staff calendars (docs/STAFF_CALENDARS.md). Owners only; the database checks it again, and Tikka Plus.
 
@@ -16,12 +16,18 @@ function refresh() {
   for (const p of ["/app", "/app/bookings", "/app/redeem", "/app/settings/team"]) revalidatePath(p);
 }
 
-export async function savePersonAction(id: string | null, name: string, userId: string | null): Promise<PersonResult> {
+/** `services`: what they do, by name; null is everything; left out keeps what's there. */
+export async function savePersonAction(id: string | null, name: string, userId: string | null, services?: string[] | null): Promise<PersonResult> {
   const user = await getOwnerUser();
   if (!user) return { kind: "no_access" };
   const clean = cleanPersonName(name);
   if (!clean) return { kind: "bad_name" };
   const r = await saveBookingPerson(user, typeof id === "string" && id ? id : null, clean, typeof userId === "string" && userId ? userId : null);
+  if (r.kind === "saved" && r.id && services !== undefined) {
+    const list = Array.isArray(services) ? services.filter((s) => typeof s === "string").map(serviceKey).slice(0, 100) : null;
+    const done = await setPersonServices(user, r.id, list);
+    if (done !== "saved") return { kind: done };
+  }
   if (r.kind === "saved") refresh();
   return r;
 }
@@ -79,6 +85,23 @@ export async function addTimeOffAction(personId: string | null, x: { day: string
 export async function removeTimeOffAction(id: string): Promise<boolean> {
   const user = await getSessionUser();
   if (!user || !(await removeTimeOff(user, String(id)))) return false;
+  refresh();
+  return true;
+}
+
+/** "Let customers choose who they want" on the booking page. */
+export async function setChooseAction(on: boolean): Promise<string> {
+  const user = await getOwnerUser();
+  if (!user) return "no_access";
+  const r = await setChoose(user, on === true);
+  if (r === "saved") refresh();
+  return r;
+}
+
+/** The owner opened WhatsApp to tell the customer someone else is doing their booking. */
+export async function personToldAction(bookingId: string): Promise<boolean> {
+  const user = await getOwnerUser();
+  if (!user || !(await personChangeTold(user, String(bookingId)))) return false;
   refresh();
   return true;
 }

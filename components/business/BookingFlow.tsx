@@ -22,6 +22,7 @@ import { feeWords, zoneFee, zoneOptions, type TravelZone, type TravelZones } fro
 import { clampQty, countText, perText, unitRange, unitWord } from "@/lib/units";
 import { groupAnchor, needsPrice, priceText, QUOTE_PRICE, servicesByGroup } from "@/lib/page";
 import { noShowNotice } from "@/lib/no-show";
+import { choosersFor, daysFor, type Chooser } from "@/lib/staff-calendar";
 
 export interface FlowBusiness {
   slug: string;
@@ -155,6 +156,9 @@ export function BookingFlow({
   const [svc, setSvc] = useState<ServiceItem | null>(null);
   const [step, setStep] = useState<Step>("option");
   const [rules, setRules] = useState<BookingRules | null>(null);
+  // Who they want, when the owner lets customers choose (docs/STAFF_CALENDARS.md); null is Anyone.
+  const [team, setTeam] = useState<Chooser[] | null>(null);
+  const [personId, setPersonId] = useState<string | null>(null);
   const [option, setOption] = useState<number | null>(null);
   const [qty, setQty] = useState(1);
   const [home, setHome] = useState<boolean | null>(null);
@@ -205,12 +209,18 @@ export function BookingFlow({
     setFull(false);
     setDemoCover(null);
     setPayAll(false);
+    setPersonId(null);
     setStep(stepsFor(s, b, !!tikka, p)[0]);
     if (!ref.current?.open) ref.current?.showModal();
-    void fetch(`/api/book?slug=${encodeURIComponent(b.slug)}`, { cache: "no-store" })
+    void loadTimes().catch(() => setError("Couldn't load the free times. Check your connection."));
+  }
+  function loadTimes() {
+    return fetch(`/api/book?slug=${encodeURIComponent(b.slug)}`, { cache: "no-store" })
       .then((r) => r.json())
-      .then((d: { rules: BookingRules | null }) => setRules(d.rules))
-      .catch(() => setError("Couldn't load the free times. Check your connection."));
+      .then((d: { rules: BookingRules | null; people?: Chooser[] | null }) => {
+        setRules(d.rules);
+        setTeam(d.people ?? null);
+      });
   }
 
   // From a Tikka's card: open straight away, on its booking if it has one, else on the only service
@@ -327,7 +337,17 @@ export function BookingFlow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [b.live, b.slug, pickKey, step]);
   const after = svc ? gapAfter(b, svc, home === true) : 0;
-  const days = useMemo(() => (rules && svc && !svc.eventDay ? freeDays(rules, price?.minutes ?? 60, new Date(), tikka?.until ?? pack?.until, after) : []), [rules, svc, price?.minutes, after, tikka?.until, pack?.until]);
+  const anyDays = useMemo(() => (rules && svc && !svc.eventDay ? freeDays(rules, price?.minutes ?? 60, new Date(), tikka?.until ?? pack?.until, after) : []), [rules, svc, price?.minutes, after, tikka?.until, pack?.until]);
+  // Only when two or more people do this service. Choosing one leaves only the times they're free too.
+  const choosers = choosersFor(team, svc);
+  const person = choosers.find((p) => p.id === personId) ?? null;
+  const days = useMemo(() => (person ? daysFor(anyDays, person.busy, price?.minutes ?? 60, after) : anyDays), [person, anyDays, price?.minutes, after]);
+  function choose(p: Chooser | null) {
+    setPersonId(p?.id ?? null);
+    setError("");
+    const slots = (p ? daysFor(anyDays, p.busy, price?.minutes ?? 60, after) : anyDays).find((d) => d.key === dayKey)?.slots;
+    if (time !== null && !slots?.includes(time)) setTime(null);
+  }
 
   const taken = (key: string) => {
     if (!rules) return false;
@@ -395,6 +415,7 @@ export function BookingFlow({
           people,
           extras,
           qty,
+          person: person?.id,
           home: !!home,
           zone: home ? pickedZone : undefined,
           area,
@@ -422,12 +443,11 @@ export function BookingFlow({
             ? "This Tikka can't be booked any more."
             : (PROBLEM_TEXT[reason] ?? "Something went wrong. Try again."),
       );
-      if (reason === "taken" || reason === "too_soon" || reason === "closed") {
+      if (["taken", "too_soon", "closed", "person_busy", "no_person"].includes(reason)) {
         setStep(svc.eventDay ? "date" : "time");
         setTime(null);
-        void fetch(`/api/book?slug=${encodeURIComponent(b.slug)}`, { cache: "no-store" })
-          .then((r) => r.json())
-          .then((d: { rules: BookingRules | null }) => setRules(d.rules));
+        if (reason === "no_person") setPersonId(null);
+        void loadTimes().catch(() => undefined);
       }
     } catch {
       setError("Couldn't book. Check your connection and try again.");
@@ -437,6 +457,7 @@ export function BookingFlow({
   }
 
   const day = days.find((d) => d.key === dayKey);
+  const dayHasTimes = !!anyDays.find((d) => d.key === dayKey)?.slots.length;
   const todayKey = watParts(new Date()).day;
   const open = (key: string, weekday: number) => !!openRange(rules?.hours ?? null, weekday) && key;
   const today = new Date();
@@ -607,11 +628,34 @@ export function BookingFlow({
                   <Loader2 className="animate-spin justify-self-center text-ink-muted" aria-label="Loading free times" />
                 ) : (
                   <>
+                    {choosers.length > 0 && (
+                      <div className="grid gap-2">
+                        <span id="bf-who" className="text-label">
+                          Who would you like?
+                        </span>
+                        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="bf-who">
+                          {[null, ...choosers].map((p) => (
+                            <button
+                              key={p?.id ?? "any"}
+                              type="button"
+                              aria-pressed={(person?.id ?? null) === (p?.id ?? null)}
+                              onClick={() => choose(p)}
+                              className={`min-h-11 max-w-full truncate rounded-pill border px-4 font-semibold ${(person?.id ?? null) === (p?.id ?? null) ? "border-(--bf-acc) bg-(--bf-acc) text-(--bf-on-acc)" : "border-line-strong bg-surface-raised"}`}
+                            >
+                              {p?.name ?? "Anyone"}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1.5" role="group" aria-label="Days">
-                      {days.slice(0, 21).map((d) => {
+                      {days.slice(0, 21).map((d, i) => {
+                        const any = anyDays[i].slots.length;
                         // Today with nothing left (it's late) reads Closed, not Full: no waitlist for a day that's over.
-                        const isOpen = !!open(d.key, d.weekday) && !(d.key === todayKey && d.slots.length === 0);
-                        const full = isOpen && d.slots.length === 0;
+                        const isOpen = !!open(d.key, d.weekday) && !(d.key === todayKey && any === 0);
+                        const full = isOpen && any === 0;
+                        // The business has times that day, but the person they chose doesn't.
+                        const out = isOpen && !full && d.slots.length === 0;
                         return (
                           <button
                             key={d.key}
@@ -627,12 +671,22 @@ export function BookingFlow({
                           >
                             <small className="text-xs opacity-75">{d.short}</small>
                             <b className="text-[22px] leading-[26px]">{d.date}</b>
-                            <span className={`text-[11px] font-semibold ${dayKey === d.key ? "" : full ? "text-gold-text" : isOpen ? "text-success" : ""}`}>{!isOpen ? "Closed" : full ? "Full" : "Free"}</span>
+                            <span className={`text-[11px] font-semibold ${dayKey === d.key ? "" : full || out ? "text-gold-text" : isOpen ? "text-success" : ""}`}>{!isOpen ? "Closed" : full ? "Full" : out ? "Not free" : "Free"}</span>
                           </button>
                         );
                       })}
                     </div>
-                    {day && day.slots.length === 0 && <Waitlist name={b.name} slug={b.slug} serviceId={svc.id!} day={dayKey!} done={waitlisted} onJoin={() => setWaitlisted(true)} />}
+                    {day && person && day.slots.length === 0 && dayHasTimes && (
+                      <div className="grid justify-items-start gap-2.5 rounded-md bg-surface-sunken px-4 py-3.5">
+                        <p className="text-body">
+                          {person.name} isn&apos;t free on {longDay(day.key)}. Pick another day, or see who else is.
+                        </p>
+                        <button type="button" className="text-label min-h-11 rounded-pill border border-line-strong bg-surface-raised px-4" onClick={() => choose(null)}>
+                          See times with anyone
+                        </button>
+                      </div>
+                    )}
+                    {day && day.slots.length === 0 && !dayHasTimes && <Waitlist name={b.name} slug={b.slug} serviceId={svc.id!} day={dayKey!} done={waitlisted} onJoin={() => setWaitlisted(true)} />}
                     {day && day.slots.length > 0 && (
                       <>
                         <div className="grid grid-cols-3 gap-2">
@@ -642,7 +696,7 @@ export function BookingFlow({
                             </button>
                           ))}
                         </div>
-                        <p className="text-caption text-ink-muted">Takes about {hours(price.minutes)}. Only free times show.</p>
+                        <p className="text-caption text-ink-muted">Takes about {hours(price.minutes)}. {person ? `Only ${person.name}'s free times show.` : "Only free times show."}</p>
                       </>
                     )}
                     {!dayKey && <p className="text-body text-ink-muted">Pick a day to see the free times.</p>}
@@ -773,6 +827,7 @@ export function BookingFlow({
               <>
                 <div className="rounded-card border border-line bg-surface-raised px-4 py-1.5">
                   <Line label="When" value={`${longDay(dayKey)}, ${svc.eventDay ? "start " : ""}${slotLabel(time)}`} />
+                  {person && <Line label="With" value={person.name} />}
                   <Line label="Where" value={home ? [address, area].filter(Boolean).join(", ") : b.address} />
                 </div>
                 <div className="rounded-card border border-line bg-surface-raised px-4 py-1.5">

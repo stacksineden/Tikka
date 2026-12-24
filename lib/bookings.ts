@@ -78,6 +78,10 @@ export interface Booking {
   personId?: string;
   personName?: string;
   mine?: boolean;
+  /** Who the customer chose when booking (owners only), and whether they've been told someone else is doing it. */
+  askedId?: string;
+  askedName?: string;
+  askedTold?: boolean;
 }
 
 export type DepositMethod = "cash" | "transfer" | "card" | "pay_link";
@@ -129,6 +133,8 @@ export const PROBLEM_TEXT: Record<string, string> = {
   bad_time: "Pick an end after the start.",
   bad_item: "Say what it is and how much.",
   package_booked: "All the visits left in your package are already booked.",
+  person_busy: "They're not free then any more. Pick another time, or choose Anyone.",
+  no_person: "They can't be booked online right now. Choose Anyone, or someone else.",
   package_ended: "Pick a day before your package ends.",
 };
 

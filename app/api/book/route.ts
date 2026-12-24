@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { after, NextResponse } from "next/server";
 import { firstName, VISITOR_COOKIE } from "@/lib/claim";
-import { bookForTikka, bookTime, getBookingDeposits, getBookingRules, type BookResult } from "@/lib/bookings-data";
+import { bookForTikka, bookTime, getBookingDeposits, getBookingRules, getChoosers, type BookResult } from "@/lib/bookings-data";
 import { startDepositCheckout } from "@/lib/deposit-checkout";
 import { paystackMode } from "@/lib/paystack";
 import { isDbId } from "@/lib/data";
@@ -22,8 +22,8 @@ export async function GET(request: Request) {
   const slug = new URL(request.url).searchParams.get("slug") ?? "";
   const found = slug ? await getBusinessBySlug(slug) : null;
   if (!found) return NextResponse.json({ rules: null }, { status: 404, headers: noStore });
-  const [rules, deposits] = await Promise.all([getBookingRules(found.ownerId, found.business), getBookingDeposits(found.ownerId, found.business, paystackMode())]);
-  return NextResponse.json({ rules, deposits }, { headers: noStore });
+  const [rules, people, deposits] = await Promise.all([getBookingRules(found.ownerId, found.business), getChoosers(found.ownerId, found.business), getBookingDeposits(found.ownerId, found.business, paystackMode())]);
+  return NextResponse.json({ rules, people, deposits }, { headers: noStore });
 }
 
 export async function POST(request: Request) {

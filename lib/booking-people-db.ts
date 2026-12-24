@@ -1,5 +1,6 @@
 import "server-only";
-import type { CalendarPerson, TimeOff } from "./staff-calendar";
+import type { CalendarPerson, Chooser, TimeOff } from "./staff-calendar";
+import { adminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
 
 // The people who do the work, for real businesses (20261231820000_staff_calendars.sql). Who may do what is checked in SQL.
@@ -36,7 +37,7 @@ export async function dbBookingPeople(businessId: string): Promise<CalendarPerso
   const sb = await createClient();
   const { data, error } = await sb.rpc("booking_people", { p_business: businessId });
   if (error) throw new Error(error.message);
-  return ((data as { id: string; name: string; user_id: string | null; off?: OffRow[]; invited?: boolean }[] | null) ?? []).map((p) => ({ id: p.id, name: p.name, userId: p.user_id ?? undefined, off: offOf(p.off), invited: !!p.invited }));
+  return ((data as { id: string; name: string; user_id: string | null; services?: string[] | null; off?: OffRow[]; invited?: boolean }[] | null) ?? []).map((p) => ({ id: p.id, name: p.name, userId: p.user_id ?? undefined, services: p.services ?? undefined, off: offOf(p.off), invited: !!p.invited }));
 }
 
 export const dbSaveBookingPerson = (businessId: string, id: string | null, name: string, userId: string | null) =>
@@ -70,4 +71,37 @@ export async function dbRemoveTimeOff(businessId: string, id: string): Promise<b
   const sb = await createClient();
   const { data, error } = await sb.rpc("remove_time_off", { p_business: businessId, p_off: id });
   return !error && data === true;
+}
+
+/* ------------------------------------------ customers choose who they want (20261231910000_choose_person.sql) */
+
+/** The switch, and how many customers at once. Null when bookings aren't set up. */
+export async function dbChooseState(businessId: string): Promise<{ on: boolean; capacity: number } | null> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("choose_person_state", { p_business: businessId });
+  return error || !data ? null : (data as { on: boolean; capacity: number });
+}
+
+export async function dbSetChoose(businessId: string, on: boolean): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_choose_person", { p_business: businessId, p_on: on });
+  return error ? "error" : String(data);
+}
+
+export async function dbSetPersonServices(businessId: string, personId: string, services: string[] | null): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_person_services", { p_business: businessId, p_person: personId, p_services: services });
+  return error ? "error" : String(data);
+}
+
+export async function dbPersonChangeTold(businessId: string, bookingId: string): Promise<boolean> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("person_change_told", { p_business: businessId, p_booking: bookingId });
+  return !error && data === true;
+}
+
+/** Who a customer can choose, for the booking sheet: names and taken times only. Null when it's off. */
+export async function dbChoosers(businessId: string): Promise<Chooser[] | null> {
+  const { data, error } = await adminClient().rpc("booking_choosers", { p_business: businessId });
+  return error || !data ? null : (data as Chooser[]);
 }

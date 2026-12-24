@@ -267,7 +267,7 @@ export function BookingsBoard({
               {staff && b.depositPaidKobo ? <span className="tag bg-success-soft text-success">{naira(b.depositPaidKobo / 100)} deposit</span> : null}
               <span className="font-mono">{b.code}</span>
             </p>
-            {!staff && !cancelled && <WhosDoingIt b={b} people={people} all={bookings} locked={peopleLocked} />}
+            {!staff && !cancelled && <WhosDoingIt b={b} businessName={businessName} people={people} all={bookings} locked={peopleLocked} />}
             {staff && !ownDay && b.personName && <p className="text-caption font-semibold">With {b.personName}</p>}
             {bill && !cancelled && (
               <p className={`text-body mt-1 font-semibold ${paidUp || (bill.package && left <= 0) || (bill.totalKobo !== null && left <= 0 && bill.paidKobo > 0) ? "text-success" : ""}`}>
