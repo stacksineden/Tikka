@@ -9,7 +9,7 @@ import { cleanChoice, type BookingChoice } from "@/lib/booking-price";
 import { addBooking, demoBookingFor, depositLinkOptions, addBookingTravel, setBookingPeople, setBookingPerson, setBookingPrice, setPaidInFull, payLinkDeposit, recordBookingDeposit, addBookingPayment, removeBookingPayment, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
 import { cleanPeople } from "@/lib/group";
 import { getSessionUser } from "@/lib/session";
-import { dbSaveDepositSettings } from "@/lib/bookings-db";
+import { dbSaveDepositSettings, type DepositLinkOption } from "@/lib/bookings-db";
 import { getBusiness, isDbId } from "@/lib/data";
 import { normalizeNgPhone } from "@/lib/setup";
 import { firstName } from "@/lib/claim";
@@ -144,10 +144,13 @@ export async function addBookingAction(input: {
     await setBookingPrice(u, r.id, price * 100);
   }
   if (r.kind === "booked" && deposit > 0 && typeof r.id === "string") {
-    const d = await recordBookingDeposit(u, r.id, deposit * 100, input.depositMethod as DepositMethodIn, paidAt);
+    // A payment link they already paid may be this money: the owner says so on the booking (Add deposit).
+    const [link] = await depositLinkOptions(u, r.id);
+    if (link) Object.assign(r, { depositNotSaved: true, paidLinkKobo: link.kobo });
+    const d = link ? "saved" : await recordBookingDeposit(u, r.id, deposit * 100, input.depositMethod as DepositMethodIn, paidAt);
     // Booked either way; say so if the deposit didn't save, so the owner adds it on the booking.
     if (d !== "saved") r.depositNotSaved = true;
-    else if (input.depositFull === true) await setPaidInFull(u, r.id, true);
+    else if (!link && input.depositFull === true) await setPaidInFull(u, r.id, true);
   }
   if (r.kind === "booked" && typeof r.id === "string" && typeof input.personId === "string" && input.personId) {
     const id = r.id;
@@ -161,12 +164,15 @@ export async function addBookingAction(input: {
 }
 
 /** A deposit the owner took themself on a booking (naira; 0 removes it). Owners only. */
-export async function bookingDepositAction(id: string, naira: number, method: DepositMethodIn, paidOn?: string, full?: boolean): Promise<{ kind: string }> {
+export async function bookingDepositAction(id: string, naira: number, method: DepositMethodIn, paidOn?: string, full?: boolean, another?: boolean): Promise<{ kind: string; link?: DepositLinkOption }> {
   const n = Math.round(Number(naira));
   if (!Number.isFinite(n) || n < 0 || n > 10_000_000 || !METHODS.includes(method)) return { kind: "bad_amount" };
   const paidAt = paidAtFrom(paidOn);
   if (paidAt === null) return { kind: "bad_date" };
   const u = await user();
+  // They already paid by a payment link that's on no booking: ask if it's the same money, so it's never in twice.
+  const [link] = n > 0 && another !== true ? await depositLinkOptions(u, String(id)) : [];
+  if (link) return { kind: "same_money", link };
   // Paid in full follows the deposit: undone before it changes, set again after.
   await setPaidInFull(u, String(id), false);
   const kind = await recordBookingDeposit(u, String(id), n * 100, method, paidAt);
@@ -298,8 +304,10 @@ export async function depositLinkOptionsAction(bookingId: string) {
 }
 
 /** Uses one of them as the booking's deposit, counted once (use_link_as_deposit()). */
-export async function payLinkDepositAction(bookingId: string, linkId: string): Promise<{ kind: string }> {
-  const kind = await payLinkDeposit(await user(), String(bookingId), String(linkId));
+export async function payLinkDepositAction(bookingId: string, linkId: string, full?: boolean): Promise<{ kind: string }> {
+  const u = await user();
+  const kind = await payLinkDeposit(u, String(bookingId), String(linkId));
+  if (kind === "saved" && full === true) await setPaidInFull(u, String(bookingId), true);
   if (kind === "saved") {
     refresh();
     revalidatePath("/app/money");

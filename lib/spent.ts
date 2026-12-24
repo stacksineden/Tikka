@@ -13,6 +13,8 @@ const DAY = 86_400_000;
 
 export type SpentResult =
   | { kind: "saved"; naira: number; name: string }
+  /** That much is already on their booking, a sale or a payment link (20261231890000_counted_once.sql). */
+  | { kind: "on_booking"; naira: number }
   | { kind: "not_used" | "too_late" | "bad_amount" | "unknown" };
 
 /** Whether a Tikka used at `redeemedAt` can still have its amount added or changed. */
@@ -36,10 +38,12 @@ export function formatNairaInput(input: string): string {
 }
 
 /** Why it couldn't be saved, in the owner's words. */
-export function spentProblem(kind: Exclude<SpentResult["kind"], "saved">): string {
+export function spentProblem(kind: Exclude<SpentResult["kind"], "saved">, naira = 0): string {
   switch (kind) {
     case "not_used":
       return "This Tikka hasn't been used yet. Add what they spent when you confirm it at the counter.";
+    case "on_booking":
+      return `₦${naira.toLocaleString("en-NG")} is already on their booking, so it's counted. Type the full amount only if they paid more.`;
     case "too_late":
       return `You can only change this within ${SPENT_DAYS} days of the visit.`;
     case "bad_amount":

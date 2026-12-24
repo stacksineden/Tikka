@@ -14,6 +14,7 @@ import { useState, useTransition, type ReactNode } from "react";
 import { addToBookingAction, addToSaleAction, arrivedAction, attachSaleAction, paidAction, payBalanceAction, payLinkTodayAction, removeSaleAction, setSaleTotalAction } from "@/app/app/today-actions";
 import { countPackageVisitAction } from "@/app/app/package-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
+import { SamePayment, type PaidLink } from "@/components/payments/SamePayment";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import type { PayMethod } from "@/lib/ledger";
 import { rewardsOff, type LoyaltyReward, type LoyaltySlot } from "@/lib/loyalty";
@@ -358,7 +359,10 @@ export function TakeSheet({
   const name = first(x.name);
   const note = x.what.slice(0, 80);
 
-  const take = (method: PayMethod) =>
+  // They've already paid by a payment link that's on no booking: is it the same money?
+  const [paidLink, setPaidLink] = useState<{ link: PaidLink; method: PayMethod } | null>(null);
+
+  const take = (method: PayMethod, another = false) =>
     start(async () => {
       setError("");
       if (noPrice && !(price > 0)) return setError(`Say how much ${x.what.toLowerCase()} was.`);
@@ -391,7 +395,9 @@ export function TakeSheet({
           setLink({ url: r.url, kobo: payNow * 100 });
           return;
         }
-        const r = await paidAction({ bookingId: x.bookingId, name: x.name, item: x.what, totalNaira: noPrice ? leftNaira : total, paidNaira: payNow, method, phone: x.phone, rewards: picks });
+        const r = await paidAction({ bookingId: x.bookingId, name: x.name, item: x.what, totalNaira: noPrice ? leftNaira : total, paidNaira: payNow, method, phone: x.phone, rewards: picks, another });
+        if (!r.ok && r.link) return setPaidLink({ link: r.link, method });
+        setPaidLink(null);
         if (!r.ok) return setError("That didn't work. Try again.");
         loyaltyLine = [picked.length ? `${name} used ${picked.map((p) => p.label.toLowerCase()).join(" and ")}.` : "", r.loyalty ?? ""].filter(Boolean).join(" ");
       }
@@ -403,6 +409,18 @@ export function TakeSheet({
     return (
       <Sheet title="Your payment link is ready" onClose={() => (onClose(), onDone(`Payment link for ${naira(link.kobo)} made. ${name} shows as waiting until they pay.`))}>
         <PayLinkReady url={link.url} message={payLinkMessage(name, link.kobo, businessName, note, link.url)} amountKobo={link.kobo} note={note} first={name} phone={x.phone} />
+      </Sheet>
+    );
+
+  if (paidLink && x.bookingId)
+    return (
+      <Sheet title="Is this the same money?" onClose={onClose}>
+        <SamePayment bookingId={x.bookingId} first={name} link={paidLink.link} typedKobo={payNow * 100} pending={pending} onSame={onDone} onAnother={() => take(paidLink.method, true)} />
+        {error && (
+          <p role="alert" className="text-caption text-danger">
+            {error}
+          </p>
+        )}
       </Sheet>
     );
 

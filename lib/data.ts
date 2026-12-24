@@ -1443,6 +1443,7 @@ export async function setSpent(user: Pick<SessionUser, "id" | "role">, target: {
     if (!b) return { kind: "unknown" };
     const r = await dbSetSpent(b.id, target, naira * 100);
     if (r.kind === "saved") return { kind: "saved", naira: Number(r.amount_kobo ?? 0) / 100, name: String(r.name ?? "") };
+    if (r.kind === "on_booking") return { kind: "on_booking", naira: Number(r.amount_kobo ?? 0) / 100 };
     return { kind: r.kind === "not_used" || r.kind === "too_late" || r.kind === "bad_amount" ? r.kind : "unknown" };
   }
   if (user.id !== DEMO_USER) return { kind: "unknown" };

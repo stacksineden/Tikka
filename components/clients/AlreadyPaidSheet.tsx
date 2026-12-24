@@ -9,6 +9,7 @@ import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { bookingDepositAction } from "@/app/app/bookings-actions";
+import { SamePayment, type PaidLink } from "@/components/payments/SamePayment";
 import { Chip, NairaInput, Sheet } from "@/components/today/Sheet";
 import { watParts } from "@/lib/bookings";
 
@@ -38,18 +39,28 @@ export function AlreadyPaidSheet({ bookingId, first, title, at, onClose, onDone 
   const [sameDay, setSameDay] = useState(true);
   const [day, setDay] = useState(visitDay);
   const [error, setError] = useState("");
+  const [link, setLink] = useState<PaidLink | null>(null);
   const [pending, start] = useTransition();
   const paidOn = sameDay ? visitDay : day;
   const ok = amount > 0 && !!method && /^\d{4}-\d{2}-\d{2}$/.test(paidOn) && paidOn <= today;
 
-  function save() {
+  function save(another = false) {
     start(async () => {
-      const r = await bookingDepositAction(bookingId, amount, method!, paidOn, true).catch(() => ({ kind: "error" }));
+      const r: { kind: string; link?: PaidLink } = await bookingDepositAction(bookingId, amount, method!, paidOn, true, another).catch(() => ({ kind: "error" }));
+      if (r.kind === "same_money" && r.link) return setLink(r.link);
+      setLink(null);
       if (r.kind !== "saved") return setError(MESSAGES[r.kind] ?? "Couldn't save. Try again.");
       router.refresh();
       onDone(`Saved. ${first} paid ₦${amount.toLocaleString("en-NG")} for ${title} on ${longDay(paidOn)}. Nothing left to pay.`);
     });
   }
+
+  if (link)
+    return (
+      <Sheet title="Is this the same money?" onClose={onClose}>
+        <SamePayment bookingId={bookingId} first={first} link={link} typedKobo={amount * 100} full pending={pending} onSame={(m) => (router.refresh(), onDone(m))} onAnother={() => save(true)} />
+      </Sheet>
+    );
 
   return (
     <Sheet title={`What did ${first} pay?`} onClose={onClose}>
@@ -84,7 +95,7 @@ export function AlreadyPaidSheet({ bookingId, first, title, at, onClose, onDone 
         </div>
         {!sameDay && <input type="date" aria-label="The day they paid" className="input h-12" value={day} min={visitDay} max={today} onChange={(e) => (setDay(e.target.value), setError(""))} />}
       </div>
-      <button type="button" className="btn btn-lg w-full rounded-pill" disabled={!ok || pending} onClick={save}>
+      <button type="button" className="btn btn-lg w-full rounded-pill" disabled={!ok || pending} onClick={() => save()}>
         {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
         Save: paid in full
       </button>

@@ -48,6 +48,7 @@ import {
 } from "@/lib/bookings";
 import { REVIEW_WINDOW_DAYS } from "@/lib/redeem";
 import { Chip, NairaInput } from "@/components/today/Sheet";
+import { SamePayment, type PaidLink } from "@/components/payments/SamePayment";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import Link from "next/link";
 import { Sheet } from "./Sheet";
@@ -213,10 +214,14 @@ export function BookingsBoard({
     .filter((b) => watParts(b.startsAt).day < today && !(b.status === "booked" && needsMarking(b, now)))
     .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
 
-  function act<R extends { kind: string }>(fn: () => Promise<R>, ok: string, after?: (r: R) => void) {
+  // Typed money that may be a payment link they already paid: asked before it's saved.
+  const [sameMoney, setSameMoney] = useState<PaidLink | null>(null);
+  function act<R extends { kind: string; link?: PaidLink }>(fn: () => Promise<R>, ok: string, after?: (r: R) => void) {
     setError("");
     start(async () => {
       const r = await fn();
+      if (r.kind === "same_money" && r.link) return setSameMoney(r.link);
+      setSameMoney(null);
       if (r.kind !== ok) {
         setError(PROBLEM_TEXT[r.kind] ?? DEPOSIT_PROBLEM[r.kind] ?? "That didn't work. Try again.");
         return;
@@ -510,7 +515,7 @@ export function BookingsBoard({
                       title: `${first} is booked`,
                       href,
                       cta: "Send their booking pass",
-                      note: r.depositNotSaved ? `The deposit didn't save. Tap Add deposit on ${first}'s booking to add it.` : href ? `Their pass shows the time, the service and any deposit, and ${v.depositFull ? "that it's paid in full" : "that the rest is paid at the visit"}.` : undefined,
+                      note: r.paidLinkKobo ? `${first} already paid you ${naira(Number(r.paidLinkKobo) / 100)} by payment link, so the deposit wasn't added yet. Tap Add deposit on ${first}'s booking to say if it's the same money.` : r.depositNotSaved ? `The deposit didn't save. Tap Add deposit on ${first}'s booking to add it.` : href ? `Their pass shows the time, the service and any deposit, and ${v.depositFull ? "that it's paid in full" : "that the rest is paid at the visit"}.` : undefined,
                     });
                   }
                   if (prefill || openAdd) router.replace("/app/bookings", { scroll: false });
@@ -522,7 +527,7 @@ export function BookingsBoard({
 
           <Sheet
             open={sheet?.kind === "deposit"}
-            onClose={() => setSheet(null)}
+            onClose={() => (setSheet(null), setSameMoney(null))}
             title={sheet?.kind === "deposit" && sheet.b.depositPaidKobo ? "Change the deposit" : "Add a deposit"}
             sub={sheet?.kind === "deposit" ? `${sheet.b.firstName} · ${sheet.b.service} · ${whenLabel(sheet.b.startsAt)}` : undefined}
           >
@@ -532,10 +537,12 @@ export function BookingsBoard({
                 b={sheet.b}
                 pending={pending}
                 error={error}
-                onSubmit={(n, m, on, full) => act(() => bookingDepositAction(sheet.b.id, n, m, on, full), n ? "saved" : "cleared", () => setSheet(null))}
+                onSubmit={(n, m, on, full, another) => act(() => bookingDepositAction(sheet.b.id, n, m, on, full, another), n ? "saved" : "cleared", () => setSheet(null))}
                 payLinks={payLinks}
+                sameMoney={sameMoney}
                 onDone={() => {
                   setSheet(null);
+                  setSameMoney(null);
                   router.refresh();
                 }}
                 onLink={(n) => {
@@ -1086,7 +1093,7 @@ function DepositFields({
   );
 }
 
-function DepositForm({ b, pending, error, onSubmit, payLinks, onLink, onDone }: { b: Booking; pending: boolean; error: string; onSubmit: (naira: number, method: DepositMethodIn, paidOn: string, full: boolean) => void; payLinks: boolean; onLink: (naira: number) => void; onDone: () => void }) {
+function DepositForm({ b, pending, error, onSubmit, payLinks, sameMoney, onLink, onDone }: { b: Booking; pending: boolean; error: string; onSubmit: (naira: number, method: DepositMethodIn, paidOn: string, full: boolean, another?: boolean) => void; payLinks: boolean; onLink: (naira: number) => void; sameMoney: PaidLink | null; onDone: () => void }) {
   const had = b.depositPaidKobo ? Math.round(b.depositPaidKobo / 100) : 0;
   const bookedOn = todayKey(new Date(b.createdAt));
   const [paidOn, setPaidOn] = useState(b.depositPaidAt ? todayKey(new Date(b.depositPaidAt)) : todayKey(new Date()));
@@ -1111,6 +1118,15 @@ function DepositForm({ b, pending, error, onSubmit, payLinks, onLink, onDone }: 
       live = false;
     };
   }, [b.id, b.phone, had]);
+  if (sameMoney && deposit > 0 && method)
+    return (
+      <div className="mt-4 grid gap-3">
+        <SamePayment bookingId={b.id} first={b.firstName} link={sameMoney} typedKobo={deposit * 100} full={!more} pending={pending} onSame={() => onDone()} onAnother={() => onSubmit(deposit, method, paidOn, !more, true)} />
+        <p role="alert" className="text-caption min-h-5 text-danger">
+          {error}
+        </p>
+      </div>
+    );
   return (
     <div className="mt-4 grid gap-3">
       {paid.length > 0 && (

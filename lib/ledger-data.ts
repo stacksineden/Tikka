@@ -236,6 +236,14 @@ export async function removeSale(user: Pick<SessionUser, "id" | "role">, saleId:
   return "removed";
 }
 
+/** DEMO: a paid link's sale became a booking's deposit, so it isn't counted on its own any more. */
+export function dropDemoSale(user: Pick<SessionUser, "id" | "role">, saleId: string): void {
+  const key = ownerKey(user);
+  if (!key || isDbId(key)) return;
+  const l = ledgerOf(key);
+  l.sales = l.sales.filter((x) => x.id !== saleId);
+}
+
 /** DEMO: which package a sale bought, or whose visit it is (lib/packages-data.ts; the database works it out itself). */
 export function markDemoSale(user: Pick<SessionUser, "id" | "role">, saleId: string, mark: Pick<Sale, "packageId"> | Pick<Sale, "packageUse">): void {
   const key = ownerKey(user);
