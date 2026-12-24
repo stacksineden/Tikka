@@ -18,7 +18,7 @@ function ownerKey(user: Pick<SessionUser, "id" | "role">): string | null {
 }
 
 /** A real owner's business id (the database checks ownership again), else null. */
-async function realBusiness(user: Pick<SessionUser, "id" | "role">): Promise<string | null> {
+export async function realBusiness(user: Pick<SessionUser, "id" | "role">): Promise<string | null> {
   if (user.role !== "owner" || !isDbId(user.id)) return null;
   const id = await memberBusinessId({ ...user, businessOwnerId: undefined });
   return id && isDbId(id) ? id : null;
