@@ -1,7 +1,6 @@
 import { CalendarCheck, Car, Check, Clock3, Globe, Layers, ListChecks, MessageCircle, ReceiptText, ShieldCheck, Smartphone, Sparkles, Sunrise, Users, UserX, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Tick } from "@/components/tikka/glyphs";
-import { ChristmasTree } from "./ChristmasLights";
 import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./FeatureVisuals";
 import { HeroDemo } from "./HeroDemo";
 import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
@@ -28,7 +27,7 @@ function Eyebrow({ children, onNight = false }: { children: React.ReactNode; onN
 export function BizHero({ transfers = false }: { transfers?: boolean }) {
   const pay = payWords(transfers);
   return (
-    <section className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-8 px-5 pt-4 pb-10 sm:gap-10 sm:pt-6 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-6 lg:pb-14">
+    <section className="hs-words relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-8 px-5 pt-4 pb-10 sm:gap-10 sm:pt-6 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-6 lg:pb-14">
       <div className="max-w-xl">
         {/* Phones get the short version of everything above the demo (one look, then the phone). */}
         <Eyebrow onNight>
@@ -62,8 +61,7 @@ export function BizHero({ transfers = false }: { transfers?: boolean }) {
           ))}
         </ul>
       </div>
-      <div className="relative isolate flex justify-center lg:justify-end">
-        <ChristmasTree />
+      <div className="hs-aside relative isolate flex justify-center lg:justify-end">
         <HeroDemo transfers={transfers} />
       </div>
     </section>
