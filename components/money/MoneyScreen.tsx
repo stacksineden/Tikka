@@ -204,7 +204,7 @@ export function MoneyView({
             <Landmark size={20} className="shrink-0 text-brand" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <b className="block">Business statement</b>
-              <span className="text-caption block text-ink-muted">Show a bank or a lender what you earn.</span>
+              <span className="text-caption block text-ink-muted">Every payment day by day, for your accountant or bank.</span>
             </span>
             <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
           </Link>

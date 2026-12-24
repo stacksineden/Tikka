@@ -40,6 +40,14 @@ export async function dbGetLedger(businessId: string): Promise<Ledger & { receip
   return ledgerFrom(data as Row);
 }
 
+/** counter_money(): typed at the counter and not recorded anywhere else. Throws, so a statement never leaves money out quietly. */
+export async function dbCounterMoney(businessId: string): Promise<{ at: string; kobo: number; name: string }[]> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("counter_money", { p_business: businessId });
+  if (error) throw new Error("The counter's payments couldn't be read.");
+  return ((data ?? []) as Row[]).map((r) => ({ at: String(r.at), kobo: Number(r.kobo), name: String(r.name ?? "Customer") }));
+}
+
 /** The ledger as get_ledger() and money_alert_data() give it. */
 export function ledgerFrom(r: Row): Ledger & { receipts: Record<string, string> } {
   const sales = ((r.sales as Row[] | null) ?? []).map(saleFrom);

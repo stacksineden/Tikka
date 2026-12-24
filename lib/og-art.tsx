@@ -28,7 +28,10 @@ export function loadFonts() {
       if (!url) throw new Error("no ttf");
       return { name: "Bricolage", data: await fetch(url).then((r) => r.arrayBuffer()), weight, style: "normal" as const };
     }),
-  ).catch(() => []);
+  ).catch(() => {
+    fonts = undefined; // try again next time
+    return [];
+  });
   return fonts;
 }
 
