@@ -6,7 +6,7 @@ import "./home-season.css";
 // Shown by data-greet (lib/promo.ts): through 7 January.
 //
 // reveal: the page opens dark, the lights in the baubles come on, and their glow spreads out until the
-// whole hero is lit (under two seconds, CSS only; none of it for reduced motion). The words are on the
+// whole hero is lit (under two seconds, CSS only; once per visit, none of it for reduced motion). The words are on the
 // page all along, so nothing waits for it and the buttons work from the first moment.
 export function HomeSeason({ reveal = false }: { reveal?: boolean }) {
   return (
