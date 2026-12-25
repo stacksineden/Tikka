@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sendChristmasGreeting } from "@/lib/christmas-greeting";
 import { cronAllowed } from "@/lib/cron-auth";
 import { sendFollowUpNudges } from "@/lib/follow-up-nudge-data";
 import { checkinDue } from "@/lib/midday-checkin";
@@ -38,8 +39,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: true, due: "midday", sent, reports, nudges });
   }
   if (reminderDue(now)) {
+    // Christmas Day 2026 only (does nothing on any other day).
+    const christmas = await sendChristmasGreeting(now);
     const [sent, followUp] = await Promise.all([sendTomorrowReminders({ now }), sendFollowUpNudges()]);
-    return NextResponse.json({ ok: true, due: "tomorrow", sent, followUp });
+    return NextResponse.json({ ok: true, due: "tomorrow", sent, followUp, christmas });
   }
   return NextResponse.json({ ok: true, due: false, sent: 0 });
 }
