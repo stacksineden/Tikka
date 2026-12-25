@@ -54,6 +54,12 @@ export async function dbOwnerReviews(businessId: string): Promise<Review[]> {
   return ((data ?? []) as unknown as ReviewRow[]).map(reviewFrom);
 }
 
+/** Visits already reviewed (booking and claim ids; a Tikka and its booking share one review), so Follow up doesn't ask again. */
+export async function dbReviewedVisits(businessId: string): Promise<Set<string>> {
+  const { data } = await (await createClient()).from("reviews").select("booking_id, claim_id").eq("business_id", businessId).order("created_at", { ascending: false }).limit(1000);
+  return new Set((data ?? []).flatMap((r: { booking_id: string | null; claim_id: string | null }) => [r.booking_id, r.claim_id].filter((x): x is string => !!x)));
+}
+
 export interface ReviewPageDb {
   state: ReviewState;
   firstName: string;

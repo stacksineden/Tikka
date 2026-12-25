@@ -156,6 +156,19 @@ describe("followUps", () => {
     expect(followUps(base([h], { loyalty: { friends: {}, sent: { [h.phone!]: daysAgo(1) } }, marks: [{ phone: h.phone!, kind: "review", ref: "b1", skipped: true, at: NOW.toISOString() }] }))).toEqual([]);
   });
 
+  it("asks for the review before the aftercare tips, then the tips, and never once it's in", () => {
+    const h = client("Hauwa", "+2348030000008", [{ kind: "booking", title: "Soft glam makeup", status: "came", bookingId: "b1", passToken: "pass1", at: daysAgo(2) }]);
+    const [row] = followUps(base([h], { aftercare: { own: {} } }));
+    expect(row.kind).toBe("review");
+    expect(row.also).toContain("aftercare");
+    expect(row.message).toContain("pass1");
+    const sent = [{ phone: h.phone!, kind: "review", ref: "b1", skipped: false, at: NOW.toISOString() }];
+    expect(followUps(base([h], { aftercare: { own: {} }, marks: sent }))[0].kind).toBe("aftercare");
+    const [after] = followUps(base([h], { aftercare: { own: {} }, reviewed: new Set(["b1"]) }));
+    expect(after.kind).toBe("aftercare");
+    expect(after.also).not.toContain("review");
+  });
+
   it("puts one row per person, most pressing first", () => {
     const i = client("Ife", "+2348030000009", [
       { kind: "tikka", title: "Tikka: ₦5,000 off", status: "claimed", claimId: "c9", at: daysAgo(0.1), expiresAt: daysAgo(-7) },
