@@ -233,7 +233,7 @@ export function packageError(kind: string, maxKobo?: number): string {
 /** What a customer buying on the page sees when it doesn't go through. */
 export const BUY_PROBLEM_TEXT: Record<string, string> = {
   bad_name: "Add your name.",
-  bad_phone: "Type your WhatsApp number, like 0803 123 4567.",
+  bad_phone: "Type your WhatsApp number, like 0803 123 4567, or with + and the country code, like +44.",
   not_found: "This package isn't for sale any more. Refresh the page to see what there is.",
   no_pay: "You can't pay for this online right now. Message them on WhatsApp instead.",
   too_many: "You've started this a few times without paying. Message them on WhatsApp and they'll send you the link.",

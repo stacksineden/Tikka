@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { addToTeam, connectTeamJob, getCircleLink, markTeamSent, payTeamMember, removeCircleMember, removeFromTeam, saveCircleMember, teamPayToMoney } from "@/lib/circle-data";
+import { PHONE_HINT } from "@/lib/phone";
 import { CIRCLE_LIMITS } from "@/lib/circle";
 import { phoneKey } from "@/lib/clients";
 import { getBusiness } from "@/lib/data";
@@ -14,7 +15,7 @@ const PROBLEM: Record<string, string> = {
   needs_plus: "Your circle is part of Tikka Plus.",
   bad_name: "Type their name.",
   bad_does: "Say what they do, like Gele.",
-  bad_phone: "Type a Nigerian number, like 0803 123 4567.",
+  bad_phone: PHONE_HINT,
   bad_amount: "Type what they get.",
   too_much: "That's more than your customer is paying for the whole job.",
   full: "That's as many as fit. Remove someone first.",

@@ -6,7 +6,7 @@ import { firstName, VISITOR_COOKIE } from "@/lib/claim";
 import { getBusinessBySlug, isDbId, memberBusinessId } from "@/lib/data";
 import { tooMany } from "@/lib/rate-limit";
 import { getSessionUser } from "@/lib/session";
-import { normalizeNgPhone } from "@/lib/setup";
+import { typedPhone } from "@/lib/phone";
 
 // Continue on "Your details" in the booking sheet (lib/booking-starts.ts): keeps who wanted what, so
 // the owner can message them if they don't finish. The sheet never waits for it, and the answer is
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { slug?: unknown; serviceId?: unknown; startsAt?: unknown; name?: unknown; phone?: unknown } | null;
   const slug = typeof body?.slug === "string" ? body.slug.toLowerCase() : "";
   const name = firstName(String(body?.name ?? ""));
-  const phone = normalizeNgPhone(String(body?.phone ?? ""));
+  const phone = typedPhone(String(body?.phone ?? ""));
   const at = new Date(typeof body?.startsAt === "string" ? body.startsAt : "");
   if (!/^[a-z0-9-]{2,60}$/.test(slug) || !name || !phone || typeof body?.serviceId !== "string" || !isDbId(body.serviceId) || Number.isNaN(at.getTime())) return ok();
 

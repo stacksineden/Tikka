@@ -127,7 +127,7 @@ export const PROBLEM_TEXT: Record<string, string> = {
   too_far: "That's too far ahead. Pick an earlier day.",
   too_many: "You already have 3 bookings coming up here. Message the business to add more.",
   bad_name: "Type your first name.",
-  bad_phone: "Type your WhatsApp number, like 0803 123 4567.",
+  bad_phone: "Type your WhatsApp number, like 0803 123 4567, or with + and the country code, like +44.",
   not_found: "That booking isn't there any more.",
   not_booked: "That booking was already changed.",
   too_early: "Not yet: wait until it's time.",

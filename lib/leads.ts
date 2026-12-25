@@ -3,7 +3,7 @@
 // rules are tested; get_leads / export_leads apply the same filters in SQL.
 
 import { WAT } from "./format";
-import { normalizeNgPhone } from "./setup";
+import { phoneKey } from "./phone";
 import type { Lead, Source, Tier } from "./types";
 
 /** Verified: claimed through WhatsApp, or typed in and passed the check at the counter. */
@@ -13,7 +13,7 @@ export function leadVerified(l: Pick<Lead, "phoneConfirmed" | "counterChecked">)
 
 /** wa.me link with any message, from the owner's own phone. */
 export function waLink(phone: string, text: string): string | null {
-  const e164 = normalizeNgPhone(phone);
+  const e164 = phoneKey(phone);
   return e164 ? `https://wa.me/${e164.slice(1)}?text=${encodeURIComponent(text)}` : null;
 }
 
@@ -23,7 +23,7 @@ export function followUpLink(
   businessName: string,
   now: Date = new Date(),
 ): string | null {
-  const e164 = normalizeNgPhone(lead.phone);
+  const e164 = phoneKey(lead.phone);
   if (!e164) return null;
   const first = lead.name.trim().split(/\s+/)[0] ?? "";
   // When their own Tikka runs out (not the drop: Tikkas outlast it).

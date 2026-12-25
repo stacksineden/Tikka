@@ -1,6 +1,7 @@
 "use client";
 
 import { FEE_SHEET_LINE } from "@/lib/fees";
+import { PHONE_HINT } from "@/lib/phone";
 
 // NEW DIRECTION: "Send a pay link" on Money and on a customer's page. From a customer it first asks
 // what it's for, as Leads did for a Tikka: a balance they owe, a Tikka they haven't used, or something
@@ -233,7 +234,7 @@ export function PayLinkSheet({
                   <label className="grid gap-1">
                     <span className="text-label">Their WhatsApp number</span>
                     <input className="input font-mono" value={phone} onChange={(e) => (setPhone(e.target.value), oneName.fillFrom(e.target.value))} inputMode="tel" placeholder="0803 123 4567" autoComplete="off" required />
-                    {phone.trim() && !phoneKey(phone) && <span className="text-caption text-ink-muted">Type a Nigerian number, like 0803 123 4567.</span>}
+                    {phone.trim() && !phoneKey(phone) && <span className="text-caption text-ink-muted">{PHONE_HINT}</span>}
                   </label>
                   {oneName.ui}
                 </>

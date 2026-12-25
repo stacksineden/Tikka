@@ -22,7 +22,7 @@ import {
 } from "@/app/app/bookings-actions";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { naira } from "@/lib/format";
-import { normalizeNgPhone } from "@/lib/setup";
+import { PHONE_HINT, typedPhone } from "@/lib/phone";
 import { slotLabel, whatsappLink } from "@/lib/booking";
 import {
   byDay,
@@ -503,12 +503,12 @@ export function BookingsBoard({
                     const l = await depositLinkAction(r.id, linkNaira);
                     setSheet(
                       l.kind === "created" && "url" in l
-                        ? { kind: "link", title: "Booked. Send the deposit link", url: l.url, kobo: linkNaira * 100, note: l.note || "Deposit", first, phone: normalizeNgPhone(v.phone) ?? undefined }
+                        ? { kind: "link", title: "Booked. Send the deposit link", url: l.url, kobo: linkNaira * 100, note: l.note || "Deposit", first, phone: typedPhone(v.phone) ?? undefined }
                         : { kind: "tell", title: "Booked", href: null, note: `The payment link didn't work: ${LINK_PROBLEM[l.kind] ?? "try again"}. Tap Add deposit on ${first}'s booking to send it.` },
                     );
                   } else {
                     // Booked: send them their booking pass from the owner's own WhatsApp.
-                    const phone = normalizeNgPhone(v.phone);
+                    const phone = typedPhone(v.phone);
                     const service = services.find((x) => x.id === v.serviceId)?.name ?? v.other?.label ?? "your appointment";
                     const href = phone && typeof r.token === "string" ? whatsappLink(phone, passMessage(businessName, { firstName: first, service, startsAt: v.startsAt }, r.token)) : null;
                     setSheet({
@@ -980,10 +980,10 @@ function AddForm({
       <label className="grid gap-1">
         <span className="text-label">Their WhatsApp number</span>
         <input className="input font-mono" value={phone} onChange={(e) => (setPhone(e.target.value), oneName.fillFrom(e.target.value))} inputMode="tel" placeholder="0803 123 4567" required readOnly={!!tikka} />
-        <span className="text-caption text-ink-muted">{tikka ? "The number they claimed their Tikka with." : phone.trim() && !normalizeNgPhone(phone) ? "Type a Nigerian number, like 0803 123 4567." : "So you can remind them and send their pass."}</span>
+        <span className="text-caption text-ink-muted">{tikka ? "The number they claimed their Tikka with." : phone.trim() && !typedPhone(phone) ? PHONE_HINT : "So you can remind them and send their pass."}</span>
       </label>
       {oneName.ui}
-      {friendThanks && !tikka && normalizeNgPhone(phone) && !(customers ?? []).some((c) => normalizeNgPhone(c.phone) === normalizeNgPhone(phone)) && (
+      {friendThanks && !tikka && typedPhone(phone) && !(customers ?? []).some((c) => typedPhone(c.phone) === typedPhone(phone)) && (
         <WhoSentThem customers={customers ?? []} friendPhone={phone} thanks={friendThanks} value={sentBy} onChange={setSentBy} />
       )}
       <div className="grid gap-2">
@@ -1015,7 +1015,7 @@ function AddForm({
             </Link>
           </p>
         ))}
-      <button type="submit" className="btn min-h-12" disabled={pending || !at || !name.trim() || !normalizeNgPhone(phone) || !depositOk || !otherOk || oneName.waiting}>
+      <button type="submit" className="btn min-h-12" disabled={pending || !at || !name.trim() || !typedPhone(phone) || !depositOk || !otherOk || oneName.waiting}>
         {pending ? "Saving…" : !at ? "Pick a time" : dep === "link" && deposit ? `Book and make a ${naira(deposit)} link` : `Book ${whenLabel(at)}`}
       </button>
       <p role="alert" className="text-caption min-h-5 text-danger">

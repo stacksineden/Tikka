@@ -18,7 +18,7 @@ import { trackServer } from "@/lib/analytics-server";
 import { EVENTS } from "@/lib/analytics";
 import { tooMany } from "@/lib/rate-limit";
 import { demoAllowed } from "@/lib/session";
-import { normalizeNgPhone } from "@/lib/setup";
+import { typedPhone } from "@/lib/phone";
 import { recordReferral } from "@/lib/loyalty-data";
 
 // The booking sheet with choices (docs/OWNER_JOURNEYS.md journeys 2 and 3). Real businesses
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
   }
   const name = tikka ? "" : pack ? pack.name : firstName(String(body.name ?? ""));
   if (!tikka && !name) return fail("bad_name", 400);
-  const phone = tikka ? "" : pack ? pack.phone : (normalizeNgPhone(String(body.phone ?? "")) ?? "");
+  const phone = tikka ? "" : pack ? pack.phone : (typedPhone(String(body.phone ?? "")) ?? "");
   if (!tikka && !phone) return fail("bad_phone", 400);
   const nums = (a: unknown) => (Array.isArray(a) ? a.filter((n) => Number.isInteger(n) && n >= 0 && n < 50).slice(0, 20) : undefined);
   const choice = { option: Number.isInteger(body.option) ? body.option : undefined, people: nums(body.people), extras: nums(body.extras), home: !!body.home, zone: body.home ? cleanZone(body.zone) : undefined, qty: Number.isInteger(body.qty) && (body.qty as number) > 0 && (body.qty as number) <= 50 ? body.qty : undefined };

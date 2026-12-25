@@ -9,7 +9,7 @@ import { isDbId } from "@/lib/data";
 import { sendBookingAlert } from "@/lib/push";
 import { getBusinessBySlug } from "@/lib/data";
 import { tooMany } from "@/lib/rate-limit";
-import { normalizeNgPhone } from "@/lib/setup";
+import { typedPhone } from "@/lib/phone";
 
 // The booking calendar on a business page (docs/BOOKINGS.md). GET: the free-time rules (times
 // only, never who booked). POST: book a free time; book_time() checks everything again, under a
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
   } else {
     const name = firstName(String(body.name ?? ""));
     if (!name) return fail("bad_name", 400);
-    const phone = normalizeNgPhone(String(body.phone ?? ""));
+    const phone = typedPhone(String(body.phone ?? ""));
     if (!phone) return fail("bad_phone", 400);
 
     r = await bookTime(body.slug, {

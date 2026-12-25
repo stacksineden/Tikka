@@ -7,6 +7,7 @@
 // - "added" / "regular": what the owner spent, once or every week or month.
 
 import { watInstant, watParts } from "./bookings";
+import { phoneKey } from "./phone";
 import { paymentsOf, type LaterPayment } from "./quote-parts";
 
 export type PayMethod = "cash" | "transfer" | "card" | "pay_link";
@@ -274,8 +275,6 @@ export function reminderText(kind: "visit" | "balance", v: { first: string; busi
 
 /** wa.me link for the owner's own WhatsApp, or null for a number we can't use. */
 export function waLink(phone: string | undefined, text: string): string | null {
-  const d = (phone ?? "").replace(/\D/g, "");
-  if (d.length < 10) return null;
-  const intl = d.startsWith("234") ? d : d.startsWith("0") ? "234" + d.slice(1) : "234" + d;
-  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+  const e164 = phoneKey(phone);
+  return e164 ? `https://wa.me/${e164.slice(1)}?text=${encodeURIComponent(text)}` : null;
 }

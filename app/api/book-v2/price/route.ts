@@ -12,7 +12,7 @@ import { getBusinessBySlug, isDbId } from "@/lib/data";
 import { paystackMode } from "@/lib/paystack";
 import { tooMany } from "@/lib/rate-limit";
 import { demoAllowed } from "@/lib/session";
-import { normalizeNgPhone } from "@/lib/setup";
+import { typedPhone } from "@/lib/phone";
 
 // What the booking sheet shows before Book or Pay, for real businesses (docs/DB_MOVE.md step 2):
 // price_booking() works out the total and deposit with the same sums book_time_v2() charges.
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   if (!found) return NextResponse.json({ price: null }, { status: 404, headers: noStore });
   // Booking from their package link: the number stays here.
   const pack = isPackageToken(body.package) ? await getPackageBooker(body.package) : null;
-  const phone = pack && pack.businessId === found.business.id ? pack.phone : typeof body.phone === "string" ? normalizeNgPhone(body.phone) : null;
+  const phone = pack && pack.businessId === found.business.id ? pack.phone : typeof body.phone === "string" ? typedPhone(body.phone) : null;
   const startsAt = typeof body.startsAt === "string" && !Number.isNaN(Date.parse(body.startsAt)) ? new Date(body.startsAt).toISOString() : null;
   if (phone) {
     const visitor = (await cookies()).get(VISITOR_COOKIE)?.value ?? randomUUID();

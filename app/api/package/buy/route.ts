@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { VISITOR_COOKIE } from "@/lib/claim";
 import { buyPackage } from "@/lib/packages-data";
 import { tooMany } from "@/lib/rate-limit";
-import { normalizeNgPhone } from "@/lib/setup";
+import { typedPhone } from "@/lib/phone";
 
 // A customer buys a prepaid package on the business page (lib/packages.ts): it makes their package
 // page, /pk/[token], where they pay. The server reads the price; the browser only says which one.
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   if (!slug || !offer) return fail("not_found", 400);
   const name = String(body?.name ?? "").trim().replace(/\s+/g, " ").slice(0, 30);
   if (name.length < 2) return fail("bad_name", 400);
-  const phone = normalizeNgPhone(String(body?.phone ?? ""));
+  const phone = typedPhone(String(body?.phone ?? ""));
   if (!phone) return fail("bad_phone", 400);
 
   const jar = await cookies();

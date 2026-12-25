@@ -12,6 +12,7 @@ import { useState, useTransition } from "react";
 import { addClientAction, saveClientNameAction } from "@/app/app/client-actions";
 import { Sheet } from "@/components/today/Sheet";
 import { formatPhone, phoneKey } from "@/lib/clients";
+import { PHONE_HINT } from "@/lib/phone";
 
 export type KnownClient = { key: string; name: string; phone: string };
 
@@ -65,7 +66,7 @@ function AddClientSheet({ known, onClose }: { known: KnownClient[]; onClose: () 
       <label className="grid gap-1.5">
         <span className="text-label">Their WhatsApp number</span>
         <input className="input h-12" inputMode="tel" value={phone} onChange={(e) => (setPhone(e.target.value), setError(""))} autoComplete="off" placeholder="e.g. 0803 123 4567" />
-        {phone.trim() && !p && <span className="text-caption text-ink-muted">Type a Nigerian number, like 0803 123 4567.</span>}
+        {phone.trim() && !p && <span className="text-caption text-ink-muted">{PHONE_HINT}</span>}
       </label>
 
       {existing && <Existing existing={existing} typed={name} onLeave={onClose} />}
