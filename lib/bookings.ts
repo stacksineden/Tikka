@@ -38,6 +38,8 @@ export interface Booking {
   service: string;
   serviceId?: string;
   minutes: number;
+  /** A wedding or event that keeps the whole day (`minutes` is only the first few hours). */
+  wholeDay?: boolean;
   startsAt: string;
   endsAt: string;
   firstName: string;
@@ -242,6 +244,9 @@ export function lengthLabel(minutes: number): string {
   if (rest) return `${h} hr ${rest} min`;
   return `${h} ${h === 1 ? "hr" : "hrs"}`;
 }
+
+/** How long a booking is: its length, or the whole day for weddings and events. */
+export const bookingLength = (b: { minutes: number; wholeDay?: boolean }, whole = "The whole day") => (b.wholeDay ? whole : lengthLabel(b.minutes));
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
