@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canMark, byDay, freeDays, gapAfter, gapLabel, isFull, lengthLabel, needsMarking, nextFree, passMessage, watInstant, watParts, whenLabel, type Booking, type BookingRules } from "./bookings";
+import { bookingLength, canMark, byDay, freeDays, gapAfter, gapLabel, isFull, lengthLabel, needsMarking, nextFree, passMessage, watInstant, watParts, whenLabel, type Booking, type BookingRules } from "./bookings";
 
 const ALL_WEEK = {
   weekdays: { open: true, from: "09:00", to: "18:00" },
@@ -69,6 +69,12 @@ describe("free times", () => {
 });
 
 describe("labels and marking", () => {
+  it("says a wedding keeps the whole day, not its first hours", () => {
+    expect(bookingLength({ minutes: 180, wholeDay: true })).toBe("The whole day");
+    expect(bookingLength({ minutes: 180, wholeDay: true }, "The whole day is yours")).toBe("The whole day is yours");
+    expect(bookingLength({ minutes: 180 })).toBe("3 hrs");
+    expect(bookingLength({ minutes: 90, wholeDay: false })).toBe("1½ hrs");
+  });
   it("writes lengths and times plainly", () => {
     expect(lengthLabel(45)).toBe("45 min");
     expect(lengthLabel(60)).toBe("1 hr");

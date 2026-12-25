@@ -19,6 +19,7 @@ export function bookingFrom(r: Row): Booking {
     service: String(r.service),
     serviceId: (r.service_id as string | null) ?? undefined,
     minutes: Number(r.minutes),
+    wholeDay: r.event_day === true,
     startsAt: String(r.starts_at),
     endsAt: String(r.ends_at),
     firstName: String(r.first_name),
@@ -104,6 +105,7 @@ export interface BookingPass {
   code: string;
   service: string;
   minutes: number;
+  wholeDay?: boolean;
   startsAt: string;
   status: Booking["status"];
   firstName: string;
@@ -162,6 +164,7 @@ export async function dbBookingPass(token: string): Promise<BookingPass | null> 
     code: String(r.code),
     service: String(r.service),
     minutes: Number(r.minutes),
+    wholeDay: r.event_day === true,
     startsAt: String(r.starts_at),
     status: r.status as Booking["status"],
     firstName: String(r.first_name),

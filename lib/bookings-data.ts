@@ -275,6 +275,9 @@ export async function bookTime(
   return { kind: "booked", token: b.viewToken!, code: b.code, id: b.id };
 }
 
+/** A whole-day quote, or a service that takes the whole day. */
+const demoWholeDay = (business: Business | null, x: DemoBooking) => x.wholeDay || !!business?.services.find((s) => s.id === x.serviceId)?.eventDay;
+
 /** The customer's pass. Never the phone number. */
 export async function getBookingPass(token: string): Promise<(BookingPass & { business: Business }) | null> {
   await connection();
@@ -284,7 +287,7 @@ export async function getBookingPass(token: string): Promise<(BookingPass & { bu
     const owner = await getBusiness({ id: ownerKey });
     if (!owner) return null;
     return {
-      code: b.code, service: b.service, minutes: b.minutes, startsAt: b.startsAt, status: b.status, firstName: b.firstName,
+      code: b.code, service: b.service, minutes: b.minutes, wholeDay: demoWholeDay(owner, b), startsAt: b.startsAt, status: b.status, firstName: b.firstName,
       moved: b.moved, businessSlug: owner.slug, businessId: owner.id, business: owner,
       // NEW DIRECTION (demo only): the price, deposit and home visit from the new booking sheet.
       priceKobo: b.priceKobo, priceKind: b.priceKind, depositPaidKobo: b.depositPaidKobo, depositCounts: b.depositCounts, homeArea: b.homeArea, detail: b.detail,
@@ -374,7 +377,7 @@ export async function getBookings(user: Pick<SessionUser, "id" | "role" | "busin
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
     .map((x) => {
       const p = d.people?.find((y) => y.id === x.personId);
-      return { ...strip(x, w.owner), personId: p?.id, personName: p?.name, mine: !!p?.userId && p.userId === user.id, askedId: w.owner ? x.askedId : undefined, askedName: w.owner ? d.people?.find((y) => y.id === x.askedId)?.name : undefined };
+      return { ...strip(x, w.owner), wholeDay: demoWholeDay(w.business, x), personId: p?.id, personName: p?.name, mine: !!p?.userId && p.userId === user.id, askedId: w.owner ? x.askedId : undefined, askedName: w.owner ? d.people?.find((y) => y.id === x.askedId)?.name : undefined };
     });
 }
 
@@ -684,7 +687,7 @@ export function demoQuoteTaken(ownerId: string, business: Business, q: Pick<Demo
   if (!d) return false;
   const [from, to] = demoQuoteSpan(q);
   const live = d.bookings.filter((x) => x.status !== "cancelled" && x.quoteId !== q.id && new Date(x.startsAt).getTime() < to && new Date(x.endsAt).getTime() > from);
-  const eventDay = (x: DemoBooking) => x.wholeDay || !!business.services.find((s) => s.id === x.serviceId)?.eventDay;
+  const eventDay = (x: DemoBooking) => demoWholeDay(business, x);
   if (q.wholeDay) return live.some(eventDay);
   return live.some(eventDay) || live.length >= Math.max(1, d.setup.capacity);
 }

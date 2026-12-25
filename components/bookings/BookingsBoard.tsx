@@ -33,6 +33,7 @@ import {
   passMessage,
   reviewAskMessage,
   gapLabel,
+  bookingLength,
   lengthLabel,
   movedMessage,
   needsMarking,
@@ -251,7 +252,7 @@ export function BookingsBoard({
             <p className="text-caption flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-muted">
               <span className="inline-flex items-center gap-1">
                 <Clock size={12} aria-hidden="true" />
-                {lengthLabel(b.minutes)}
+                {bookingLength(b)}
               </span>
               {gaps[b.id] && !cancelled ? (
                 <span title="Kept free after this booking, so nobody books into it">

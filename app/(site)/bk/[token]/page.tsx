@@ -11,7 +11,7 @@ import { whatsappLink } from "@/lib/booking";
 import { after } from "next/server";
 import { FinishPaying } from "@/components/payments/FinishPaying";
 import { TransferPay } from "@/components/payments/TransferPay";
-import { bookedMessage, dateBlock, leftToPay, lengthLabel } from "@/lib/bookings";
+import { bookedMessage, bookingLength, dateBlock, leftToPay } from "@/lib/bookings";
 import { dbCompleteDeposit } from "@/lib/bookings-db";
 import { dbCustomerFeeFor } from "@/lib/customer-fee-db";
 import { naira } from "@/lib/format";
@@ -134,7 +134,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
           <div className="bk-row flex items-center gap-2.5 text-body" style={{ "--i": 0 } as React.CSSProperties}>
             <Clock size={17} className="shrink-0 text-ink-muted" aria-hidden="true" />
             <dt className="sr-only">How long</dt>
-            <dd>{change?.eventDay ? "The whole day is yours" : lengthLabel(pass.minutes)}</dd>
+            <dd>{bookingLength(pass, "The whole day is yours")}</dd>
           </div>
           {pass.withPerson && !passedOn && (
             <div className="bk-row flex items-center gap-2.5 text-body" style={{ "--i": 0 } as React.CSSProperties}>
