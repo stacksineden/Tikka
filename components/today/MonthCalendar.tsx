@@ -1,7 +1,7 @@
 "use client";
 
 // NEW DIRECTION: "See my calendar". A month at a glance: which days are full, which have free
-// times, which are closed, and how many customers each day has.
+// times, which are closed, and how many customers each day has. Days with someone booked pulse gently.
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
@@ -60,14 +60,15 @@ export function MonthCalendar({ days, todayKey }: { days: MonthDay[]; todayKey: 
           const state = d?.state ?? (key < todayKey ? "past" : "closed");
           const tone =
             state === "full" ? "bg-gold-soft text-gold-text" : state === "free" ? "bg-success-soft text-success" : state === "closed" ? "bg-surface-sunken text-ink-muted" : "text-ink-muted/50";
+          const booked = !!d && d.bookings > 0 && state !== "past";
           return (
             <div
               key={key}
-              className={`grid aspect-square min-w-0 content-center rounded-md text-[15px] leading-4 font-semibold ${tone} ${key === todayKey ? "ring-2 ring-ink" : ""}`}
+              className={`grid aspect-square min-w-0 content-center rounded-md text-[15px] leading-4 font-semibold ${tone} ${key === todayKey ? "ring-2 ring-ink" : ""} ${booked ? "day-booked" : ""}`}
               aria-label={`${k + 1}: ${state === "full" ? "full" : state === "free" ? "free times" : state === "closed" ? "closed" : "past"}${d?.bookings ? `, ${d.bookings} booked` : ""}`}
             >
               {k + 1}
-              {d && d.bookings > 0 && state !== "past" && <small className="text-[10px] font-semibold">{d.bookings} in</small>}
+              {booked && <small className="text-[10px] font-semibold">{d.bookings} in</small>}
             </div>
           );
         })}
@@ -81,6 +82,9 @@ export function MonthCalendar({ days, todayKey }: { days: MonthDay[]; todayKey: 
         </span>
         <span className="inline-flex items-center gap-1.5">
           <i className="size-3 rounded-sm bg-surface-sunken" aria-hidden="true" /> Closed
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <i className="day-booked size-3 rounded-sm" aria-hidden="true" /> Someone is booked
         </span>
       </div>
     </section>

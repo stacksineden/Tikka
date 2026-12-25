@@ -366,6 +366,38 @@
   }
 }
 
+/* A day with someone booked on the month calendar (components/today/MonthCalendar.tsx): a soft ring
+   breathes around it, in the day's own colour. The number stays still. */
+.day-booked {
+  position: relative;
+}
+.day-booked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid currentColor;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: day-pulse 2s ease-in-out infinite;
+}
+@keyframes day-pulse {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.05);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-booked::after {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
 /* Theme-following logo (components/site/Logo.tsx). */
 .logo-on-dark {
   display: none;
