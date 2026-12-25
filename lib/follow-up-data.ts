@@ -12,6 +12,7 @@ import { cameBack, currentDropId, followUps, type FollowUp, type FollowUpMark, t
 import { getLoyalty, loyaltyLive, waitingRewards } from "./loyalty-data";
 import { AFTERCARE_MAX, readyTips } from "./aftercare";
 import { plusUnlocked } from "./plus";
+import { dbReviewedVisits } from "./reviews-db";
 import { createClient } from "./supabase/server";
 import { siteUrl } from "./supabase/env";
 import type { Business, SessionUser } from "./types";
@@ -78,12 +79,13 @@ export interface FollowUpPage {
 export async function getFollowUp(user: Owner, b: Business, now = new Date(), clientsIn?: Client[]): Promise<FollowUpPage> {
   const empty: FollowUpPage = { items: [], cameBack: { sent: 0, came: 0 }, backOffer: null, services: [], loyaltyOn: false, aftercare: [] };
   if (user.role !== "owner") return empty;
-  const [clients, x, loyalty, drops, starts] = await Promise.all([
+  const [clients, x, loyalty, drops, starts, reviewed] = await Promise.all([
     clientsIn ? Promise.resolve(clientsIn) : getClients(user),
     extra(user, b),
     getLoyalty(user).catch(() => null),
     getDrops(user, now).catch(() => []),
     isDbId(b.id) ? dbBookingStarts(b.id).catch(() => []) : Promise.resolve([]),
+    isDbId(b.id) ? dbReviewedVisits(b.id).catch(() => undefined) : Promise.resolve(undefined),
   ]);
   const live = !!loyalty?.program && loyaltyLive(b, loyalty.program).live;
   let loyaltyIn: Parameters<typeof followUps>[0]["loyalty"] = null;
@@ -111,6 +113,7 @@ export async function getFollowUp(user: Owner, b: Business, now = new Date(), cl
     currentDrop: currentDropId(drops),
     aftercare: plusUnlocked(b) ? { own: x.aftercare } : null,
     starts,
+    reviewed,
     now,
   });
   return {

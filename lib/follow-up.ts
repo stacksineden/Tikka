@@ -16,16 +16,19 @@ import { templateCategory, type TemplateCategory } from "./templates";
 
 export type FollowUpKind = "started" | "claimed" | "expiring" | "aftercare" | "unused" | "friend" | "next_visit" | "review" | "due" | "card" | "back";
 
-/** Most pressing first: one row per person shows the first that fits. */
+/**
+ * Most pressing first: one row per person shows the first that fits. A review comes before aftercare
+ * (25 Dec 2026: owners ask people for reviews first, and aftercare was hiding it); aftercare follows it.
+ */
 export const FOLLOW_UP_KINDS: { id: FollowUpKind; label: string }[] = [
   { id: "started", label: "Didn't finish booking" },
   { id: "claimed", label: "Claimed today" },
   { id: "expiring", label: "Runs out tomorrow" },
+  { id: "review", label: "Ask for a review" },
   { id: "aftercare", label: "Aftercare" },
   { id: "unused", label: "Hasn't come in yet" },
   { id: "friend", label: "Sent you a friend" },
   { id: "next_visit", label: "Next-visit reward waiting" },
-  { id: "review", label: "Ask for a review" },
   { id: "due", label: "Due back" },
   { id: "card", label: "Loyalty card not sent" },
   { id: "back", label: "Haven't been back" },
@@ -124,6 +127,8 @@ export interface FollowUpInput {
   aftercare?: { own: Record<string, string> } | null;
   /** Gave their details on the page and didn't finish booking, in the last 7 days (lib/booking-starts.ts). */
   starts?: BookingStart[];
+  /** Visits whose review is already in (booking or claim ids): never asked again. */
+  reviewed?: Set<string>;
   now: Date;
 }
 
@@ -301,7 +306,7 @@ export function followUps(input: FollowUpInput): FollowUp[] {
     }
     // A booked visit they came to, not long ago: the pass takes their review.
     const v = c.history.find((h) => h.kind === "booking" && (h.status === "came" || h.status === "paid") && h.passToken && new Date(h.at).getTime() <= now.getTime());
-    if (v && c.lastVisit && dayOf(c.lastVisit) === dayOf(v.at) && now.getTime() - new Date(v.at).getTime() <= REVIEW_ASK_DAYS * DAY && v.bookingId && !isMarked(phone, "review", v.bookingId))
+    if (v && c.lastVisit && dayOf(c.lastVisit) === dayOf(v.at) && now.getTime() - new Date(v.at).getTime() <= REVIEW_ASK_DAYS * DAY && v.bookingId && !input.reviewed?.has(v.bookingId) && !(v.claimId && input.reviewed?.has(v.claimId)) && !isMarked(phone, "review", v.bookingId))
       found.push({ kind: "review", ref: v.bookingId, why: `${v.title} · ${shortDate(v.at)}`, message: reviewAskMessage(biz, { firstName: name, service: v.title }, v.passToken!) });
 
     // Due back: their usual gap since the last visit has passed, nothing booked, nothing owed.

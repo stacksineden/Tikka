@@ -268,7 +268,7 @@ export function jobs(input: JobsInput): Job[] {
     out.push({
       id: `follow_up:${f.kind}:${f.phone}:${f.ref}`,
       kind: "follow_up",
-      title: f.kind === "card" ? `Send ${first(f.name)} their loyalty card` : f.kind === "aftercare" ? `Send ${first(f.name)} aftercare tips` : `Message ${first(f.name)}`,
+      title: f.kind === "card" ? `Send ${first(f.name)} their loyalty card` : f.kind === "review" ? `Ask ${first(f.name)} for a review` : f.kind === "aftercare" ? `Send ${first(f.name)} aftercare tips` : `Message ${first(f.name)}`,
       detail: f.why,
       phone: f.phone,
       message: f.message || undefined,
