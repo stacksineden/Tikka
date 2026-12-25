@@ -9,7 +9,7 @@ import { watInstant, watParts } from "@/lib/bookings";
 import { getClients } from "@/lib/clients-data";
 import { nameFor, namesByPhone } from "@/lib/clients";
 import { getFollowUp } from "@/lib/follow-up-data";
-import { currentDropId, kindLabel } from "@/lib/follow-up";
+import { currentDropId } from "@/lib/follow-up";
 import { getLedger } from "@/lib/ledger-data";
 import { getDrops, isDbId } from "@/lib/data";
 import { depositsOf, moneyBetween, owedList, weekStart } from "@/lib/ledger";
@@ -21,6 +21,7 @@ import { getJobMarks } from "@/lib/jobs-data";
 import { plusUnlocked } from "@/lib/plus";
 import { setupJobs } from "@/lib/spark-setup";
 import { getSavedReplies } from "@/lib/spark-replies-data";
+import { sparkPeople } from "@/lib/spark-people";
 import type { SparkFacts, SparkPerson } from "@/lib/spark";
 import type { Business, SessionUser } from "@/lib/types";
 
@@ -33,47 +34,37 @@ const EXAMPLE_PEOPLE: SparkPerson[] = [
     phone: "08000000101",
     why: "Due back · soft glam 5 weeks ago",
     rank: 1,
+    ask: { words: "It's been 5 weeks since your soft glam, so you might be due for the next one." },
   },
   {
     name: "Ngozi Eze",
     phone: "08000000102",
     why: "Hasn't used their Tikka · Free lash refill",
     rank: 2,
-    offer: "free lash refill",
+    ask: { words: "You still have a free lash refill with us." },
   },
   {
     name: "Halima Bello",
     phone: "08000000103",
-    why: "Asked you to tell her when a time opens",
+    why: "Birthday next week · 3 visits",
     rank: 2,
+    ask: { words: "Your birthday is coming up 🎉 Come and treat yourself." },
   },
   {
     name: "Ifeoma Obi",
     phone: "08000000104",
     why: "One visit from a free soft glam on her loyalty card",
     rank: 3,
+    ask: { words: "You're one visit away from a free soft glam." },
   },
   {
     name: "Ruth Okon",
     phone: "08000000105",
     why: "4 visits · last one 9 weeks ago",
     rank: 4,
+    ask: { words: "It's been a while since your last visit, how are you?" },
   },
 ];
-/** Follow up's reasons, most worth a free time first. */
-const RANK: Record<string, number> = {
-  started: 0,
-  due: 1,
-  next_visit: 2,
-  expiring: 2,
-  unused: 2,
-  friend: 3,
-  back: 4,
-  claimed: 5,
-  card: 6,
-  review: 9,
-};
-
 export async function getSparkFacts(
   user: SessionUser,
   business: Business,
@@ -117,65 +108,14 @@ export async function getSparkFacts(
     getJobMarks(user, business).catch(() => []),
   ]);
 
-  // Who to ask for a free time: Follow up's people, then open Tikkas and regulars not back lately.
-  const people: SparkPerson[] = [];
-  const seen = new Set<string>();
-  const upcoming = new Set(
-    bookings
-      .filter((b) => b.status === "booked" && b.phone)
-      .map((b) => b.phone),
-  );
-  for (const f of followUp?.items ?? []) {
-    if (
-      !f.phone ||
-      seen.has(f.phone) ||
-      upcoming.has(f.phone) ||
-      f.kind === "review" ||
-      f.kind === "card"
-    )
-      continue;
-    seen.add(f.phone);
-    people.push({
-      name: f.name,
-      phone: f.phone,
-      why: `${kindLabel(f.kind)} · ${f.why}`,
-      rank: RANK[f.kind] ?? 7,
-    });
-  }
-  for (const c of clients) {
-    if (
-      !c.phone ||
-      seen.has(c.phone) ||
-      upcoming.has(c.phone) ||
-      c.owedKobo > 0
-    )
-      continue;
-    if (c.openTikka && !c.openTikka.booked && !!currentDrop && c.openTikka.dropId === currentDrop) {
-      seen.add(c.phone);
-      people.push({
-        name: c.name,
-        phone: c.phone,
-        why: `Hasn't used their Tikka · ${c.openTikka.reward}`,
-        rank: 2,
-        offer: c.openTikka.reward.toLowerCase(),
-      });
-    } else if (
-      c.visits >= 2 &&
-      c.lastVisit &&
-      now.getTime() - new Date(c.lastVisit).getTime() > 35 * DAY
-    ) {
-      seen.add(c.phone);
-      const weeks = Math.round(
-        (now.getTime() - new Date(c.lastVisit).getTime()) / (7 * DAY),
-      );
-      people.push({
-        name: c.name,
-        phone: c.phone,
-        why: `${c.visits} visits · last one ${weeks} weeks ago`,
-        rank: 4,
-      });
-    }
-  }
+  // Who to ask for a free time, and why now (lib/spark-people.ts).
+  const people = sparkPeople({
+    followUps: followUp?.items ?? [],
+    clients,
+    upcoming: new Set(bookings.filter((b) => b.status === "booked" && b.phone).map((b) => b.phone)),
+    currentDrop,
+    now,
+  });
 
   // The demo's sample day has few past customers: made-up ones show what Spark picks (labelled as examples).
   const examplePeople = !isDbId(business.id) && people.length < 3;

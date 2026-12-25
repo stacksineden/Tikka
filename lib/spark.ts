@@ -45,8 +45,18 @@ export interface SparkPerson {
   why: string;
   /** How sure a fit: lower first. */
   rank: number;
-  /** Something only they would get, in the owner's words ("your free edge tidy"), for the message. */
-  offer?: string;
+  /** Why now, said to them, for the message (lib/follow-up.ts, lib/spark-people.ts). */
+  ask?: SlotAsk;
+}
+
+/** The reason to come in, in the owner's voice, for a message about one free time. */
+export interface SlotAsk {
+  /** "It's been 4 weeks since your classic lashes, so you might be due for the next one." */
+  words: string;
+  /** Its last day (YYYY-MM-DD), when it runs out: never said for a time after it. */
+  until?: string;
+  /** The card's link token, so booking from the message uses the reward. */
+  tikka?: string;
 }
 
 export interface SparkFacts {
@@ -274,8 +284,10 @@ export function slotMessage(
   f: Pick<SparkFacts, "business" | "link" | "now">,
 ): string {
   const when = `${dayName(g.day, dayKey(f.now))} at ${shortTime(g.from)}`;
-  const lead = p.offer ? `Your ${p.offer} is still waiting. ` : "";
-  return `Hi ${first(p.name)}, it's ${f.business}. ${lead}I have ${when} free. Shall I book you in?\nOr pick a time here: ${f.link}`;
+  // A reward that runs out before the free time isn't promised for it.
+  const ask = p.ask && !(p.ask.until && p.ask.until < g.day) ? p.ask : undefined;
+  const lead = ask ? `${ask.words} ` : "";
+  return `Hi ${first(p.name)}, it's ${f.business}. ${lead}I have ${when} free. Shall I book you in?\nOr pick a time here: ${f.link}${ask?.tikka ? `?tikka=${encodeURIComponent(ask.tikka)}` : ""}`;
 }
 
 /** The morning brief at the top of Spark: what today holds, in one breath, and what Spark found. */

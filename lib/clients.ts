@@ -473,6 +473,16 @@ export function birthdaysThisMonth(clients: Client[], now: Date): Client[] {
     });
 }
 
+/** Days from today ("YYYY-MM-DD") to the next birthday ("MM-DD"), 0 on the day. 29 February is kept on the 28th in other years. */
+export function daysToBirthday(birthday: string, today: string): number {
+  const at = (y: number) => {
+    const leap = new Date(Date.UTC(y, 1, 29)).getUTCMonth() === 1;
+    return Date.parse(`${y}-${birthday === "02-29" && !leap ? "02-28" : birthday}T12:00:00Z`);
+  };
+  const y = Number(today.slice(0, 4)), t = Date.parse(`${today}T12:00:00Z`);
+  return Math.round(((at(y) >= t ? at(y) : at(y + 1)) - t) / 86_400_000);
+}
+
 /** Claimed a Tikka but never came in (no visit at all) and nothing booked: newest claim first. */
 export function claimedNeverCame(clients: Client[]): Client[] {
   const lastClaim = (c: Client) => c.history.find((h) => h.kind === "tikka")?.at ?? "";

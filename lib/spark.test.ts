@@ -77,7 +77,7 @@ const facts = (over: Partial<SparkFacts> = {}): SparkFacts => ({
       phone: "08031110005",
       why: "Hasn't used their Tikka · Free edge tidy",
       rank: 2,
-      offer: "free edge tidy",
+      ask: { words: "You still have a free edge tidy with us.", until: "2026-12-20", tikka: "tok1" },
     },
   ],
   money: {
@@ -125,8 +125,19 @@ describe("the brief and the lists", () => {
     expect(first.title).toBe("Tomorrow 1pm–6pm is empty");
     expect(first.rows.map((x) => x.name)).toEqual(["Kemi", "Ngozi"]);
     expect(first.rows[1].message).toContain(
-      "Your free edge tidy is still waiting. I have tomorrow at 1pm free.",
+      "You still have a free edge tidy with us. I have tomorrow at 1pm free.",
     );
+    expect(first.rows[1].message).toContain("usetikka.com/toyin?tikka=tok1");
+  });
+
+  it("never promises a reward for a time after it runs out", () => {
+    const f = facts();
+    f.people = [{ ...f.people[1], ask: { words: "You still have a free edge tidy with us.", until: "2026-12-17", tikka: "tok1" } }];
+    const c = fillSlots(f).cards[0];
+    const m = c.kind === "gap" ? c.rows[0].message! : "";
+    expect(m).toContain("I have tomorrow at 1pm free.");
+    expect(m).not.toContain("edge tidy");
+    expect(m).not.toContain("tok1");
   });
 });
 
