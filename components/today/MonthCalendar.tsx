@@ -1,7 +1,8 @@
 "use client";
 
 // NEW DIRECTION: "See my calendar". A month at a glance: which days are full, which have free
-// times, which are closed, and how many customers each day has. Days with someone booked pulse gently.
+// times, which are closed, and how many customers each day has. Days with someone booked are solid
+// blocks that pulse, so they stand out at a glance.
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
@@ -58,9 +59,10 @@ export function MonthCalendar({ days, todayKey }: { days: MonthDay[]; todayKey: 
           const key = `${month}-${String(k + 1).padStart(2, "0")}`;
           const d = byKey.get(key);
           const state = d?.state ?? (key < todayKey ? "past" : "closed");
-          const tone =
-            state === "full" ? "bg-gold-soft text-gold-text" : state === "free" ? "bg-success-soft text-success" : state === "closed" ? "bg-surface-sunken text-ink-muted" : "text-ink-muted/50";
           const booked = !!d && d.bookings > 0 && state !== "past";
+          const tone = booked
+            ? "bg-brand text-on-brand"
+            : state === "full" ? "bg-gold-soft text-gold-text" : state === "free" ? "bg-success-soft text-success" : state === "closed" ? "bg-surface-sunken text-ink-muted" : "text-ink-muted/50";
           return (
             <div
               key={key}
@@ -68,12 +70,15 @@ export function MonthCalendar({ days, todayKey }: { days: MonthDay[]; todayKey: 
               aria-label={`${k + 1}: ${state === "full" ? "full" : state === "free" ? "free times" : state === "closed" ? "closed" : "past"}${d?.bookings ? `, ${d.bookings} booked` : ""}`}
             >
               {k + 1}
-              {booked && <small className="text-[10px] font-semibold">{d.bookings} in</small>}
+              {booked && <small className="text-[11px] leading-3 font-semibold whitespace-nowrap">{d.bookings} {state === "full" ? "· full" : "in"}</small>}
             </div>
           );
         })}
       </div>
       <div className="text-caption flex flex-wrap gap-x-4 gap-y-1 text-ink-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <i className="size-3 rounded-sm bg-brand" aria-hidden="true" /> Someone is booked
+        </span>
         <span className="inline-flex items-center gap-1.5">
           <i className="size-3 rounded-sm bg-success-soft" aria-hidden="true" /> Free times
         </span>
@@ -82,9 +87,6 @@ export function MonthCalendar({ days, todayKey }: { days: MonthDay[]; todayKey: 
         </span>
         <span className="inline-flex items-center gap-1.5">
           <i className="size-3 rounded-sm bg-surface-sunken" aria-hidden="true" /> Closed
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <i className="day-booked size-3 rounded-sm" aria-hidden="true" /> Someone is booked
         </span>
       </div>
     </section>

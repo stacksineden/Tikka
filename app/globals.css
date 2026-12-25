@@ -366,35 +366,43 @@
   }
 }
 
-/* A day with someone booked on the month calendar (components/today/MonthCalendar.tsx): a soft ring
-   breathes around it, in the day's own colour. The number stays still. */
+/* A day with someone booked on the month calendar (components/today/MonthCalendar.tsx): a solid block
+   that swells a little while a halo spreads out from it. */
 .day-booked {
   position: relative;
+  z-index: 1;
+  animation: day-swell 1.8s ease-in-out infinite;
 }
 .day-booked::after {
   content: "";
   position: absolute;
   inset: 0;
-  border: 2px solid currentColor;
+  z-index: -1;
   border-radius: inherit;
+  background: var(--brand);
   pointer-events: none;
-  animation: day-pulse 2s ease-in-out infinite;
+  animation: day-halo 1.8s ease-out infinite;
 }
-@keyframes day-pulse {
-  0%,
-  100% {
-    opacity: 0.2;
-    transform: scale(0.94);
-  }
+@keyframes day-swell {
   50% {
-    opacity: 0.9;
-    transform: scale(1.05);
+    transform: scale(1.07);
+  }
+}
+@keyframes day-halo {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .day-booked,
   .day-booked::after {
     animation: none;
-    opacity: 0.6;
   }
 }
 
