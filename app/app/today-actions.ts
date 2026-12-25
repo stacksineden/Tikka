@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { addBooking, addToBooking, depositLinkOptions, getBookings, markBooking, seedDemoDay, setBookingPeople, setBookingPrice } from "@/lib/bookings-data";
 import { cleanPeople, groupWords } from "@/lib/group";
 import { bookingBill } from "@/lib/bill";
-import { normalizeNgPhone } from "@/lib/setup";
+import { typedPhone } from "@/lib/phone";
 import { PROBLEM_TEXT, todayKey, watInstant, watParts } from "@/lib/bookings";
 import { dbCloseVisit, type DepositLinkOption } from "@/lib/bookings-db";
 import type { BookingChoice } from "@/lib/booking-price";
@@ -288,7 +288,7 @@ export async function hereNowAction(input: {
   if (!user) return { ok: false, error: "That didn't work. Try again." };
   const people = cleanPeople(input.people);
   const name = String(input.name ?? "").trim().slice(0, 30);
-  const phone = normalizeNgPhone(String(input.phone ?? ""));
+  const phone = typedPhone(String(input.phone ?? ""));
   if (name.length < 2 || !phone) return { ok: false, error: "Add their name and WhatsApp number first." };
   const each = Math.round(Number(input.totalNaira));
   const total = each * people;

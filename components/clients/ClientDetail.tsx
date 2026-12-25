@@ -12,6 +12,7 @@ import { PayLinkSheet } from "@/components/payments/PayLinkSheet";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/today/DayRow";
 import { formatPhone, joinLabel, payLinkReasons, phoneKey, relativeDay, tikkaUseBy, type Client } from "@/lib/clients";
+import { PHONE_HINT } from "@/lib/phone";
 import { AlreadyPaidSheet } from "@/components/clients/AlreadyPaidSheet";
 import { watParts } from "@/lib/bookings";
 import { PastVisitSheet, type LoyaltyRule } from "./PastVisitSheet";
@@ -518,7 +519,7 @@ function AddNumber({ c }: { c: Client }) {
       <h2 className="text-title">Add their WhatsApp number</h2>
       <p className="text-body">{c.name} was saved without one, so you can&apos;t message them or send a receipt. Ask next time they come, or add it now.</p>
       <input aria-label={`${c.name}'s WhatsApp number`} className="input h-12" inputMode="tel" value={phone} onChange={(e) => (setPhone(e.target.value), setError(""))} placeholder="e.g. 0803 123 4567" autoComplete="off" />
-      {phone.trim() && !ok && <p className="text-caption text-ink-muted">Type a Nigerian number, like 0803 123 4567.</p>}
+      {phone.trim() && !ok && <p className="text-caption text-ink-muted">{PHONE_HINT}</p>}
       <button
         type="button"
         className="btn rounded-pill justify-self-start"

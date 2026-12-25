@@ -33,7 +33,7 @@ export type QuoteRequestProblem = "bad_name" | "bad_phone" | "bad_day" | "bad_pe
 
 export const QUOTE_REQUEST_PROBLEM_TEXT: Record<QuoteRequestProblem | "error" | "slow_down", string> = {
   bad_name: "Add your name.",
-  bad_phone: "Add your WhatsApp number, like 0803 123 4567.",
+  bad_phone: "Add your WhatsApp number, like 0803 123 4567, or with + and the country code, like +44.",
   bad_day: "Pick a day from today on, or tick Not sure yet.",
   bad_people: "How many people? 1 to 50.",
   too_many: "You've already asked for 3 quotes here. They'll message you on WhatsApp.",

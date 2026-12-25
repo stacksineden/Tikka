@@ -4,6 +4,7 @@
 
 import { PeopleField } from "@/components/bookings/PeopleField";
 import { groupSum } from "@/lib/group";
+import { PHONE_HINT } from "@/lib/phone";
 import { useOneName } from "@/components/clients/OneName";
 import {
   CalendarDays,
@@ -805,7 +806,7 @@ function BookSheet({ packages, services, customers, friendThanks, owed, upcoming
           <div>
             <input aria-label="Their WhatsApp number" className="input h-12" value={phone} onChange={(e) => (setPhone(e.target.value), oneName.fillFrom(e.target.value))} inputMode="tel" placeholder="Their WhatsApp number" autoComplete="off" />
             <p className="text-caption mt-1.5 text-ink-muted">
-              {phone.trim() && !phoneKey(phone) ? "Type a Nigerian number, like 0803 123 4567." : "Like 0803 123 4567. For receipts, reminders and your next offer."}
+              {phone.trim() && !phoneKey(phone) ? PHONE_HINT : "Like 0803 123 4567. For receipts, reminders and your next offer."}
             </p>
           </div>
         )}

@@ -11,7 +11,7 @@ import { cleanPeople } from "@/lib/group";
 import { getSessionUser } from "@/lib/session";
 import { dbSaveDepositSettings, type DepositLinkOption } from "@/lib/bookings-db";
 import { getBusiness, isDbId } from "@/lib/data";
-import { normalizeNgPhone } from "@/lib/setup";
+import { typedPhone } from "@/lib/phone";
 import { firstName } from "@/lib/claim";
 import { dbCreateDepositLink } from "@/lib/paylinks-db";
 import { createDemoPayLink } from "@/lib/paylinks-demo";
@@ -125,7 +125,7 @@ export async function addBookingAction(input: {
   const name = firstName(String(input.name ?? ""));
   // Every customer has a WhatsApp number; a booking for a Tikka brings the claimer's.
   const raw = String(input.phone ?? "").trim();
-  const phone = raw ? normalizeNgPhone(raw) : null;
+  const phone = raw ? typedPhone(raw) : null;
   if ((raw || !input.claimId) && !phone) return { kind: "bad_phone" };
   if (!name && !input.claimId) return { kind: "bad_name" };
   const deposit = Math.round(Number(input.depositNaira) || 0);

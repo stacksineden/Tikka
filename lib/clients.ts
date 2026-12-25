@@ -6,6 +6,7 @@
 import { dayLabel, watParts, type Booking } from "./bookings";
 import type { PayMethod, Sale } from "./ledger";
 import { owedOf, paidOf } from "./ledger";
+import { phoneKey } from "./phone";
 
 export interface ClientVisit {
   at: string;
@@ -132,13 +133,7 @@ export interface TikkaClaim {
   dropId?: string;
 }
 
-/** "+2348031234567" for any way a Nigerian number is written; null when it isn't one. */
-export function phoneKey(phone: string | undefined): string | null {
-  let d = (phone ?? "").replace(/\D/g, "");
-  if (d.startsWith("234")) d = d.slice(3);
-  if (d.startsWith("0")) d = d.slice(1);
-  return d.length === 10 ? `+234${d}` : null;
-}
+export { phoneKey };
 
 /** The key of a customer saved without a number: their name, lower-cased. */
 export const nameKey = (name: string) => `name:${name.trim().toLowerCase().replace(/\s+/g, " ")}`;
@@ -380,10 +375,10 @@ export function payReasonNote(r: PayReason): string {
   return "";
 }
 
-/** "+2348031110017" → "0803 111 0017", how owners write numbers. */
+/** "+2348031110017" → "0803 111 0017", how owners write numbers; another country's keeps its +. */
 export function formatPhone(e164: string | undefined): string {
   const k = phoneKey(e164);
-  if (!k) return e164 ?? "";
+  if (!k?.startsWith("+234")) return k ?? e164 ?? "";
   const d = "0" + k.slice(4);
   return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
 }
@@ -442,7 +437,8 @@ export function matchesSearch(c: { name: string; phone?: string }, q: string): b
   if (d.length < 3 || !c.phone) return false;
   if (d.startsWith("234")) d = d.slice(3);
   if (d.startsWith("0")) d = d.slice(1);
-  return c.phone.replace(/\D/g, "").slice(3).includes(d);
+  const mine = c.phone.replace(/\D/g, "");
+  return (c.phone.startsWith("+234") ? mine.slice(3) : mine).includes(d);
 }
 
 // "Bring them back" (docs/PLAN_DEC_2026.md, Step 9; Tikka Plus): three lists of people worth a

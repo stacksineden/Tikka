@@ -8,7 +8,7 @@ import { Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { naira } from "@/lib/format";
 import { BUY_PROBLEM_TEXT, monthsWord, packageService, visitsWord, type PageOffer } from "@/lib/packages";
-import { normalizeNgPhone } from "@/lib/setup";
+import { typedPhone } from "@/lib/phone";
 import type { SheetTheme } from "@/lib/sheet-theme";
 
 export function BuyPackageSheet({ slug, business, offers, theme, whatsapp }: { slug: string; business: string; offers: PageOffer[]; theme: SheetTheme; whatsapp: string | null }) {
@@ -42,7 +42,7 @@ export function BuyPackageSheet({ slug, business, offers, theme, whatsapp }: { s
     e.preventDefault();
     if (!offer || busy) return;
     if (name.trim().length < 2) return setProblem("bad_name");
-    if (!normalizeNgPhone(phone)) return setProblem("bad_phone");
+    if (!typedPhone(phone)) return setProblem("bad_phone");
     setBusy(true);
     setProblem("");
     try {

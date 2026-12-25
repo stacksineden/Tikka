@@ -2,6 +2,7 @@
 
 import { checkBrandColor, normalizeHex } from "./color";
 import { CATEGORIES, STATE_NAMES } from "./nigeria";
+import { normalizeNgPhone } from "./phone";
 import { isSocial, parseSocial, SOCIAL_NAME } from "./social";
 import type { ActionKind, Business, CardBackground, OpeningHours } from "./types";
 
@@ -71,13 +72,7 @@ export function prefixAlternatives(name: string, taken: Set<string>, count = 3):
   return out;
 }
 
-/** Nigerian mobile numbers to E.164: 0803 000 0000, 803…, +234 803… → +2348030000000. */
-export function normalizeNgPhone(input: string): string | null {
-  let d = input.replace(/\D/g, "");
-  if (d.startsWith("234")) d = d.slice(3);
-  if (d.startsWith("0")) d = d.slice(1);
-  return /^[789][01]\d{8}$/.test(d) ? "+234" + d : null;
-}
+export { normalizeNgPhone };
 
 export function formatNgPhone(e164: string): string {
   const d = e164.replace(/^\+234/, "0");

@@ -6,11 +6,12 @@ import { BadgeCheck, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { CIRCLE_LIMITS, DOES_IDEAS } from "@/lib/circle";
+import { PHONE_HINT } from "@/lib/phone";
 
 const PROBLEM: Record<string, string> = {
   bad_name: "Type your name.",
   bad_does: "Say what you do, like Gele.",
-  bad_phone: "Type a Nigerian number, like 0803 123 4567.",
+  bad_phone: PHONE_HINT,
   own: "This is your own circle. Send the link to the people you work with.",
   closed: "This circle isn't taking new people right now.",
   not_found: "This link has changed. Ask for the new one.",

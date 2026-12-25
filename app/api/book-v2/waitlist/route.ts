@@ -6,7 +6,7 @@ import { firstName, VISITOR_COOKIE } from "@/lib/claim";
 import { getBusinessBySlug, isDbId } from "@/lib/data";
 import { tooMany } from "@/lib/rate-limit";
 import { demoAllowed } from "@/lib/session";
-import { normalizeNgPhone } from "@/lib/setup";
+import { typedPhone } from "@/lib/phone";
 
 // "Join the waitlist" on a full day. Real businesses (docs/DB_MOVE.md step 3): rate-limited like
 // bookings, and join_waitlist() keeps one entry per number per day. Demo businesses: the demo store
@@ -17,7 +17,7 @@ const noStore = { "Cache-Control": "no-store" };
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { slug?: string; serviceId?: string; day?: string; name?: string; phone?: string } | null;
   const name = firstName(String(body?.name ?? ""));
-  const phone = normalizeNgPhone(String(body?.phone ?? ""));
+  const phone = typedPhone(String(body?.phone ?? ""));
   if (!body?.slug || !body.serviceId || !body.day) return NextResponse.json({ ok: false, reason: "not_found" }, { status: 400, headers: noStore });
   if (!name) return NextResponse.json({ ok: false, reason: "bad_name" }, { status: 400, headers: noStore });
   if (!phone) return NextResponse.json({ ok: false, reason: "bad_phone" }, { status: 400, headers: noStore });

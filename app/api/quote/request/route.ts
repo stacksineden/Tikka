@@ -5,7 +5,7 @@ import { VISITOR_COOKIE } from "@/lib/claim";
 import { sendQuoteRequestAlert } from "@/lib/push";
 import { requestQuote } from "@/lib/quote-requests-data";
 import { tooMany } from "@/lib/rate-limit";
-import { normalizeNgPhone } from "@/lib/setup";
+import { typedPhone } from "@/lib/phone";
 
 // A bride asks for a quote from the business page (lib/quote-requests.ts). It lands in the owner's
 // Quotes and their phone gets a web push. Rate-limited per visitor and IP.
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const slug = typeof body?.slug === "string" && /^[a-z0-9-]{2,60}$/.test(body.slug) ? body.slug : null;
   const service = typeof body?.service === "string" ? body.service.slice(0, 80) : "";
   if (!slug || !service) return fail("not_found", 400);
-  const phone = normalizeNgPhone(String(body?.phone ?? ""));
+  const phone = typedPhone(String(body?.phone ?? ""));
   if (!phone) return fail("bad_phone", 400);
   const people = body?.people === undefined || body.people === null || body.people === "" ? undefined : Number(body.people);
 
