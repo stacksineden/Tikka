@@ -29,27 +29,84 @@ export function plusDaysLeft(until: string | undefined, now = new Date()): numbe
   return Math.max(0, Math.ceil((new Date(until).getTime() - now.getTime()) / 86_400_000));
 }
 
+/** The two plans in one line, and the guarantee as it reads next to the price (26 Dec 2026). */
+export const PLUS_PROMISE = "Free gets you booked. Tikka Plus keeps you booked.";
+export const PLUS_GUARANTEE_SHORT = "Make \u20a625,000 back in your first month, or your next month is free.";
+
 /**
- * What Plus adds, in owners' words (the pricing page, the Plus page). Bring a friend and the top of
- * search still come with Plus but aren't pitched (frozen 17 Dec 2026, docs/PLAN_2027.md).
+ * What Tikka Plus adds, short enough to read at a glance (the pricing page, the Tikka Plus page,
+ * partners). The founder's list, 26 Dec 2026: features in a few words, never explained; the rest is in
+ * PLUS_COMPARE. The assistant is "Smart", not "AI", until real AI answers in it: people pay on this line.
  */
 export const PLUS_FEATURES = [
-  "Spark's full list every day: everyone worth a message, with the messages written, and Send all",
-  "Follow up: aftercare tips the morning after a visit, who's due back, who hasn't been in for a while, and who to ask for a review",
-  "Ready posts for your WhatsApp status and Instagram: your services and prices, free times this week, reviews and before and afters, in your own colours",
-  "A loyalty card and Bring a friend, so customers come back and bring others",
-  "Prepaid packages: customers pay once for many visits, before they come, and buy them on your page",
-  "As many drops as you like to bring in new customers, one at a time, with the results in naira",
-  "Money as a business manager: what you really kept, how it compares, the report for your accountant, and alerts at 8pm and on Sunday",
-  "Your best days and quiet days, and which services pay best for your time, with Spark finding people for the quiet ones",
-  "A business statement: up to 12 months of every payment and cost, day by day, to give your accountant, a bank or a lender",
-  "Your whole team: see who's doing each booking and who's free, and each person sees their own day",
-  "Team pay: what each person has earned from the jobs they did, added up for you",
-  "Where your page visitors come from",
-  "Room for 60 new photos and videos of your work every month",
-  "On the 3-month plan: your own web address, with no \u201cMade with Tikka\u201d",
-  "Help from Tikka's founder on WhatsApp",
+  "Smart business assistant",
+  "Customer follow-up that brings people back",
+  "Limited offers that bring new customers",
+  "Loyalty card",
+  "Bring a friend rewards",
+  "Prepaid packages",
+  "Booking page insights: see where your visitors come from",
+  "Photo and video delivery to customers",
+  "Profit, expenses and business reports",
+  "Staff schedules and pay",
+  "Vendor circle: team up on jobs or pass them on",
 ] as const;
+
+/** Included, not included, or a few words saying how much. */
+export type PlanCell = boolean | string;
+
+/** Compare Free and Tikka Plus: [what, Free, Tikka Plus]. Keep it true to docs/PLUS_PHASES.md. */
+export const PLUS_COMPARE: { title: string; rows: [string, PlanCell, PlanCell][] }[] = [
+  {
+    title: "Bookings",
+    rows: [
+      ["Booking website", true, true],
+      ["Online bookings and deposits", true, true],
+      ["No-show protection", true, true],
+      ["Quotes and instalments", true, true],
+      ["Instalment reminders", false, true],
+      ["Your own web address", false, "3-month plan"],
+    ],
+  },
+  {
+    title: "More customers",
+    rows: [
+      ["Customer list and reviews", true, true],
+      ["Smart business assistant", "Top 3 jobs a day", "Everything"],
+      ["Customer follow\u2011up", "In your top 3", "Everyone"],
+      ["Limited offers", false, "Unlimited"],
+      ["Loyalty card", false, true],
+      ["Bring a friend rewards", false, true],
+      ["Prepaid packages", false, true],
+      ["Ready posts and daily status", false, true],
+      ["Booking page insights", "This week\u2019s visits", "Visits and where from"],
+    ],
+  },
+  {
+    title: "Your work",
+    rows: [
+      ["Photos and videos on your page", "20", "60 new a month"],
+      ["Photo and video delivery", false, true],
+    ],
+  },
+  {
+    title: "Money",
+    rows: [
+      ["Money in, spent and owed", true, true],
+      ["Profit and monthly reports", false, true],
+      ["Statement for your accountant", false, true],
+      ["Best days and services", false, true],
+    ],
+  },
+  {
+    title: "Team",
+    rows: [
+      ["Staff members", "1", "Unlimited"],
+      ["Staff schedules and pay", false, true],
+      ["Vendor circle", false, true],
+    ],
+  },
+];
 
 /** The done-for-you setup (docs/PLAN_2027.md): ₦25,000 once, sold on WhatsApp through a Paystack
  * payment page, with the first 30 days of Tikka Plus. Not a database price: nothing in Tikka charges it. */

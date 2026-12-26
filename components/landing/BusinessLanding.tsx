@@ -47,7 +47,7 @@ export async function BusinessLanding() {
         <BizFeatures transfers={transfers} />
         <BizManager transfers={transfers} />
         <BizStories />
-        <BizPricing tiers={tiers} plusKobo={plusKobo} quarterKobo={quarterKobo} sale={sale} transfers={transfers} />
+        <BizPricing plusKobo={plusKobo} quarterKobo={quarterKobo} sale={sale} transfers={transfers} />
         <BizFaq tiers={tiers} plusKobo={plusKobo} quarterKobo={quarterKobo} transfers={transfers} />
         <StudioStrip />
         <BizFinal />
