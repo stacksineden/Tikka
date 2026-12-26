@@ -1,6 +1,11 @@
 "use client";
 
-import { Ban, CalendarPlus, Check, Clock, MoreHorizontal, MoveRight, Pencil, Plus, Trash2, Undo2, Star, UsersRound, UserX, Wallet } from "lucide-react";
+import { asDelivery, FilesLine } from "@/components/files/FilesLine";
+import { fileLink, SendFiles, type FilesBusiness } from "@/components/files/SendFiles";
+import { deliveryMessage, deliveryState } from "@/lib/client-files";
+import type { StoredDelivery } from "@/lib/client-files-data";
+import { filesApi } from "@/lib/file-upload";
+import { Ban, CalendarPlus, Check, Clock, Download, Images, MoreHorizontal, MoveRight, Pencil, Plus, Star, Trash2, Undo2, UserX, UsersRound, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
@@ -137,6 +142,7 @@ export function BookingsBoard({
   people = [],
   peopleLocked = false,
   passes,
+  files,
   ownDay = false,
 }: {
   /** Owners: the people who do the work (lib/staff-calendar.ts). Locked: Tikka Plus is over, so names only show. */
@@ -144,6 +150,8 @@ export function BookingsBoard({
   peopleLocked?: boolean;
   /** Jobs being passed to someone in the circle, a line each, by booking (lib/pass-job.ts). Unset: no passing. */
   passes?: Record<string, string>;
+  /** Finished photos and videos sent to customers, by booking (lib/client-files.ts). Unset: files can't be sent. */
+  files?: { sent: Record<string, StoredDelivery>; business: FilesBusiness };
   /** Staff looking at only their own bookings. */
   ownDay?: boolean;
   /** "Who sent them?": what a customer gets for sending a friend, while loyalty has one; else null. */
@@ -179,7 +187,7 @@ export function BookingsBoard({
   };
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "when" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "payment"; b: Booking } | { kind: "more"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "travel"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(prefill || openAdd ? { kind: "add" } : null);
+  const [sheet, setSheet] = useState<null | { kind: "add" } | { kind: "when" } | { kind: "block" } | { kind: "move"; b: Booking } | { kind: "cancel"; b: Booking } | { kind: "deposit"; b: Booking } | { kind: "payment"; b: Booking } | { kind: "more"; b: Booking } | { kind: "files"; b: Booking } | { kind: "unfile"; b: Booking } | { kind: "addbill"; b: Booking } | { kind: "take"; x: DayItem; later: boolean } | { kind: "total"; b: Booking } | { kind: "travel"; b: Booking } | { kind: "tell"; title: string; href: string | null; note?: string; cta?: string } | { kind: "link"; url: string; kobo: number; note: string; first: string; phone?: string; title: string }>(prefill || openAdd ? { kind: "add" } : null);
   // Pages stay alive between visits, so "Another time" from Today opens the form on every visit, not only the first.
   const [addAsked, setAddAsked] = useState(openAdd);
   if (openAdd !== addAsked) {
@@ -282,6 +290,7 @@ export function BookingsBoard({
                 <UsersRound size={16} aria-hidden="true" /> {passes[b.id]}
               </Link>
             )}
+            {files?.sent[b.id] && <FilesLine d={files.sent[b.id]} name={b.firstName} what={b.service} phone={b.phone} business={businessName} now={now} onOpen={() => setSheet({ kind: "files", b })} />}
             {/* Paid in parts: the next payment and its date (lib/quote-parts.ts). */}
             {bill && !settled && b.plan && !b.paidInFull && (b.status === "booked" || b.status === "arrived") && nextPay && (
               <p className={`text-caption ${nextPay.includes(" was due ") ? "font-semibold text-danger" : "text-ink-muted"}`}>{nextPay}</p>
@@ -639,6 +648,40 @@ export function BookingsBoard({
                         {passes[b.id] ? "See who you're passing it to" : "Pass this job to someone"}
                       </Link>
                     )}
+                    {/* Their finished photos and videos, in one link (docs/FILE_DELIVERY.md). */}
+                    {files &&
+                      (() => {
+                        const d = files.sent[b.id];
+                        const live = d?.sentAt && deliveryState({ sentAt: d.sentAt, deletedAt: d.deletedAt }, now) !== "gone" ? d : null;
+                        return (
+                          <>
+                            {!live && (b.status === "booked" || b.status === "arrived") && (
+                              <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "files", b })}>
+                                <Images size={18} aria-hidden="true" />
+                                {d?.sentAt ? "Send their files again" : "Send their files"}
+                              </button>
+                            )}
+                            {live && b.phone && (
+                              <a className="btn btn-secondary min-h-12 justify-start" href={whatsappLink(b.phone, deliveryMessage(asDelivery(live, b.firstName, b.service), businessName, fileLink(live.token)))} target="_blank" rel="noopener noreferrer" onClick={() => setTimeout(() => setSheet(null), 0)}>
+                                <Images size={18} aria-hidden="true" />
+                                Send their files link again
+                              </a>
+                            )}
+                            {live && (
+                              <>
+                                <a className="btn btn-secondary min-h-12 justify-start" href={`/f/${live.token}`} target="_blank" rel="noopener noreferrer">
+                                  <Download size={18} aria-hidden="true" />
+                                  See what {b.firstName} sees
+                                </a>
+                                <button type="button" className="btn btn-ghost min-h-12 justify-start text-danger" onClick={() => go({ kind: "unfile", b })}>
+                                  <Trash2 size={18} aria-hidden="true" />
+                                  Delete their files
+                                </button>
+                              </>
+                            )}
+                          </>
+                        );
+                      })()}
                     {b.status === "booked" && canMark(b, "no_show", now) && (
                       <button type="button" className="btn btn-secondary min-h-12 justify-start" disabled={pending} onClick={() => act(() => markBookingAction(b.id, "no_show"), "no_show", () => setSheet(null))}>
                         <UserX size={18} aria-hidden="true" />
@@ -664,6 +707,33 @@ export function BookingsBoard({
                 );
               })()}
           </Sheet>
+
+          <Sheet open={sheet?.kind === "unfile"} onClose={() => setSheet(null)} title="Delete their files?" sub={sheet?.kind === "unfile" ? `${sheet.b.firstName} · ${sheet.b.service}` : undefined}>
+            {sheet?.kind === "unfile" && (
+              <div className="mt-4 grid gap-3">
+                <p className="text-body">
+                  {sheet.b.firstName}&apos;s link stops working and the files are deleted for good. What you added to your page stays.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-lg w-full"
+                  disabled={pending}
+                  onClick={() => act(() => filesApi<{ kind: string }>({ do: "delete", id: files!.sent[sheet.b.id].id }).catch(() => ({ kind: "error" })), "ok", () => setSheet(null))}
+                >
+                  {pending ? "Deleting…" : "Delete them"}
+                </button>
+                <button type="button" className="btn btn-ghost min-h-11 w-full" onClick={() => setSheet(null)}>
+                  Keep them
+                </button>
+                <p role="alert" className="text-caption text-danger empty:hidden">
+                  {error}
+                </p>
+              </div>
+            )}
+          </Sheet>
+          {sheet?.kind === "files" && files && (
+            <SendFiles key={sheet.b.id} booking={{ id: sheet.b.id, name: sheet.b.firstName, what: sheet.b.service, phone: sheet.b.phone, online: sheet.b.source !== "owner" }} business={files.business} onClose={() => setSheet(null)} />
+          )}
 
           <Sheet open={sheet?.kind === "total"} onClose={() => setSheet(null)} title="Change total" sub={sheet?.kind === "total" ? `${sheet.b.firstName} · ${sheet.b.service}` : undefined}>
             {sheet?.kind === "total" && (

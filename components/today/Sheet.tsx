@@ -3,8 +3,9 @@
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-/** A bottom sheet (a modal dialog): tap outside or the X to close. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+/** A bottom sheet (a modal dialog): tap outside or the X to close. `wide` makes it a large window in
+ *  the middle of the screen on a computer. */
+export function Sheet({ title, onClose, wide = false, children }: { title: string; onClose: () => void; wide?: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   // Closes we made ourselves, not the person: each fires one "close" event that mustn't report back.
   const quiet = useRef(0);
@@ -34,10 +35,10 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         if (e.target === e.currentTarget) onClose();
       }}
       aria-label={title}
-      className="sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 sm:mx-auto sm:max-w-[480px]"
+      className={`sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 sm:mx-auto sm:max-w-[480px] ${wide ? "lg:!my-auto lg:!inset-0 lg:!h-fit lg:max-w-[960px]" : ""}`}
     >
-      <div className="grid max-h-[88dvh] auto-rows-max gap-4 overflow-y-auto rounded-t-[24px] bg-surface px-4 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] text-ink">
-        <div className="mx-auto h-1 w-10 rounded-pill bg-line-strong/40" aria-hidden="true" />
+      <div className={`grid max-h-[88dvh] auto-rows-max gap-4 overflow-y-auto rounded-t-[24px] bg-surface px-4 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] text-ink ${wide ? "lg:rounded-[24px] lg:px-8 lg:pb-8" : ""}`}>
+        <div className={`mx-auto h-1 w-10 rounded-pill bg-line-strong/40 ${wide ? "lg:invisible" : ""}`} aria-hidden="true" />
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-title">{title}</h2>
           <button type="button" onClick={onClose} className="grid size-11 place-items-center rounded-pill bg-surface-sunken text-ink-muted" aria-label="Close">

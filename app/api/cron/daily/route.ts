@@ -8,7 +8,8 @@ import { dbQueueDailySummaries } from "@/lib/summary-db";
 import { processQueue } from "@/lib/whatsapp/send";
 import { dbRewardReferrals } from "@/lib/pilot-db";
 import { isMondayWat } from "@/lib/page-visits";
-import { sendVisitDigests } from "@/lib/push";
+import { sendFilesEnding, sendVisitDigests } from "@/lib/push";
+import { purgeDeliveries } from "@/lib/client-files-data";
 import { closeUnpaidPackages } from "@/lib/packages-data";
 import { sendPlusReminders } from "@/lib/plus-reminder-data";
 
@@ -37,5 +38,8 @@ export async function GET(request: Request) {
   const packagesClosed = await closeUnpaidPackages().catch(() => -1);
   // Tikka Plus ends in 3 days, or today: a reminder to the owners' phones.
   const plusReminders = await sendPlusReminders();
-  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests, plusReminders, startsPurged, packagesClosed });
+  // Files sent to customers: the ones past their last day are deleted, and owners hear about the ones ending soon.
+  const filesDeleted = await purgeDeliveries().catch(() => -1);
+  const filesEnding = await sendFilesEnding(now);
+  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests, plusReminders, startsPurged, packagesClosed, filesDeleted, filesEnding });
 }

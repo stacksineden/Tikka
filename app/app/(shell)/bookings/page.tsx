@@ -35,6 +35,8 @@ import type { Business } from "@/lib/types";
 import { newExperience } from "@/lib/experience";
 import { plusUnlocked } from "@/lib/plus";
 import { passLine } from "@/lib/pass-job";
+import { getDeliveries } from "@/lib/client-files-data";
+import { FilesEnding } from "@/components/files/FilesEnding";
 import { getPasses } from "@/lib/pass-job-data";
 import { needsPrice } from "@/lib/page";
 import { bookingBill } from "@/lib/bill";
@@ -198,6 +200,10 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
       }
     : undefined;
 
+  // Finished photos and videos sent from bookings (docs/FILE_DELIVERY.md).
+  const deliveries = await getDeliveries(user, b).catch(() => null);
+  const files = deliveries ? { sent: Object.fromEntries(deliveries.map((d) => [d.bookingId, d])), business: { name: b.name, slug: b.slug, collections: (b.collections ?? []).map(({ id, name, serviceName }) => ({ id, name, serviceName })) } } : undefined;
+
   return (
     <>
       {/* New bookings and paid deposits show without a reload. */}
@@ -217,6 +223,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
       {setup.enabled && priceNotice}
       {isDbId(b.id) && <WaitingTransfers businessId={b.id} />}
       {isDbId(b.id) && <UnpaidHolds rows={await dbUnpaidHolds(b.id).catch(() => [])} business={b.name} />}
+      {deliveries && <FilesEnding rows={deliveries.flatMap((d) => list.filter((x) => x.id === d.bookingId).map((x) => ({ d, name: x.firstName, what: x.service, phone: x.phone })))} business={b.name} now={now.toISOString()} />}
       {month && <MonthCalendar days={month} todayKey={todayKey(now)} />}
       {month && (
         <WaitlistList
@@ -247,6 +254,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         friendThanks={await friendThanks(user, b).catch(() => null)}
         people={await getBookingPeople(user)}
         peopleLocked={!plusUnlocked(b, now)}
+        files={files}
         passes={newExperience(b) ? Object.fromEntries((await getPasses(user, b).catch(() => [])).map((p) => [p.bookingId, passLine(p)]).filter(([, l]) => l)) as Record<string, string> : undefined}
       />
     </>
