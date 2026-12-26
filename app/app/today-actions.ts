@@ -19,7 +19,7 @@ import { addExpense, addToSale, attachSale, removeSale, setSaleTotal,
 import { createDemoPayLink } from "@/lib/paylinks-demo";
 import { createPayLinkAction } from "./paylink-actions";
 import { siteUrl } from "@/lib/supabase/env";
-import { EXPENSE_KINDS, type ExpenseKind, type PayMethod } from "@/lib/ledger";
+import { EXPENSE_KINDS, spentAt, type ExpenseKind, type PayMethod } from "@/lib/ledger";
 import { getOwnerUser } from "@/lib/session";
 import { dbSeenDepositLive } from "@/lib/payouts-db";
 import { afterVisit, applyRewards, type RewardPick } from "@/lib/loyalty-data";
@@ -180,9 +180,9 @@ export async function payBalanceAction(saleId: string, naira: number, method: Pa
   return ok ? done() : { ok: false as const };
 }
 
-export async function addExpenseAction(input: { kind: ExpenseKind; naira: number; every?: "week" | "month" }) {
+export async function addExpenseAction(input: { kind: ExpenseKind; naira: number; every?: "week" | "month"; day?: string }) {
   const user = await getOwnerUser();
-  if (!user || !EXPENSE_KINDS.includes(input.kind)) return { ok: false as const };
+  if (!user || !EXPENSE_KINDS.includes(input.kind) || (input.day && !spentAt(String(input.day), new Date()))) return { ok: false as const };
   return (await addExpense(user, input, new Date())) ? done() : { ok: false as const };
 }
 
@@ -192,12 +192,12 @@ export async function removeExpenseAction(kind: "once" | "regular", expenseId: s
   return (await removeExpense(user, kind, expenseId)) ? done() : { ok: false as const };
 }
 
-export async function editExpenseAction(kind: "once" | "regular", expenseId: string, input: { kind: ExpenseKind; naira: number }) {
+export async function editExpenseAction(kind: "once" | "regular", expenseId: string, input: { kind: ExpenseKind; naira: number; day?: string }) {
   const user = await getOwnerUser();
-  if (!user || (kind !== "once" && kind !== "regular") || typeof expenseId !== "string" || !EXPENSE_KINDS.includes(input.kind)) return { ok: false as const };
+  if (!user || (kind !== "once" && kind !== "regular") || typeof expenseId !== "string" || !EXPENSE_KINDS.includes(input.kind) || (input.day && !/^\d{4}-\d{2}-\d{2}$/.test(String(input.day)))) return { ok: false as const };
   const naira = Math.round(Number(input.naira));
   if (!(naira > 0)) return { ok: false as const };
-  return (await editExpense(user, kind, expenseId, { kind: input.kind, naira })) ? done() : { ok: false as const };
+  return (await editExpense(user, kind, expenseId, { kind: input.kind, naira, day: input.day })) ? done() : { ok: false as const };
 }
 
 /** DEMO: a sample day of customers and money, so Today and Money can be tried before real bookings. */

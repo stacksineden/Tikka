@@ -102,9 +102,9 @@ export async function dbPayBalance(businessId: string, saleId: string, kobo: num
   return !error && data === true;
 }
 
-export async function dbAddExpense(businessId: string, kind: ExpenseKind, kobo: number, every?: "week" | "month"): Promise<boolean> {
+export async function dbAddExpense(businessId: string, kind: ExpenseKind, kobo: number, every?: "week" | "month", day?: string): Promise<boolean> {
   const sb = await createClient();
-  const { data, error } = await sb.rpc("add_expense", { p_business: businessId, p_kind: kind, p_kobo: kobo, p_every: every ?? null });
+  const { data, error } = await sb.rpc("add_expense", { p_business: businessId, p_kind: kind, p_kobo: kobo, p_every: every ?? null, p_day: day ?? null });
   return !error && data === true;
 }
 
@@ -122,12 +122,12 @@ export async function dbRemoveExpense(businessId: string, expenseId: string): Pr
   return !error && data === true;
 }
 
-/** edit_expense() / edit_regular_cost(): the amount and what it was for, changed in place (owners only). */
-export async function dbEditExpense(businessId: string, kind: "once" | "regular", id: string, what: ExpenseKind, kobo: number): Promise<boolean> {
+/** edit_expense() / edit_regular_cost(): the amount, what it was for and (once) the day, changed in place (owners only). */
+export async function dbEditExpense(businessId: string, kind: "once" | "regular", id: string, what: ExpenseKind, kobo: number, day?: string): Promise<boolean> {
   const sb = await createClient();
   const { data, error } = await sb.rpc(kind === "once" ? "edit_expense" : "edit_regular_cost", {
     p_business: businessId,
-    ...(kind === "once" ? { p_expense: id } : { p_cost: id }),
+    ...(kind === "once" ? { p_expense: id, p_day: day ?? null } : { p_cost: id }),
     p_kind: what,
     p_kobo: kobo,
   });

@@ -65,7 +65,7 @@ export function DayByDay({ days, today }: { days: MoneyDay[]; today: string }) {
                         {e.kind === "in" ? "+" : "−"}
                         {naira(e.kobo)}
                       </b>
-                      {e.expense && <CostActions {...e.expense} kobo={e.kobo} label={`${e.label}, ${naira(e.kobo)}`} />}
+                      {e.expense && <CostActions {...e.expense} kobo={e.kobo} day={e.expense.kind === "once" ? d.day : undefined} label={`${e.label}, ${naira(e.kobo)}`} />}
                     </span>
                   </li>
                 ))}

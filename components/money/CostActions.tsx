@@ -1,7 +1,7 @@
 "use client";
 
-// Change and Remove on one thing spent, inside Day by day: the amount and what it was for change in
-// place and the day stays (edit_expense() / edit_regular_cost()); Remove asks once more.
+// Change and Remove on one thing spent, inside Day by day: the amount, what it was for and the
+// day change in place (edit_expense() / edit_regular_cost()); Remove asks once more.
 
 import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -10,7 +10,7 @@ import { removeExpenseAction } from "@/app/app/today-actions";
 import { ExpenseSheet } from "@/components/today/ExpenseSheet";
 import type { ExpenseKind } from "@/lib/ledger";
 
-export function CostActions({ id, kind, what, kobo, label }: { id: string; kind: "once" | "regular"; what: ExpenseKind; kobo: number; label: string }) {
+export function CostActions({ id, kind, what, kobo, label, day }: { id: string; kind: "once" | "regular"; what: ExpenseKind; kobo: number; label: string; /** The day it was spent (WAT), so it can be moved. */ day?: string }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -47,7 +47,7 @@ export function CostActions({ id, kind, what, kobo, label }: { id: string; kind:
       <button type="button" onClick={() => setAsking(true)} aria-label={`Remove ${label}`} className="grid size-11 place-items-center rounded-pill text-ink-muted hover:text-danger">
         <Trash2 size={18} aria-hidden="true" />
       </button>
-      {editing && <ExpenseSheet edit={{ id, kind, what, naira: Math.round(kobo / 100) }} onClose={() => setEditing(false)} />}
+      {editing && <ExpenseSheet edit={{ id, kind, what, naira: Math.round(kobo / 100), day }} onClose={() => setEditing(false)} />}
     </span>
   );
 }
