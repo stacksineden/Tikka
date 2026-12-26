@@ -5,7 +5,7 @@ import { finishSetupMissing } from "@/lib/experience";
 import { pageFuller } from "@/lib/page-fuller";
 import { fullDaysAhead } from "@/lib/full-days";
 import { FullDayCard } from "./FullDayCard";
-import { billLine, bookingBill, openBookingFor, takenOn } from "@/lib/bill";
+import { billLine, bookingBill, freeWithTikka, openBookingFor, takenOn } from "@/lib/bill";
 import { needsChoice, priceBooking } from "@/lib/booking-price";
 import { getBookingPeople, getBookings } from "@/lib/bookings-data";
 import { dayLabel, timeLabel, todayKey, watInstant, watParts } from "@/lib/bookings";
@@ -110,6 +110,8 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const tomorrowStart = new Date(start.getTime() + 86_400_000);
   // One name per number (the client book's), whatever was typed on this booking or sale.
   const names = namesByPhone(clients);
+  // Tikkas whose code nobody has checked yet: a free visit that's done still needs it, or the reward looks unused.
+  const unchecked = new Set(clients.flatMap((c) => c.history.flatMap((h) => (h.claimId && h.tikka && !h.tikka.used ? [h.claimId] : []))));
   const who = (phone: string | undefined, typed: string) => nameFor(names, phone, typed);
   const paidFor = new Map(ledger.sales.filter((s) => s.bookingId).map((s) => [s.bookingId!, s]));
 
@@ -145,6 +147,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     const sale = paidFor.get(b.id);
     const price = b.priceKobo ?? 0;
     const deposit = b.depositPaidKobo ?? 0;
+    const free = freeWithTikka(b) && (!sale || sale.totalKobo === 0);
     const due = Math.max(0, b.depositCounts === false ? price : price - deposit);
     return {
       id: b.id,
@@ -164,7 +167,10 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       homeArea: b.homeArea,
       dueKobo: due,
       depositKobo: deposit,
-      priceKobo: price > 0 ? price : null,
+      priceKobo: price > 0 || free ? price : null,
+      free,
+      maybeFree: !!b.claimId && !free && !sale && !deposit && !b.tikkaOffKobo,
+      codeToCheck: free && b.status === "arrived" && !!b.claimId && unchecked.has(b.claimId),
       depositCounts: b.depositCounts !== false,
       tikkaOffKobo: b.tikkaOffKobo,
       status: b.status,

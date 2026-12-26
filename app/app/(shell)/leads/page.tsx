@@ -319,7 +319,7 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
                   )}
                   {/* "Book her in": the time they said on WhatsApp, connected to their Tikka. */}
                   {bookIn && l.status === "claimed" && !expired && !byPhone.get(l.phone)?.next && (
-                    <BookHerIn claimId={l.id} name={l.name} phone={l.phone} businessName={b.name} services={bookIn.services} rules={bookIn.rules} />
+                    <BookHerIn claimId={l.id} reward={l.reward} name={l.name} phone={l.phone} businessName={b.name} services={bookIn.services} rules={bookIn.rules} />
                   )}
                   {pay.ready && l.status === "claimed" && !expired && (
                     <SendPayLink businessName={b.name} maxKobo={pay.maxKobo} claim={{ id: l.id, name: l.name, phone: l.phone, reward: l.reward }} variant="btn btn-secondary" />

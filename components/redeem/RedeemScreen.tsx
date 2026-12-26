@@ -739,7 +739,7 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
           </p>
           {isOwner && view.booked && (
             <Link href="/app" className="btn btn-lg mt-5 w-full bg-surface-raised text-ink">
-              Take payment on Today
+              Finish their visit on Today
             </Link>
           )}
           {isOwner && view.skipped && !view.booked && (

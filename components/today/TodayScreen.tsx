@@ -75,6 +75,10 @@ export interface TodayAppt {
   depositCounts: boolean;
   /** Money off from their Tikka, already taken off the price. */
   tikkaOffKobo?: number;
+  /** Covered by their free reward, or could be; and whether the Tikka's code is still to check (DayItem). */
+  free?: boolean;
+  maybeFree?: boolean;
+  codeToCheck?: boolean;
   status: "booked" | "arrived" | "no_show" | "cancelled" | "held";
   /** Their prepaid package that covers this visit, not used on it yet (lib/packages.ts). dueKobo: the extras. */
   package?: { id: string; left: number; visits: number; dueKobo: number } | null;
@@ -123,7 +127,7 @@ export interface TodayData {
   /** What came in today, by how (lib/bill.ts takenOn()). */
   takenBy: Partial<Record<TakenHow, number>>;
   /** Today's bills: each customer today with total, paid and left. */
-  bills: { id: string; name: string; item: string; totalKobo: number | null; paidKobo: number; leftKobo: number; saleId?: string; package?: boolean }[];
+  bills: { id: string; name: string; item: string; totalKobo: number | null; paidKobo: number; leftKobo: number; saleId?: string; package?: boolean; free?: boolean }[];
   demo: boolean;
 }
 
@@ -489,7 +493,7 @@ function apptItems(appts: TodayAppt[]): DayItem[] {
     const deposit = a.depositKobo;
     const counted = a.depositCounts ? deposit : 0;
     const what = a.detail ? `${a.service}, ${a.detail.toLowerCase()}` : a.service;
-    const base = { key: a.id, kind: "booking" as const, at: a.at, time: a.time, name: a.first, phone: a.phone, what, homeArea: a.homeArea, bookingId: a.id, depositKobo: deposit, depositCounts: a.depositCounts, viewToken: a.viewToken, tikkaOffKobo: a.tikkaOffKobo, paidNote: a.paidNote, package: a.package, packageUsed: a.packageUsed };
+    const base = { key: a.id, kind: "booking" as const, at: a.at, time: a.time, name: a.first, phone: a.phone, what, homeArea: a.homeArea, bookingId: a.id, depositKobo: deposit, depositCounts: a.depositCounts, viewToken: a.viewToken, tikkaOffKobo: a.tikkaOffKobo, free: a.free, maybeFree: a.maybeFree, codeToCheck: a.codeToCheck, paidNote: a.paidNote, package: a.package, packageUsed: a.packageUsed };
     if (a.status === "no_show") {
       out.push({ ...base, state: "noshow", totalKobo: a.priceKobo, paidKobo: counted, leftKobo: 0 });
     } else if (a.paid) {
@@ -558,9 +562,9 @@ function EndOfDaySheet({ d, items, onTake, onSpent, onClose }: { d: TodayData; i
                 </span>
                 <span className="text-caption shrink-0 text-right">
                   <span className="block font-mono">
-                    {x.package ? "Package visit" : `${x.totalKobo === null ? "No price" : naira(x.totalKobo)} · paid ${naira(x.paidKobo)}`}
+                    {x.free ? "Their free reward" : x.package ? "Package visit" : `${x.totalKobo === null ? "No price" : naira(x.totalKobo)} · paid ${naira(x.paidKobo)}`}
                   </span>
-                  {x.leftKobo > 0 ? <b className="text-gold-text">{naira(x.leftKobo)} still to pay</b> : x.package ? <span className="text-success">Nothing to pay</span> : x.totalKobo !== null ? <span className="text-success">Paid in full</span> : null}
+                  {x.leftKobo > 0 ? <b className="text-gold-text">{naira(x.leftKobo)} still to pay</b> : x.package || x.free ? <span className="text-success">Nothing to pay</span> : x.totalKobo !== null ? <span className="text-success">Paid in full</span> : null}
                 </span>
               </li>
             ))}

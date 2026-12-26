@@ -219,6 +219,13 @@ export async function dbSetPaidInFull(businessId: string, bookingId: string, ful
   return error || !data ? "error" : String(data);
 }
 
+/** set_booking_free(): their free reward covers the whole visit, or not after all. Owner only. */
+export async function dbSetBookingFree(businessId: string, bookingId: string, free: boolean): Promise<string> {
+  const sb = await createClient();
+  const { data, error } = await sb.rpc("set_booking_free", { p_business: businessId, p_booking: bookingId, p_free: free });
+  return error || !data ? "error" : String(data);
+}
+
 /* ------------------------------------------------ booking with choices (docs/DB_MOVE.md step 2) */
 
 export interface ChoiceInput {

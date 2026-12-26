@@ -18,14 +18,30 @@ export interface Bill {
   sale?: { totalKobo: number; paidKobo: number; item: string };
   /** A visit from their prepaid package covers it, or settled it (lib/packages.ts): only extras are left to pay. */
   package?: boolean;
+  /** Covered by their free reward: nothing to collect (set_booking_free()). */
+  free?: boolean;
+}
+
+/**
+ * The owner said their free reward covers the whole visit (26 Dec 2026): it carries a Tikka, costs ₦0 and
+ * is paid in full. An extra, a new total or a deposit makes it a normal bill again.
+ */
+export function freeWithTikka(b: { claimId?: string | null; priceKobo?: number | null; paidInFull?: boolean | null }): boolean {
+  return !!b.claimId && !!b.paidInFull && b.priceKobo === 0;
+}
+
+/** "₦5,000 off any makeup", "20% off braids": it comes off the price by itself, so it's never asked about. */
+export function moneyOffReward(reward: string): boolean {
+  return /(₦\s?[\d,.]+k?|\d+\s?%)\s*off\b/i.test(reward);
 }
 
 export function bookingBill(
-  b: { priceKobo?: number | null; depositPaidKobo?: number | null; depositCounts?: boolean | null; paidInFull?: boolean | null },
+  b: { priceKobo?: number | null; depositPaidKobo?: number | null; depositCounts?: boolean | null; paidInFull?: boolean | null; claimId?: string | null },
   sale?: Pick<Sale, "id" | "totalKobo" | "payments" | "packageUse"> & { item?: string } | null,
 ): Bill {
   const deposit = b.depositPaidKobo ?? 0;
   const counts = b.depositCounts !== false;
+  if (freeWithTikka(b) && (!sale || sale.totalKobo === 0)) return { totalKobo: 0, paidKobo: 0, leftKobo: 0, free: true, ...(sale ? { saleId: sale.id, sale: { totalKobo: 0, paidKobo: 0, item: sale.item ?? "" } } : {}) };
   if (sale) {
     const paidAtVisit = paidOf(sale as Sale);
     return {
@@ -49,6 +65,7 @@ const n = (kobo: number) => naira(kobo / 100);
 /** "₦16,000 · ₦10,000 paid · ₦6,000 left", "Paid in full · ₦16,000", "No price yet", in owners' words. */
 export function billLine(bill: Bill): string {
   if (bill.package) return bill.leftKobo > 0 ? `Package visit · ${n(bill.leftKobo)} left for extras` : bill.paidKobo > 0 ? `Package visit · ${n(bill.paidKobo)} paid for extras` : "Paid with their package";
+  if (bill.free) return "Free with their reward · nothing to pay";
   if (bill.totalKobo === null) return bill.paidKobo ? `${n(bill.paidKobo)} paid · no price yet` : "No price yet";
   if (bill.totalKobo === 0 && bill.paidKobo === 0) return "Nothing to collect";
   if (bill.leftKobo <= 0 && bill.paidKobo > 0) return `Paid in full · ${n(bill.paidKobo)}`;
