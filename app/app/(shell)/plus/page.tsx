@@ -18,14 +18,14 @@ import { siteUrl } from "@/lib/supabase/env";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { getBusiness, isDbId } from "@/lib/data";
 import { shortDate } from "@/lib/format";
-import { assistantName } from "@/lib/assistant-name";
-import { PLUS_FEATURES, PLUS_GUARANTEE, plusDaysLeft } from "@/lib/plus";
+import { PLUS_FEATURES, PLUS_GUARANTEE, PLUS_GUARANTEE_SHORT, PLUS_PROMISE, plusDaysLeft } from "@/lib/plus";
 import { dbPlusState } from "@/lib/plus-db";
 import { priceLabel } from "@/lib/pricing";
 import { lastDayLabel } from "@/lib/promo";
 import { getOwnerUser } from "@/lib/session";
 import { getLoyalty, loyaltyLive } from "@/lib/loyalty-data";
 import { getPlusValue } from "@/lib/plus-value-data";
+import { ComparePlans } from "@/components/plus/ComparePlans";
 import { PlusValueCard } from "@/components/plus/PlusValue";
 import { TrackOnce } from "@/components/analytics/TrackOnce";
 import { EVENTS } from "@/lib/analytics";
@@ -59,7 +59,6 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
   const help = founderWhatsApp();
   // What Tikka Plus brought in this month (lib/plus-value.ts): while Plus is on, and as a preview in the demo.
   const showValue = on || demo;
-  const named = await getBusiness(user);
   const [business, loyalty] = showValue || sp.paid === "1" ? await Promise.all([getBusiness(user), getLoyalty(user).catch(() => null)]) : [null, null];
   const value = showValue && business ? await getPlusValue(user, business, { loyalty }).catch(() => null) : null;
   const next = business
@@ -70,7 +69,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
     <div className="mx-auto grid max-w-xl grid-cols-1 gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
       <div>
         <h1 className="text-heading">Tikka Plus</h1>
-        <p className="text-body mt-1 text-ink-muted">Bring your customers back, and bring in new ones. Everything you have now stays free.</p>
+        <p className="text-body mt-1 text-ink-muted">{PLUS_PROMISE}</p>
       </div>
 
       {value && <PlusValueCard value={value} priceKobo={state?.priceKobo} preview={demo} next={next} />}
@@ -124,8 +123,10 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
             Until {shortDate(state!.until!)} · {left} {left === 1 ? "day" : "days"} left
           </p>
         )}
-        <ul className="grid gap-2.5">
-          {PLUS_FEATURES.map((x) => x.replaceAll("Spark", assistantName(named))).map((f) => (
+        {!on && <p className="text-body font-semibold">{PLUS_GUARANTEE_SHORT}</p>}
+        <p className="text-body font-semibold">Everything in Free, plus:</p>
+        <ul className="-mt-2 grid gap-2.5">
+          {PLUS_FEATURES.map((f) => (
             <li key={f} className="text-body flex items-start gap-2.5">
               <Check size={20} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
               {f}
@@ -152,6 +153,8 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
           <p className="text-caption text-ink-muted">Tikka Plus isn&apos;t on sale right now.</p>
         )}
       </section>
+
+      <ComparePlans />
 
       {on && (
         <Link href="/app/drops/new" className="flex items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3.5">

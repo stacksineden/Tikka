@@ -2,14 +2,14 @@ import { CalendarCheck, Car, Check, Clock3, Globe, Layers, ListChecks, MessageCi
 import Link from "next/link";
 import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./FeatureVisuals";
 import { HeroPhones } from "./HeroPhones";
-import { paidTier, priceLabel, type DropTier } from "@/lib/pricing";
-import { PLUS_FEATURES, PLUS_GUARANTEE, SETUP_PRICE_KOBO } from "@/lib/plus";
+import { priceLabel, type DropTier } from "@/lib/pricing";
+import { PLUS_FEATURES, PLUS_GUARANTEE_SHORT, SETUP_PRICE_KOBO } from "@/lib/plus";
 import { setupWhatsApp } from "@/lib/studio-shared";
 import { storesLink } from "@/lib/stores";
 import { storiesToShow } from "@/lib/stories";
 import { lastDayLabel, type PlusSale } from "@/lib/promo";
 import { SaleOnly } from "@/components/promo/SaleOnly";
-import { FEE_HEADLINE, FEE_HOW, TIKKA_FEE_LINE } from "@/lib/fees";
+import { ComparePlans } from "@/components/plus/ComparePlans";
 import { payWords } from "@/lib/transfers";
 
 // "For businesses" (usetikka.com/business), the wording agreed in docs/BUSINESS_PAGE_COPY.md: the
@@ -329,134 +329,106 @@ export function BizStories() {
  * drops cost is small print under both, not a third plan. Prices come from the database
  * (drop_tiers, plus_prices), so a change in /admin changes this page.
  */
-export function BizPricing({ tiers, plusKobo, quarterKobo = null, sale, transfers = false }: { tiers: DropTier[]; plusKobo: number | null; quarterKobo?: number | null; sale?: PlusSale | null; transfers?: boolean }) {
-  const drop = paidTier(tiers);
-  const free = [
-    "Your own website, with your prices and photos",
-    "Customers book a time with you online",
-    "No-show protection: deposits, clear rules, and anyone who\u2019s missed before pays in full",
-    "See who\u2019s coming each day, who owes you, and what came in",
-    "Keep all your customers in one list, with your top 3 things to do each day",
-    "You and 1 staff member",
-  ];
-  const Line = ({ children }: { children: React.ReactNode }) => (
+function Line({ children }: { children: React.ReactNode }) {
+  return (
     <li className="text-body flex items-start gap-2.5">
       <Check size={20} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
       {children}
     </li>
   );
+}
+
+function Price({ kobo, after }: { kobo: number; after: string }) {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-2">
+      <b className="text-[40px] leading-none font-extrabold tracking-[-0.03em]">{kobo === 0 ? "₦0" : priceLabel(kobo)}</b>
+      <span className="text-body text-ink-muted">{after}</span>
+    </p>
+  );
+}
+
+// Pricing (26 Dec 2026, after reading how other booking apps do theirs): the price, a button, the
+// guarantee, then features in a few words. Nothing is explained here; the comparison folds under it and
+// fees, web addresses and Tikka Stores are in the questions.
+export function BizPricing({ plusKobo, quarterKobo = null, sale, transfers = false }: { plusKobo: number | null; quarterKobo?: number | null; sale?: PlusSale | null; transfers?: boolean }) {
+  const free = ["Booking website", "Online bookings", transfers ? "Deposits, 0% on bank transfers" : "Deposits", "Quotes and instalments for weddings and big jobs", "No-show protection", "Customer list", "Reviews"];
+  const onSale = plusKobo !== null && sale && sale.priceKobo < plusKobo ? sale : null;
   return (
     <section id="pricing" className="scroll-mt-6 border-t border-line bg-surface-sunken px-5 py-14 sm:px-6 sm:py-20">
       <div className="mx-auto max-w-5xl">
         <Eyebrow>Pricing</Eyebrow>
-        <h2 className="mt-3 text-heading sm:text-display-lg">Simple pricing</h2>
-        <div className="mt-6 rounded-card bg-ink p-5 text-surface sm:p-6">
-          {transfers ? (
-            <>
-              <p className="text-[24px] leading-tight font-extrabold tracking-[-0.01em] sm:text-[30px]">{payWords(true).bannerTitle}</p>
-              <p className="text-body mt-2 opacity-85">
-                Customers pay deposits and payment links by transfer straight into your account. Tikka takes nothing: on a ₦10,000 deposit, you get ₦10,000. Cards are optional, with a
-                fee of {TIKKA_FEE_LINE} that you choose who pays.
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="text-[24px] leading-tight font-extrabold tracking-[-0.01em] sm:text-[30px]">{FEE_HEADLINE}</p>
-              <p className="text-body mt-2 opacity-85">{FEE_HOW} On a ₦10,000 deposit: your customer pays ₦10,300 and you get ₦10,000, or they pay ₦10,000 and you get ₦9,700.</p>
-            </>
-          )}
-        </div>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col rounded-card border border-line bg-surface-raised p-6">
+        <h2 className="mt-3 text-heading sm:text-display-lg">
+          Free gets you booked. <br className="max-sm:hidden" />
+          Tikka Plus keeps you booked.
+        </h2>
+        <div className="mt-8 grid items-start gap-4 md:grid-cols-2">
+          <div className="rounded-card border border-line bg-surface-raised p-6">
             <h3 className="text-title">Free</h3>
-            <p className="text-body mt-1">
-              <b className="font-mono text-[22px]">₦0</b> <span className="text-ink-muted">forever. No card needed.</span>
-            </p>
-            <ul className="mt-5 grid flex-1 gap-3">
+            <p className="text-body mt-1 text-ink-muted">For getting your bookings online</p>
+            <div className="mt-5">
+              <Price kobo={0} after="forever" />
+            </div>
+            <Link href="/sign-up" className="btn btn-secondary btn-lg mt-5 w-full rounded-pill">
+              Start free
+            </Link>
+            <ul className="mt-6 grid gap-3">
               {free.map((f) => (
                 <Line key={f}>{f}</Line>
               ))}
             </ul>
-            <Link href="/sign-up" className="btn btn-secondary btn-lg mt-6 rounded-pill">
-              Start free
-            </Link>
           </div>
           {plusKobo !== null && (
-            <div className="flex flex-col rounded-card border-2 border-brand bg-surface-raised p-6">
+            <div className="rounded-card border-2 border-brand bg-surface-raised p-6">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-title">Tikka Plus</h3>
                 <span className="rounded-pill bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand">Grow your business</span>
               </div>
-              {(() => {
-                const usual = (
-                  <p className="text-body mt-1">
-                    <b className="font-mono text-[22px]">{priceLabel(plusKobo)}</b> <span className="text-ink-muted">a month</span>
-                    {quarterKobo !== null && (
-                      <>
-                        <br />
-                        <span className="text-ink-muted">or </span>
-                        <b className="font-mono">{priceLabel(quarterKobo)}</b> <span className="text-ink-muted">for 3 months.</span>
-                      </>
-                    )}{" "}
-                    <span className="text-ink-muted">It never renews by itself.</span>
-                  </p>
-                );
-                if (!sale || sale.priceKobo >= plusKobo) return usual;
-                return (
-                  <SaleOnly endsAt={sale.endsAt} after={usual}>
-                    <p className="text-body mt-1">
-                      <s className="mr-1.5 text-ink-muted">{priceLabel(plusKobo)}</s>
-                      <b className="font-mono text-[22px]">{priceLabel(sale.priceKobo)}</b> <span className="text-ink-muted">your first month</span>
-                    </p>
+              <p className="text-body mt-1 text-ink-muted">For staying fully booked</p>
+              <div className="mt-5 grid gap-1.5">
+                {onSale ? (
+                  <SaleOnly endsAt={onSale.endsAt} after={<Price kobo={plusKobo} after="a month" />}>
+                    <Price kobo={onSale.priceKobo} after="your first month" />
                     <p className="text-caption mt-1 font-semibold text-gold-text">
-                      {sale.label}: until {lastDayLabel(sale.endsAt)}, once per business. Then {priceLabel(plusKobo)} a month, stop any time.
+                      {onSale.label}: until {lastDayLabel(onSale.endsAt)}, once per business. Then {priceLabel(plusKobo)} a month.
                     </p>
                   </SaleOnly>
-                );
-              })()}
-              <p className="text-body mt-5 font-semibold">Everything in Free, and Spark does the work of bringing customers back:</p>
-              <ul className="mt-3 grid flex-1 gap-3">
+                ) : (
+                  <Price kobo={plusKobo} after="a month" />
+                )}
+                {quarterKobo !== null && (
+                  <p className="text-body text-ink-muted">
+                    or <b className="text-ink">{priceLabel(quarterKobo)}</b> for 3 months, with your own web address
+                  </p>
+                )}
+              </div>
+              <Link href="/app/plus" className="btn btn-lg mt-5 w-full rounded-pill">
+                Get Tikka Plus
+              </Link>
+              <p className="text-body mt-4 flex items-start gap-2.5 rounded-md bg-brand-soft px-3.5 py-3 font-semibold">
+                <ShieldCheck size={20} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+                {PLUS_GUARANTEE_SHORT}
+              </p>
+              <p className="text-body mt-6 font-semibold">Everything in Free, plus:</p>
+              <ul className="mt-3 grid gap-3">
                 {PLUS_FEATURES.map((f) => (
                   <Line key={f}>{f}</Line>
                 ))}
               </ul>
-              <p className="text-caption mt-5 rounded-md bg-brand-soft px-3 py-2.5 text-ink">{PLUS_GUARANTEE}</p>
-              <Link href="/app/plus" className="btn btn-lg mt-4 rounded-pill">
-                Get Tikka Plus
-              </Link>
+              <p className="text-caption mt-5 text-ink-muted">It never renews by itself.</p>
             </div>
           )}
         </div>
-        <ul className="text-body mt-6 grid gap-2 text-ink-muted">
-          <li>{payWords(transfers).pricingLine}</li>
-          {drop && (
-            <li>
-              Want new customers? Run as many drops as you like with Tikka Plus.{" "}
-              <Link href="/sign-up" className="font-semibold text-brand underline underline-offset-4">
-                Create your account
-              </Link>
-            </li>
-          )}
-          <li>
-            Want us to set it all up for you? Your page, services, prices, booking rules and past customers, for {priceLabel(SETUP_PRICE_KOBO)} once,
-            with your first month of Tikka Plus.{" "}
-            <a href={setupWhatsApp()} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline underline-offset-4">
-              Message us on WhatsApp
-            </a>
-          </li>
-          <li>
-            Want your own web address, like yourbusiness.com? It comes with 3 months of Tikka Plus.{" "}
-            <a href={setupWhatsApp()} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline underline-offset-4">
-              Message us on WhatsApp
-            </a>
-          </li>
-          <li>
-            Selling products, not appointments?{" "}
-            <a href={storesLink("tikka-pricing")} className="font-semibold text-brand underline underline-offset-4">
-              See Tikka Stores
-            </a>
-          </li>
-        </ul>
+        {plusKobo !== null && (
+          <div className="mt-4">
+            <ComparePlans />
+          </div>
+        )}
+        <p className="text-body mt-6 text-ink-muted">
+          <b className="text-ink">Want us to set it all up for you?</b> {priceLabel(SETUP_PRICE_KOBO)} once, with your first month of Tikka Plus.{" "}
+          <a href={setupWhatsApp()} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline underline-offset-4">
+            Message us on WhatsApp
+          </a>
+        </p>
       </div>
     </section>
   );
@@ -466,7 +438,7 @@ export function BizPricing({ tiers, plusKobo, quarterKobo = null, sale, transfer
 
 export function BizFaq({ plusKobo, quarterKobo = null, transfers = false }: { tiers?: DropTier[]; plusKobo: number | null; quarterKobo?: number | null; transfers?: boolean }) {
   const pay = payWords(transfers);
-  const faqs: [string, string][] = [
+  const faqs: [string, React.ReactNode][] = [
     ["Do my customers need an app?", "No. They book on your page and get a booking pass on their phone. No app, no account."],
     ["How do I get paid?", pay.faqHow],
     ["Do I pay anything when customers pay me online?", pay.faqFee],
@@ -478,14 +450,27 @@ export function BizFaq({ plusKobo, quarterKobo = null, transfers = false }: { ti
     ["Can people in other cities book me?", "Yes. Tikka is for businesses anywhere in Nigeria, and anyone with your link can book you."],
     [
       "What does it cost?",
-      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""} if you want Spark to bring customers back: Spark's full list every day, Follow up, a loyalty card, as many drops as you like, Money as a business manager, your whole team and 60 new photos a month.` : ""}`,
+      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""}, for keeping you booked: customer follow-up, limited offers, a loyalty card, prepaid packages, business reports and your whole team. It never renews by itself.` : ""}`,
     ],
     [
       "Can you set it up for me?",
       `Yes. Send us your price list, photos, hours, past customers' names and numbers, ID and bank details, and your page is live within 2 hours, 9am to 6pm. Send it later than that and we start the next morning. Your past customers are added the same day, and deposits start once we approve your ID. It's ${priceLabel(SETUP_PRICE_KOBO)} once, and your first month of Tikka Plus is included.`,
     ],
+    [
+      "How does the Tikka Plus guarantee work?",
+      "If Tikka Plus doesn't bring in or save you \u20a625,000 in your first month, your next month is free. Message us on WhatsApp and we'll look at it with you.",
+    ],
     ["What happens if I stop Tikka Plus?", "Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. New drops wait for Tikka Plus, the loyalty card stops adding stamps (rewards already waiting still work), Today shows your top 3 jobs, \u201cMade with Tikka\u201d comes back, and adding new photos needs Tikka Plus again. The free page comes with 20 photo uploads, once."],
     ["Can I use my own web address?", "Yes, with 3 months of Tikka Plus. We\u2019ll set it up for you, like yourbusiness.com, with no \u201cMade with Tikka\u201d. Your usetikka.com link keeps working too."],
+    [
+      "I sell products, not appointments. Is there something for me?",
+      <>
+        Yes, Tikka Stores builds online stores for people who sell products.{" "}
+        <a href={storesLink("tikka-pricing")} className="font-semibold text-brand underline underline-offset-4">
+          See Tikka Stores
+        </a>
+      </>,
+    ],
   ];
   return (
     <section id="faq" className="scroll-mt-6 bg-surface px-5 py-14 sm:px-6 sm:py-20">
