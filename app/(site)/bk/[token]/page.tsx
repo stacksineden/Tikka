@@ -11,6 +11,7 @@ import { whatsappLink } from "@/lib/booking";
 import { after } from "next/server";
 import { FinishPaying } from "@/components/payments/FinishPaying";
 import { TransferPay } from "@/components/payments/TransferPay";
+import { freeWithTikka } from "@/lib/bill";
 import { bookedMessage, bookingLength, dateBlock, leftToPay } from "@/lib/bookings";
 import { dbCompleteDeposit } from "@/lib/bookings-db";
 import { dbCustomerFeeFor } from "@/lib/customer-fee-db";
@@ -76,6 +77,8 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
   const comeBack = pass.status === "arrived" ? await getComeBack("booking", token) : null;
   // Covered by a visit from their prepaid package: nothing to pay but the extras.
   const pack = await getBookingPackage(token);
+  // The business said their free reward covers the whole visit.
+  const free = !!pass.tikka && freeWithTikka({ claimId: pass.tikka.token, priceKobo: pass.priceKobo, paidInFull: pass.paidInFull });
   const b = pass.business;
   const number = bookingNumber(b);
   const cancelled = pass.status === "cancelled" && !passedOn;
@@ -162,6 +165,12 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
               <dd className="text-body font-semibold">
                 Paid with your package{pack.leftKobo > 0 ? ` · ${naira(pack.leftKobo / 100)} to pay on the day for the extras` : " · nothing to pay"}
               </dd>
+            </div>
+          ) : free ? (
+            <div className="bk-row flex items-start gap-2.5" style={{ "--i": 2 } as React.CSSProperties}>
+              <Wallet size={17} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
+              <dt className="sr-only">Payment</dt>
+              <dd className="text-body font-semibold">Free with your reward · nothing to pay</dd>
             </div>
           ) : byOwner ? (
             <div className="bk-row flex items-start gap-2.5" style={{ "--i": 2 } as React.CSSProperties}>

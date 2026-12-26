@@ -11,6 +11,7 @@ import { reviewAskMessage } from "@/lib/bookings";
 import { looksLikePayment } from "@/lib/bill";
 import { whatsappLink } from "@/lib/booking";
 import { useState, useTransition, type ReactNode } from "react";
+import { setBookingFreeAction } from "@/app/app/bookings-actions";
 import { addToBookingAction, addToSaleAction, arrivedAction, attachSaleAction, paidAction, payBalanceAction, payLinkTodayAction, removeSaleAction, setSaleTotalAction } from "@/app/app/today-actions";
 import { countPackageVisitAction } from "@/app/app/package-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
@@ -58,6 +59,12 @@ export interface DayItem {
   viewToken?: string;
   /** Money off from their Tikka, already taken off the total. */
   tikkaOffKobo?: number;
+  /** Covered by their free reward: nothing to pay, done in one tap (lib/bill.ts freeWithTikka()). */
+  free?: boolean;
+  /** Booked with a Tikka whose reward may be the whole visit: Take payment offers "Nothing to pay". */
+  maybeFree?: boolean;
+  /** Free with a Tikka whose code hasn't been checked: until it is, the reward still looks unused. */
+  codeToCheck?: boolean;
   /** An earlier day's visit not closed yet: one button, Close this visit (no money taken as today's). */
   earlier?: boolean;
   /** How what's paid so far came in: "by payment link on 22 Nov". */
@@ -82,6 +89,7 @@ export function stateLine(x: DayItem): string {
   if (x.package && x.state !== "noshow" && x.state !== "done") return `Has a package · ${x.package.left} of ${x.package.visits} left${x.package.dueKobo > 0 ? ` · ${naira(x.package.dueKobo)} to pay for extras` : ""}`;
   if (x.packageUsed && x.state === "done") return x.paidKobo > 0 ? `Done · paid with their package, and ${naira(x.paidKobo)} for extras` : "Done · paid with their package";
   if (x.packageUsed && x.state === "left") return `${naira(x.leftKobo)} left to pay for extras`;
+  if (x.free && x.state !== "noshow") return x.state === "done" ? "Done · free with their reward" : "Free with their reward · nothing to pay";
   if (x.earlier) return x.paidKobo ? `${naira(x.paidKobo)} paid ${x.paidNote ?? ""} · not closed`.replace("  ", " ") : "Nothing recorded as paid · not closed";
   switch (x.state) {
     case "coming":
@@ -150,7 +158,7 @@ export function DayRow({
       if (!x.bookingId) return;
       const r = await arrivedAction(x.bookingId);
       // Already paid in full: Arrived finished it too (one visit, one bill, with a receipt).
-      if (r.ok && r.finished) (onFinished ?? onDone)(`${first(x.name)} is here and done. Paid in full.${r.loyalty ? ` ${r.loyalty}` : ""}`);
+      if (r.ok && r.finished) (onFinished ?? onDone)(`${first(x.name)} is here and done. ${x.free ? "Free with their reward." : "Paid in full."}${r.loyalty ? ` ${r.loyalty}` : ""}`);
       else onDone(`${first(x.name)} is here.`);
     });
   // Paid in full already: one tap, no money questions.
@@ -158,7 +166,7 @@ export function DayRow({
     start(async () => {
       if (!x.bookingId) return;
       const r = await paidAction({ bookingId: x.bookingId, name: x.name, item: x.what, totalNaira: 0, paidNaira: 0, method: "cash", phone: x.phone });
-      (onFinished ?? onDone)(r.ok ? `${first(x.name)} is done. Paid in full.${r.loyalty ? ` ${r.loyalty}` : ""}` : "That didn't work. Try again.");
+      (onFinished ?? onDone)(r.ok ? `${first(x.name)} is done. ${x.free ? "Free with their reward." : "Paid in full."}${r.loyalty ? ` ${r.loyalty}` : ""}` : "That didn't work. Try again.");
     });
   // One of the visits they've already paid for (on a no-show, only if the owner says so).
   const countVisit = (missed: boolean) =>
@@ -196,7 +204,12 @@ export function DayRow({
             {x.state === "done" && <CircleCheck size={16} className="mr-1 inline align-[-3px]" aria-hidden="true" />}
             {stateLine(x)}
           </span>
-          {x.tikkaOffKobo ? (
+          {x.codeToCheck && (
+            <Link href="/app/redeem" className="text-caption inline-flex min-h-11 w-fit items-center gap-1 font-semibold text-brand underline underline-offset-4">
+              Check their code, so the reward is marked used
+            </Link>
+          )}
+          {x.tikkaOffKobo && !x.free ? (
             <span className="text-caption inline-flex items-center gap-1 font-semibold text-gold-text">
               <Gift size={12} aria-hidden="true" /> {naira(x.tikkaOffKobo)} off with their Tikka, already taken off
             </span>
@@ -236,7 +249,14 @@ export function DayRow({
           </button>
         </div>
       )}
-      {x.earlier && (
+      {x.earlier && x.free && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={MAIN} disabled={pending} onClick={finish}>
+            {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} Finish
+          </button>
+        </div>
+      )}
+      {x.earlier && !x.free && (
         <div className="flex flex-wrap gap-2">
           {x.package && (
             <button type="button" className={MAIN} disabled={pending} onClick={() => countVisit(false)}>
@@ -520,6 +540,23 @@ export function TakeSheet({
       {!other && !noPrice && (
         <button type="button" className="text-label min-h-11 justify-self-start text-brand underline underline-offset-4" onClick={() => (setOther(true), setAmount(Math.round(x.leftKobo / 100)))}>
           They paid a different amount
+        </button>
+      )}
+      {x.maybeFree && !onLater && (
+        <button
+          type="button"
+          className="text-label min-h-11 justify-self-start text-brand underline underline-offset-4"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              setError("");
+              const r = await setBookingFreeAction(x.bookingId!, true);
+              if (r.kind !== "saved") return setError("That didn't work. Try again.");
+              onDone(`${name} is done. Free with their reward.`);
+            })
+          }
+        >
+          Nothing to pay, it&apos;s their free reward
         </button>
       )}
       {onLater && (

@@ -5,12 +5,13 @@ import { fileLink, SendFiles, type FilesBusiness } from "@/components/files/Send
 import { deliveryMessage, deliveryState } from "@/lib/client-files";
 import type { StoredDelivery } from "@/lib/client-files-data";
 import { filesApi } from "@/lib/file-upload";
-import { Ban, CalendarPlus, Check, Clock, Download, Images, MoreHorizontal, MoveRight, Pencil, Plus, Star, Trash2, Undo2, UserX, UsersRound, Wallet } from "lucide-react";
+import { Ban, CalendarPlus, Check, Clock, Download, Gift, Images, MoreHorizontal, MoveRight, Pencil, Plus, Star, Trash2, Undo2, UserX, UsersRound, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   addBookingAction,
   depositLinkOptionsAction,
+  setBookingFreeAction,
   setBookingPriceAction,
   addBookingTravelAction,
   addBookingPaymentAction,
@@ -60,12 +61,13 @@ import Link from "next/link";
 import { Sheet } from "./Sheet";
 import { PaymentForm } from "./PaymentForm";
 import { planLine, planSteps } from "@/lib/quote-parts";
+import { FreeVisitQuestion } from "./FreeVisit";
 import { WhenComing } from "./WhenComing";
 import { TimePicker } from "./TimePicker";
 import { ChoicePicker } from "./ChoicePicker";
 import { needsChoice, priceBooking, type BookingChoice } from "@/lib/booking-price";
 import { needsPrice, priceText } from "@/lib/page";
-import { billLine, billServices, type Bill } from "@/lib/bill";
+import { billLine, billServices, moneyOffReward, type Bill } from "@/lib/bill";
 import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/today/DayRow";
 import type { ServiceItem } from "@/lib/types";
 import { useOneName, type KnownCustomer } from "@/components/clients/OneName";
@@ -279,9 +281,9 @@ export function BookingsBoard({
             {!staff && !cancelled && <WhosDoingIt b={b} businessName={businessName} people={people} all={bookings} locked={peopleLocked} />}
             {staff && !ownDay && b.personName && <p className="text-caption font-semibold">With {b.personName}</p>}
             {bill && !cancelled && (
-              <p className={`text-body mt-1 font-semibold ${paidUp || (bill.package && left <= 0) || (bill.totalKobo !== null && left <= 0 && bill.paidKobo > 0) ? "text-success" : ""}`}>
+              <p className={`text-body mt-1 font-semibold ${paidUp || bill.free || (bill.package && left <= 0) || (bill.totalKobo !== null && left <= 0 && bill.paidKobo > 0) ? "text-success" : ""}`}>
                 {billLine(bill)}
-                {b.tikkaOffKobo ? <span className="text-caption ml-1 font-normal text-gold-text">· {naira(b.tikkaOffKobo / 100)} off with their Tikka</span> : null}
+                {b.tikkaOffKobo && !bill.free ? <span className="text-caption ml-1 font-normal text-gold-text">· {naira(b.tikkaOffKobo / 100)} off with their Tikka</span> : null}
                 {b.depositPaidKobo && !settled && !b.laterPayments?.length ? <span className="text-caption ml-1 font-normal text-ink-muted">({depositHow(b)})</span> : null}
               </p>
             )}
@@ -346,7 +348,7 @@ export function BookingsBoard({
               // Money is taken on Today (Take payment), where the day's customers are.
               <Link href="/app" className="btn min-h-11">
                 <Wallet size={18} aria-hidden="true" />
-                {bill?.package && !settled ? "Use a package visit" : settled ? `Take ${naira(left / 100)}` : bill && bill.leftKobo > 0 ? `Take ${naira(bill.leftKobo / 100)}` : "Take payment"} on Today
+                {bill?.free && !settled ? "Finish" : bill?.package && !settled ? "Use a package visit" : settled ? `Take ${naira(left / 100)}` : bill && bill.leftKobo > 0 ? `Take ${naira(bill.leftKobo / 100)}` : "Take payment"} on Today
               </Link>
             ) : null}
             {b.status === "arrived" && b.phone && b.viewToken && now.getTime() - new Date(b.startsAt).getTime() < REVIEW_WINDOW_DAYS * 86_400_000 && (
@@ -525,7 +527,7 @@ export function BookingsBoard({
                       title: `${first} is booked`,
                       href,
                       cta: "Send their booking pass",
-                      note: r.paidLinkKobo ? `${first} already paid you ${naira(Number(r.paidLinkKobo) / 100)} by payment link, so the deposit wasn't added yet. Tap Add deposit on ${first}'s booking to say if it's the same money.` : r.depositNotSaved ? `The deposit didn't save. Tap Add deposit on ${first}'s booking to add it.` : href ? `Their pass shows the time, the service and any deposit, and ${v.depositFull ? "that it's paid in full" : "that the rest is paid at the visit"}.` : undefined,
+                      note: r.freeNotSaved ? `Booked, but it still shows a price. Before you send the pass, open ${first}'s booking, tap More, then Nothing to pay, it's their free reward.` : v.free ? "Their pass says there's nothing to pay." : r.paidLinkKobo ? `${first} already paid you ${naira(Number(r.paidLinkKobo) / 100)} by payment link, so the deposit wasn't added yet. Tap Add deposit on ${first}'s booking to say if it's the same money.` : r.depositNotSaved ? `The deposit didn't save. Tap Add deposit on ${first}'s booking to add it.` : href ? `Their pass shows the time, the service and any deposit, and ${v.depositFull ? "that it's paid in full" : "that the rest is paid at the visit"}.` : undefined,
                     });
                   }
                   if (prefill || openAdd) router.replace("/app/bookings", { scroll: false });
@@ -610,6 +612,13 @@ export function BookingsBoard({
                         Change total
                       </button>
                     )}
+                    {/* Their free reward is the whole visit (26 Dec 2026), or not after all. */}
+                    {b.claimId && !bill?.saleId && !b.depositPaidKobo && !(b.tikkaOffKobo && !bill?.free) && (b.status === "booked" || b.status === "arrived") && (
+                      <button type="button" className="btn btn-secondary min-h-12 justify-start" disabled={pending} onClick={() => act(() => setBookingFreeAction(b.id, !bill?.free), "saved", () => setSheet(null))}>
+                        <Gift size={18} aria-hidden="true" />
+                        {bill?.free ? "It isn't free: bring the price back" : "Nothing to pay, it's their free reward"}
+                      </button>
+                    )}
                     {/* Something extra after the visit (two more edited photos): same bill, so it's owed on Today. */}
                     {(bill?.saleId || b.status === "booked" || b.status === "arrived") && (
                       <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "addbill", b })}>
@@ -629,7 +638,7 @@ export function BookingsBoard({
                         {bill && bill.leftKobo > 0 ? "Add a payment" : "See their payments"}
                       </button>
                     )}
-                    {depositEditable(b) && (
+                    {depositEditable(b) && !bill?.free && (
                       <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "deposit", b })}>
                         <Wallet size={18} aria-hidden="true" />
                         {b.depositPaidKobo ? "Change the deposit" : payLinks && b.phone ? "Add a deposit or send a payment link" : "Add a deposit"}
@@ -955,7 +964,7 @@ function AddForm({
   pending: boolean;
   error: string;
   payLinks: boolean;
-  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; claimId?: string; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number; other?: { label: string; naira: number }; sentBy?: string; people?: number; personId?: string }) => void;
+  onSubmit: (v: { serviceId: string; startsAt: string; name: string; phone: string; force: boolean; claimId?: string; free?: boolean; choice?: BookingChoice; depositNaira?: number; depositMethod?: DepositMethodIn; depositPaidOn?: string; depositFull?: boolean; priceNaira?: number; linkNaira?: number; other?: { label: string; naira: number }; sentBy?: string; people?: number; personId?: string }) => void;
 }) {
   const [personId, setPersonId] = useState<string | null>(null);
   const [sentBy, setSentBy] = useState<KnownCustomer | null>(null);
@@ -966,6 +975,8 @@ function AddForm({
   const [agreed, setAgreed] = useState<number | null>(null);
   // How many people, at the agreed price each (a group as one booking); services priced per person ask in their choices.
   const [people, setPeople] = useState(1);
+  // "Is the whole visit free with it?": asked for a free reward, never for money off (it comes off by itself).
+  const [freeSaid, setFreeSaid] = useState<boolean | null>(null);
   const [at, setAt] = useState<string | null>(null);
   const [force, setForce] = useState(false);
   const [name, setName] = useState(prefill?.name ?? "");
@@ -973,10 +984,13 @@ function AddForm({
   // Booked for their Tikka: the name and number come from the Tikka, and it counts as one visit.
   const [forTikka, setForTikka] = useState(!!prefill?.tikka);
   const tikka = forTikka ? prefill?.tikka : undefined;
+  const asksFree = !!tikka && !moneyOffReward(tikka.reward);
+  const free = asksFree && freeSaid === true;
   // One name per number: a known number typed with another name asks which (not for a Tikka's own name).
   const oneName = useOneName(tikka ? [] : customers, name, phone, setName);
   // The deposit: none, one they already paid the owner, or a pay link to send them now.
-  const [dep, setDep] = useState<"none" | "paid" | "link">("none");
+  const [depPicked, setDep] = useState<"none" | "paid" | "link">("none");
+  const dep = free ? "none" : depPicked;
   const paidAhead = dep === "paid";
   const [deposit, setDeposit] = useState(0);
   const [method, setMethod] = useState<DepositMethodIn | null>(null);
@@ -990,7 +1004,7 @@ function AddForm({
   // The agreed price: from the price list (and how many), changed when they agreed something else.
   const listPrice = svc?.item && !needsPrice(svc.item) ? (asks ? priceBooking(asks, choice, 0, undefined).totalNaira : (svc.item.price ?? 0)) : null;
   const price = agreed ?? listPrice ?? 0;
-  const otherOk = !isOther || (otherLabel.trim().length >= 2 && agreed != null && agreed > 0);
+  const otherOk = !isOther || (otherLabel.trim().length >= 2 && (free || (agreed != null && agreed > 0)));
   const asksPeople = !tikka && !svc?.item?.perPerson;
   const group = asksPeople && people > 1 ? people : 1;
   return (
@@ -998,7 +1012,7 @@ function AddForm({
       className="mt-4 grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (at && depositOk && otherOk && !oneName.waiting) onSubmit({ serviceId: isOther ? "" : serviceId, startsAt: at, name, phone, force, ...(isOther ? { other: { label: otherLabel.trim(), naira: price } } : {}), ...(tikka ? { claimId: tikka.claimId } : {}), ...(asks ? { choice } : {}), ...(agreed != null || (listPrice != null && !tikka) ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}), ...(sentBy && !tikka ? { sentBy: sentBy.phone } : {}), ...(group > 1 ? { people: group } : {}), ...(personId ? { personId } : {}) });
+        if (at && depositOk && otherOk && !oneName.waiting && !(asksFree && freeSaid === null)) onSubmit({ serviceId: isOther ? "" : serviceId, startsAt: at, name, phone, force, ...(isOther ? { other: { label: otherLabel.trim(), naira: price } } : {}), ...(tikka ? { claimId: tikka.claimId, ...(free ? { free: true } : {}) } : {}), ...(asks ? { choice } : {}), ...(!free && (agreed != null || (listPrice != null && !tikka)) ? { priceNaira: price } : {}), ...(paidAhead ? { depositNaira: deposit, depositMethod: method!, depositPaidOn: paidOn, depositFull: !more } : dep === "link" ? { linkNaira: deposit } : {}), ...(sentBy && !tikka ? { sentBy: sentBy.phone } : {}), ...(group > 1 ? { people: group } : {}), ...(personId ? { personId } : {}) });
       }}
     >
       {prefill?.tikka && (
@@ -1007,11 +1021,12 @@ function AddForm({
           <span className="grid gap-0.5">
             <span className="text-body font-semibold">For their Tikka: {prefill.tikka.reward}</span>
             <span className="text-caption text-ink-muted">
-              {prefill.tikka.useBy ? `${prefill.tikka.useBy}. ` : ""}If it&apos;s money off, it comes off the price by itself when you save. Check their code when they come.
+              {prefill.tikka.useBy ? `${prefill.tikka.useBy}. ` : ""}{moneyOffReward(prefill.tikka.reward) ? "It comes off the price by itself when you save. " : ""}Check their code when they come.
             </span>
           </span>
         </label>
       )}
+      {asksFree && <FreeVisitQuestion reward={tikka!.reward} free={freeSaid} onChange={setFreeSaid} />}
       <label className="grid gap-1">
         <span className="text-label">Service</span>
         <select className="input" value={serviceId} onChange={(e) => (setServiceId(e.target.value), setChoice({}), setAgreed(null), setPeople(1), setAt(null))}>
@@ -1030,19 +1045,20 @@ function AddForm({
         </label>
       )}
       {asks && <ChoicePicker service={asks} choice={choice} onChange={(c) => (setChoice(c), setAgreed(null))} />}
-      <div className="grid gap-1.5">
+      {!free && <div className="grid gap-1.5">
         <label htmlFor="bk-price" className="text-label">
           {group > 1 ? "Agreed price, each" : "Agreed price"}
         </label>
         <NairaInput id="bk-price" value={price} onChange={(n) => setAgreed(n)} label="Agreed price" />
         <span className="text-caption text-ink-muted">
-          {tikka
+          {tikka && !asksFree
             ? agreed == null
               ? `Their Tikka (${tikka.reward}) comes off this when you save. Change it only if you agreed a different final price.`
               : "The final price they'll pay: their Tikka won't come off it again."
             : `${listPrice != null && agreed != null && agreed !== listPrice ? `Your price list says ${naira(listPrice)}. ` : ""}What you agreed with them${group > 1 ? " for each person" : ""}. Their booking pass shows it, with any deposit taken off.`}
         </span>
       </div>
+      }
       {asksPeople && <PeopleField people={people} onChange={setPeople} eachKobo={price * 100} />}
       <ForceToggle force={force} setForce={(v) => (setForce(v), setAt(null))} />
       <TimePicker key={`${serviceId}-${force}`} rules={rules} minutes={minutes} force={force} onPick={setAt} startDay={prefill?.startDay} />
@@ -1060,7 +1076,7 @@ function AddForm({
       {friendThanks && !tikka && typedPhone(phone) && !(customers ?? []).some((c) => typedPhone(c.phone) === typedPhone(phone)) && (
         <WhoSentThem customers={customers ?? []} friendPhone={phone} thanks={friendThanks} value={sentBy} onChange={setSentBy} />
       )}
-      <div className="grid gap-2">
+      {!free && <div className="grid gap-2">
         <span className="text-label">Deposit</span>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Deposit">
           <Chip on={dep === "none"} onClick={() => setDep("none")}>
@@ -1073,7 +1089,7 @@ function AddForm({
             They already paid me
           </Chip>
         </div>
-      </div>
+      </div>}
       {paidAhead && <DepositFields deposit={deposit} setDeposit={setDeposit} method={method} setMethod={setMethod} paidOn={paidOn} setPaidOn={setPaidOn} more={more} setMore={setMore} />}
       {dep === "link" &&
         (payLinks ? (
@@ -1089,8 +1105,8 @@ function AddForm({
             </Link>
           </p>
         ))}
-      <button type="submit" className="btn min-h-12" disabled={pending || !at || !name.trim() || !typedPhone(phone) || !depositOk || !otherOk || oneName.waiting}>
-        {pending ? "Saving…" : !at ? "Pick a time" : dep === "link" && deposit ? `Book and make a ${naira(deposit)} link` : `Book ${whenLabel(at)}`}
+      <button type="submit" className="btn min-h-12" disabled={pending || !at || !name.trim() || !typedPhone(phone) || !depositOk || !otherOk || oneName.waiting || (asksFree && freeSaid === null)}>
+        {pending ? "Saving…" : asksFree && freeSaid === null ? "Say if the visit is free" : !at ? "Pick a time" : dep === "link" && deposit ? `Book and make a ${naira(deposit)} link` : `Book ${whenLabel(at)}`}
       </button>
       <p role="alert" className="text-caption min-h-5 text-danger">
         {error}

@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { sendStaffAlert } from "@/lib/push";
 import { LENGTHS, todayKey, watInstant } from "@/lib/bookings";
 import { cleanChoice, type BookingChoice } from "@/lib/booking-price";
-import { addBooking, demoBookingFor, depositLinkOptions, addBookingTravel, setBookingPeople, setBookingPerson, setBookingPrice, setPaidInFull, payLinkDeposit, recordBookingDeposit, addBookingPayment, removeBookingPayment, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
+import { addBooking, demoBookingFor, depositLinkOptions, addBookingTravel, setBookingPeople, setBookingPerson, setBookingPrice, setPaidInFull, setBookingFree, payLinkDeposit, recordBookingDeposit, addBookingPayment, removeBookingPayment, blockTime, cancelBooking, checkBookingCode, markBooking, moveBooking, removeBlock, saveBookingSettings, type Act, type BookingCheck } from "@/lib/bookings-data";
 import { cleanPeople } from "@/lib/group";
 import { getSessionUser } from "@/lib/session";
 import { dbSaveDepositSettings, type DepositLinkOption } from "@/lib/bookings-db";
@@ -98,6 +98,8 @@ export async function addBookingAction(input: {
   phone: string;
   force: boolean;
   claimId?: string;
+  /** Their free reward covers the whole visit: nothing to pay (a booking for a Tikka only). */
+  free?: boolean;
   /** Which option, how many, how many people: priced on the server like a customer booking. */
   choice?: BookingChoice;
   /** A deposit they already paid the owner (naira), and how. */
@@ -143,6 +145,8 @@ export async function addBookingAction(input: {
   } else if (r.kind === "booked" && typeof r.id === "string" && Number.isFinite(price) && price >= 0 && price <= 10_000_000 && input.priceNaira != null) {
     await setBookingPrice(u, r.id, price * 100);
   }
+  // Booked either way; say so if it didn't save, so the owner marks it on the booking before the pass goes.
+  if (r.kind === "booked" && input.free === true && input.claimId && typeof r.id === "string" && (await setBookingFree(u, r.id, true)) !== "saved") r.freeNotSaved = true;
   if (r.kind === "booked" && deposit > 0 && typeof r.id === "string") {
     // A payment link they already paid may be this money: the owner says so on the booking (Add deposit).
     const [link] = await depositLinkOptions(u, r.id);
@@ -366,6 +370,18 @@ export async function addBookingTravelAction(id: string, naira: number): Promise
   if (!Number.isFinite(n) || n < 1 || n > 10_000_000) return { kind: "bad_amount" };
   const kind = await addBookingTravel(await user(), String(id), n * 100);
   if (kind === "saved") refresh();
+  return { kind };
+}
+
+/** Calendar's More and Take payment: their free reward covers the whole visit, or not after all. Owners only. */
+export async function setBookingFreeAction(id: string, free: boolean): Promise<{ kind: string }> {
+  const u = await user();
+  const kind = await setBookingFree(u, String(id), free === true);
+  if (kind !== "saved") return { kind };
+  // Already here: nothing left to pay, so it's done too (lib/finish-visit.ts).
+  if (free === true) await finishIfPaid(u, String(id)).catch(() => null);
+  refresh();
+  revalidatePath("/app/leads", "layout");
   return { kind };
 }
 

@@ -5,6 +5,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { connection } from "next/server";
+import { freeWithTikka } from "./bill";
 import { withGroupWords } from "./group";
 import {
   DEFAULT_MINUTES,
@@ -31,6 +32,7 @@ import {
   dbAddBooking,
   dbDepositLinkOptions,
   dbSetPaidInFull,
+  dbSetBookingFree,
   dbAddBookingTravel, dbSetBookingPeople, dbSetBookingPrice,
   dbAddToBooking,
   dbPayLinkDeposit,
@@ -1153,6 +1155,8 @@ export async function setBookingPrice(user: Pick<SessionUser, "id" | "role" | "b
   const b = d.bookings.find((x) => x.id === id);
   if (!b) return "not_found";
   if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
+  // A free visit given a price again isn't paid in full any more (booking_free_ends()).
+  if (kobo > 0 && freeWithTikka(b)) b.paidInFull = false;
   b.priceKobo = Math.max(kobo, b.depositPaidKobo ?? 0);
   b.priceKind = "fixed";
   return "saved";
@@ -1192,6 +1196,26 @@ export async function setPaidInFull(user: Pick<SessionUser, "id" | "role" | "bus
     Object.assign(b, { paidInFull: true, priceKobo: b.depositPaidKobo, priceKind: "fixed", depositCounts: true });
   } else if (b.paidInFull) {
     Object.assign(b, { paidInFull: false, priceKobo: b.priceBeforeFull, priceBeforeFull: undefined });
+  }
+  return "saved";
+}
+
+/** "Is the whole visit free with it?" on a booking made with a Tikka (set_booking_free()). Owners only. */
+export async function setBookingFree(user: Pick<SessionUser, "id" | "role" | "businessOwnerId">, id: string, free: boolean): Promise<string> {
+  const r = await demoFor(user, true);
+  if ("err" in r) return String(r.err!.kind);
+  const { w, d } = r;
+  if (!d) return dbSetBookingFree(w.key, id, free);
+  const b = d.bookings.find((x) => x.id === id) as (Booking & { priceBeforeFull?: number }) | undefined;
+  if (!b) return "not_found";
+  if (!b.claimId) return "no_tikka";
+  if (b.status !== "booked" && b.status !== "arrived") return "cancelled";
+  if ((await getLedger(user)).sales.some((s) => s.bookingId === id)) return "settled";
+  if (free === freeWithTikka(b)) return "saved";
+  if (!free) Object.assign(b, { paidInFull: false, priceKobo: b.priceBeforeFull, priceBeforeFull: undefined, tikkaOffKobo: undefined });
+  else {
+    if (b.depositPaidKobo) return "has_deposit";
+    Object.assign(b, { paidInFull: true, priceBeforeFull: b.priceKobo, tikkaOffKobo: b.priceKobo, priceKobo: 0, priceKind: "fixed" });
   }
   return "saved";
 }
