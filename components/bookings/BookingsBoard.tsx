@@ -669,6 +669,10 @@ export function BookingsBoard({
                             )}
                             {live && (
                               <>
+                                <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "files", b })}>
+                                  <Pencil size={18} aria-hidden="true" />
+                                  Change their files
+                                </button>
                                 <a className="btn btn-secondary min-h-12 justify-start" href={`/f/${live.token}`} target="_blank" rel="noopener noreferrer">
                                   <Download size={18} aria-hidden="true" />
                                   See what {b.firstName} sees

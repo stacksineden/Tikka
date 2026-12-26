@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysLeft, deletesAt, deliveryMessage, deliveryState, endingMessage, fileKind, fileSize, filesWord, fitting, lastDay, MONTH_BYTES, type Delivery } from "./client-files";
+import { changedMessage, daysLeft, deletesAt, deliveryMessage, deliveryState, endingMessage, fileKind, fileSize, filesWord, fitting, lastDay, MONTH_BYTES, type Delivery } from "./client-files";
 
 const f = (kind: "photo" | "video", bytes = 1e6) => ({ id: "x", name: "x", kind, bytes, url: "" });
 const d: Delivery = { id: "1", name: "Bimpe Ade", what: "Birthday shoot", files: [f("photo"), f("photo"), f("video")], sentAt: "2026-12-25T14:00:00Z" };
@@ -35,6 +35,7 @@ describe("sending files", () => {
   });
   it("tells the customer the last day, link last", () => {
     expect(deliveryMessage(d, "Imole Studio", "L")).toBe("Hi Bimpe, it's Imole Studio. Your photos and video are ready! Please save them to your phone now. The link only works until Friday 8 January, then the files are deleted. L");
+    expect(changedMessage(d, "Imole Studio", "L")).toBe("Hi Bimpe, it's Imole Studio. I've updated your link. Please open it again and save your photos and video to your phone now. It only works until Friday 8 January, then the files are deleted. L");
     expect(endingMessage({ ...d, files: [f("video")] }, "Imole Studio", "L")).toContain("lose it. L");
   });
 });

@@ -2,7 +2,7 @@ import "server-only";
 
 // Files sent to customers, kept (docs/FILE_DELIVERY.md; rules in lib/client-files.ts). Real businesses go
 // through open_delivery(), add_client_file(), send_delivery() and the rest (owner only) and
-// delivery_page() / delivery_file() (server only): supabase/migrations/20261231940000_client_files.sql.
+// delivery_page() / delivery_file() (server only): supabase/migrations/20261231940000_client_files.sql, and 20261231950000_change_files.sql for changing a sent link.
 // The demo keeps the rows in memory. Both keep the files themselves in R2, in {business}/{delivery}/.
 
 import { randomBytes, randomUUID } from "node:crypto";
@@ -10,7 +10,7 @@ import { connection } from "next/server";
 import { getBookings } from "./bookings-data";
 import { deletesAt, MONTH_BYTES, type FileKind } from "./client-files";
 import { getBusiness, isDbId } from "./data";
-import { deleteFolder, fileUrl, finishUpload, partBytesFor, partUrl, PART_BYTES, putUrl, r2Configured, startUpload, storedBytes, uploadedParts } from "./r2";
+import { deleteFile, deleteFolder, fileUrl, finishUpload, partBytesFor, partUrl, PART_BYTES, putUrl, r2Configured, startUpload, storedBytes, uploadedParts } from "./r2";
 import { demoAllowed, getOwnerUser } from "./session";
 import { adminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
@@ -37,6 +37,8 @@ export interface StoredDelivery {
   endsAt?: string;
   downloadedAt?: string;
   deletedAt?: string;
+  /** Something was added after it was sent. */
+  changedAt?: string;
   files: StoredFile[];
 }
 export interface ClientPage {
@@ -52,12 +54,14 @@ export interface ClientPage {
 
 /* ------------------------------------------------------------ demo */
 
-type DemoFile = StoredFile & { uploadId?: string };
+type DemoFile = StoredFile & { uploadId?: string; removed?: boolean };
+/** Files can still go in or out: being put together, or a link that's working. */
+const demoOpen = (d: DemoDelivery) => !d.deletedAt && (!d.sentAt || demoLive(d));
 type DemoDelivery = Omit<StoredDelivery, "files"> & { owner: string; slug: string; name: string; what: string; pass?: string; files: DemoFile[]; purged?: boolean };
 const demo: Map<string, DemoDelivery> = ((globalThis as { __tikkaFiles?: Map<string, DemoDelivery> }).__tikkaFiles ??= new Map());
 const DEMO = "demo";
 const demoLive = (d: DemoDelivery) => !!d.sentAt && !d.deletedAt && new Date() < deletesAt(d.sentAt);
-const plain = (d: DemoDelivery): StoredDelivery => ({ id: d.id, bookingId: d.bookingId, token: d.token, sentAt: d.sentAt, endsAt: d.sentAt && deletesAt(d.sentAt).toISOString(), downloadedAt: d.downloadedAt, deletedAt: d.deletedAt, files: d.files.map(({ uploadId: _u, ...f }) => (void _u, f)) });
+const plain = (d: DemoDelivery): StoredDelivery => ({ id: d.id, bookingId: d.bookingId, token: d.token, sentAt: d.sentAt, endsAt: d.sentAt && deletesAt(d.sentAt).toISOString(), downloadedAt: d.downloadedAt, deletedAt: d.deletedAt, changedAt: d.changedAt, files: d.files.filter((f) => !f.removed).map(({ uploadId: _u, removed: _r, ...f }) => (void _u, void _r, f)) });
 const demoUsed = (owner: string) => [...demo.values()].filter((d) => d.owner === owner).reduce((n, d) => n + d.files.reduce((m, f) => m + f.bytes, 0), 0);
 
 /* ------------------------------------------------------------ owner */
@@ -70,9 +74,10 @@ interface Row {
   ends_at: string | null;
   downloaded_at: string | null;
   deleted_at: string | null;
+  changed_at?: string | null;
   files: StoredFile[];
 }
-const from = (r: Row): StoredDelivery => ({ id: r.id, bookingId: r.booking_id, token: r.token, sentAt: r.sent_at ?? undefined, endsAt: r.ends_at ?? undefined, downloadedAt: r.downloaded_at ?? undefined, deletedAt: r.deleted_at ?? undefined, files: r.files });
+const from = (r: Row): StoredDelivery => ({ id: r.id, bookingId: r.booking_id, token: r.token, sentAt: r.sent_at ?? undefined, endsAt: r.ends_at ?? undefined, downloadedAt: r.downloaded_at ?? undefined, deletedAt: r.deleted_at ?? undefined, changedAt: r.changed_at ?? undefined, files: r.files });
 
 /** The latest for each booking. Null when files can't be sent at all (no storage keys, or before the migration). */
 export async function getDeliveries(user: Owner, b: Biz): Promise<StoredDelivery[] | null> {
@@ -87,7 +92,7 @@ export async function getDeliveries(user: Owner, b: Biz): Promise<StoredDelivery
   return error || !Array.isArray(data) ? null : (data as Row[]).map(from);
 }
 
-export type OpenResult = { kind: "open"; delivery: StoredDelivery; used: number } | { kind: "sent"; delivery: StoredDelivery } | { kind: "needs_plus" | "not_found" | "cancelled" | "error" };
+export type OpenResult = { kind: "open"; delivery: StoredDelivery; used: number } | { kind: "sent"; delivery: StoredDelivery; used: number } | { kind: "needs_plus" | "not_found" | "cancelled" | "error" };
 
 export async function openDelivery(user: Owner, b: Biz, bookingId: string): Promise<OpenResult> {
   if (user.role !== "owner" || !r2Configured()) return { kind: "error" };
@@ -97,7 +102,7 @@ export async function openDelivery(user: Owner, b: Biz, bookingId: string): Prom
     if (!k) return { kind: "not_found" };
     const all = [...demo.values()].filter((d) => d.owner === user.id && d.bookingId === bookingId);
     const sent = all.find(demoLive);
-    if (sent) return { kind: "sent", delivery: plain(sent) };
+    if (sent) return { kind: "sent", delivery: plain(sent), used: demoUsed(user.id) };
     if (k.status !== "booked" && k.status !== "arrived") return { kind: "cancelled" };
     let d = all.find((x) => !x.sentAt && !x.deletedAt);
     if (!d) {
@@ -111,7 +116,7 @@ export async function openDelivery(user: Owner, b: Biz, bookingId: string): Prom
   if (error || !data) return { kind: "error" };
   const r = data as { kind: "open" | "sent" | "needs_plus" | "not_found" | "cancelled"; delivery?: Row; used?: number };
   if (r.kind === "open" && r.delivery) return { kind: "open", delivery: from(r.delivery), used: Number(r.used ?? 0) };
-  if (r.kind === "sent" && r.delivery) return { kind: "sent", delivery: from(r.delivery) };
+  if (r.kind === "sent" && r.delivery) return { kind: "sent", delivery: from(r.delivery), used: Number(r.used ?? 0) };
   return { kind: r.kind as "needs_plus" };
 }
 
@@ -141,7 +146,7 @@ interface Mine {
 async function myFile(user: Owner, id: string): Promise<Mine | null> {
   if (!isDbId(user.id)) {
     for (const d of demo.values()) {
-      const f = d.owner === user.id && !d.sentAt && !d.deletedAt ? d.files.find((x) => x.id === id) : undefined;
+      const f = d.owner === user.id && demoOpen(d) ? d.files.find((x) => x.id === id && !x.removed) : undefined;
       if (f) return { id, key: keyOf(DEMO, d.id, id), bytes: f.bytes, uploadId: f.uploadId, done: f.done };
     }
     return null;
@@ -168,8 +173,8 @@ export async function addFile(user: Owner, b: Biz, deliveryId: string, f: NewFil
   let id: string;
   if (!isDbId(b.id)) {
     const d = demo.get(deliveryId);
-    if (!d || d.owner !== user.id || d.sentAt || d.deletedAt) return { kind: "not_found" };
-    const had = d.files.find((x) => x.fingerprint === f.fingerprint);
+    if (!d || d.owner !== user.id || !demoOpen(d)) return { kind: "not_found" };
+    const had = d.files.find((x) => x.fingerprint === f.fingerprint && !x.removed);
     if (!had && demoUsed(user.id) + f.bytes > MONTH_BYTES) return { kind: "too_big" };
     id = had?.id ?? randomUUID();
     if (!had) d.files.push({ ...f, id, preview: false, done: false });
@@ -223,7 +228,12 @@ export async function finishFile(user: Owner, id: string): Promise<boolean> {
   const there = await storedBytes(m.key);
   if (there !== m.bytes) return false;
   if (!isDbId(user.id)) {
-    for (const d of demo.values()) for (const f of d.files) if (f.id === id) Object.assign(f, { done: true, uploadId: undefined });
+    for (const d of demo.values())
+      for (const f of d.files)
+        if (f.id === id) {
+          Object.assign(f, { done: true, uploadId: undefined });
+          if (d.sentAt) Object.assign(d, { changedAt: new Date().toISOString(), downloadedAt: undefined });
+        }
     return true;
   }
   const { data } = await adminClient().rpc("client_file_done", { p_file: id, p_bytes: there });
@@ -248,14 +258,31 @@ export async function ownerPreview(user: Owner, id: string): Promise<string | nu
   return m && fileUrl(m.key + PREVIEW, { mime: "image/jpeg" });
 }
 
-export async function removeFile(user: Owner, id: string): Promise<boolean> {
+/** Takes a file out, before or after sending. On a sent link it's gone from their page at once, and from
+ *  storage right after. `last`: a sent link keeps at least one. */
+export async function removeFile(user: Owner, id: string): Promise<"ok" | "last" | "not_found"> {
+  let where: { business: string; delivery: string } | null = null;
   if (!isDbId(user.id)) {
-    for (const d of demo.values()) if (d.owner === user.id && !d.sentAt) d.files = d.files.filter((f) => f.id !== id);
-    return true;
+    const d = [...demo.values()].find((x) => x.owner === user.id && demoOpen(x) && x.files.some((f) => f.id === id && !f.removed));
+    const f = d?.files.find((x) => x.id === id);
+    if (!d || !f) return "not_found";
+    if (d.sentAt && f.done) {
+      if (!d.files.some((x) => x !== f && x.done && !x.removed)) return "last";
+      f.removed = true;
+    } else d.files = d.files.filter((x) => x !== f);
+    where = { business: DEMO, delivery: d.id };
+  } else {
+    if (!isDbId(id)) return "not_found";
+    const { data, error } = await (await createClient()).rpc("take_out_client_file", { p_file: id });
+    if (error) throw new Error(`take_out_client_file: ${error.message}`);
+    const r = data as { kind: "removed" | "last" | "not_found"; business_id?: string; delivery_id?: string };
+    if (r.kind !== "removed" || !r.business_id || !r.delivery_id) return r.kind === "last" ? "last" : "not_found";
+    where = { business: r.business_id, delivery: r.delivery_id };
   }
-  if (!isDbId(id)) return false;
-  const { data } = await (await createClient()).rpc("remove_client_file", { p_file: id });
-  return data === true; // The bytes go with the delivery's folder.
+  const key = keyOf(where.business, where.delivery, id);
+  // If storage doesn't answer, the bytes go with the delivery's folder on its last day.
+  await Promise.all([deleteFile(key), deleteFile(key + PREVIEW)]).catch(() => {});
+  return "ok";
 }
 
 export async function sendDelivery(user: Owner, id: string): Promise<{ kind: "sent"; delivery: StoredDelivery } | { kind: "empty" | "uploading" | "not_found" | "error" }> {
@@ -296,7 +323,7 @@ export async function getClientPage(token: string): Promise<ClientPage | null> {
   if (demoAllowed) {
     await connection();
     const d = [...demo.values()].find((x) => x.token === token && x.sentAt);
-    if (d) return { slug: d.slug, name: d.name, what: d.what, pass: undefined, live: demoLive(d), sentAt: d.sentAt!, files: demoLive(d) ? plain(d).files : [] };
+    if (d) return { slug: d.slug, name: d.name, what: d.what, pass: undefined, live: demoLive(d), sentAt: d.sentAt!, files: demoLive(d) ? plain(d).files.filter((f) => f.done) : [] };
   }
   const { data, error } = await adminClient().rpc("delivery_page", { p_token: token });
   const r = data as { slug: string; name: string | null; what: string | null; pass: string | null; arrived: boolean | null; live: boolean; sent_at: string; files: ClientPage["files"] } | null;
@@ -318,7 +345,7 @@ export async function clientFileUrl(token: string, id: string, how: "preview" | 
   let r: { business_id: string; delivery_id: string; name: string; mime: string; preview: boolean; ends_at: string } | null = null;
   const d = demoAllowed ? [...demo.values()].find((x) => x.token === token) : undefined;
   if (d) {
-    const f = demoLive(d) ? d.files.find((x) => x.id === id) : undefined;
+    const f = demoLive(d) ? d.files.find((x) => x.id === id && x.done && !x.removed) : undefined;
     if (f) r = { business_id: DEMO, delivery_id: d.id, name: f.name, mime: f.mime, preview: f.preview, ends_at: deletesAt(d.sentAt!).toISOString() };
     if (f && count) d.downloadedAt ??= new Date().toISOString();
   } else {

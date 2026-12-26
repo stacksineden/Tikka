@@ -3,6 +3,8 @@
 // Send their files, from a booking (docs/FILE_DELIVERY.md): add the photos and videos, tap the ones for
 // the business's own page, then send the link from the owner's WhatsApp. One decision per step. The
 // upload lives in lib/file-upload.ts, so closing this and using the rest of Tikka doesn't stop it.
+// Opened again after sending, it changes the files on the same link: one taken out is gone from their
+// page at once, and a new one shows there once it's all uploaded.
 
 import { Check, ImagePlus, RotateCw, WifiOff, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -12,10 +14,10 @@ import { PlusGate } from "@/components/plus/PlusGate";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { Chip, Sheet } from "@/components/today/Sheet";
 import { whatsappLink } from "@/lib/booking";
-import { deliveryMessage, fileSize, filesWord, fitting, lastDay, MONTH_BYTES, totalBytes } from "@/lib/client-files";
+import { changedMessage, deliveryMessage, fileSize, filesWord, fitting, lastDay, MONTH_BYTES, totalBytes } from "@/lib/client-files";
 import type { OpenResult, StoredDelivery } from "@/lib/client-files-data";
 import { VIDEO_UPLOADS } from "@/lib/features";
-import { addPicked, busy, filesApi, forget, isIphone, removePicked, startFrom, timeLeft, tryAgain, type UpFile, useUpload } from "@/lib/file-upload";
+import { addPicked, busy, filesApi, forget, isIphone, removePicked, startFrom, takeOut, timeLeft, tryAgain, type UpFile, useUpload } from "@/lib/file-upload";
 import { capturePoster, preparePortfolio, readVideo, uploadPhoto } from "@/lib/media-client";
 import { PAGE_LIMITS } from "@/lib/page";
 import { sendVideo } from "@/lib/video-upload";
@@ -51,7 +53,11 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
   const [step, setStep] = useState<"add" | "page" | "send">("add");
   const [opened, setOpened] = useState<OpenResult | { kind: "loading" | "signed_out" }>({ kind: "loading" });
   const [tries, setTries] = useState(0);
-  const draft = opened.kind === "open" ? opened : null;
+  const draft = opened.kind === "open" || opened.kind === "sent" ? opened : null;
+  /** Changing a link they already have. */
+  const changing = opened.kind === "sent";
+  const [changed, setChanged] = useState(false);
+  const [asking, setAsking] = useState<UpFile | null>(null);
   const id = draft?.delivery.id ?? "";
   const up = useUpload(id);
   const files = up.files;
@@ -69,7 +75,7 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
     filesApi<OpenResult>({ do: "open", id: booking.id })
       .then((r) => {
         if (!on) return;
-        if (r.kind === "open") startFrom(r.delivery.id, r.delivery.files);
+        if (r.kind === "open" || r.kind === "sent") startFrom(r.delivery.id, r.delivery.files);
         setOpened(r);
       })
       .catch(() => on && setOpened({ kind: "error" }));
@@ -103,6 +109,18 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
       ].filter(Boolean).join(" "),
     );
   }
+  /** Off a link they already have: gone for good, so it asks first. */
+  async function takeItOut(f: UpFile) {
+    setProblem("");
+    setWorking("Taking it out…");
+    const r = await takeOut(id, f.key).catch(() => "error");
+    if (r === "ok" || r === "not_found") setChanged(true);
+    else setProblem(r === "last" ? "This is the only file on the link. Add the right one first, then take this one out." : "That didn't work. Check your network and try again.");
+    setAsking(null);
+    setWorking("");
+  }
+  /** Carried on uploading while this was closed counts too: they haven't saved those yet. */
+  const news = changed || (!!draft?.delivery.changedAt && !draft.delivery.downloadedAt) || files.some((f) => !f.id || !counted.has(f.id) || !draft?.delivery.files.find((x) => x.id === f.id)?.done);
   const toggle = (k: string) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
 
   async function addToPage() {
@@ -141,7 +159,7 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
 
   async function makeLink() {
     setProblem("");
-    setWorking("Making the link…");
+    setWorking(changing ? "One moment…" : "Making the link…");
     try {
       const r = await filesApi<{ kind: string; delivery?: StoredDelivery }>({ do: "send", id });
       if (r.kind === "sent" && r.delivery) {
@@ -156,15 +174,16 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
   }
   const copy = (what: string, text: string) => void navigator.clipboard?.writeText(text).then(() => setCopied(what)).catch(() => {});
   const close = () => {
-    if (sent) forget(id);
+    // Nothing left to upload: next time starts from what's on the link.
+    if (sent || (changing && files.every((f) => f.state === "done"))) forget(id);
     router.refresh();
     onClose();
   };
 
-  const message = sent?.sentAt ? deliveryMessage({ id: sent.id, name: booking.name, what: booking.what, files: sent.files.map((f) => ({ ...f, url: "" })), sentAt: sent.sentAt }, business.name, fileLink(sent.token)) : "";
-  const title = step === "add" ? `Send ${booking.name} their files` : step === "page" ? "Any of these for your page?" : `Send it to ${booking.name}`;
+  const message = sent?.sentAt ? (changing ? changedMessage : deliveryMessage)({ id: sent.id, name: booking.name, what: booking.what, files: sent.files.map((f) => ({ ...f, url: "" })), sentAt: sent.sentAt }, business.name, fileLink(sent.token)) : "";
+  const title = step === "add" ? changing ? `Change ${booking.name}'s files` : `Send ${booking.name} their files` : step === "page" ? "Any of these for your page?" : changing ? `Tell ${booking.name}` : `Send it to ${booking.name}`;
 
-  if (opened.kind !== "open")
+  if (!draft)
     return (
       <Sheet title={title} onClose={onClose}>
         {opened.kind === "loading" ? (
@@ -173,8 +192,6 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
           </p>
         ) : opened.kind === "needs_plus" ? (
           <PlusGate title="Send finished photos and videos with one link" lines={["Full quality, without filling up WhatsApp", "Your customer saves them from a page in your colours", "Put your best ones on your page as you go"]} />
-        ) : opened.kind === "sent" ? (
-          <p className="text-body">{booking.name} already has a link that works. To send other files, delete that one first, under More.</p>
         ) : (
           <>
             <p className="text-body">{NO_START[opened.kind] ?? "We couldn't get this ready. Check your network."}</p>
@@ -192,6 +209,7 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
     <Sheet wide title={title} onClose={close}>
       {step === "add" ? (
         <>
+          {changing && <p className="text-body text-ink-muted">{booking.name} keeps the same link. Take out what&apos;s wrong, or add more.</p>}
           {files.length === 0 ? (
             <>
               <p className="text-body text-ink-muted">Add the finished photos and videos. They stay in full quality, and {booking.name} gets one link to download them.</p>
@@ -233,7 +251,7 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
                         </span>
                       </button>
                     )}
-                    <button type="button" onClick={() => (removePicked(id, f.key), setPicked((p) => p.filter((x) => x !== f.key)))} aria-label={`Remove ${f.name}`} className="absolute top-0 right-0 grid size-11 place-items-start justify-items-end p-1.5">
+                    <button type="button" disabled={!!working} onClick={() => (changing && f.state === "done" ? (setProblem(""), setAsking(f)) : (removePicked(id, f.key), setPicked((p) => p.filter((x) => x !== f.key))))} aria-label={`Remove ${f.name}`} className="absolute top-0 right-0 grid size-11 place-items-start justify-items-end p-1.5">
                       <span className="grid size-6 place-items-center rounded-pill bg-night text-on-night">
                         <X size={14} aria-hidden="true" />
                       </span>
@@ -254,10 +272,28 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
               )}
             </>
           )}
+          {asking && (
+            <section className="grid gap-3 rounded-card border border-line-strong p-4" aria-label="Take this one out?">
+              <div className="flex items-center gap-3">
+                <div className="w-16 shrink-0">
+                  <FileThumb file={asking} className="rounded-md" />
+                </div>
+                <p className="text-body">
+                  <b>Take this {asking.kind} out?</b> {booking.name} won&apos;t see it on the link any more. If they already saved it, it stays on their phone.
+                </p>
+              </div>
+              <button type="button" className="btn min-h-12 w-full rounded-pill" disabled={!!working} onClick={() => void takeItOut(asking)}>
+                {working || "Take it out"}
+              </button>
+              <button type="button" className="btn btn-ghost min-h-11 w-full" disabled={!!working} onClick={() => setAsking(null)}>
+                Keep it
+              </button>
+            </section>
+          )}
           <p role="alert" className="text-body text-danger empty:hidden">
             {problem}
           </p>
-          <label className={`btn btn-lg w-full cursor-pointer rounded-pill focus-within:outline-2 ${files.length ? "btn-secondary" : ""}`}>
+          <label hidden={!!asking} className={`btn btn-lg w-full cursor-pointer rounded-pill focus-within:outline-2 ${files.length ? "btn-secondary" : ""}`}>
             <ImagePlus size={20} aria-hidden="true" />
             {files.length ? "Add more" : "Choose photos and videos"}
             <input
@@ -271,14 +307,20 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
               }}
             />
           </label>
-          {files.length > 0 ? (
+          {asking ? null : files.length > 0 ? (
             <>
               <p className="text-body rounded-md bg-gold-soft px-4 py-3">
-                <b>Keep your own copy.</b> Tikka deletes these after {lastDay(today)}.
+                <b>Keep your own copy.</b> Tikka deletes these after {lastDay(draft.delivery.sentAt ?? today)}.
               </p>
+              {changing ? (
+                <button type="button" className="btn btn-lg w-full rounded-pill" disabled={uploading || !!stuck.length || !!working} onClick={() => (news ? void makeLink() : close())}>
+                  {uploading ? "Uploading…" : working || "Done"}
+                </button>
+              ) : (
               <button type="button" className="btn btn-lg w-full rounded-pill" disabled={uploading || !!stuck.length || !!working} onClick={() => (forPage.length ? setStep("page") : void makeLink())}>
                 {uploading ? "Uploading…" : working || (forPage.length ? "Next" : "Make the link")}
               </button>
+              )}
             </>
           ) : (
             <p className="text-caption text-ink-muted">
@@ -345,6 +387,11 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
               {added.length} added to your page.
             </p>
           )}
+          {changing && (
+            <p role="status" className="text-body rounded-md bg-success-soft px-4 py-3">
+              The link is up to date: {filesWord(sent?.files ?? [])}. It&apos;s the same link, so telling {booking.name} is up to you.
+            </p>
+          )}
           <p className="text-body rounded-md bg-surface-sunken px-4 py-3 [overflow-wrap:anywhere]">{message}</p>
           {booking.phone ? (
             <a className="btn btn-lg w-full rounded-pill" href={whatsappLink(booking.phone, message)} target="_blank" rel="noopener noreferrer" onClick={() => setTimeout(close, 0)}>
@@ -355,7 +402,7 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
               {copied === "message" ? "Copied" : "Copy the message"}
             </button>
           )}
-          {!booking.online && (
+          {!booking.online && !changing && (
             <div className="flex items-center justify-between gap-3 rounded-md border border-line px-4 py-3">
               <p className="text-body">
                 <b>Next time, send your booking link.</b> They pick the time and pay the deposit themselves.

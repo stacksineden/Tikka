@@ -5,6 +5,7 @@
 // the download button stay on the left while the gallery scrolls on the right. Tikka shows only as "Made with Tikka".
 
 import { Check, ChevronLeft, ChevronRight, Clock, Download, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { bizSerif } from "@/components/business/fonts";
 import { daysLeft, deliveryState, fileSize, filesCalled, filesWord, lastDay, leftWords, totalBytes } from "@/lib/client-files";
@@ -25,12 +26,22 @@ type Job = { kind: "idle" } | { kind: "getting"; done: number; of: number; share
 
 export function ClientFilesPage({ token, page: d, from, now: at }: { token: string; page: ClientPage; from: FilesFrom; now: string }) {
   const now = new Date(at);
+  const router = useRouter();
   const [saved, setSaved] = useState<string[]>([]);
   const [job, setJob] = useState<Job>({ kind: "idle" });
   const [note, setNote] = useState("");
   const [open, setOpen] = useState<number | null>(null);
   const stop = useRef<AbortController | null>(null);
   useEffect(() => () => stop.current?.abort(), []);
+  // The business can change the files on this link: coming back to the page shows the latest.
+  const idle = job.kind === "idle";
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState === "visible" && idle) router.refresh();
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [idle, router]);
   const files: PageFile[] = d.files.map((f) => ({ ...f, thumb: f.preview ? `/api/f/${token}/${f.id}` : undefined }));
   const state = d.live ? deliveryState({ sentAt: d.sentAt }, now) : "gone";
   const style = { "--biz": from.color, "--on-biz": from.onColor } as React.CSSProperties;
@@ -42,7 +53,8 @@ export function ClientFilesPage({ token, page: d, from, now: at }: { token: stri
     const n = wide.indexOf(f);
     return `${i % 5 === 0 ? "col-span-2" : ""} ${n === 0 ? "lg:col-span-2 xl:row-span-2" : n % 5 === 0 ? "lg:col-span-2 xl:col-span-1" : "lg:col-span-1"} ${f === cover ? "lg:order-last" : ""}`;
   };
-  const all = files.length > 0 && saved.length === files.length;
+  const left = files.filter((f) => !saved.includes(f.id));
+  const all = files.length > 0 && !left.length;
   const mark = (ids: string[]) => setSaved((s) => [...new Set([...s, ...ids])]);
 
   /** iPhones: fetch the next lot, then one more tap opens "Save to Photos" (it has to be a tap). */
@@ -69,7 +81,9 @@ export function ClientFilesPage({ token, page: d, from, now: at }: { token: stri
     } catch (e) {
       if (c.signal.aborted) return;
       setJob({ kind: "idle" });
-      setNote((e as Error).name === "NotFoundError" ? "This link has ended." : "That didn't finish. Check your network and tap Download again.");
+      const changed = (e as Error).name === "NotFoundError";
+      if (changed) router.refresh();
+      setNote(changed ? `${from.name} just changed these files. Tap Download again.` : "That didn't finish. Check your network and tap Download again.");
     }
   }
   async function toPhotos(j: Extract<Job, { kind: "ready" }>) {
@@ -104,7 +118,7 @@ export function ClientFilesPage({ token, page: d, from, now: at }: { token: stri
     })();
   }
   const main = {
-    idle: all ? "Download again" : files.length === 1 ? "Download" : saved.length ? `Download the other ${files.length - saved.length}` : `Download all ${files.length}`,
+    idle: all ? "Download again" : files.length === 1 ? "Download" : left.length < files.length ? `Download the other ${left.length}` : `Download all ${files.length}`,
     getting: job.kind === "getting" ? `Getting ${Math.min(job.done + 1, job.of)} of ${job.of}… ${Math.floor(job.share * 100)}%` : "",
     ready: job.kind === "ready" ? `Save ${job.files.length === 1 ? "it" : `${job.files.length}`} to your phone` : "",
     sending: job.kind === "sending" ? `Downloading ${job.done + 1} of ${job.of}…` : "",
@@ -151,7 +165,7 @@ export function ClientFilesPage({ token, page: d, from, now: at }: { token: stri
       </header>
 
       <section className="grid gap-3 px-5 pt-5 lg:px-8 lg:py-6">
-        <button type="button" className="biz-btn min-h-14 w-full tabular-nums disabled:opacity-60" style={{ background: "var(--biz)", color: "var(--on-biz)" }} disabled={job.kind === "getting" || job.kind === "sending"} onClick={() => (job.kind === "ready" ? void toPhotos(job) : save(all ? files : files.filter((f) => !saved.includes(f.id))))}>
+        <button type="button" className="biz-btn min-h-14 w-full tabular-nums disabled:opacity-60" style={{ background: "var(--biz)", color: "var(--on-biz)" }} disabled={job.kind === "getting" || job.kind === "sending"} onClick={() => (job.kind === "ready" ? void toPhotos(job) : save(all ? files : left))}>
           {all && job.kind === "idle" ? <Check aria-hidden="true" /> : <Download aria-hidden="true" />}
           {main}
         </button>

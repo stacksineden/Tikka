@@ -328,6 +328,11 @@ let count = 0;
 /** Files just picked. Ones picked before and cut off carry on; ones already there are left alone. */
 export async function addPicked(d: string, picked: File[]): Promise<{ skipped: number }> {
   let skipped = 0;
+  // The time since the last upload isn't part of this one's speed.
+  if (!busy(get(d))) {
+    clock.delete(d);
+    set(d, { speed: 0 });
+  }
   for (const file of picked) {
     const mime = mimeOf(file);
     if (!mime || !file.size) {
@@ -366,15 +371,23 @@ export function startFrom(d: string, files: { id: string; name: string; kind: Fi
   });
 }
 
-export function removePicked(d: string, key: string) {
+export function removePicked(d: string, key: string, gone = false) {
   const f = get(d).files.find((x) => x.key === key);
   if (!f) return;
   set(d, { files: get(d).files.filter((x) => x.key !== key) });
   stops.get(key)?.forEach((x) => x.abort());
   marks.delete(key);
   if (f.thumb?.startsWith("blob:")) URL.revokeObjectURL(f.thumb);
-  if (f.id) void filesApi({ do: "remove", id: f.id }).catch(() => {});
+  if (f.id && !gone) void filesApi({ do: "remove", id: f.id }).catch(() => {});
   run(d);
+}
+/** Takes a file out of a link that's already sent: only once the server says it's gone from their page. */
+export async function takeOut(d: string, key: string): Promise<string> {
+  const f = get(d).files.find((x) => x.key === key);
+  if (!f?.id) return "ok";
+  const r = await filesApi<{ kind: string }>({ do: "remove", id: f.id });
+  if (r.kind === "ok" || r.kind === "not_found") removePicked(d, key, true);
+  return r.kind;
 }
 export function tryAgain(d: string, key: string) {
   patch(d, key, { state: "waiting", problem: undefined });

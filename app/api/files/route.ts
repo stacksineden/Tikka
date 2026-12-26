@@ -47,7 +47,7 @@ export async function POST(request: Request) {
         await previewDone(user, id);
         return say({ kind: "ok" });
       case "remove":
-        return say({ kind: (await removeFile(user, id)) ? "ok" : "not_found" });
+        return say({ kind: await removeFile(user, id) });
       case "send":
         return say(await sendDelivery(user, id));
       case "delete": {
