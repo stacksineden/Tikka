@@ -110,6 +110,11 @@ export function deliveryMessage(d: Delivery, business: string, link: string): st
   return `Hi ${first(d.name)}, it's ${business}. Your ${filesCalled(d.files)} ${are(d.files)} ready! Please save ${them(d.files)} to your phone now. The link only works until ${lastDay(d.sentAt)}, then the files are deleted. ${link}`;
 }
 
+/** After changing the files on a link they already have: the same link and last day. */
+export function changedMessage(d: Delivery, business: string, link: string): string {
+  return `Hi ${first(d.name)}, it's ${business}. I've updated your link. Please open it again and save your ${filesCalled(d.files)} to your phone now. It only works until ${lastDay(d.sentAt)}, then the files are deleted. ${link}`;
+}
+
 export function endingMessage(d: Delivery, business: string, link: string): string {
   return `Hi ${first(d.name)}, it's ${business}. Have you saved your ${filesCalled(d.files)}? Please do it now. The link only works until ${lastDay(d.sentAt)}, and I don't want you to lose ${them(d.files)}. ${link}`;
 }

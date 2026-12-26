@@ -96,3 +96,17 @@ Most will send far less. About 20 GB a month in total is free.
 ## Sources
 
 [R2 pricing](https://developers.cloudflare.com/r2/pricing) · [limits](https://developers.cloudflare.com/r2/platform/limits/) · [private links](https://developers.cloudflare.com/r2/api/s3/presigned-urls/) · [turning R2 on](https://developers.cloudflare.com/changelog/post/2026-11-25-activate-pay-as-you-go-cli-mcp/) · [iPhone photos](https://bugs.webkit.org/show_bug.cgi?id=292350)
+
+## Changing a sent link (live 26 Dec 2026)
+
+Calendar → More → **Change their files** opens the same sheet for a link that's already sent
+(`supabase/migrations/20261231950000_change_files.sql`, test 191). Same link, same last day.
+
+- Take a file out: it asks first, then it's off the link at once and deleted from storage. A sent link keeps
+  at least one file ("Add the right one first"). Doesn't need Tikka Plus.
+- Add more (needs Tikka Plus): the customer sees each one only once it's all uploaded. The card says "Adding 2 more…".
+- Adding clears "has downloaded", so the reminder before the last day can go again. What was sent still
+  counts in the month's 100 GB, even after it's taken out.
+- Done shows a message for WhatsApp ("I've updated your link…"); sending it is up to the owner.
+- The customer's page gets the latest files each time it's opened or come back to. A file they already
+  saved stays on their phone.

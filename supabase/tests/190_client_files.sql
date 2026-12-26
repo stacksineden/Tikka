@@ -95,8 +95,8 @@ begin
   assert r ->> 'kind' = 'sent', r::text;
   assert public.send_delivery(d) #>> '{delivery,ends_at}' = r #>> '{delivery,ends_at}', 'sending again keeps the day';
   assert (r #>> '{delivery,ends_at}')::timestamptz = (date_trunc('day', now() at time zone 'Africa/Lagos') + interval '15 days') at time zone 'Africa/Lagos', 'the end of the 14th day';
-  assert public.add_client_file(d, 'late.jpg', 'photo', 'image/jpeg', 10, 'late') ->> 'kind' = 'not_found', 'closed once sent';
-  assert not public.remove_client_file((select v from t where k = 'f1')), 'closed once sent';
+  -- Adding to a sent link, and taking out of one: test 191.
+  assert not public.remove_client_file((select v from t where k = 'f1')), 'the old way never touches a sent link';
   assert public.open_delivery((select v from t where k = 'biz'), (select v from t where k = 'bk')) ->> 'kind' = 'sent', 'one link at a time';
   assert jsonb_array_length(public.my_deliveries((select v from t where k = 'biz'))) = 1, 'on the calendar';
 end $$;
