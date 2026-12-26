@@ -6,7 +6,8 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { isDbId, memberBusinessId } from "./data";
 import { dbAddExpense, dbAddToSale, dbAttachSale, dbRemoveSale, dbSetSaleTotal, dbGetLedger, dbNoteSaleAdded, dbPayBalance, dbRecordSale, dbEditExpense, dbRemoveExpense, dbSetCustomerPhone, dbStopRegularCost, PAY_LINK_SALE } from "./ledger-db";
-import { owedOf, type ExpenseKind, type Ledger, type PayMethod, type Sale } from "./ledger";
+import { owedOf, spentAt, type ExpenseKind, type Ledger, type PayMethod, type Sale } from "./ledger";
+import { watParts } from "./bookings";
 import type { SessionUser } from "./types";
 
 const store: Map<string, Ledger> = ((globalThis as { __tikkaLedger?: Map<string, Ledger> }).__tikkaLedger ??= new Map());
@@ -106,15 +107,17 @@ export async function payBalance(user: Pick<SessionUser, "id" | "role">, saleId:
   return true;
 }
 
-/** Something spent: once, or a regular cost counted every week or month from today. */
-export async function addExpense(user: Pick<SessionUser, "id" | "role">, input: { kind: ExpenseKind; naira: number; every?: "week" | "month" }, now: Date): Promise<boolean> {
+/** Something spent: once, on `day` (WAT; today without one), or a regular cost counted every week or month from today. */
+export async function addExpense(user: Pick<SessionUser, "id" | "role">, input: { kind: ExpenseKind; naira: number; every?: "week" | "month"; day?: string }, now: Date): Promise<boolean> {
   const biz = await realBusiness(user);
-  if (biz) return input.naira > 0 ? dbAddExpense(biz, input.kind, kobo(input.naira), input.every) : false;
+  if (biz) return input.naira > 0 ? dbAddExpense(biz, input.kind, kobo(input.naira), input.every, input.day) : false;
   const key = ownerKey(user);
   if (!key || !(input.naira > 0)) return false;
+  const at = input.day ? spentAt(input.day, now) : now.toISOString();
+  if (!at) return false;
   const l = ledgerOf(key);
   if (input.every) l.regular.push({ id: id(), kind: input.kind, kobo: kobo(input.naira), every: input.every, from: now.toISOString() });
-  else l.expenses.push({ id: id(), at: now.toISOString(), kind: input.kind, kobo: kobo(input.naira) });
+  else l.expenses.push({ id: id(), at, kind: input.kind, kobo: kobo(input.naira) });
   return true;
 }
 
@@ -145,16 +148,21 @@ export async function removeExpense(user: Pick<SessionUser, "id" | "role">, kind
   return true;
 }
 
-/** Change what was spent: the amount and what it was for. The day it was spent stays. */
-export async function editExpense(user: Pick<SessionUser, "id" | "role">, kind: "once" | "regular", expenseId: string, input: { kind: ExpenseKind; naira: number }): Promise<boolean> {
+/** Change what was spent: the amount, what it was for and the day (without one, the day stays). */
+export async function editExpense(user: Pick<SessionUser, "id" | "role">, kind: "once" | "regular", expenseId: string, input: { kind: ExpenseKind; naira: number; day?: string }): Promise<boolean> {
   if (!(input.naira > 0)) return false;
   const biz = await realBusiness(user);
-  if (biz) return isDbId(expenseId) ? dbEditExpense(biz, kind, expenseId, input.kind, kobo(input.naira)) : false;
+  if (biz) return isDbId(expenseId) ? dbEditExpense(biz, kind, expenseId, input.kind, kobo(input.naira), input.day) : false;
   const key = ownerKey(user);
   if (!key) return false;
   const l = ledgerOf(key);
   const it = (kind === "once" ? l.expenses : l.regular.filter((x) => !x.until)).find((x) => x.id === expenseId);
   if (!it) return false;
+  if (input.day && "at" in it && watParts(it.at).day !== input.day) {
+    const at = spentAt(input.day, new Date());
+    if (!at) return false;
+    it.at = at;
+  }
   it.kind = input.kind;
   it.kobo = kobo(input.naira);
   return true;

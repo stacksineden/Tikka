@@ -201,6 +201,22 @@ export function moneyBetween(ledger: Ledger, deposits: DepositIn[], from: Date, 
   };
 }
 
+/** How far back something spent can be dated. */
+export const SPENT_DAYS_BACK = 365;
+export const dayBefore = (day: string, n: number) => new Date(new Date(`${day}T12:00:00Z`).getTime() - n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * "When did you spend it?": when a day (WAT, YYYY-MM-DD) counts. Today is now, an earlier day is noon that
+ * day; null when it's ahead, too far back or not a day. Mirrors private.spent_at().
+ */
+export function spentAt(day: string, now: Date): string | null {
+  const today = watParts(now).day;
+  if (day === today) return now.toISOString();
+  const at = new Date(`${day}T12:00:00+01:00`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(at.getTime()) || watParts(at).day !== day) return null;
+  return day > today || day < dayBefore(today, SPENT_DAYS_BACK) ? null : at.toISOString();
+}
+
 /** One thing on a day: money that came in, or something spent. */
 export interface DayEntry {
   kind: "in" | "out";
