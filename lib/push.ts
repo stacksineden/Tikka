@@ -10,6 +10,7 @@ import { BOOKING_ALERT_URL, bookingAlertText, DEPOSITS_LIVE_URL, depositsLiveTex
 import { START_ALERT_URL, startAlertText } from "./booking-starts";
 import { staffAlertText, timeOffText, type StaffAlertKind } from "./staff-alert";
 import { QUOTE_REQUEST_URL, requestAlertText } from "./quote-requests";
+import { endingAlert } from "./client-files";
 import { adminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
 
@@ -330,4 +331,23 @@ export async function dbStaffPushOn(businessId: string, endpoint: string): Promi
   const sb = await createClient();
   const { data, error } = await sb.rpc("staff_push_on", { p_business: businessId, p_endpoint: endpoint });
   return !error && data === true;
+}
+
+/** Files about to be deleted that the customer hasn't saved (docs/FILE_DELIVERY.md): one alert each, from the daily job. Never throws. */
+export async function sendFilesEnding(now = new Date()): Promise<number> {
+  let n = 0;
+  try {
+    if (!setup()) return 0;
+    const admin = adminClient();
+    const { data } = await admin.rpc("delivery_warnings");
+    for (const a of (data ?? []) as { id: string; name: string; business_name: string; sent_at: string; subscriptions: Sub[] | null }[]) {
+      if (!a.subscriptions?.length) continue;
+      const { data: fresh } = await admin.rpc("delivery_warned", { p_delivery: a.id });
+      if (fresh !== true) continue;
+      if (await sendAll(a.subscriptions, { ...endingAlert({ name: a.name, business: a.business_name, sentAt: a.sent_at, now }), tag: `files-${a.id}`, url: "/app/bookings" })) n++;
+    }
+  } catch {
+    // An alert never breaks the daily job.
+  }
+  return n;
 }
