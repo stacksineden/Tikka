@@ -65,7 +65,7 @@ export function GetPaidForm({
         </p>
         {transferOn && checking && (
           <p className="text-body mt-3 rounded-md bg-gold-soft px-3 py-2">
-            We&apos;re checking this account, usually the same day. Until then customers book and pay at your shop.
+            We&apos;re checking this account, usually the same day. Until then clients book and pay at your shop.
           </p>
         )}
         <div className="mt-4 grid grid-cols-2 gap-2 sm:flex">
@@ -77,7 +77,7 @@ export function GetPaidForm({
             className="btn btn-ghost min-h-11 text-danger"
             disabled={pending}
             onClick={() => {
-              if (!confirm(transferOn ? "Remove this account? Customers can't pay you before they come until you add one again." : "Remove this account? Customers can't pay you online until you add one again.")) return;
+              if (!confirm(transferOn ? "Remove this account? Clients can't pay you before they come until you add one again." : "Remove this account? Clients can't pay you online until you add one again.")) return;
               start(async () => {
                 await removePayoutAction();
                 router.refresh();
@@ -153,7 +153,7 @@ export function GetPaidForm({
               <p className="text-label text-ink-muted">The bank says this account belongs to</p>
               <p className="text-title">{found.name}</p>
               <p className="text-body">
-                Is this your business&apos;s account?{transferOn ? " Customers send their deposits straight to it, so it must be yours." : ""}
+                Is this your business&apos;s account?{transferOn ? " Clients send their deposits straight to it, so it must be yours." : ""}
               </p>
             </>
           ) : (

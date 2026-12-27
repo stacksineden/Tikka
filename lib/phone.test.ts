@@ -4,7 +4,7 @@ import { waLink as leadLink } from "./leads";
 import { waLink } from "./ledger";
 import { foreignPhone, normalizeNgPhone, phoneKey, typedPhone } from "./phone";
 
-describe("customers' numbers", () => {
+describe("clients' numbers", () => {
   it("keeps Nigerian numbers as they were", () => {
     for (const n of ["0803 123 4567", "8031234567", "2348031234567", "+234 803 123 4567", "00234 803 123 4567", "+234 (0)803 123 4567"]) {
       expect(typedPhone(n)).toBe("+2348031234567");
@@ -41,7 +41,7 @@ describe("customers' numbers", () => {
     for (const q of ["+44 7700", "07700 900", "900123"]) expect(matchesSearch(c, q)).toBe(true);
   });
 
-  it("is one customer, by number, with the visit counted", () => {
+  it("is one client, by number, with the visit counted", () => {
     const now = new Date("2026-12-25T12:00:00Z");
     const [c, ...rest] = buildClients({ bookings: [], sales: [], claims: [], notes: { "+447700900123": { name: "Zed", addedAt: "2026-12-24T09:00:00Z" } }, past: [{ id: "p", phone: "+447700900123", day: "2026-12-23", title: "Soft glam", paidKobo: 2_000_000, createdAt: "2026-12-24T09:00:00Z" }], now });
     expect(rest).toEqual([]);

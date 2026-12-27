@@ -183,7 +183,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             ["Businesses", count(o.businesses)],
-            ["Live drops", count(o.liveDrops)],
+            ["Live offers", count(o.liveDrops)],
             ["Claims today", count(o.claimsToday)],
             ["Redeemed today", count(o.redemptionsToday)],
             ["WhatsApp sent (30 days)", count(o.waSent30d)],
@@ -198,7 +198,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           ))}
         </dl>
         <p className="text-caption text-ink-muted">
-          Single drops {money(o.revenue.drop)} · upgrades {money(o.revenue.upgrade)} · {count(o.guaranteeVouchers.length)} free drop
+          Single offers {money(o.revenue.drop)} · upgrades {money(o.revenue.upgrade)} · {count(o.guaranteeVouchers.length)} free offer
           {o.guaranteeVouchers.length === 1 ? "" : "s"} given through the guarantee
           {o.guaranteeVouchers.length ? `: ${o.guaranteeVouchers.map((v) => `${v.businessName} (${v.tierId}, ${shortDate(v.createdAt)})`).join(", ")}` : ""}.
         </p>
@@ -209,7 +209,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           <dd className="text-title tabular-nums">{count(activeCount)} of 200</dd>
         </Link>
         <Link href="/admin?tab=money" className={card}>
-          <dt className="text-caption text-ink-muted">Customer payments (live)</dt>
+          <dt className="text-caption text-ink-muted">Client payments (live)</dt>
           <dd className="text-title tabular-nums">{naira(collected / 100)}</dd>
           {limit > 0 && <span className="text-caption text-ink-muted">{Math.floor(share * 100)}% of the Starter limit</span>}
         </Link>
@@ -222,7 +222,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
       )}
       {tab === "businesses" && (
         <>
-      <Section id="biz-h" title={`Businesses · ${count(businesses.length)}`} note="Tap a business for its settings (Verified, payments, free drops) and its day log.">
+      <Section id="biz-h" title={`Businesses · ${count(businesses.length)}`} note="Tap a business for its settings (Verified, payments, free offers) and its day log.">
         <form className="flex gap-2" role="search">
           <label className="flex min-h-11 flex-1 items-center gap-2 rounded-md border border-line-strong/50 bg-surface-raised px-3">
             <Search size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
@@ -300,7 +300,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         <Section
           id="tries-h"
           title="Payment tries · last 14 days"
-          note="Every payment Tikka sent to Paystack (deposits, payment links, Tikka Plus, drops) and what happened. Tikka asks Paystack about unfinished ones 20 minutes after they start; open “What they did” for the customer's steps."
+          note="Every payment Tikka sent to Paystack (deposits, payment links, Tikka Plus, offers) and what happened. Tikka asks Paystack about unfinished ones 20 minutes after they start; open “What they did” for the client's steps."
         >
           <PaymentTries tries={tries} />
         </Section>
@@ -309,7 +309,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         <Section
           id="transfers-h"
           title="Direct transfers"
-          note="Customers pay deposits and payment links by bank transfer straight to the business's own account; the owner confirms it came in. Tikka takes 0%. Switch on only once the lawyer has cleared the terms and privacy text. Off: everything stays on Paystack as before."
+          note="Clients pay deposits and payment links by bank transfer straight to the business's own account; the owner confirms it came in. Tikka takes 0%. Switch on only once the lawyer has cleared the terms and privacy text. Off: everything stays on Paystack as before."
         >
           <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
             <p className="text-body">
@@ -322,7 +322,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         </Section>
       )}
       {firstDropFree !== null && firstDropFree !== undefined && (
-        <Section id="first-drop-h" title="First drop free" note="Off since 5 Dec 2026: drops come with Tikka Plus. Switch on to give each new business one free drop (businesses that signed up while it was off don't get one). Gift Plus to one business from its page instead.">
+        <Section id="first-drop-h" title="First offer free" note="Off since 5 Dec 2026: offers come with Tikka Plus. Switch on to give each new business one free offer (businesses that signed up while it was off don't get one). Gift Plus to one business from its page instead.">
           <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
             <p className="text-body">
               <b>{firstDropFree ? "On" : "Off"}</b>
@@ -342,7 +342,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
             <p className="text-body">
               <b>{customerFee.choiceOn ? "On" : "Off"}</b>
-              {customerFee.choiceOn && customerFee.choiceFrom ? ` since ${shortDate(customerFee.choiceFrom)} (the customer's fee below no longer applies to new payments)` : ""}
+              {customerFee.choiceOn && customerFee.choiceFrom ? ` since ${shortDate(customerFee.choiceFrom)} (the client's fee below no longer applies to new payments)` : ""}
             </p>
             <ActionForm action={adminFeeChoiceAction} label={customerFee.choiceOn ? "Switch off" : "Switch on now"} buttonClassName={customerFee.choiceOn ? "btn btn-secondary min-h-11 px-4 text-label" : "btn btn-primary min-h-11 px-4 text-label"}>
               <input type="hidden" name="on" value={customerFee.choiceOn ? "0" : "1"} />
@@ -353,8 +353,8 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
       {customerFee && (
         <Section
           id="fee-h"
-          title="Customer's fee"
-          note={`Customers pay ${CUSTOMER_FEE_LINE} on top of every payment link and online deposit; the business keeps 100%. Paystack's fee comes out of it. Links and bookings made before it's on keep the old 1%.`}
+          title="Client's fee"
+          note={`Clients pay ${CUSTOMER_FEE_LINE} on top of every payment link and online deposit; the business keeps 100%. Paystack's fee comes out of it. Links and bookings made before it's on keep the old 1%.`}
         >
           <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
             <p className="text-body">
@@ -370,8 +370,8 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
       {cash && (
         <Section
           id="money-h"
-          title="Customer payments (pilot)"
-          note="Everything Tikka's Paystack account has collected in live mode: owners' drop payments, payment links and booking deposits. Paystack pays businesses directly. Tikka's share is the customer's fee, or 1% (at most ₦8,000 per business a month) on payments made before it."
+          title="Client payments (pilot)"
+          note="Everything Tikka's Paystack account has collected in live mode: owners' offer payments, payment links and booking deposits. Paystack pays businesses directly. Tikka's share is the client's fee, or 1% (at most ₦8,000 per business a month) on payments made before it."
         >
           {limit > 0 && (
             <div className={`${card} grid gap-2`}>
@@ -396,7 +396,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           )}
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              ["Drop payments", naira(cash.dropPaymentsKobo / 100)],
+              ["Offer payments", naira(cash.dropPaymentsKobo / 100)],
               ["Payment links", naira(cash.payLinksKobo / 100)],
               ["Deposits", naira(cash.depositsKobo / 100)],
               ["Tikka's share", naira(cash.tikkaKobo / 100)],
@@ -446,7 +446,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
                   <span className="text-body font-semibold tabular-nums">{money(p.amountKobo)}</span>
                 </div>
                 <p className="text-caption text-ink-muted">
-                  {{ drop: "Single drop", upgrade: "Upgrade", pack: "Season pack", plus: "Tikka Plus" }[p.kind]}
+                  {{ drop: "Single offer", upgrade: "Upgrade", pack: "Season pack", plus: "Tikka Plus" }[p.kind]}
                   {p.toTier ? ` · ${p.toTier}` : ""} · {p.status} · {shortDate(p.createdAt)} · <span className="font-mono">{p.reference}</span>
                 </p>
               </li>
@@ -455,7 +455,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         )}
       </Section>
 
-      <Section id="price-h" title="Prices" note="New prices apply to the next quote. Drops and payments already made keep their price.">
+      <Section id="price-h" title="Prices" note="New prices apply to the next quote. Limited offers and payments already made keep their price.">
         <ul className="grid gap-3">
           {paidTiers.map((t) => (
             <li key={t.id} className={card}>
@@ -481,13 +481,13 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           {plusPrice !== null && (
             <li className={card}>
               <ActionForm action={adminSavePlusPriceAction} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
-                <p className="text-body font-semibold sm:col-span-4">Tikka Plus · a month (30 days, 1 drop) and 3 months (90 days, 3 drops)</p>
+                <p className="text-body font-semibold sm:col-span-4">Tikka Plus · a month (30 days, 1 offer) and 3 months (90 days, 3 offers)</p>
                 <label className="grid gap-1">
                   <span className="text-caption text-ink-muted">Price (₦)</span>
                   <input name="price" inputMode="numeric" defaultValue={koboToNaira(plusPrice.monthKobo)} className={field} />
                 </label>
                 <label className="grid gap-1">
-                  <span className="text-caption text-ink-muted">Another drop that month (₦)</span>
+                  <span className="text-caption text-ink-muted">Another offer that month (₦)</span>
                   <input name="extra" inputMode="numeric" defaultValue={koboToNaira(plusPrice.extraKobo)} className={field} />
                 </label>
                 <label className="grid gap-1">
@@ -500,7 +500,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           {salePacks.map((p) => (
             <li key={p.id} className={card}>
               <ActionForm action={adminSavePackAction.bind(null, p.id)} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
-                <p className="text-body font-semibold sm:col-span-4">Season pack · {count(p.drops)} drops</p>
+                <p className="text-body font-semibold sm:col-span-4">Season pack · {count(p.drops)} offers</p>
                 <label className="grid gap-1">
                   <span className="text-caption text-ink-muted">Price (₦)</span>
                   <input name="price" inputMode="numeric" defaultValue={koboToNaira(p.priceKobo)} className={field} />
@@ -588,7 +588,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         <Section
           id="accounts-h"
           title={`Bank accounts to check${accountsToCheck.length ? ` · ${count(accountsToCheck.length)}` : ""}`}
-          note="Added or changed after the ID was approved. Customers see this account when they pay by transfer, so check the bank's name matches the ID or the business before ticking it. Until then that business's customers pay at the shop."
+          note="Added or changed after the ID was approved. Clients see this account when they pay by transfer, so check the bank's name matches the ID or the business before ticking it. Until then that business's clients pay at the shop."
         >
           {accountsToCheck.length === 0 ? (
             <p className="text-body text-ink-muted">None waiting.</p>
@@ -663,7 +663,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         </Section>
       )}
 
-      <Section id="mod-h" title={`Reported${reports.length ? ` · ${count(reports.length)}` : ""}`} note="Hide takes a drop off the marketplace (its link still works) or takes a review off the business's pages. Keep closes the report.">
+      <Section id="mod-h" title={`Reported${reports.length ? ` · ${count(reports.length)}` : ""}`} note="Hide takes an offer off the marketplace (its link still works) or takes a review off the business's pages. Keep closes the report.">
         {reports.length === 0 ? (
           <p className="text-body text-ink-muted">Nothing reported.</p>
         ) : (
@@ -671,7 +671,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
             {reports.map((r) => (
               <li key={`${r.targetType}-${r.targetId}`} className={`${card} grid gap-2`}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="tag bg-surface-sunken text-ink-muted">{r.targetType === "drop" ? "Drop" : "Review"}</span>
+                  <span className="tag bg-surface-sunken text-ink-muted">{r.targetType === "drop" ? "Offer" : "Review"}</span>
                   <span className="text-body font-semibold">{r.businessName}</span>
                   {r.reports > 1 && <span className="text-caption text-ink-muted">{count(r.reports)} reports</span>}
                 </div>
@@ -742,7 +742,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         <Section
           id="active-h"
           title={`Active businesses · ${count(activeCount)} of 200`}
-          note="Active = 3+ photos and a price, and used Tikka in the last 14 days: a customer booked online, they added a booking, a payment link was paid, they recorded a payment, or a Tikka was used. Tikka's own businesses are left out."
+          note="Active = 3+ photos and a price, and used Tikka in the last 14 days: a client booked online, they added a booking, a payment link was paid, they recorded a payment, or a Tikka was used. Tikka's own businesses are left out."
         >
           {activeRows.length === 0 ? (
             <p className="text-body text-ink-muted">No businesses yet.</p>
@@ -859,9 +859,9 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
         )}
       </Section>
 
-      <Section id="mkt-h" title="Marketplace" note="Drops open now or soon. Pinned drops lead the featured carousel; leave the headline empty to unpin.">
+      <Section id="mkt-h" title="Marketplace" note="Limited offers open now or soon. Pinned offers lead the featured carousel; leave the headline empty to unpin.">
         {drops.length === 0 ? (
-          <p className="text-body text-ink-muted">No drops open or coming up.</p>
+          <p className="text-body text-ink-muted">No offers open or coming up.</p>
         ) : (
           <ul className="grid gap-3">
             {drops.map((d) => (

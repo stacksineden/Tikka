@@ -90,7 +90,7 @@ function NotifySheet({
     }
   }
 
-  const what = dropSlug && opensLabel ? `when ${businessName}'s drop opens (${opensLabel})` : `when ${businessName} drops again`;
+  const what = dropSlug && opensLabel ? `when ${businessName}'s offer opens (${opensLabel})` : `when ${businessName} has another offer`;
 
   return (
     <>
@@ -185,7 +185,7 @@ export function ReportDrop({ dropId }: { dropId: string }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="tk-report">
-        Report this drop
+        Report this offer
       </button>
       <dialog
         ref={ref}
@@ -197,7 +197,7 @@ export function ReportDrop({ dropId }: { dropId: string }) {
       >
         <div className="rounded-t-[24px] bg-surface px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-4 text-ink sm:rounded-card sm:p-6">
           <h2 id="report-h" className="text-title">
-            {sent ? "Thanks for telling us" : "Report this drop"}
+            {sent ? "Thanks for telling us" : "Report this offer"}
           </h2>
           {sent ? (
             <>

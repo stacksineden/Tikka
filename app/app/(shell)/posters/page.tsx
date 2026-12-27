@@ -19,7 +19,7 @@ async function Posters() {
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
   const [b, posters, best] = await Promise.all([getBusiness(user), getPosters(user), bestRewardNow(user)]);
-  if (!b) redirect("/app/setup");
+  if (!b) redirect("/app/start");
   const qrs = await Promise.all(posters.map((p) => qrSvg(`${SITE}/q/${p.code}`)));
   const suggestion = rewardHook(best);
 
@@ -43,7 +43,7 @@ async function Posters() {
                 Code <span className="font-mono font-bold text-ink">{spacedCode(p.code)}</span> · usetikka.com/q/{p.code}
               </p>
               <p className="text-caption mt-1 text-ink-muted">
-                {count(p.scans)} scan{p.scans === 1 ? "" : "s"} · {count(p.claims)} claim{p.claims === 1 ? "" : "s"}. It always opens your live drop, or your page when nothing is live.
+                {count(p.scans)} scan{p.scans === 1 ? "" : "s"} · {count(p.claims)} claim{p.claims === 1 ? "" : "s"}. It always opens your live offer, or your page when nothing is live.
               </p>
             </div>
             <HookLine posterId={p.id} hook={p.hookLine} suggestion={suggestion} />
@@ -72,7 +72,7 @@ export default function PostersPage() {
       <div className="grid gap-4">
         <div>
           <h1 className="text-heading">Cards &amp; posters</h1>
-          <p className="text-body mt-1 text-ink-muted">Posters are for your drops. Put one up at the counter, the mirror or the door: when a drop is live, a scan opens it; between drops it opens your page. Print once, keep it up for good.</p>
+          <p className="text-body mt-1 text-ink-muted">Posters are for your offers. Put one up at the counter, the mirror or the door: when an offer is live, a scan opens it; between offers it opens your page. Print once, keep it up for good.</p>
         </div>
         <PostersTabs current="posters" />
       </div>

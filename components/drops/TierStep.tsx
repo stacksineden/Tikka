@@ -92,7 +92,7 @@ export function TierStep({
   return (
     <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-10">
       <div className="-mx-4 -mt-6 overflow-hidden bg-night px-4 pb-5 pt-4 lg:sticky lg:top-20 lg:m-0 lg:rounded-card lg:p-5" data-theme="light">
-        <p className="text-caption mb-3 text-center font-mono uppercase tracking-[0.12em] text-on-night-muted">How customers see it</p>
+        <p className="text-caption mb-3 text-center font-mono uppercase tracking-[0.12em] text-on-night-muted">How clients see it</p>
         <div className="flex justify-center">
           <div className="[zoom:0.66] lg:[zoom:1]">
             <LiveCard reward={first} face={face} total={draft.total} finish={draft.finish} prefix={face.prefix} expiry={expiry} name={cardNameOf(draft)} />

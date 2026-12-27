@@ -9,7 +9,7 @@ import { storesLink } from "@/lib/stores";
 // Search and the marketplace are frozen (lib/features.ts): still in the footer, not in the header.
 const NAV = [
   ...(SEARCH_PITCH ? [{ href: "/find", label: "Find a business" }] : []),
-  { href: "/#website", label: "How it works" },
+  { href: "/#story", label: "How it works" },
   { href: "/#pricing", label: "Pricing" },
   { href: "/#faq", label: "FAQs" },
   ...(SEARCH_PITCH ? [{ href: "/drops", label: "Offers" }] : []),
@@ -83,7 +83,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-line">
-        <p className="text-caption mx-auto max-w-6xl px-5 py-5 text-ink-muted sm:px-6">© 2026 Tikka. Booking on Tikka is free for customers.</p>
+        <p className="text-caption mx-auto max-w-6xl px-5 py-5 text-ink-muted sm:px-6">© 2026 Tikka. Booking on Tikka is free for clients.</p>
       </div>
     </footer>
   );

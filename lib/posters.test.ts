@@ -22,7 +22,7 @@ describe("poster codes", () => {
 });
 
 describe("where a scan goes", () => {
-  it("opens the one live drop, tagged with the poster", () => {
+  it("opens the one live offer, tagged with the poster", () => {
     expect(posterTarget("glowstudio", "pst_1", [{ slug: "october-glow", status: "live" }, { slug: "november-glow", status: "scheduled" }])).toBe(
       "/d/glowstudio/october-glow?c=qr&p=pst_1",
     );

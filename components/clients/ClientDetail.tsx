@@ -109,7 +109,7 @@ export function ClientDetail({
   return (
     <div className="grid gap-5">
       <Link href="/app/leads" className="text-label inline-flex min-h-11 items-center gap-1.5 justify-self-start text-ink-muted">
-        <ArrowLeft size={18} aria-hidden="true" /> Customers
+        <ArrowLeft size={18} aria-hidden="true" /> Clients
       </Link>
 
       <div className="flex items-center gap-3.5">
@@ -220,7 +220,7 @@ export function ClientDetail({
       {matches.length > 0 && (
         <section className="grid gap-2.5 rounded-card border border-line bg-gold-soft p-4">
           <h2 className="text-title">Is this the same person?</h2>
-          <p className="text-body">{c.name} was saved without a number. If they&apos;re one of these customers, their visits join up.</p>
+          <p className="text-body">{c.name} was saved without a number. If they&apos;re one of these clients, their visits join up.</p>
           {matches.map((m) => (
             <button
               key={m.key}
@@ -315,7 +315,7 @@ export function ClientDetail({
                       {h.tikka.used ? " · used" : " · not used yet"}
                     </span>
                   )}
-                  {h.pkg && <span className="text-caption block text-ink-muted">{h.pkg === "bought" ? "Their package. Each visit shows when they use it." : "A visit from their package"}</span>}
+                  {h.pkg && <span className="text-caption block text-ink-muted">{h.pkg === "bought" ? "Prepaid visits. Each one shows when they use it." : "One of their prepaid visits"}</span>}
                   {h.towards && !h.pkg && (
                     <span className="text-caption block text-ink-muted">
                       Paid towards {h.towards.title}, {new Date(h.towards.at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" })}
@@ -483,7 +483,7 @@ function ChangeName({ phone, name }: { phone: string; name: string }) {
       <label className="grid gap-1">
         <span className="text-label">What you call them</span>
         <input className="input h-12" value={value} onChange={(e) => (setValue(e.target.value.slice(0, 30)), setError(""))} autoComplete="off" autoFocus />
-        <span className="text-caption text-ink-muted">Shows for this number on Today, Calendar and Customers.</span>
+        <span className="text-caption text-ink-muted">Shows for this number on Today, Calendar and Clients.</span>
       </label>
       <div className="flex gap-2">
         <button type="submit" className="btn min-h-11 flex-1 rounded-pill" disabled={pending || value.trim().length < 2}>

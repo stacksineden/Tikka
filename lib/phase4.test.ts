@@ -55,7 +55,7 @@ describe("Loyalty guardrails", () => {
 });
 
 describe("Came back again", () => {
-  it("counts people who came in on a later day after using the drop's Tikka", () => {
+  it("counts people who came in on a later day after using the offer's Tikka", () => {
     const leads = [
       { phone: "a", dropId: "d1", redeemedAt: "2026-11-20T10:00:00Z" },
       { phone: "b", dropId: "d1", redeemedAt: "2026-11-21T10:00:00Z" },

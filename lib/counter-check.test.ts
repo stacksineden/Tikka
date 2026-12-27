@@ -86,7 +86,7 @@ describe("the WhatsApp check at the counter", () => {
   });
 });
 
-describe("one used Tikka per WhatsApp per drop", () => {
+describe("one used Tikka per WhatsApp per offer", () => {
   // Their WhatsApp ends …554521. They typed made-up numbers ending 554521 and 994521 (same last 4 only).
   const tikka = (token: string, last6: string, number: string, code: string): ClaimRecord => ({
     ...typed,
@@ -128,7 +128,7 @@ describe("one used Tikka per WhatsApp per drop", () => {
     expect(checkDigits(sameNumber, "owner_a", sameNumber.card.code, "554521", now, [used(real)]).result.kind).toBe("matched");
   });
 
-  it("only looks within the same drop", () => {
+  it("only looks within the same offer", () => {
     const otherDrop = { ...used(fake6), dropId: "drop_dec" };
     expect(checkDigits(real, "owner_a", real.card.code, "554521", now, [otherDrop]).result.kind).toBe("matched");
   });

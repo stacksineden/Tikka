@@ -45,11 +45,11 @@ describe("message today", () => {
       "Hi Adaeze, see you today! Your 20% off any service is ready at the counter.",
       "Hi Adaeze, your 20% off any service ends Thursday. Shall we book you in?",
       "Hi Adaeze, welcome! Your 20% off any service at Glow Studio is ready. Want to book a slot this week?",
-      "Hi Adaeze, we missed you! Our next drop is coming soon.",
+      "Hi Adaeze, we missed you! Our next offer is coming soon.",
     ]);
   });
 
-  it("drops people the owner already messaged today", () => {
+  it("offers people the owner already messaged today", () => {
     expect(followups([lead({ claimedAt: h(-2), lastFollowupAt: h(-1) })], "Glow", now)).toEqual([]);
   });
 
@@ -61,7 +61,7 @@ describe("message today", () => {
   });
 });
 
-describe("drop report", () => {
+describe("offer report", () => {
   const pct = (bill: number, status?: "new" | "returning"): ReportClaim => ({ kind: "drop", redeemed: true, billKobo: bill * 100, customerStatus: status, reward: { type: "percent_off", value: 20 } });
   const claims: ReportClaim[] = [
     pct(20_000, "new"),
@@ -72,7 +72,7 @@ describe("drop report", () => {
     { kind: "bounce_back", redeemed: true, billKobo: 5_000_00, reward: { type: "percent_off", value: 10 } },
   ];
 
-  it("counts customers, sales, estimated costs and cost per new customer", () => {
+  it("counts clients, sales, estimated costs and cost per new client", () => {
     const r = dropReport({ goal: "new_customers" }, claims, { kind: "paid", amountKobo: 10_000_00 });
     expect(r).toMatchObject({
       customers: 4,
@@ -84,19 +84,19 @@ describe("drop report", () => {
       feeKobo: 10_000_00,
       feeLabel: "₦10,000",
       costPerCustomerKobo: Math.round(22_000_00 / 3),
-      costPerLabel: "per new customer",
+      costPerLabel: "per new client",
       spentBeyondReward: 3,
       cameBack: 1,
     });
-    expect(r.headline).toBe("3 new customers · ₦60,000 recorded");
+    expect(r.headline).toBe("3 new clients · ₦60,000 recorded");
   });
 
   it("leads with the goal", () => {
-    expect(dropReport({ goal: "bring_back" }, claims, { kind: "free" }).headline).toBe("4 customers came back · ₦60,000 recorded");
+    expect(dropReport({ goal: "bring_back" }, claims, { kind: "free" }).headline).toBe("4 clients came back · ₦60,000 recorded");
     expect(dropReport({ goal: "quiet_days", validWeekdays: [1, 2, 3, 4] }, claims, { kind: "pack" })).toMatchObject({
-      headline: "4 customers on Mon–Thu · ₦60,000 recorded",
+      headline: "4 clients on Mon–Thu · ₦60,000 recorded",
       feeLabel: "Season pack",
-      costPerLabel: "per customer",
+      costPerLabel: "per client",
     });
   });
 
@@ -106,7 +106,7 @@ describe("drop report", () => {
     expect(rewardCost({ type: "perk", value: null })).toEqual({ kobo: 0, known: true });
   });
 
-  it("has no cost per customer before anyone comes in", () => {
+  it("has no cost per client before anyone comes in", () => {
     expect(dropReport({ goal: "new_customers" }, [], { kind: "free" }).costPerCustomerKobo).toBeNull();
   });
 });
@@ -126,9 +126,9 @@ describe("seasonal nudges", () => {
     expect(seasonOn(at("2027-02-14"))).toBe("valentines");
     expect(seasonOn(at("2027-03-01"))).toBeNull();
   });
-  it("reads plainly and needs a past drop", () => {
+  it("reads plainly and needs a past offer", () => {
     const at = new Date("2026-12-03T09:00:00+01:00");
-    expect(seasonalNudge(at, { id: "d1", name: "October Glow", customers: 30 })?.text).toBe("December is here. Your last drop brought 30 customers. Run it again?");
+    expect(seasonalNudge(at, { id: "d1", name: "October Glow", customers: 30 })?.text).toBe("December is here. Your last offer brought 30 clients. Run it again?");
     expect(seasonalNudge(at, null)).toBeNull();
     expect(seasonalNudge(now, { id: "d1", name: "x", customers: 3 })).toBeNull();
   });
@@ -157,12 +157,12 @@ describe("daily summary", () => {
   });
 });
 
-describe("drop results, December 2026", () => {
+describe("offer results, December 2026", () => {
   const used = (bill: number): ReportClaim => ({ kind: "drop", redeemed: true, billKobo: bill, customerStatus: "new", reward: { type: "naira_off", value: 5000 } });
-  it("says a Plus drop came with Plus, and counts booking money and shares", () => {
+  it("says a Plus offer came with Plus, and counts booking money and shares", () => {
     const r = dropReport({ goal: "new_customers" }, [used(20_000_00), used(0)], { kind: "plus" }, 0, { bookingKobo: 30_000_00, bookings: 2, shares: 3 });
     expect(r.feeLabel).toBe("With Tikka Plus");
-    expect(r.headline).toBe("2 new customers · ₦50,000 recorded");
+    expect(r.headline).toBe("2 new clients · ₦50,000 recorded");
     expect(r.gaveLine).toBe("You gave ₦10,000 in gifts, they spent ₦50,000");
     expect(r).toMatchObject({ bookingKobo: 30_000_00, bookings: 2, shares: 3 });
   });

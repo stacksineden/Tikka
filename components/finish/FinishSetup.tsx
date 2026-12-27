@@ -148,9 +148,9 @@ export function FinishSetup({
           <>
             <Title title="Where do you work?" />
             <div className="grid gap-2.5">
-              <Choice on={workPlace === "shop"} onClick={() => setWorkPlace("shop")} icon={Store} title="Customers come to me" body="At my shop, salon or studio" />
-              <Choice on={workPlace === "home"} onClick={() => setWorkPlace("home")} icon={Car} title="I go to customers" body="Their home, hotel or event" />
-              <Choice on={workPlace === "both"} onClick={() => setWorkPlace("both")} icon={Repeat} title="Both" body="Customers choose when they book" />
+              <Choice on={workPlace === "shop"} onClick={() => setWorkPlace("shop")} icon={Store} title="Clients come to me" body="At my shop, salon or studio" />
+              <Choice on={workPlace === "home"} onClick={() => setWorkPlace("home")} icon={Car} title="I go to clients" body="Their home, hotel or event" />
+              <Choice on={workPlace === "both"} onClick={() => setWorkPlace("both")} icon={Repeat} title="Both" body="Clients choose when they book" />
             </div>
             {workPlace && workPlace !== "shop" && (
               <TravelZonesFields id="f-travel" city={business.city} state={business.state} cityFee={travelFee} onCityFee={setTravelFee} zones={zones} onZones={setZones} />
@@ -160,7 +160,7 @@ export function FinishSetup({
 
         {step === "rules" && (
           <>
-            <Title title="Your booking rules" lead="Customers see these before they book. We wrote the usual ones. Tap any line to change it." />
+            <Title title="Your booking rules" lead="Clients see these before they book. We wrote the usual ones. Tap any line to change it." />
             <div className="divide-y divide-line rounded-card border border-line bg-surface-raised">
               {rules.map((r, i) => (
                 <div key={i} className="flex items-start gap-2.5 px-4 py-3 focus-within:outline-2 focus-within:outline-brand">

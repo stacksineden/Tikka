@@ -35,7 +35,7 @@ describe("filters", () => {
     expect(parseLeadFilters({ tab: "x" }).tab).toBe("all");
   });
 
-  it("filters by tab, drop, source, tier and name", () => {
+  it("filters by tab, offer, source, tier and name", () => {
     expect(filterLeads(leads, { tab: "redeemed" }).map((l) => l.id)).toEqual(["l2"]);
     expect(filterLeads(leads, { tab: "waiting" }).map((l) => l.id)).toEqual(["l1", "l3"]);
     expect(filterLeads(leads, { tab: "new" }).map((l) => l.id)).toEqual(["l1", "l3"]);

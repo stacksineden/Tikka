@@ -11,7 +11,7 @@ export function IdCheckedNote({ slug, link = true }: { slug: string; link?: bool
       <div className="min-w-0">
         <p className="text-title text-[17px]">Your ID is checked</p>
         <p className="text-body mt-1 text-ink-muted">
-          Your page shows <b className="text-ink">ID checked by Tikka</b>. Customers see it before they book and pay you.
+          Your page shows <b className="text-ink">ID checked by Tikka</b>. Clients see it before they book and pay you.
         </p>
         {link && (
           <Link href={`/${slug}`} target="_blank" className="text-body mt-2 inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">

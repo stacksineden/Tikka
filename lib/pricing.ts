@@ -113,24 +113,24 @@ export function quoteDrop(tiers: DropTier[], ctx: QuoteContext, total: number): 
 
 /** "Drop · ₦10,000" / "Free (your first drop)". Never a number of Tikkas next to a price. */
 export function quoteLine(q: DropQuote): string {
-  if (q.kind === "contact") return `For more than ${count(q.maxSelfServe)} Tikkas in one drop, talk to us`;
+  if (q.kind === "contact") return `For more than ${count(q.maxSelfServe)} Tikkas in one offer, talk to us`;
   if (q.kind === "voucher") return coveredBy(q.voucher);
-  if (q.kind === "plus") return "Drops run with Tikka Plus";
+  if (q.kind === "plus") return "Limited offers run with Tikka Plus";
   if (q.kind === "included") return "Included with Tikka Plus";
-  return q.plusExtra ? `Another drop this month · ${priceLabel(q.amountKobo)}` : `${q.tier.label} · ${priceLabel(q.amountKobo)}`;
+  return q.plusExtra ? `Another offer this month · ${priceLabel(q.amountKobo)}` : `${q.tier.label} · ${priceLabel(q.amountKobo)}`;
 }
 
 /** How a covered drop reads, never "voucher". */
 export function coveredBy(v: Pick<Voucher, "source">): string {
   switch (v.source) {
     case "signup":
-      return "Free (your first drop)";
+      return "Free (your first offer)";
     case "pack":
       return "Covered by your season pack";
     case "guarantee":
-      return "Free (the drop you earned)";
+      return "Free (the offer you earned)";
     case "admin":
-      return "Free (a drop from Tikka)";
+      return "Free (an offer from Tikka)";
     case "paid":
       return "Already paid for";
     case "plus":
@@ -180,7 +180,7 @@ export function packLine(pack: DropPack, tier: DropTier, founding = false): { ti
   const price = packPrice(pack, founding);
   const save = priceFor(tier, founding) * pack.drops - price;
   return {
-    title: `${count(pack.drops)} drops`,
+    title: `${count(pack.drops)} offers`,
     price: priceLabel(price),
     saving: save > 0 ? `${priceLabel(Math.round(price / pack.drops))} each · save ${priceLabel(save)}` : null,
   };

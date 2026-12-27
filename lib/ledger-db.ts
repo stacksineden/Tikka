@@ -1,5 +1,6 @@
 import "server-only";
 
+import { clientName } from "./client-name";
 import type { Booking } from "./bookings";
 import type { ExpenseKind, Ledger, PayMethod, Sale } from "./ledger";
 import { adminClient } from "./supabase/admin";
@@ -18,7 +19,7 @@ function saleFrom(r: Row): Sale & { receiptToken?: string } {
   return {
     id: String(r.id),
     at: String(r.at),
-    name: String(r.name),
+    name: clientName(r.name),
     item: String(r.item),
     totalKobo: Number(r.total_kobo),
     payments: ((r.payments as Row[] | null) ?? []).map((p) => ({ at: String(p.at), kobo: Number(p.kobo), method: p.method as PayMethod })),
@@ -45,7 +46,7 @@ export async function dbCounterMoney(businessId: string): Promise<{ at: string; 
   const sb = await createClient();
   const { data, error } = await sb.rpc("counter_money", { p_business: businessId });
   if (error) throw new Error("The counter's payments couldn't be read.");
-  return ((data ?? []) as Row[]).map((r) => ({ at: String(r.at), kobo: Number(r.kobo), name: String(r.name ?? "Customer") }));
+  return ((data ?? []) as Row[]).map((r) => ({ at: String(r.at), kobo: Number(r.kobo), name: clientName(r.name) }));
 }
 
 /** The ledger as get_ledger() and money_alert_data() give it. */
@@ -54,7 +55,7 @@ export function ledgerFrom(r: Row): Ledger & { receipts: Record<string, string> 
   const links: Sale[] = ((r.pay_links as Row[] | null) ?? []).map((l) => ({
     id: PAY_LINK_SALE + String(l.id),
     at: String(l.paid_at),
-    name: String(l.name ?? "Customer"),
+    name: clientName(l.name),
     item: String(l.note ?? "Payment link"),
     totalKobo: Number(l.kobo),
     payments: [{ at: String(l.paid_at), kobo: Number(l.kobo), method: "pay_link" as const }],

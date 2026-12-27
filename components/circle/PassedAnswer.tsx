@@ -13,7 +13,7 @@ const PROBLEM: Record<string, string> = {
   bad_area: "Say where you work, like Yaba, Lagos.",
   off: "This job isn't available any more.",
   cancelled: "This job isn't available any more.",
-  refused: "The customer chose to stay where they booked.",
+  refused: "The client chose to stay where they booked.",
   moved: "It's already your job. Message the business.",
   slow_down: "Too many taps. Wait a little and try again.",
 };
@@ -57,7 +57,7 @@ export function PassedAnswer({ token, answer, link, area, askLink, askArea }: { 
         }}
       >
         <label className="grid gap-1.5">
-          <span className="text-label">Where can the customer see your work?</span>
+          <span className="text-label">Where can the client see your work?</span>
           <input className="input h-12" value={work} onChange={(e) => (setWork(e.target.value.slice(0, 190)), setError(""))} autoCapitalize="none" autoCorrect="off" autoComplete="off" placeholder="Your Instagram, e.g. @adaglam" />
         </label>
         {askArea && (

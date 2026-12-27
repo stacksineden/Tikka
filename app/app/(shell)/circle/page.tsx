@@ -35,7 +35,7 @@ async function Circle() {
       {!plus && (
         <PlusGate
           title="Bring your circle, send one price"
-          lines={["Share one link, and your gele artist, photographer or anyone you trust adds themselves", "Ask them in one tap and see who's in", "Your customer pays you once, and sees who's coming, not what each person gets", "Can't do a job? Pass it to one of them and keep a share"]}
+          lines={["Share one link, and your gele artist, photographer or anyone you trust adds themselves", "Ask them in one tap and see who's in", "Your client pays you once, and sees who's coming, not what each person gets", "Can't do a job? Pass it to one of them and keep a share"]}
         />
       )}
       {(plus || people.length > 0) && <CircleScreen people={people} canAdd={plus} business={b.name} link={token ? circleUrl(siteUrl(), token) : null} />}

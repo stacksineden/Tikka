@@ -22,7 +22,7 @@ async function Editor() {
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
-  if (!b) redirect("/app/setup");
+  if (!b) redirect("/app/start");
   const [plan, setup, visits] = await Promise.all([getPortfolioPlan(user), getBookingSetup(user), getPageVisitStats(user)]);
   return (
     <>

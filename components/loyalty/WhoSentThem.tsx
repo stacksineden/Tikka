@@ -47,8 +47,8 @@ export function WhoSentThem({
   return (
     <div className="grid gap-1.5">
       <label className="grid gap-1.5">
-        <span className="text-label">Did a customer send them? (optional)</span>
-        <input className="input h-12" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type the customer's name or number" autoComplete="off" />
+        <span className="text-label">Did a client send them? (optional)</span>
+        <input className="input h-12" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type the client's name or number" autoComplete="off" />
       </label>
       {list.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -59,8 +59,8 @@ export function WhoSentThem({
           ))}
         </div>
       )}
-      {t && list.length === 0 && <span className="text-caption text-ink-muted">None of your customers match.</span>}
-      <span className="text-caption text-ink-muted">They get {thanks} once this new customer comes in and pays.</span>
+      {t && list.length === 0 && <span className="text-caption text-ink-muted">None of your clients match.</span>}
+      <span className="text-caption text-ink-muted">They get {thanks} once this new client comes in and pays.</span>
     </div>
   );
 }

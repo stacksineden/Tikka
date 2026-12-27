@@ -1,7 +1,7 @@
 import { zonesOf } from "@/lib/travel";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
-import { dbPartPaidTransfers, dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
+import { dbPartPaidTransfers,dbUnsentTransfers,dbWaitingTransfers } from "@/lib/transfers-db";
 import { probablyPaid } from "@/lib/transfers";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
@@ -15,24 +15,23 @@ import { BookingSetup } from "@/components/bookings/BookingSetup";
 import { BookingsBoard } from "@/components/bookings/BookingsBoard";
 import { StayFresh } from "@/components/payments/StayFresh";
 import { CopyLink } from "@/components/dashboard/CopyLink";
-import { bookingGaps, getBookingPeople, getBookings, getBookingSetup, serviceLengths } from "@/lib/bookings-data";
-import { getBusiness, isDbId } from "@/lib/data";
+import { bookingGaps,getBookingPeople,getBookings,getBookingSetup,serviceLengths } from "@/lib/bookings-data";
+import { getBusiness,isDbId } from "@/lib/data";
 import { SITE } from "@/lib/qr";
 import { getOwnerUser } from "@/lib/session";
 import { DepositSettings } from "@/components/bookings/DepositSettings";
 import { paystackMode } from "@/lib/paystack";
-import { dbPayoutState, payReady } from "@/lib/payouts-db";
+import { dbPayoutState,payReady } from "@/lib/payouts-db";
 import { dbBookingSetup } from "@/lib/bookings-db";
-import { MonthCalendar, type MonthDay } from "@/components/today/MonthCalendar";
+import { MonthCalendar,type MonthDay } from "@/components/today/MonthCalendar";
 import { BookingSettingsV2 } from "@/components/settings/BookingSettingsV2";
 import { dbGetFeePayer } from "@/lib/customer-fee-db";
 import { WaitlistList } from "@/components/today/WaitlistList";
-import { EVENT_DEPOSIT_PERCENT, START_HOURS } from "@/lib/presets";
+import { EVENT_DEPOSIT_PERCENT,START_HOURS } from "@/lib/presets";
 import { topPrice } from "@/components/start/PayNowList";
-import { getBookingRules, getNoShowRule, getWaitlist } from "@/lib/bookings-data";
-import { dayLabel, freeDays, openRange, todayKey, watParts, type Booking } from "@/lib/bookings";
+import { getBookingRules,getNoShowRule,getWaitlist } from "@/lib/bookings-data";
+import { dayLabel,freeDays,openRange,todayKey,watParts,type Booking } from "@/lib/bookings";
 import type { Business } from "@/lib/types";
-import { newExperience } from "@/lib/experience";
 import { plusUnlocked } from "@/lib/plus";
 import { passLine } from "@/lib/pass-job";
 import { getDeliveries } from "@/lib/client-files-data";
@@ -42,13 +41,13 @@ import { needsPrice } from "@/lib/page";
 import { bookingBill } from "@/lib/bill";
 import { birthdayRewardOn } from "@/lib/birthdays";
 import { getLoyalty } from "@/lib/loyalty-data";
-import { coveredBookings, dueAfterVisit, eachToday } from "@/lib/packages";
+import { coveredBookings,dueAfterVisit,eachToday } from "@/lib/packages";
 import { getPackages } from "@/lib/packages-data";
 import { getLedger } from "@/lib/ledger-data";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { payLinkLimit } from "@/lib/paylinks-data";
 import { getClients } from "@/lib/clients-data";
-import { formatPhone, knownCustomers, nameFor, namesByPhone, tikkaUseBy } from "@/lib/clients";
+import { formatPhone,knownCustomers,nameFor,namesByPhone,tikkaUseBy } from "@/lib/clients";
 
 /** Each day for the next two months: free times, full or closed, and how many are booked. */
 async function monthDays(ownerKey: string, b: Business, list: Booking[], now: Date): Promise<MonthDay[]> {
@@ -77,7 +76,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
   const [b, setup, sp] = await Promise.all([getBusiness(user), getBookingSetup(user), searchParams]);
-  if (!b) redirect("/app/setup");
+  if (!b) redirect("/app/start");
   if (!setup) redirect("/app");
 
   const services = b.services.filter((s) => s.id).map((s) => ({ id: s.id!, name: s.name, item: s }));
@@ -87,7 +86,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
   const priceNotice = unpriced.length ? <UnpricedNotice names={unpriced} on={setup.enabled} /> : null;
 
   // NEW DIRECTION: Booking settings in one place for businesses from the new setup (demo only for now).
-  if (editing && newExperience(b)) {
+  if (editing) {
     const dep = setup.deposit;
     // Deposits only charge customers once payments are on (ID and bank approved in Get paid).
     const [depositsLive, noShow, feeChoice] = await Promise.all([
@@ -147,7 +146,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
           <p className="text-body mt-1 text-ink-muted">
             {setup.setUp
               ? "Changes apply to new bookings. Bookings you already have stay as they are."
-              : "Customers pick a free time on your page and it's booked. You see every booking here, with their WhatsApp number. Three quick questions:"}
+              : "Clients pick a free time on your page and it's booked. You see every booking here, with their WhatsApp number. Three quick questions:"}
           </p>
         </div>
         {priceNotice}
@@ -170,8 +169,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
   const names = namesByPhone(clients);
   const list = raw.map((x) => ({ ...x, firstName: nameFor(names, x.phone, x.firstName) }));
   const lengths = serviceLengths(isDbId(b.id) ? b.id : user.id, b);
-  // NEW DIRECTION: "See my calendar" for businesses from the new setup (demo only for now).
-  const month = newExperience(b) ? await monthDays(user.id, b, list, now) : null;
+  const month = await monthDays(user.id, b, list, now);
   // Each booking's money in one line: total, paid and left (marked paid: from its sale).
   const ledger = await getLedger(user);
   const saleFor = new Map(ledger.sales.filter((s) => s.bookingId).map((s) => [s.bookingId!, s]));
@@ -222,9 +220,9 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
       <StayFresh waiting={false} slow={20_000} />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-heading">{newExperience(b) ? "Calendar" : "Bookings"}</h1>
+          <h1 className="text-heading">Calendar</h1>
           <p className="text-body mt-1 text-ink-muted">
-            {setup.enabled ? "Customers book free times on your page." : "Bookings are off: Book on your page sends a WhatsApp message instead."}
+            {setup.enabled ? "Clients book free times on your page." : "Bookings are off: Book on your page sends a WhatsApp message instead."}
           </p>
         </div>
         <Link href="/app/bookings?edit=1" className="btn btn-secondary shrink-0" aria-label="Booking settings">
@@ -236,7 +234,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
       {isDbId(b.id) && <WaitingTransfers businessId={b.id} />}
       {isDbId(b.id) && <UnpaidHolds rows={await dbUnpaidHolds(b.id).catch(() => [])} business={b.name} />}
       {deliveries && <FilesEnding rows={deliveries.flatMap((d) => list.filter((x) => x.id === d.bookingId).map((x) => ({ d, name: x.firstName, what: x.service, phone: x.phone })))} business={b.name} now={now.toISOString()} />}
-      {month && <MonthCalendar days={month} todayKey={todayKey(now)} />}
+      <MonthCalendar days={month} todayKey={todayKey(now)} />
       {month && (
         <WaitlistList
           rows={(await getWaitlist(user)).map((w) => ({ id: w.id, day: w.day, dayLabel: dayLabel(`${w.day}T12:00:00+01:00`), service: w.service, name: w.name, phone: w.phone, freeNow: month.find((m) => m.key === w.day)?.state === "free" }))}
@@ -256,8 +254,8 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         services={services.map((s) => ({ ...s, minutes: lengths[s.id] ?? 60 }))}
         base={{ capacity: setup.capacity, noticeMinutes: setup.noticeMinutes, aheadDays: setup.aheadDays, hours: b.hours ?? null }}
         businessName={b.name}
-        gaps={newExperience(b) ? bookingGaps(b, list) : undefined}
-        walkIns={newExperience(b)}
+        gaps={bookingGaps(b, list)}
+        walkIns
         payLinks={(await payLinkLimit(user)).ready}
         bills={bills}
         prefill={prefill}
@@ -268,7 +266,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         peopleLocked={!plusUnlocked(b, now)}
         files={files}
         birthdays={birthdays}
-        passes={newExperience(b) ? Object.fromEntries((await getPasses(user, b).catch(() => [])).map((p) => [p.bookingId, passLine(p)]).filter(([, l]) => l)) as Record<string, string> : undefined}
+        passes={Object.fromEntries((await getPasses(user, b).catch(() => [])).map((p) => [p.bookingId, passLine(p)]).filter(([, l]) => l)) as Record<string, string>}
       />
     </>
   );
@@ -309,8 +307,8 @@ function UnpricedNotice({ names, on }: { names: string[]; on: boolean }) {
     <section className="rounded-card bg-gold-soft p-4">
       <h2 className="text-label">Add a price to take bookings for {list}</h2>
       <p className="text-caption mt-1">
-        Customers pay a deposit online, so they need the full price first.{" "}
-        {on ? "Until you add one, customers message you on WhatsApp for these instead." : "Add one before you turn bookings on, or customers will message you for these instead."} If it depends on how many, set the price per hour or per item.
+        Clients pay a deposit online, so they need the full price first.{" "}
+        {on ? "Until you add one, clients message you on WhatsApp for these instead." : "Add one before you turn bookings on, or clients will message you for these instead."} If it depends on how many, set the price per hour or per item.
       </p>
       <Link href="/app/page#services" className="btn btn-secondary mt-3 min-h-11">
         Add prices

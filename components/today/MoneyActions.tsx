@@ -30,7 +30,7 @@ export function HowWeCount() {
           <ul className="divide-y divide-line rounded-card border border-line bg-surface-raised">
             {(
               [
-                ["auto", "Deposits and payment links. Customers pay online, so Tikka knows straight away. You do nothing."],
+                ["auto", "Deposits and payment links. Clients pay online, so Tikka knows straight away. You do nothing."],
                 ["recorded", "Cash and transfers. Counted when you take a payment on Today, or add a walk-in with Add booking."],
                 ["added", "What you spent. Tikka can't see this, so you add it. The evening reminder makes it quick."],
                 ["regular", "Costs like rent or your helper. Add them once and Tikka counts them every week or month."],

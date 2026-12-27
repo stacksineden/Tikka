@@ -49,7 +49,7 @@ describe("aftercare tips", () => {
   });
 });
 
-describe("aftercare in Follow up", () => {
+describe("aftercare in Who to message", () => {
   it("the morning after a visit, with tips and the next one 6 weeks on", () => {
     const [row] = followUps(base([client("Ada Obi", "+2348030000001", [{ at: daysAgo(1) }])]));
     expect(row.kind).toBe("aftercare");

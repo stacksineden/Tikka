@@ -279,9 +279,9 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
           {/* 1. Today in one look, in plain words. */}
           <section aria-label="Today in numbers" className="grid gap-4 rounded-card bg-brand p-5 text-on-brand">
             <div>
-              <span className="block text-[17px] font-bold">{items.length === 0 ? "No customers yet today" : `${items.length} ${items.length === 1 ? "customer" : "customers"} today`}</span>
+              <span className="block text-[17px] font-bold">{items.length === 0 ? "No clients yet today" : `${items.length} ${items.length === 1 ? "client" : "clients"} today`}</span>
               <div className="mt-1 font-mono text-[40px] leading-none font-bold tracking-normal lg:text-[46px]">{naira(leftToday)}</div>
-              <span className="mt-1.5 block text-[15px] font-semibold opacity-90">still to pay from today&apos;s customers</span>
+              <span className="mt-1.5 block text-[15px] font-semibold opacity-90">still to pay from today&apos;s clients</span>
               <span className="mt-1 block text-[14px] opacity-90">
                 {leftToday > 0
                   ? `${owingToday
@@ -290,7 +290,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
                       .join(" · ")}${owingToday.length > 3 ? ` and ${owingToday.length - 3} more` : ""}`
                   : items.length
                     ? "Everyone today has paid in full."
-                    : "When customers book or come in, what they still have to pay shows here."}
+                    : "When clients book or come in, what they still have to pay shows here."}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
@@ -333,7 +333,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
           )}
           {items.length === 0 && (
             <div className="grid gap-3 rounded-card border border-dashed border-line-strong bg-surface-raised p-4">
-              <p className="text-body">No one today yet. When customers book on your page, or you add a booking, they show up here.</p>
+              <p className="text-body">No one today yet. When clients book on your page, or you add a booking, they show up here.</p>
               {d.demo && (
                 <button type="button" className="btn btn-secondary justify-self-start rounded-pill" disabled={pending} onClick={() => run(() => sampleDayAction())}>
                   {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />} Add a sample day (demo)
@@ -425,7 +425,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
             <CalendarDays size={20} className="text-ink-muted" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="text-body block font-semibold">
-                Tomorrow: {d.tomorrow.count} {d.tomorrow.count === 1 ? "customer" : "customers"}
+                Tomorrow: {d.tomorrow.count} {d.tomorrow.count === 1 ? "client" : "clients"}
               </span>
               {d.tomorrow.first && <span className="text-caption text-ink-muted">First one: {d.tomorrow.first}</span>}
             </span>
@@ -579,7 +579,7 @@ function EndOfDaySheet({ d, items, onTake, onSpent, onClose }: { d: TodayData; i
       )}
       {packaged.length > 0 && (
         <p className="text-body rounded-md bg-gold-soft px-4 py-3">
-          {packaged.map((x) => first(x.name)).join(", ")} {packaged.length === 1 ? "has" : "have"} a package. Tap Use a package visit on Your day.
+          {packaged.map((x) => first(x.name)).join(", ")} {packaged.length === 1 ? "has" : "have"} prepaid visits. Tap Use a prepaid visit on Your day.
         </p>
       )}
       {coming.length > 0 && <p className="text-caption text-ink-muted">Still coming or didn&apos;t show up: {coming.map((x) => first(x.name)).join(", ")}. Mark them on Your day.</p>}
@@ -587,7 +587,7 @@ function EndOfDaySheet({ d, items, onTake, onSpent, onClose }: { d: TodayData; i
       <div className="grid gap-2 rounded-md border border-line px-4 py-3">
         <b className="text-[15px]">Today&apos;s bills</b>
         {d.bills.length === 0 ? (
-          <p className="text-caption text-ink-muted">No customers today.</p>
+          <p className="text-caption text-ink-muted">No clients today.</p>
         ) : (
           <ul className="grid gap-2">
             {d.bills.map((x) => (
@@ -598,7 +598,7 @@ function EndOfDaySheet({ d, items, onTake, onSpent, onClose }: { d: TodayData; i
                 </span>
                 <span className="text-caption shrink-0 text-right">
                   <span className="block font-mono">
-                    {x.free ? "Their free reward" : x.package ? "Package visit" : `${x.totalKobo === null ? "No price" : naira(x.totalKobo)} · paid ${naira(x.paidKobo)}`}
+                    {x.free ? "Their free reward" : x.package ? "Prepaid visit" : `${x.totalKobo === null ? "No price" : naira(x.totalKobo)} · paid ${naira(x.paidKobo)}`}
                   </span>
                   {x.leftKobo > 0 ? <b className="text-gold-text">{naira(x.leftKobo)} still to pay</b> : x.package || x.free ? <span className="text-success">Nothing to pay</span> : x.totalKobo !== null ? <span className="text-success">Paid in full</span> : null}
                 </span>
@@ -734,7 +734,7 @@ function BookSheet({ packages, services, customers, friendThanks, owed, upcoming
       <Sheet title="Something else" onClose={onClose}>
         <label className="grid gap-1.5">
           <span className="text-label">What is it?</span>
-          <input className="input h-12" value={otherLabel} maxLength={60} placeholder="e.g. Hair oil, Extra edited photos" onChange={(e) => setOtherLabel(e.target.value)} autoComplete="off" />
+          <input className="input h-12" value={otherLabel} maxLength={60} placeholder="e.g. Extra lashes, Hair oil" onChange={(e) => setOtherLabel(e.target.value)} autoComplete="off" />
         </label>
         <div>
           <label htmlFor="s-other" className="text-label mb-1.5 block">
@@ -822,7 +822,7 @@ function BookSheet({ packages, services, customers, friendThanks, owed, upcoming
           const twice = repeatedNames(customers);
           return list.length ? (
             <div>
-              <span className="text-caption mb-1.5 block text-ink-muted">{t ? "Is it one of your customers?" : "Your customers"}</span>
+              <span className="text-caption mb-1.5 block text-ink-muted">{t ? "Is it one of your clients?" : "Your clients"}</span>
               <div className="flex flex-wrap gap-2">
                 {list.map((c) => (
                   <Chip
@@ -897,7 +897,7 @@ function BookSheet({ packages, services, customers, friendThanks, owed, upcoming
     );
   if (pack && !notPack)
     return (
-      <Sheet title={`${first} has a package`} onClose={onClose}>
+      <Sheet title={`${first} has prepaid visits`} onClose={onClose}>
         <p className="text-body rounded-md bg-surface-sunken px-4 py-3">
           {pack.title}
           <span className="text-caption mt-1 block text-ink-muted">
@@ -917,7 +917,7 @@ function BookSheet({ packages, services, customers, friendThanks, owed, upcoming
             })
           }
         >
-          {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Use a package visit
+          {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Use a prepaid visit
         </button>
         <button type="button" className="btn btn-secondary btn-lg w-full rounded-pill" onClick={() => setNotPack(true)}>
           No, they&apos;re paying for this one

@@ -153,7 +153,7 @@ function Pick({ b, people, before, onDone, onBack }: { b: PassableBooking; peopl
               What do you keep?
             </h2>
             <p className="text-caption text-ink-muted">
-              For bringing the customer. {them}&apos;s price doesn&apos;t change.
+              For bringing the client. {them}&apos;s price doesn&apos;t change.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

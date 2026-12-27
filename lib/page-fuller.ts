@@ -47,6 +47,6 @@ export function pageFuller(b: PageFacts): FullerStep[] {
     { id: "about", title: "Write a few lines about you", why: "Who you are and what you're known for.", href: "#page-about", action: "Write it", done: (b.about?.trim().length ?? 0) >= 40 },
     { id: "hero", title: "Add a cover photo", why: "The first thing people see on your page.", href: "#page-hero", action: "Add a photo", done: !!b.page?.heroImageUrl },
     { id: "faqs", title: "Answer common questions", why: "Like do you travel, and how early you can start.", href: "#page-faqs", action: "Add answers", done: !!b.page?.showFaqs && (b.page.faqs?.length ?? 0) > 0 },
-    { id: "review", title: "Get your first review", why: "Ask a happy customer. Reviews make new people trust you.", href: "/app/leads", action: "Ask someone", done: b.reviewCount > 0 },
+    { id: "review", title: "Get your first review", why: "Ask a happy client. Reviews make new people trust you.", href: "/app/leads", action: "Ask someone", done: b.reviewCount > 0 },
   ];
 }

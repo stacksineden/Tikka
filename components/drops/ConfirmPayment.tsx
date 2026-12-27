@@ -59,7 +59,7 @@ export function ConfirmPayment({ paymentId, back }: { paymentId: string; back: {
       </p>
       {state === "slow" && (
         <Link href="/app/drops" className="btn btn-secondary mt-2">
-          Go to your drops
+          Go to your offers
         </Link>
       )}
     </div>

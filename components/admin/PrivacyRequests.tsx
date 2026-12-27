@@ -9,7 +9,7 @@ import { naira, shortDate } from "@/lib/format";
 const LABEL: [string, string, string][] = [
   ["claims", "Tikka", "Tikkas"],
   ["reviews", "review", "reviews"],
-  ["leads", "place on a customer list", "places on customer lists"],
+  ["leads", "place on a client list", "places on client lists"],
   ["notify", "Notify me sign-up", "Notify me sign-ups"],
   ["opt_outs", "STOP record", "STOP records"],
   ["messages", "WhatsApp message", "WhatsApp messages"],
@@ -19,7 +19,7 @@ const LABEL: [string, string, string][] = [
   ["waitlist", "waitlist place", "waitlist places"],
   ["booking_starts", "unfinished booking", "unfinished bookings"],
   ["sales", "sale kept without their name", "sales kept without their name"],
-  ["client_notes", "customer note", "customer notes"],
+  ["client_notes", "client note", "client notes"],
   ["past_visits", "past visit an owner added", "past visits owners added"],
   ["forgiven", "forgiven missed-bookings record", "forgiven missed-bookings records"],
 ];
@@ -119,7 +119,7 @@ export function PrivacyRequests() {
                 </div>
               )}
               <p className="text-caption text-ink-muted">
-                On the customer list of: {found.record.businessesWithLead.join(", ") || "none"}. Notify me:{" "}
+                On the client list of: {found.record.businessesWithLead.join(", ") || "none"}. Notify me:{" "}
                 {found.record.notify.map((n) => n.businessName).join(", ") || "none"}. {found.record.optedOut ? "Has replied STOP. " : ""}
                 {found.record.messages} WhatsApp messages.
               </p>

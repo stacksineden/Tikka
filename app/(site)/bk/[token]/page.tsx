@@ -168,7 +168,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
               <Wallet size={17} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
               <dt className="sr-only">Payment</dt>
               <dd className="text-body font-semibold">
-                Paid with your package{pack.leftKobo > 0 ? ` · ${naira(pack.leftKobo / 100)} to pay on the day for the extras` : " · nothing to pay"}
+                Prepaid visit, already paid{pack.leftKobo > 0 ? ` · ${naira(pack.leftKobo / 100)} to pay on the day for the extras` : " · nothing to pay"}
               </dd>
             </div>
           ) : free ? (

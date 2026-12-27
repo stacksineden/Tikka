@@ -13,7 +13,6 @@ const ACCOUNT: AccountSummary = {
   email: "owner@glowstudio.ng",
   rating: 4.8,
   dropLive: true,
-  newDirection: true,
   plusUntil: "2027-01-18T00:00:00Z",
 };
 
@@ -32,7 +31,7 @@ async function Menus({ searchParams }: { searchParams: Promise<{ path?: string }
   return (
     <div className="min-h-dvh bg-surface">
       <aside className="hidden w-64 border-r border-line bg-surface-raised p-4 lg:block">
-        <SideNavList path={path} newDirection />
+        <SideNavList path={path} />
       </aside>
       <p className="text-body p-4 lg:hidden">Tap More below to see the sheet.</p>
       <BottomBar account={ACCOUNT} path={path} />

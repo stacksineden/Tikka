@@ -17,7 +17,7 @@ export function BringBack({ data, assistant, businessName, link, now }: { data: 
     <>
       <div>
         <Link href="/app/leads" className="text-caption inline-flex min-h-11 items-center gap-1 text-ink-muted">
-          <ArrowLeft size={16} aria-hidden="true" /> Customers
+          <ArrowLeft size={16} aria-hidden="true" /> Clients
         </Link>
         <h1 className="text-heading">Bring them back</h1>
         <p className="text-body mt-1 text-ink-muted">People worth a message today. Tap one and WhatsApp opens on your phone with a message ready; change it if you like.</p>
@@ -75,9 +75,9 @@ function BirthdayPitch({ count, assistant }: { count: number; assistant: string 
   return (
     <section className="grid gap-3 rounded-card border-2 border-gold bg-gold-soft p-4">
       <h2 className="text-[19px] font-bold">Birthdays this month</h2>
-      <p className="text-body">{count > 0 ? `${count} of your customers have a birthday this month.` : "Add birthdays on a customer's page and Tikka reminds you each month."}</p>
+      <p className="text-body">{count > 0 ? `${count} of your clients have a birthday this month.` : "Add birthdays on a client's page and Tikka reminds you each month."}</p>
       <p className="text-body text-ink-muted">
-        See who and message them in one tap with Tikka Plus: the birthday list, {assistant}&apos;s full list every day, Follow up, the loyalty card and as many drops as you like.
+        See who and message them in one tap with Tikka Plus: the birthday list, {assistant}&apos;s full list every day, Who to message, the loyalty card and as many offers as you like.
       </p>
       <Link href="/app/plus" className="inline-flex min-h-12 items-center justify-center gap-2 justify-self-start rounded-pill bg-ink px-5 font-bold text-surface">
         <Sparkles size={18} aria-hidden="true" /> Get Tikka Plus

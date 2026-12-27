@@ -34,7 +34,7 @@ export function FeeChoice({ feePayer, chosen }: { feePayer: FeePayer; chosen: bo
   };
 
   const options: { payer: FeePayer; title: string }[] = [
-    { payer: "customer", title: "My customer pays the fee" },
+    { payer: "customer", title: "My client pays the fee" },
     { payer: "business", title: "I'll pay the fee" },
   ];
 
@@ -59,13 +59,13 @@ export function FeeChoice({ feePayer, chosen }: { feePayer: FeePayer; chosen: bo
             >
               <span className="text-body block font-semibold">{title}</span>
               <span className="text-caption block text-ink-muted">
-                On {naira(EXAMPLE_KOBO / 100)}: customer pays {naira(s.customerPaysKobo / 100)} · you receive {naira(s.ownerGetsKobo / 100)}
+                On {naira(EXAMPLE_KOBO / 100)}: client pays {naira(s.customerPaysKobo / 100)} · you receive {naira(s.ownerGetsKobo / 100)}
               </span>
             </button>
           );
         })}
       </div>
-      {!picked && <p className="text-caption text-ink-muted">Until you choose, you pay it. Your customers never see a fee.</p>}
+      {!picked && <p className="text-caption text-ink-muted">Until you choose, you pay it. Your clients never see a fee.</p>}
       {saved && (
         <p role="status" className="text-caption text-ink-muted">
           Saved. New payment links and deposits use this. Ones you already sent stay as they were.

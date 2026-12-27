@@ -13,7 +13,7 @@ async function Editor() {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
   const b = await getBusiness(user);
-  if (!b) redirect("/app/setup");
+  if (!b) redirect("/app/start");
   return <ProfileEditor key={`${user.id}:${b.id}`} business={b} />;
 }
 

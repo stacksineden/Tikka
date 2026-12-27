@@ -25,7 +25,7 @@ export function PassedJobView({ job: j, lead, mine }: { job: PassedJob; lead: Bu
       : j.state === "cancelled" || j.state === "off"
         ? "This job isn't available any more"
         : j.state === "refused"
-          ? `The customer is staying with ${lead.name}`
+          ? `The client is staying with ${lead.name}`
           : j.answer === "in"
             ? "You said yes. Thank you!"
             : j.answer === "out"
@@ -82,21 +82,21 @@ export function PassedJobView({ job: j, lead, mine }: { job: PassedJob; lead: Bu
               <ul className="text-body grid gap-1">
                 {j.leftKobo > 0 && (
                   <li>
-                    {c ? c.name : "The customer"} pays you {n(j.leftKobo)}.
+                    {c ? c.name : "The client"} pays you {n(j.leftKobo)}.
                   </li>
                 )}
                 {j.owedKobo > 0 && (
                   <li>
-                    {j.settledAt ? `${lead.name} sent you ${n(j.owedKobo)}. Not seen it? Message them.` : `${lead.name} sends you ${n(j.owedKobo)}, from what the customer already paid.`}
+                    {j.settledAt ? `${lead.name} sent you ${n(j.owedKobo)}. Not seen it? Message them.` : `${lead.name} sends you ${n(j.owedKobo)}, from what the client already paid.`}
                   </li>
                 )}
                 {j.owedKobo < 0 && <li>{j.settledAt ? `You sent ${lead.name} ${n(-j.owedKobo)}.` : `You send ${lead.name} ${n(-j.owedKobo)} after the job.`}</li>}
               </ul>
             </>
           )}
-          {j.state === "refused" && <p className="text-body">The customer chose to stay. Your day is free.</p>}
+          {j.state === "refused" && <p className="text-body">The client chose to stay. Your day is free.</p>}
           {(j.state === "cancelled" || j.state === "off") && <p className="text-body">Your day is free. Thank you for answering {lead.name}.</p>}
-          {open && j.answer === "in" && <p className="text-body rounded-md bg-gold-soft px-4 py-3">Now the customer says if they&apos;re happy with it. If they agree, their name and number show here.</p>}
+          {open && j.answer === "in" && <p className="text-body rounded-md bg-gold-soft px-4 py-3">Now the client says if they&apos;re happy with it. If they agree, their name and number show here.</p>}
           {j.mine && j.clashes > 0 && open && (
             <p role="status" className="text-body rounded-md bg-gold-soft px-4 py-3">
               You already have something on your calendar {j.wholeDay ? "that day" : "at that time"}. Check it before you say yes. Only you can see this.
@@ -105,7 +105,7 @@ export function PassedJobView({ job: j, lead, mine }: { job: PassedJob; lead: Bu
           {c && (
             <div className="grid gap-3 rounded-md border border-line px-4 py-3">
               <p className="text-body">
-                Your customer is <b>{c.name}</b>. Say hello{j.home ? "" : " and send them your address"}.
+                Your client is <b>{c.name}</b>. Say hello{j.home ? "" : " and send them your address"}.
               </p>
               <a href={whatsappLink(c.phone, `Hi ${c.name}, it's ${j.name}. ${lead.name} told me about your ${low(j.service)} on ${quoteWhen(j)}. I'm looking forward to it!`)} target="_blank" rel="noopener noreferrer" className="biz-btn min-h-12 w-full" style={{ background: "var(--biz)", color: "var(--on-biz)" }}>
                 <ActionIcon kind="whatsapp" />
@@ -115,7 +115,7 @@ export function PassedJobView({ job: j, lead, mine }: { job: PassedJob; lead: Bu
           )}
           {mine && j.canConnect && open && (
             <div className="grid gap-2 border-t border-line pt-4">
-              <p className="text-body">Is this you, {mine}? The customer sees your Tikka page, and the job goes on your calendar if they agree.</p>
+              <p className="text-body">Is this you, {mine}? The client sees your Tikka page, and the job goes on your calendar if they agree.</p>
               <JobMine token={j.token} kind="connect" business={mine} />
             </div>
           )}
@@ -123,7 +123,7 @@ export function PassedJobView({ job: j, lead, mine }: { job: PassedJob; lead: Bu
           {mine && j.mine && !over && (
             <div className="grid gap-2 border-t border-line pt-4">
               {j.state !== "moved" ? (
-                <p className="text-body">It goes on your calendar if the customer agrees.</p>
+                <p className="text-body">It goes on your calendar if the client agrees.</p>
               ) : (
                 j.onCalendar && <p className="text-body">It&apos;s on your calendar, with what&apos;s left to pay.</p>
               )}
@@ -143,7 +143,7 @@ export function PassedJobView({ job: j, lead, mine }: { job: PassedJob; lead: Bu
       {!mine && !j.connected && j.answer && (
         <Link href={j.ref ? `/join/${j.ref}` : "/"} className="grid gap-0.5 rounded-card border border-line bg-surface-raised px-4 py-3">
           <b>Want your own booking page?</b>
-          <span className="text-caption text-ink-muted">Customers pick a time and pay you a deposit. It&apos;s free on Tikka.</span>
+          <span className="text-caption text-ink-muted">Clients pick a time and pay you a deposit. It&apos;s free on Tikka.</span>
         </Link>
       )}
     </div>

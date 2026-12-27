@@ -55,7 +55,7 @@ async function Birthdays() {
         <p className="text-body rounded-card border border-dashed border-line-strong bg-surface-raised p-4 text-ink-muted">No birthdays yet. Share your link, or ask when they come in: Today asks you after they&apos;ve paid.</p>
       ) : !plus ? (
         <PlusGate
-          title={soon.length ? `${soon.length} ${soon.length === 1 ? "customer has a birthday" : "customers have birthdays"} in the next 2 months` : `${known.length} ${known.length === 1 ? "birthday" : "birthdays"} saved`}
+          title={soon.length ? `${soon.length} ${soon.length === 1 ? "client has a birthday" : "clients have birthdays"} in the next 2 months` : `${known.length} ${known.length === 1 ? "birthday" : "birthdays"} saved`}
           lines={["See whose birthday is next", "A reminder about 3 weeks before, with the message written for you"]}
         />
       ) : soon.length === 0 ? (
@@ -117,7 +117,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <h1 className="text-heading inline-flex items-center gap-2">
           <Cake size={26} aria-hidden="true" /> Birthdays
         </h1>
-        <p className="text-body text-ink-muted">Customers tell you their birthday and get something special for it. You message them before they book anywhere else.</p>
+        <p className="text-body text-ink-muted">Clients tell you their birthday and get something special for it. You message them before they book anywhere else.</p>
       </div>
       {children}
     </div>

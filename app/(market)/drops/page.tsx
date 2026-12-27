@@ -86,14 +86,14 @@ async function Home({ searchParams }: { searchParams: PageProps<"/drops">["searc
           <form action="/drops/search" className="flex min-h-12 items-center gap-2 rounded-pill border border-line-strong bg-surface-raised px-4">
             <Search size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
             <label htmlFor="market-q" className="sr-only">
-              Search drops
+              Search offers
             </label>
-            <input id="market-q" name="q" placeholder="Search a business, area or drop" enterKeyHint="search" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
+            <input id="market-q" name="q" placeholder="Search a business, area or offer" enterKeyHint="search" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
           </form>
           <CityChips city={city} areas={areasIn(all, city)} area={area} />
           {fellBack && (
             <p className="text-body rounded-card border border-dashed border-line-strong bg-surface-raised p-4">
-              No drops {area ? `in ${area}` : `in ${city === "other" ? "other cities" : cityLabel(city)}`} right now. Here&apos;s what&apos;s on across Nigeria.
+              No offers {area ? `in ${area}` : `in ${city === "other" ? "other cities" : cityLabel(city)}`} right now. Here&apos;s what&apos;s on across Nigeria.
             </p>
           )}
         </div>
@@ -104,7 +104,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/drops">["searc
               <div className="flex items-end justify-between gap-3">
                 <h2 className="text-title flex items-center gap-2">
                   <Trophy size={20} className="text-brand" aria-hidden="true" />
-                  Top drops today
+                  Top offers today
                 </h2>
                 <Link href={`/drops/all?${cityQ}&sort=trending&status=live`} className="text-label text-brand">
                   See all

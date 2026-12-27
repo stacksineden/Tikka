@@ -18,7 +18,7 @@ describe("travel zones", () => {
     expect(zoneFee(b, "abroad")).toBeNull();
   });
 
-  it("lists the zones a customer can pick, in words", () => {
+  it("lists the zones a client can pick, in words", () => {
     const opts = zoneOptions({ ...lagos, travelZones: { state: 15000, far: true, abroad: true } });
     expect(opts.map((o) => o.label)).toEqual(["In Lagos", "Elsewhere in Lagos State", "Another state", "Outside Nigeria"]);
     expect(zoneOptions({ city: "Abuja", state: "FCT", travelFee: 0, travelZones: { state: null, far: false, abroad: false } }).map((o) => o.label)).toEqual(["In Abuja"]);

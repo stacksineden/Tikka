@@ -42,7 +42,7 @@ describe("sendLeadAlert", () => {
     process.env.VAPID_SUBJECT = "mailto:hello@usetikka.com";
   });
 
-  it("sends the alert to each phone, one tag per drop, and forgets a phone that's gone", async () => {
+  it("sends the alert to each phone, one tag per offer, and forgets a phone that's gone", async () => {
     const { sendLeadAlert } = await import("./push");
     fail.set("https://push.example/gone", 410);
     rpc.mockImplementation(async (fn: string) => (fn === "lead_alert" ? { data: ALERT } : { data: null }));

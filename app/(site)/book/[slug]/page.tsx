@@ -292,7 +292,7 @@ async function Listing({ params }: { params: PageProps<"/book/[slug]">["params"]
                   <dt className="text-label">Where</dt>
                   <dd className="text-body mt-1 text-ink-muted">
                     {b.workPlace === "home" ? "Comes to you" : [b.address, place(b.area, b.city)].filter(Boolean).join(", ")}
-                    {goesToCustomers && b.travelReach ? `. Goes to customers ${reachLabel(b.travelReach, b).toLowerCase()}${b.travelFee ? ` (₦${b.travelFee.toLocaleString("en-NG")} travel fee)` : ""}.` : ""}
+                    {goesToCustomers && b.travelReach ? `. Goes to clients ${reachLabel(b.travelReach, b).toLowerCase()}${b.travelFee ? ` (₦${b.travelFee.toLocaleString("en-NG")} travel fee)` : ""}.` : ""}
                   </dd>
                 </div>
                 {b.hours && (

@@ -149,7 +149,7 @@ export function MoneyView({
               <CircleAlert size={22} className="shrink-0 text-gold-text" aria-hidden="true" />
               <span className="text-body">
                 <b>
-                  {unpaid} {unpaid === 1 ? "customer" : "customers"} today not marked paid.
+                  {unpaid} {unpaid === 1 ? "client" : "clients"} today not marked paid.
                 </b>{" "}
                 Their money isn&apos;t counted yet. Tap to mark them on Today.
               </span>
@@ -159,7 +159,7 @@ export function MoneyView({
             <Link href={team.quoteId ? `/app/quotes/${team.quoteId}/team` : "/app/quotes"} className="flex items-center gap-3 rounded-md bg-gold-soft px-4 py-3.5">
               <span className="min-w-0 flex-1">
                 <b className="text-body block font-bold">{naira(team.kobo)} of your money is for your circle</b>
-                <span className="text-caption block">Your customer paid it to you for {team.people === 1 ? "1 person" : `${team.people} people`} from your circle. Pay them, then mark it.</span>
+                <span className="text-caption block">Your client paid it to you for {team.people === 1 ? "1 person" : `${team.people} people`} from your circle. Pay them, then mark it.</span>
               </span>
               <ChevronRight size={18} className="shrink-0" aria-hidden="true" />
             </Link>
@@ -168,7 +168,7 @@ export function MoneyView({
             <Link href={passed.href ?? "/app/circle"} className="flex items-center gap-3 rounded-md bg-gold-soft px-4 py-3.5">
               <span className="min-w-0 flex-1">
                 <b className="text-body block font-bold">{naira(passed.kobo)} of your money is for {passed.people === 1 ? "someone" : "people"} you passed a job to</b>
-                <span className="text-caption block">Your customer paid it to you before you passed the job. Send it on, then mark it.</span>
+                <span className="text-caption block">Your client paid it to you before you passed the job. Send it on, then mark it.</span>
               </span>
               <ChevronRight size={18} className="shrink-0" aria-hidden="true" />
             </Link>
@@ -177,7 +177,7 @@ export function MoneyView({
             <Link href="/app/packages" className="flex items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3.5">
               <span className="min-w-0 flex-1">
                 <b className="text-body block">{visitsWord(visits.visits)} still to give</b>
-                <span className="text-caption block text-ink-muted">Paid for with packages, worth {naira(visits.kobo)}. That money is already counted on the day they paid.</span>
+                <span className="text-caption block text-ink-muted">Paid for already, worth {naira(visits.kobo)}. That money is already counted on the day they paid.</span>
               </span>
               <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
             </Link>
@@ -234,13 +234,13 @@ export function MoneyView({
             <StayFresh waiting={waiting.length > 0} />
             {waiting.length > 0 && (
               <p className="text-caption -mt-1.5 text-ink-muted">
-                {waiting.length} waiting · {naira(waiting.reduce((n, l) => n + l.amountKobo, 0))}. They turn to Paid as soon as the customer pays.
+                {waiting.length} waiting · {naira(waiting.reduce((n, l) => n + l.amountKobo, 0))}. They turn to Paid as soon as the client pays.
               </p>
             )}
             <PayLinkList businessName={businessName} links={waitingFirst(links).slice(0, 3)} empty="Links you send show here as Waiting, then Paid." />
             {/* Links start from the booking, Today or the customer, so they land on the right bill (14 Dec 2026). */}
             {limit.ready ? (
-              <p className="text-caption text-ink-muted">To send one, open their booking on Calendar, tap Take payment on Today, or open the customer&apos;s page.</p>
+              <p className="text-caption text-ink-muted">To send one, open their booking on Calendar, tap Take payment on Today, or open the client&apos;s page.</p>
             ) : (
               <PayLinksOff why={limit.why} />
             )}
@@ -252,7 +252,7 @@ export function MoneyView({
               title="See what you really kept"
               lines={[
                 "What you kept after spending, and how it compares with before",
-                "This week, this month and last month, with your best services and customers",
+                "This week, this month and last month, with your best services and clients",
                 "The report for Excel or your accountant, and money alerts at 8pm and on Sunday",
               ]}
             />
@@ -322,7 +322,7 @@ function More({ r, regular, period, periodWords, real }: { r: MoneyReport; regul
           </Fold>
         )}
         {r.customers.length > 0 && (
-          <Fold title="Your best customers">
+          <Fold title="Your best clients">
             <Rows rows={earners(r.customers)} />
           </Fold>
         )}

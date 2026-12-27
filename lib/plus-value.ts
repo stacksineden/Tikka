@@ -114,7 +114,7 @@ export function plusValue(input: {
     const key = `${phone}|${dayOf(v.at)}`;
     if (taken.has(key)) return;
     // Two visits the same day (a booking and a sale): the day's money together.
-    taken.set(key, { kind, phone, at: v.at, name: nameBy.get(phone) || "A customer", how, spentKobo: spentOn(phone, dayOf(v.at)) });
+    taken.set(key, { kind, phone, at: v.at, name: nameBy.get(phone) || "A client", how, spentKobo: spentOn(phone, dayOf(v.at)) });
   };
   const visitOn = (phone: string, at: string) => (visitsBy.get(phone) ?? []).find((v) => dayOf(v.at) === dayOf(at));
 
@@ -135,7 +135,7 @@ export function plusValue(input: {
   }
 
   // 2. Drops.
-  for (const [phone, list] of visitsBy) for (const v of list) if (usedTikka(v)) take("drop", phone, v, `Used a Tikka from your drop: ${v.tikka?.reward ?? v.title.replace(/^Tikka: /, "")}`);
+  for (const [phone, list] of visitsBy) for (const v of list) if (usedTikka(v)) take("drop", phone, v, `Used a Tikka from your offer: ${v.tikka?.reward ?? v.title.replace(/^Tikka: /, "")}`);
 
   // 3. The loyalty card.
   for (const u of input.uses) {
@@ -150,7 +150,7 @@ export function plusValue(input: {
     const phone = phoneKey(c.phone);
     for (const h of c.history)
       if (phone && h.pkg === "bought" && h.paidKobo > 0 && inMonth(h.at))
-        taken.set(`${phone}|package|${h.saleId ?? h.at}`, { kind: "package", phone, at: h.at, name: c.name || "A customer", how: `Bought a package: ${h.title}`, spentKobo: h.paidKobo });
+        taken.set(`${phone}|package|${h.saleId ?? h.at}`, { kind: "package", phone, at: h.at, name: c.name || "A client", how: `Bought prepaid visits: ${h.title}`, spentKobo: h.paidKobo });
   }
 
   // 5. Follow up: the first visit after a message, within 30 days, paid, and not booked before the message.
@@ -164,7 +164,7 @@ export function plusValue(input: {
     if (!first || new Date(first.at).getTime() > sent + FOLLOW_UP_DAYS * DAY) continue;
     const day = dayOf(first.at);
     if (list.some((v) => dayOf(v.at) === day && v.bookedAt && new Date(v.bookedAt).getTime() <= sent)) continue;
-    if (spentOn(p, day) > 0) take("follow_up", p, first, `You messaged them from Follow up on ${shortDate(m.at)}`);
+    if (spentOn(p, day) > 0) take("follow_up", p, first, `You messaged them on ${shortDate(m.at)}`);
   }
 
   const order: PlusValueKind[] = ["friend", "drop", "loyalty", "package", "follow_up"];
@@ -185,14 +185,14 @@ export function plusValue(input: {
   };
 }
 
-const people = (n: number) => `${n} ${n === 1 ? "customer" : "customers"}`;
+const people = (n: number) => `${n} ${n === 1 ? "client" : "clients"}`;
 
 /** One group in owners' words: "3 customers came in with a Tikka from your drop". */
 export function groupLine(g: PlusValueGroup): string {
   if (g.kind === "friend") return `${people(g.people)} came in through Bring a friend`;
-  if (g.kind === "drop") return `${people(g.people)} came in with a Tikka from your drop`;
-  if (g.kind === "package") return `${people(g.people)} paid upfront for a package`;
-  if (g.kind === "follow_up") return `${people(g.people)} came in after your Follow up message`;
+  if (g.kind === "drop") return `${people(g.people)} came in with a Tikka from your offer`;
+  if (g.kind === "package") return `${people(g.people)} paid upfront for prepaid visits`;
+  if (g.kind === "follow_up") return `${people(g.people)} came in after your message`;
   return `${people(g.people)} came back for their loyalty card reward`;
 }
 

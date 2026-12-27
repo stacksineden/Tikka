@@ -8,7 +8,7 @@ import { bySection } from "@/lib/help-shared";
 
 export const metadata: Metadata = {
   title: "Help",
-  description: "Short, step-by-step guides to Tikka: your page, bookings, deposits, money, customers and drops.",
+  description: "Short, step-by-step guides to Tikka: your page, bookings, deposits, money, clients and offers.",
 };
 
 /** The Help centre (/help): every guide, grouped the way an owner's first week goes. */

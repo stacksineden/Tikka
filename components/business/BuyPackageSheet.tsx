@@ -57,11 +57,11 @@ export function BuyPackageSheet({ slug, business, offers, theme, whatsapp }: { s
   }
 
   return (
-    <dialog ref={ref} aria-label="Get this package" data-theme={theme.tone} style={theme.vars as React.CSSProperties} className="sheet m-0 mt-auto h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-ink sm:mx-auto sm:max-w-[480px]">
+    <dialog ref={ref} aria-label="Get these visits" data-theme={theme.tone} style={theme.vars as React.CSSProperties} className="sheet m-0 mt-auto h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-ink sm:mx-auto sm:max-w-[480px]">
       <div className="flex h-full flex-col bg-surface text-ink">
         <div className="flex items-center gap-2 border-b border-line px-2 py-2">
           <span className="size-11" />
-          <b className="flex-1 text-center">Get this package</b>
+          <b className="flex-1 text-center">Get these visits</b>
           <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="grid size-11 place-items-center rounded-pill">
             <X size={22} aria-hidden="true" />
           </button>
@@ -100,7 +100,7 @@ export function BuyPackageSheet({ slug, business, offers, theme, whatsapp }: { s
             <button type="submit" className="btn btn-lg w-full rounded-pill bg-(--bf-acc) text-(--bf-on-acc) hover:bg-(--bf-acc)" disabled={busy}>
               {busy && <Loader2 className="animate-spin" size={20} aria-hidden="true" />} Continue
             </button>
-            <p className="text-caption text-ink-muted">Next, you see everything about the package, then pay.</p>
+            <p className="text-caption text-ink-muted">Next, you see everything you&apos;re getting, then pay.</p>
             {whatsapp && (problem === "no_pay" || problem === "too_many") && (
               <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-lg w-full rounded-pill border border-line-strong bg-surface-raised text-ink hover:bg-surface-sunken">
                 Message {business}

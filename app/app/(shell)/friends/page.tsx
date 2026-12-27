@@ -53,12 +53,12 @@ async function Friends() {
             <span className="text-caption inline-flex w-fit items-center gap-1 rounded-pill bg-gold-soft px-2.5 py-0.5 font-bold text-gold-text">
               <Sparkles size={14} aria-hidden="true" /> Tikka Plus
             </span>
-            <p className="text-title">Your customers bring their friends</p>
+            <p className="text-title">Your clients bring their friends</p>
             <p className="text-body text-ink-muted">
-              Each customer who&apos;s come in gets their own link to share. A friend who&apos;s new to you gets {welcomeWords(defaults.welcome, "their")}, and when they come in and pay, your customer gets {rewardWords(defaults.thanks)}.
+              Each client who&apos;s come in gets their own link to share. A friend who&apos;s new to you gets {welcomeWords(defaults.welcome, "their")}, and when they come in and pay, your client gets {rewardWords(defaults.thanks)}.
             </p>
             <p className="text-body text-ink-muted">
-              Tikka Plus also gives you {assistantName(b)}&apos;s full list every day, Follow up, the loyalty card, as many drops as you like, Money as a business manager and room for more photos.
+              Tikka Plus also gives you {assistantName(b)}&apos;s full list every day, Who to message, the loyalty card, as many offers as you like, Money as a business manager and room for more photos.
             </p>
             <Link href="/app/plus" className="btn bg-gold text-on-gold min-h-12 rounded-pill">
               See Tikka Plus
@@ -68,7 +68,7 @@ async function Friends() {
       );
     }
     return (
-      <Shell intro="Pick what a friend gets and what your customer gets. We filled in what works for your trade; change anything.">
+      <Shell intro="Pick what a friend gets and what your client gets. We filled in what works for your trade; change anything.">
         <FriendSetup services={pricedServices(b)} initial={{ welcome: p?.welcome ?? defaults.welcome, thanks: p?.thanks ?? defaults.thanks }} turnOn />
       </Shell>
     );
@@ -120,7 +120,7 @@ async function Friends() {
                   return (
                     <li key={r.id} className="grid gap-0.5 border-b border-line py-3 last:border-b-0">
                       <span className="font-semibold">
-                        {friend?.name ?? r.friendName} <span className="font-normal text-ink-muted">· sent by {sender?.name ?? "a customer"}</span>
+                        {friend?.name ?? r.friendName} <span className="font-normal text-ink-muted">· sent by {sender?.name ?? "a client"}</span>
                       </span>
                       <span className="text-caption text-ink-muted">
                         {cameAfter(friend, r.at) ? "Came in" : "Hasn't come in yet"} · {relativeDay(r.at, now)}
@@ -134,13 +134,13 @@ async function Friends() {
 
           <section className="grid gap-2" aria-labelledby="share-h">
             <h2 id="share-h" className="text-title">
-              Send customers their link
+              Send clients their link
             </h2>
             <p className="text-caption text-ink-muted">
-              {live ? "Only customers who've come in. Each link is theirs, so you know who sent whom." : "Turn Bring a friend on to send links."}
+              {live ? "Only clients who've come in. Each link is theirs, so you know who sent whom." : "Turn Bring a friend on to send links."}
             </p>
             {sharers.length === 0 ? (
-              <p className="text-body rounded-card border border-line bg-surface-raised px-4 py-3 text-ink-muted">Once customers come in, they show here.</p>
+              <p className="text-body rounded-card border border-line bg-surface-raised px-4 py-3 text-ink-muted">Once clients come in, they show here.</p>
             ) : (
               [
                 { title: "Not sent yet", list: notSent, open: true },
@@ -182,7 +182,7 @@ async function Friends() {
               A friend who&apos;s new to you gets <b>{welcomeWords(p.welcome, "their")}</b>.
             </p>
             <p className="text-body">
-              When they come in and pay, your customer gets <b>{rewardWords(p.thanks)}</b> on their next visit.
+              When they come in and pay, your client gets <b>{rewardWords(p.thanks)}</b> on their next visit.
             </p>
             <p className="text-caption text-ink-muted">Both show up in Take payment on Today. Each friend counts once; up to 3 thank-yous can wait at a time; rewards last 90 days.</p>
           </div>
@@ -209,7 +209,7 @@ function Shell({ children, intro }: { children: React.ReactNode; intro?: string 
         <h1 className="text-heading inline-flex items-center gap-2">
           <HandHeart size={26} aria-hidden="true" /> Bring a friend
         </h1>
-        <p className="text-body text-ink-muted">{intro ?? "Your customers send friends to you. Friends get a reward for their first visit, and your customer gets a thank-you."}</p>
+        <p className="text-body text-ink-muted">{intro ?? "Your clients send friends to you. Friends get a reward for their first visit, and your client gets a thank-you."}</p>
       </div>
       {children}
     </div>

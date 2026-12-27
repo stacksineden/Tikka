@@ -90,7 +90,7 @@ export function ShareKit({
       <div className="grid gap-4">
         <div className="grid gap-2">
           <h3 className="text-label">Images to post</h3>
-          <p className="text-caption -mt-1 text-ink-muted">Your drop, ready for a WhatsApp status or an Instagram post. Put the link in the caption.</p>
+          <p className="text-caption -mt-1 text-ink-muted">Your offer, ready for a WhatsApp status or an Instagram post. Put the link in the caption.</p>
           <div className="grid grid-cols-2 gap-3">
             {(
               [
@@ -114,9 +114,9 @@ export function ShareKit({
       <div className="grid gap-0.5 border-t border-line pt-3">
         <button type="button" className="text-label inline-flex min-h-11 items-center gap-2 justify-self-start text-brand hover:underline" onClick={downloadPng}>
           <QrCode size={18} aria-hidden="true" />
-          QR for this drop only (for flyers)
+          QR for this offer only (for flyers)
         </button>
-        <p className="text-caption text-ink-muted">It stops working when this drop ends. For your counter or door, print your poster instead.</p>
+        <p className="text-caption text-ink-muted">It stops working when this offer ends. For your counter or door, print your poster instead.</p>
       </div>
     </div>
   );

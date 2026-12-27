@@ -8,8 +8,8 @@ const booking = (id: string, phone: string, name: string, startsAt: string, stat
   id, service: "Knotless braids", minutes: 360, startsAt, endsAt: startsAt, firstName: name, phone, source: "page", status, code: "BK-X", moved: false, createdAt: startsAt, depositPaidKobo: deposit || undefined, priceKobo: 2_650_000,
 });
 
-describe("customers the owner adds, and past visits", () => {
-  it("adds a customer with no visits, joined by the owner", () => {
+describe("clients the owner adds, and past visits", () => {
+  it("adds a client with no visits, joined by the owner", () => {
     const [c] = buildClients({ bookings: [], sales: [], claims: [], notes: { "+2348031110021": { name: "Ada Obi", addedAt: "2026-11-24T10:00:00Z" } }, now });
     expect(c).toMatchObject({ key: "+2348031110021", name: "Ada Obi", visits: 0, joined: "added" });
     expect(joinLabel(c.joined)).toBe("Added by you");
@@ -157,7 +157,7 @@ describe("client book", () => {
     expect(payReasonNote(reasons[0])).toMatch(/^Deposit for /);
   });
 
-  it("tells customers with the same name apart by their number, and finds them however it's typed", () => {
+  it("tells clients with the same name apart by their number, and finds them however it's typed", () => {
     const sales: Sale[] = [
       { id: "a", at: "2026-11-20T10:00:00Z", name: "Chioma", item: "Cornrows", totalKobo: 600_000, payments: [{ at: "2026-11-20T10:00:00Z", kobo: 600_000, method: "cash" }], phone: "0803 111 0017" },
       { id: "b", at: "2026-11-21T10:00:00Z", name: "Chioma", item: "Cornrows", totalKobo: 600_000, payments: [{ at: "2026-11-21T10:00:00Z", kobo: 600_000, method: "cash" }], phone: "0809 999 0099" },

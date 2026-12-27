@@ -52,7 +52,7 @@ export function CheckPaymentsCard({
           <Landmark size={20} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <b className="block text-[17px]">{maybe.length === 1 ? `${m.firstName} may have paid you ${naira(m.kobo / 100)}` : `${maybe.length} customers may have paid you`}</b>
+          <b className="block text-[17px]">{maybe.length === 1 ? `${m.firstName} may have paid you ${naira(m.kobo / 100)}` : `${maybe.length} clients may have paid you`}</b>
           <span className="text-caption block text-ink-muted">They copied your account number but didn&apos;t say they sent it. Check your bank app.</span>
         </span>
         <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />

@@ -28,7 +28,7 @@ import { SparkCard } from "@/components/spark/SparkTeaser";
 import type { Source } from "@/lib/types";
 import { LoadingGrid } from "@/components/ui/Loading";
 
-export const metadata: Metadata = { title: "Drop" };
+export const metadata: Metadata = { title: "Offer" };
 
 const at = (iso: string) => `${shortDate(iso)}, ${clockTime(iso)}`;
 
@@ -105,8 +105,8 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
   // Tikkas), the same number as on the drops list and Home.
   const revenue = drop.revenue;
   const headline: [string, string, string?][] = [
-    revenue > 0 ? ["This drop brought in", nairaShort(revenue), broughtInNote(drop)] : ["Redeemed", count(drop.redeemed), "No spend logged yet"],
-    ["Claims", count(drop.claimed), `${percent(drop.claimed, drop.total)} of the drop`],
+    revenue > 0 ? ["This offer brought in", nairaShort(revenue), broughtInNote(drop)] : ["Redeemed", count(drop.redeemed), "No spend logged yet"],
+    ["Claims", count(drop.claimed), `${percent(drop.claimed, drop.total)} of the offer`],
     ["Tikkas left", drop.status === "scheduled" ? count(drop.total) : `${count(left)} of ${count(drop.total)}`],
     drop.status === "scheduled"
       ? ["Opens", at(drop.startsAt)]
@@ -121,7 +121,7 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
         <div className="flex items-start gap-3 rounded-card bg-success-soft p-4 text-ink">
           <PartyPopper size={22} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
           <div>
-            <p className="text-title text-[17px] leading-6">{drop.status === "scheduled" ? "Your drop is scheduled" : "Your drop is live"}</p>
+            <p className="text-title text-[17px] leading-6">{drop.status === "scheduled" ? "Your offer is scheduled" : "Your offer is live"}</p>
             <p className="text-body mt-0.5 text-ink-muted">
               {drop.status === "scheduled"
                 ? `It opens ${at(drop.startsAt)}. Share the link now so people can tap Notify me.`
@@ -134,7 +134,7 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
         <div className="flex items-start gap-3 rounded-card bg-success-soft p-4 text-ink" role="status">
           <PartyPopper size={22} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
           <p className="text-body">
-            <b>{count(added)} Tikkas added.</b> They&apos;re at the end of the drop, in the same mix. {count(drop.total)} in all now.
+            <b>{count(added)} Tikkas added.</b> They&apos;re at the end of the offer, in the same mix. {count(drop.total)} in all now.
           </p>
         </div>
       )}
@@ -191,13 +191,13 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
           {SPARK_TEASERS && !spark.dismissed.includes("spark_dashboard") && (
             <SparkCard
               teaser="spark_dashboard"
-              text="Spark's read on this drop. Coming soon: what worked, what didn't and what to try next."
+              text="Spark's read on this offer. Coming soon: what worked, what didn't and what to try next."
               onList={spark.onList}
               canAct
             />
           )}
 
-          <Card title="Where people drop off" id="funnel-h">
+          <Card title="Where people leave" id="funnel-h">
             <ol className="mt-4 grid gap-3">
               {stats.funnel.map((s) => (
                 <li key={s.key}>
@@ -240,7 +240,7 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
             {stats.notifyWaiting > 0 && (
               <p className="text-label mt-3 flex items-center gap-2 rounded-md bg-brand-soft px-3 py-2.5 font-medium text-ink">
                 <Bell size={18} className="shrink-0 text-brand" aria-hidden="true" />
-                {stats.notifyWaiting === 1 ? "1 person" : `${count(stats.notifyWaiting)} people`} asked to be told when this drop opens.
+                {stats.notifyWaiting === 1 ? "1 person" : `${count(stats.notifyWaiting)} people`} asked to be told when this offer opens.
               </p>
             )}
           </Card>
@@ -289,12 +289,12 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
             <LiveFeed dropId={drop.id} initial={feed ?? []} now={now.toISOString()} live={drop.status === "live"} />
           </div>
           {running && (
-            <Card title="Share your drop" id="share-h">
+            <Card title="Share your offer" id="share-h">
               {claimMode() === "page" && (
                 <p className="text-body mt-3 flex items-start gap-2 rounded-md bg-brand-soft p-3 text-ink">
                   <Info size={18} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
                   <span>
-                    For now, customers claim on the page with their phone number. Claiming on WhatsApp is switching on soon. Nothing changes for you: share
+                    For now, clients claim on the page with their phone number. Claiming on WhatsApp is switching on soon. Nothing changes for you: share
                     the same link.
                   </span>
                 </p>
@@ -322,7 +322,7 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
               {drop.showOnMarketplace !== false && (
                 <p className="text-label mt-4 flex items-center gap-2 rounded-md bg-brand-soft px-3 py-2.5 font-medium text-ink">
                   <Store size={18} className="shrink-0 text-brand" aria-hidden="true" />
-                  {drop.status === "scheduled" ? "Your drop shows as Coming soon on the marketplace." : "Your drop is on the marketplace, where people across Nigeria can find it."}
+                  {drop.status === "scheduled" ? "Your offer shows as Coming soon on the marketplace." : "Your offer is on the marketplace, where people across Nigeria can find it."}
                 </p>
               )}
             </Card>
@@ -338,7 +338,7 @@ export default function DropPage(props: PageProps<"/app/drops/[id]">) {
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 pb-10 pt-4 sm:px-6 lg:px-8 lg:pt-8">
       <Link href="/app/drops" className="text-label -ml-2 inline-flex min-h-11 items-center gap-1 justify-self-start rounded-md px-2 text-brand">
         <ChevronLeft size={18} aria-hidden="true" />
-        Drops
+        Limited offers
       </Link>
       <Suspense fallback={<LoadingGrid />}>
         <Dashboard params={props.params} searchParams={props.searchParams} />

@@ -18,7 +18,7 @@ async function Listing() {
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
-  if (!b) redirect("/app/setup");
+  if (!b) redirect("/app/start");
   if (!isDbId(b.id))
     return (
       <section className="rounded-card border border-dashed border-line-strong bg-surface-raised p-4">

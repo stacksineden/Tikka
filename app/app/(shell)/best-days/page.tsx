@@ -11,7 +11,6 @@ import { getClients } from "@/lib/clients-data";
 import { getBusiness } from "@/lib/data";
 import { plusUnlocked } from "@/lib/plus";
 import { getOwnerUser } from "@/lib/session";
-import { newExperience } from "@/lib/experience";
 import { SPARK_ON } from "@/lib/features";
 
 // Best days (23 Dec 2026, docs/PLUS_PHASES.md phase 4): which days and services bring in the most, and
@@ -32,7 +31,7 @@ async function Screen() {
         lines={["The days that bring in the most, and the quiet ones to fill", "The services that pay best for an hour of your time", "Worked out from the visits you already mark on Today"]}
       />
     );
-  return <BestDaysView x={bestDays(await getClients(user), b.hours, new Date())} spark={SPARK_ON && newExperience(b) ? assistantName(b) : null} />;
+  return <BestDaysView x={bestDays(await getClients(user), b.hours, new Date())} spark={SPARK_ON ? assistantName(b) : null} />;
 }
 
 export default function BestDaysPage() {

@@ -134,10 +134,10 @@ export const PROBLEM_TEXT: Record<string, string> = {
   cancelled: "That booking was cancelled.",
   bad_time: "Pick an end after the start.",
   bad_item: "Say what it is and how much.",
-  package_booked: "All the visits left in your package are already booked.",
+  package_booked: "All your prepaid visits are already booked.",
   person_busy: "They're not free then any more. Pick another time, or choose Anyone.",
   no_person: "They can't be booked online right now. Choose Anyone, or someone else.",
-  package_ended: "Pick a day before your package ends.",
+  package_ended: "Pick a day before your prepaid visits end.",
 };
 
 /** "2026-11-15" + 840 (2:00pm WAT) → the instant, as ms. */

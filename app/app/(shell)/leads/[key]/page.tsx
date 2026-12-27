@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { todayKey } from "@/lib/bookings";
-import { longDay, packageService, soldState, visitsLeft } from "@/lib/packages";
+import { longDay,packageService,soldState,visitsLeft } from "@/lib/packages";
 import { getPackages } from "@/lib/packages-data";
 import { ClientDetail } from "@/components/clients/ClientDetail";
 import { getClient } from "@/lib/clients-data";
 import { BirthdayCard } from "@/components/birthdays/BirthdayCard";
-import { birthdayReward, birthdaySoon, dayMonth, daysText } from "@/lib/birthdays";
-import { daysToBirthday, possibleMatches } from "@/lib/clients";
-import { getBusiness, isDbId } from "@/lib/data";
+import { birthdayReward,birthdaySoon,dayMonth,daysText } from "@/lib/birthdays";
+import { daysToBirthday,possibleMatches } from "@/lib/clients";
+import { getBusiness } from "@/lib/data";
 import { payLinkLimit } from "@/lib/paylinks-data";
 import { getOwnerUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
@@ -20,18 +20,18 @@ import { billServices } from "@/lib/bill";
 import { getNoShowStatus } from "@/lib/bookings-data";
 import { LoyaltyCard } from "@/components/loyalty/LoyaltyCard";
 import { SendCard } from "@/components/loyalty/SendCard";
-import { getLoyalty, loyaltyRows } from "@/lib/loyalty-data";
-import { nextLine, stampsText } from "@/lib/loyalty";
+import { getLoyalty,loyaltyRows } from "@/lib/loyalty-data";
+import { nextLine,stampsText } from "@/lib/loyalty";
 import { siteUrl } from "@/lib/supabase/env";
 
-export const metadata: Metadata = { title: "Customer" };
+export const metadata: Metadata = { title: "Client" };
 
 // NEW DIRECTION: one customer in the client book. Owners only (rule 4).
 async function Customer({ params, searchParams }: { params: PageProps<"/app/leads/[key]">["params"]; searchParams: PageProps<"/app/leads/[key]">["searchParams"] }) {
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
   const [{ key }, sp, b] = await Promise.all([params, searchParams, getBusiness(user)]);
-  if (!b) redirect("/app/setup");
+  if (!b) redirect("/app/start");
   await connection();
   const [found, limit] = await Promise.all([getClient(user, decodeURIComponent(key)), payLinkLimit(user)]);
   if (!found) notFound();
@@ -55,7 +55,7 @@ async function Customer({ params, searchParams }: { params: PageProps<"/app/lead
         <Link key={s.id} href="/app/packages" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
           <span className="min-w-0 flex-1">
             <b className="text-body block">
-              {visitsLeft(s)} of {s.visits} left in their package
+              {visitsLeft(s)} of {s.visits} prepaid visits left
             </b>
             <span className="text-caption block text-ink-muted">
               {packageService(s)} · use by {longDay(s.lastDay!)}

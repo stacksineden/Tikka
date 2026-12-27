@@ -371,7 +371,7 @@ export interface CardState {
 
 export function cardState(name: string, s: LoyaltyState, since?: string): CardState {
   return {
-    first_name: name.trim().split(/\s+/)[0]?.slice(0, 30) || "Customer",
+    first_name: name.trim().split(/\s+/)[0]?.slice(0, 30) || "Client",
     card: s.card,
     on_card: s.onCard,
     total: s.total,

@@ -26,7 +26,7 @@ export const REWARD_TYPES: { type: RewardType; label: string }[] = [
   { type: "action", label: "Action card" },
 ];
 
-export const THANK_YOU_SUGGESTIONS = ["Priority booking", "Free consultation", "Early access to our next drop"];
+export const THANK_YOU_SUGGESTIONS = ["Priority booking", "Free consultation", "Early access to our next offer"];
 
 export interface DraftReward {
   id: string;
@@ -583,10 +583,10 @@ export type Errors = Partial<Record<string, string>>;
 
 export function validateStep1(d: DropDraft, now: Date): Errors {
   const e: Errors = {};
-  if (!d.name.trim()) e.name = "Name your drop, e.g. December Glow.";
+  if (!d.name.trim()) e.name = "Name your offer, e.g. December Glow.";
   else if (d.name.trim().length > LIMITS.name) e.name = `Keep it under ${LIMITS.name} characters.`;
-  if (!Number.isInteger(d.total) || d.total < LIMITS.minTotal) e.total = `A drop needs at least ${LIMITS.minTotal} Tikkas.`;
-  else if (d.total > MAX_PLACES) e.total = `A drop can have up to ${MAX_PLACES} Tikkas. Fewer places get people moving.`;
+  if (!Number.isInteger(d.total) || d.total < LIMITS.minTotal) e.total = `An offer needs at least ${LIMITS.minTotal} Tikkas.`;
+  else if (d.total > MAX_PLACES) e.total = `An offer can have up to ${MAX_PLACES} Tikkas. Fewer places get people moving.`;
 
   const start = d.startMode === "now" ? now : new Date(watToIso(d.startsAt));
   if (d.startMode === "later") {
@@ -597,14 +597,14 @@ export function validateStep1(d: DropDraft, now: Date): Errors {
   if (!d.endsAt || Number.isNaN(end.getTime())) e.endsAt = "Pick when it ends.";
   else if (end.getTime() < start.getTime() + 60 * 60_000) e.endsAt = "End it at least an hour after it opens.";
   // It closes at 9pm on the last day, so 3 days can be a little over 3 × 24 hours.
-  else if (end.getTime() > start.getTime() + 4 * 86_400_000) e.endsAt = "A drop can be open for up to 3 days. Pick 1, 2 or 3.";
+  else if (end.getTime() > start.getTime() + 4 * 86_400_000) e.endsAt = "An offer can be open for up to 3 days. Pick 1, 2 or 3.";
   return e;
 }
 
 export function validateStep2(d: DropDraft): Errors {
   const e: Errors = {};
   const taken = tierCount(d, "legendary") + tierCount(d, "rare");
-  if (taken > d.total) e.counts = `Legendary and rare add up to ${count(taken)}, more than the ${count(d.total)} Tikkas in the drop.`;
+  if (taken > d.total) e.counts = `Legendary and rare add up to ${count(taken)}, more than the ${count(d.total)} Tikkas in the offer.`;
   for (const r of d.rewards) {
     if (r.count < 0 || !Number.isInteger(r.count)) e[`count-${r.id}`] = "Use a whole number.";
     if (r.count === 0 && r.tier !== "thank_you") continue;
@@ -662,7 +662,7 @@ export function sizeAdvice(last: PastDrop | undefined): { text: string; suggest:
     return { suggest, text: `${last.name} ${how} ${claimed}. Try ${count(suggest)}.` };
   }
   const suggest = placesFor(last.claimed);
-  return { suggest, text: `Your last drop, ${last.name}, didn't fill ${claimed}. Try ${count(suggest)}.` };
+  return { suggest, text: `Your last offer, ${last.name}, didn't fill ${claimed}. Try ${count(suggest)}.` };
 }
 
 export const FINISHES: { id: Finish; label: string; note: string }[] = [
@@ -672,9 +672,9 @@ export const FINISHES: { id: Finish; label: string; note: string }[] = [
 ];
 
 export const ELIGIBILITY: { id: Eligibility; label: string; note: string }[] = [
-  { id: "once_per_drop", label: "Once per drop", note: "One Tikka per WhatsApp number" },
-  { id: "once_per_period", label: "Once every few days", note: "Stops the same people claiming every drop" },
-  { id: "new_only", label: "New customers only", note: "People already on your list can't claim" },
+  { id: "once_per_drop", label: "Once per offer", note: "One Tikka per WhatsApp number" },
+  { id: "once_per_period", label: "Once every few days", note: "Stops the same people claiming every offer" },
+  { id: "new_only", label: "New clients only", note: "People already on your list can't claim" },
 ];
 
 /* ------------------------------------------------- one live, one next */
@@ -698,14 +698,14 @@ export function publishWindowProblem(existing: PublishedWindow[], candidate: { i
   const live = running[0];
   if (scheduled.length > 0) {
     return live
-      ? `You already have a live drop and one scheduled for ${shortDate(scheduled[0].startsAt)}. Save this as a draft and publish it once that one opens.`
-      : `You already have a drop scheduled for ${shortDate(scheduled[0].startsAt)}. Publish this one after that drop starts.`;
+      ? `You already have a live offer and one scheduled for ${shortDate(scheduled[0].startsAt)}. Save this as a draft and publish it once that one opens.`
+      : `You already have an offer scheduled for ${shortDate(scheduled[0].startsAt)}. Publish this one after that offer starts.`;
   }
   if (startsNow && live) {
-    return `You already have a live drop until ${shortDate(live.endsAt)}. Schedule this one to start after it ends, or end the live one first.`;
+    return `You already have a live offer until ${shortDate(live.endsAt)}. Schedule this one to start after it ends, or end the live one first.`;
   }
   if (live && new Date(candidate.startsAt) < new Date(live.endsAt)) {
-    return `Your live drop runs until ${shortDate(live.endsAt)}. Start this one on or after that day.`;
+    return `Your live offer runs until ${shortDate(live.endsAt)}. Start this one on or after that day.`;
   }
   return null;
 }

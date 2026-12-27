@@ -228,7 +228,7 @@ export const INCOME_ROWS = [
 export function statementNotes(s: Statement, business: string): string[] {
   return [
     `These are ${business}'s own records in Tikka. Tikka hasn't checked them against a bank statement or audited them, and anything not recorded isn't here.`,
-    "Money counts on the day it was paid, including deposits and packages paid for in advance. Money given back to customers isn't taken off.",
+    "Money counts on the day it was paid, including deposits and prepaid visits. Money given back to clients isn't taken off.",
     ...(s.leftOut.length ? ["Deposits on cancelled bookings are listed on their own and aren't in the total."] : []),
     ...(s.income.cash > 0 || s.income.counter > 0 ? ["Cash and amounts typed at the counter are shown on their own because they may not be on a bank statement."] : []),
     ...(s.keptKobo === null ? ["Spending wasn't recorded for every month, so there's no total for what was kept."] : []),

@@ -12,7 +12,7 @@ export async function BioCard({ slug, name, title = "Put your page in your bio" 
       <h2 id="bio-h" className="text-title text-[17px] leading-6">
         {title}
       </h2>
-      <p className="text-body mt-1 text-ink-muted">Your free page shows your services, photos, reviews and live drop. Add it to your Instagram and WhatsApp bio.</p>
+      <p className="text-body mt-1 text-ink-muted">Your free page shows your services, photos, reviews and live offer. Add it to your Instagram and WhatsApp bio.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
         <div
           className="mx-auto size-28 rounded-md bg-surface-raised p-1.5 ring-1 ring-line sm:mx-0 [&_svg]:size-full"

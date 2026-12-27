@@ -1,38 +1,38 @@
 {
   "slug": "read-your-drop-results",
-  "title": "Read your drop's results",
+  "title": "Read your offer's results",
   "section": "drops",
   "order": 4,
   "minutes": 3,
-  "summary": "See what your drop brought in, where people came from, and what to change next time.",
+  "summary": "See what your offer brought in, where people came from, and what to change next time.",
   "app": {
     "href": "/app/drops",
-    "label": "Open Drops"
+    "label": "Open Limited offers"
   },
   "steps": [
     {
-      "title": "Open your drop",
-      "body": "On a phone, tap More, then Drops, and tap the drop. The numbers update live while it runs."
+      "title": "Open your offer",
+      "body": "On a phone, tap More, then Limited offers, and tap the offer. The numbers update live while it runs."
     },
     {
       "title": "The headline numbers",
-      "body": "\"This drop brought in\" adds up the amounts staff logged when redeeming. Until you log one, you see how many Tikkas were redeemed instead. You also see claims, Tikkas left and time left."
+      "body": "\"This offer brought in\" adds up the amounts staff logged when redeeming. Until you log one, you see how many Tikkas were redeemed instead. You also see claims, Tikkas left and time left."
     },
     {
-      "title": "Where people drop off",
-      "body": "\"Where people drop off\" follows people step by step: opened the link, tore open the wrapper, tapped Claim, continued to WhatsApp, claimed, redeemed, and followed up. A big drop between two steps tells you what to fix, like making your offer clearer."
+      "title": "Where people leave",
+      "body": "\"Where people leave\" follows people step by step: opened the link, tore open the wrapper, tapped Claim, continued to WhatsApp, claimed, redeemed, and followed up. A big gap between two steps tells you what to fix, like making your offer clearer."
     },
     {
       "title": "Where people came from",
       "body": "\"By source\" shows which link brought the most claims: WhatsApp status, Instagram, QR code, your website, ads and the marketplace. Share more where it works."
     },
     {
-      "title": "End a running drop early",
-      "body": "You can end a drop early. Its end date, its number of Tikkas and its rewards stay as you published them, so what you told people stays true."
+      "title": "End a running offer early",
+      "body": "You can end an offer early. Its end date, its number of Tikkas and its rewards stay as you published them, so what you told people stays true."
     }
   ],
   "tips": [
-    "When a drop ends, tap \"Run it again\" on Drops to start the next one with the same setup."
+    "When an offer ends, tap \"Run it again\" on Limited offers to start the next one with the same setup."
   ],
   "published": true
 }

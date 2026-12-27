@@ -139,7 +139,7 @@ export async function payDemoLink(token: string, now: Date): Promise<{ kind: "pa
   }
   // Anything not settling a balance (a Tikka's price, a custom job, more than was owed) is its own sale.
   if (rest > 0) {
-    const id = await recordSale(owner, { name: l.customerName ?? "Customer", item: l.note, totalNaira: rest / 100, paidNaira: rest / 100, method: "pay_link", phone: l.phone }, now);
+    const id = await recordSale(owner, { name: l.customerName ?? "Client", item: l.note, totalNaira: rest / 100, paidNaira: rest / 100, method: "pay_link", phone: l.phone }, now);
     saleId ??= id;
     // A prepaid package: that sale is its money (lib/packages-data.ts starts it).
     if (id && l.for.kind === "package") markDemoSale(owner, id, { packageId: l.for.packageId });

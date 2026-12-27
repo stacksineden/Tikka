@@ -87,7 +87,7 @@ export async function countPackageVisitAction(id: string, opts: { name: string; 
   if (!m) return SIGN_IN;
   const r = await countPackageVisit(m.user, m.b, String(id), opts.bookingId ? String(opts.bookingId) : undefined, opts.missed === true);
   if (r.kind !== "used") return { ok: false, error: packageError(r.kind) };
-  const name = String(opts.name ?? "").slice(0, 40) || "Your customer";
+  const name = String(opts.name ?? "").slice(0, 40) || "Your client";
   const left = r.left ?? 0;
   if (opts.missed) {
     revalidatePath("/app", "layout");

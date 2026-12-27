@@ -23,7 +23,7 @@ describe("card name", () => {
     expect(cardNameProblem(undefined)).toBeNull();
   });
 
-  it("names only one reward drops, Welcome by default", () => {
+  it("names only one reward offers, Welcome by default", () => {
     expect(cardNameOf(one())).toBe(CARD_NAME_DEFAULT);
     expect(cardNameOf(one("Bridal VIP"))).toBe("Bridal VIP");
     expect(cardNameOf(one("Jackpot"))).toBe(CARD_NAME_DEFAULT);

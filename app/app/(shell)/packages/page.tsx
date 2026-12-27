@@ -19,7 +19,7 @@ import { siteUrl } from "@/lib/supabase/env";
 // Prepaid packages (lib/packages.ts, docs/PACKAGES.md): what the owner sells, who has one and what's
 // left on it. Owners only (rule 4). Making and selling is Tikka Plus; what's sold keeps working.
 
-export const metadata: Metadata = { title: "Packages" };
+export const metadata: Metadata = { title: "Prepaid visits" };
 
 async function Packages() {
   await connection();
@@ -36,7 +36,7 @@ async function Packages() {
     <div className="mx-auto grid max-w-2xl gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
       {!plus && !book.sold.length && !book.offers.length ? (
         <>
-          <h1 className="text-heading">Packages</h1>
+          <h1 className="text-heading">Prepaid visits</h1>
           <PlusGate
             title="Get paid once for many visits"
             lines={["Sell 5 visits at one price, paid before they come", "They keep coming back to you, because they've paid", "Tikka counts every visit, so nobody loses track"]}

@@ -16,7 +16,7 @@ export function TravelZonesFields({ id, city, state, cityFee, onCityFee, zones, 
       <Toggle title={`Elsewhere in ${state ? stateWords(state) : "your state"}`} sub="Further out, still in your state." on={zones.state !== null} onClick={() => onZones({ ...zones, state: zones.state === null ? Math.max(cityFee * 3, 5000) : null })}>
         {zones.state !== null && <Money id={`${id}-state`} value={zones.state} onChange={(n) => onZones({ ...zones, state: n })} label={`Travel fee elsewhere in ${state ? stateWords(state) : "your state"}`} />}
       </Toggle>
-      <Toggle title="Another state" sub="You agree travel and stay with the customer on WhatsApp, then add it to their bill." on={zones.far} onClick={() => onZones({ ...zones, far: !zones.far })} />
+      <Toggle title="Another state" sub="You agree travel and stay with the client on WhatsApp, then add it to their bill." on={zones.far} onClick={() => onZones({ ...zones, far: !zones.far })} />
       <Toggle title="Outside Nigeria" sub="Destination weddings and jobs abroad, agreed the same way." on={zones.abroad} onClick={() => onZones({ ...zones, abroad: !zones.abroad })} />
     </div>
   );

@@ -24,7 +24,7 @@ async function Reviews() {
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
   const [b, reviews] = await Promise.all([getBusiness(user), getBusinessReviews(user.id, { ownerView: true })]);
-  if (!b) redirect("/app/setup");
+  if (!b) redirect("/app/start");
 
   return (
     <>

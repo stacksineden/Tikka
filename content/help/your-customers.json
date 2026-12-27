@@ -1,25 +1,25 @@
 {
   "slug": "your-customers",
-  "title": "Your customers",
+  "title": "Your clients",
   "section": "customers",
   "order": 1,
   "minutes": 4,
   "summary": "Everyone who booked, bought or claimed from you, by their WhatsApp number: visits, spend, notes and birthdays.",
   "app": {
     "href": "/app/leads",
-    "label": "Open Customers"
+    "label": "Open Clients"
   },
   "steps": [
     {
-      "title": "Open Customers",
-      "body": "Tap Customers in the bar at the bottom. Everyone is here once, by their WhatsApp number, whether they booked, came in or claimed a drop."
+      "title": "Open Clients",
+      "body": "Tap Clients in the bar at the bottom. Everyone is here once, by their WhatsApp number, whether they booked, came in or claimed an offer."
     },
     {
       "title": "Find and sort",
-      "body": "Search by name or number (0803…, 803… or +234… all work). Sort by recent, most visits or top spenders, or filter: people who owe you, people you haven't seen lately, walk-ins, people from drops."
+      "body": "Search by name or number (0803…, 803… or +234… all work). Sort by recent, most visits or top spenders, or filter: people who owe you, people you haven't seen lately, walk-ins, people from offers."
     },
     {
-      "title": "Open a customer",
+      "title": "Open a client",
       "body": "See every visit, what they spent, what they owe, no-shows, and their next booking. Add notes like \"sensitive scalp\" and their birthday (day and month). Only you see them."
     },
     {
@@ -28,11 +28,11 @@
     },
     {
       "title": "Is this the same person?",
-      "body": "Customers saved before without a number show as their own. Add their number, or answer \"Is this the same person?\" when Tikka spots a match, and their visits and notes join up."
+      "body": "Clients saved before without a number show as their own. Add their number, or answer \"Is this the same person?\" when Tikka spots a match, and their visits and notes join up."
     }
   ],
   "tips": [
-    "Only you see your customers' numbers. Your team never does."
+    "Only you see your clients' numbers. Your team never does."
   ],
   "published": true
 }

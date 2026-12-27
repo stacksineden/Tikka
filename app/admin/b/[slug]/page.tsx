@@ -213,7 +213,7 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
       <Section id="set-h" title="Settings">
         <div className={`${card} grid gap-3`}>
           <p className="text-caption text-ink-muted">
-            {count(b.drops)} drop{b.drops === 1 ? "" : "s"} · {count(b.dropsReady)} free drop{b.dropsReady === 1 ? "" : "s"} ready · paid Tikka {money(b.paidKobo)}
+            {count(b.drops)} offer{b.drops === 1 ? "" : "s"} · {count(b.dropsReady)} free offer{b.dropsReady === 1 ? "" : "s"} ready · paid Tikka {money(b.paidKobo)}
             {b.guaranteeUsed ? " · guarantee used" : ""}
           </p>
           <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
@@ -244,7 +244,7 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
 
         {live && (
           <form action={adminSetPaymentsAction.bind(null, b.id)} className={`${card} grid gap-2 sm:grid-cols-[auto_1fr_auto] sm:items-end`}>
-            <p className="text-label sm:col-span-3">Customer payments</p>
+            <p className="text-label sm:col-span-3">Client payments</p>
             <label className="flex min-h-11 items-center gap-2">
               <input type="checkbox" name="enabled" defaultChecked={ps?.enabled ?? false} className="size-5" />
               <span className="text-label">Payments on</span>
@@ -266,9 +266,9 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
             <p className="text-label">Direct transfers test · this business only</p>
             <p className="text-caption text-ink-muted">
               {ps?.transferTest
-                ? "On. Customers of this business pay deposits and payment links by bank transfer to its account, and the owner confirms on Check payments. Every other business stays on Paystack."
+                ? "On. Clients of this business pay deposits and payment links by bank transfer to its account, and the owner confirms on Check payments. Every other business stays on Paystack."
                 : "Off. Turn it on to test direct transfers with real money on this business only, while the main switch in Money stays off for everyone else. Use it for Tikka's own business."}
-              {!ps?.hasNumber ? " Its full account number isn't in yet, so customers keep paying through Paystack until it is." : ""}
+              {!ps?.hasNumber ? " Its full account number isn't in yet, so clients keep paying through Paystack until it is." : ""}
             </p>
             <SaveButton className={`btn min-h-11 px-4 text-label justify-self-start ${ps?.transferTest ? "btn-secondary" : ""}`} pressed={ps?.transferTest}>
               {ps?.transferTest ? "Turn the test off" : "Turn the test on"}
@@ -278,7 +278,7 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
 
         <form action={adminGrantDropAction.bind(null, b.id)} className={`${card} grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end`}>
           <label className="grid gap-1">
-            <span className="text-caption text-ink-muted">Give a free drop</span>
+            <span className="text-caption text-ink-muted">Give a free offer</span>
             <select name="tier" className={field} defaultValue={grantable[0]?.id}>
               {grantable.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -291,7 +291,7 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
             <span className="text-caption text-ink-muted">Use by (optional)</span>
             <input type="date" name="expiresOn" className={field} />
           </label>
-          <SaveButton className="btn btn-secondary min-h-11 px-4 text-label">Give drop</SaveButton>
+          <SaveButton className="btn btn-secondary min-h-11 px-4 text-label">Give offer</SaveButton>
         </form>
 
         <form action={adminGiftPlusAction.bind(null, b.id)} className={`${card} grid gap-2 sm:grid-cols-[auto_1fr_auto] sm:items-end`}>
@@ -304,7 +304,7 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
             <input name="note" maxLength={200} className={field} />
           </label>
           <SaveButton className="btn btn-secondary min-h-11 px-4 text-label">Gift Plus</SaveButton>
-          <p className="text-caption text-ink-muted sm:col-span-3">Adds the days and that month&apos;s drop, which ends with it.</p>
+          <p className="text-caption text-ink-muted sm:col-span-3">Adds the days and that month&apos;s offer, which ends with it.</p>
         </form>
       </Section>
     </div>

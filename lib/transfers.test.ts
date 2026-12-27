@@ -13,7 +13,7 @@ describe("transfers", () => {
     expect(t.title).toBe("₦10,000 from Ada? · Glow Studio");
     expect(t.body).toBe("Ada says they sent ₦10,000 for Full glam. Check your bank app, then say if it came in.");
     const r = transferAlertText({ businessName: "Glow Studio", firstName: "", kobo: 500_000, what: null, reminder: true });
-    expect(r.title).toBe("Still to check: ₦5,000 from A customer");
+    expect(r.title).toBe("Still to check: ₦5,000 from A client");
     expect(r.body).toContain("then say if it came in");
   });
 
@@ -87,7 +87,7 @@ describe("withTransfers", () => {
     expect(guideProblems(guide as unknown as Record<string, unknown>)).toEqual([]);
   });
 
-  it("asks the owner to check when a customer copied the number but never said they sent it", () => {
+  it("asks the owner to check when a client copied the number but never said they sent it", () => {
     const t = transferNudgeText({ firstName: "Bisi", kobo: 2_000_000 });
     expect(t.title).toBe("Did ₦20,000 come in from Bisi?");
     expect(t.body).toContain("copied your account number");

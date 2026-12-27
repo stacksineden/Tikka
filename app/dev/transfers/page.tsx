@@ -12,7 +12,6 @@ import { TransfersOnCard } from "@/components/transfers/TransfersOnCard";
 import { TheyPaidMe } from "@/components/transfers/TheyPaidMe";
 import { PaymentsCard } from "@/components/payments/PaymentsTeaser";
 import { BizFaq } from "@/components/landing/ForBusinesses";
-import { DepositVisual } from "@/components/landing/FeatureVisuals";
 
 // DEV ONLY: every screen of paying the business directly (docs/DIRECT_TRANSFERS.md) with sample
 // data, for checking at 375px without making bookings in the shared database. Buttons that call the
@@ -80,7 +79,6 @@ async function Screens() {
         {step("Get paid: CAC papers later", <CacLater />)}
         {step("Today: existing owners once the switch is on", <TransfersOnCard />)}
         {step("Home card (switch on)", <PaymentsCard transfers />)}
-        {step("For businesses: deposit picture (switch on)", <DepositVisual transfers />)}
       </div>
       <BizFaq tiers={[]} plusKobo={1_000_000} transfers />
       <div className="hidden">

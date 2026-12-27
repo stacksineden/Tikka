@@ -47,11 +47,11 @@ export function SellSheet({ offer, customers, businessName, onClose }: { offer: 
       <Sheet title={sold.paid ? "Sold" : "Ready to send"} onClose={onClose}>
         <p className="text-body flex gap-2">
           <Check size={20} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
-          {sold.paid ? `${first} has ${visitsWord(offer.visits)}. ${naira(offer.priceKobo / 100)} is in your Money today.` : `Send ${first} the link. Their package starts when they pay.`}
+          {sold.paid ? `${first} has ${visitsWord(offer.visits)}. ${naira(offer.priceKobo / 100)} is in your Money today.` : `Send ${first} the link. Their visits start when they pay.`}
         </p>
         {href && (
           <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-lg w-full rounded-pill">
-            <MessageCircle size={20} aria-hidden="true" /> {sold.paid ? `Send ${first} their package` : `Send it to ${first}`}
+            <MessageCircle size={20} aria-hidden="true" /> {sold.paid ? `Send ${first} their prepaid visits` : `Send it to ${first}`}
           </a>
         )}
         <button type="button" className="btn btn-secondary min-h-12 w-full rounded-pill" onClick={onClose}>
@@ -68,7 +68,7 @@ export function SellSheet({ offer, customers, businessName, onClose }: { offer: 
       </p>
       {list.length > 0 && (
         <div>
-          <span className="text-caption mb-1.5 block text-ink-muted">{name.trim() ? "Is it one of your customers?" : "Your customers"}</span>
+          <span className="text-caption mb-1.5 block text-ink-muted">{name.trim() ? "Is it one of your clients?" : "Your clients"}</span>
           <div className="flex flex-wrap gap-2">
             {list.map((c) => (
               <Chip key={c.phone} on={false} onClick={() => (setName(c.name), setPhone(c.phone), setError(""))}>

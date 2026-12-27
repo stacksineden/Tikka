@@ -9,7 +9,7 @@ export function StudioStrip() {
         <div className="grid gap-1.5">
           <h2 id="stores-strip-h" className="text-heading">Sell clothes, wigs or other products?</h2>
           <p className="text-body-lg max-w-2xl text-ink-muted">
-            Tikka Stores builds your own online store, in your colours and on your own name, in hours. Customers pay straight into your bank account.
+            Tikka Stores builds your own online store, in your colours and on your own name, in hours. Clients pay straight into your bank account.
           </p>
         </div>
         <a href={storesLink("tikka-home")} className="btn btn-lg btn-secondary justify-self-start">

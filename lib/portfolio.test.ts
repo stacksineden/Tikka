@@ -7,30 +7,30 @@ const drop = (id: string, endsAt: string, paidWith?: "voucher" | "payment", stat
 const voucher = (source: "signup" | "pack" | "paid" | "admin" | "guarantee", usedByDropId?: string, expiresAt?: string) => ({ id: `v_${source}`, source, usedByDropId, expiresAt });
 
 describe("portfolioPlan", () => {
-  it("is the free page with no paid drop", () => {
+  it("is the free page with no paid offer", () => {
     expect(portfolioPlan({ founding: false, vouchers: [], drops: [], now })).toEqual({ open: false, ...PORTFOLIO_FREE });
   });
-  it("isn't opened by the free first drop", () => {
+  it("isn't opened by the free first offer", () => {
     const plan = portfolioPlan({ founding: false, vouchers: [voucher("signup", "d1")], drops: [drop("d1", "2026-12-20T00:00:00+01:00", "voucher", "live")], now });
     expect(plan.open).toBe(false);
   });
-  it("is opened by a paid drop until 7 days after it ends", () => {
+  it("is opened by a paid offer until 7 days after it ends", () => {
     const d = drop("d2", "2026-12-08T10:00:00+01:00", "payment");
     const plan = portfolioPlan({ founding: false, vouchers: [], drops: [d], now });
     expect(plan).toMatchObject({ open: true, reason: "drop", ...PORTFOLIO_OPEN });
     expect(new Date(plan.until!).toISOString()).toBe(new Date("2026-12-15T10:00:00+01:00").toISOString());
     expect(portfolioPlan({ founding: false, vouchers: [], drops: [d], now: new Date("2026-12-15T10:00:01+01:00") }).open).toBe(false);
   });
-  it("counts the latest paid drop, and never a draft", () => {
+  it("counts the latest paid offer, and never a draft", () => {
     const drops = [drop("old", "2026-10-01T00:00:00+01:00", "payment"), drop("new", "2026-12-30T00:00:00+01:00", "payment", "scheduled"), drop("draft", "2027-03-01T00:00:00+01:00", "payment", "draft")];
     expect(portfolioPlan({ founding: false, vouchers: [], drops, now }).until).toBe(new Date("2027-01-06T00:00:00+01:00").toISOString());
   });
-  it("is opened by drops from a season pack, the guarantee and Tikka's gifts", () => {
+  it("is opened by offers from a season pack, the guarantee and Tikka's gifts", () => {
     for (const source of ["pack", "guarantee", "admin"] as const) {
       expect(portfolioPlan({ founding: false, vouchers: [voucher(source, "d3")], drops: [drop("d3", "2026-12-09T00:00:00+01:00", "voucher")], now }).open).toBe(true);
     }
   });
-  it("stays open all season while a pack has drops left", () => {
+  it("stays open all season while a pack has offers left", () => {
     expect(portfolioPlan({ founding: false, vouchers: [voucher("pack", undefined, "2027-06-01T00:00:00+01:00")], drops: [], now })).toMatchObject({ open: true, reason: "pack", until: undefined });
     expect(portfolioPlan({ founding: false, vouchers: [voucher("pack", undefined, "2026-12-01T00:00:00+01:00")], drops: [], now }).open).toBe(false);
     expect(portfolioPlan({ founding: false, vouchers: [voucher("admin")], drops: [], now }).open).toBe(false);

@@ -27,14 +27,14 @@ export function TakeCards({ cards }: { cards: boolean }) {
   };
 
   const options = [
-    { cards: false, icon: Landmark, title: "Bank transfer only", note: "0% fees. Customers send it straight to your account." },
+    { cards: false, icon: Landmark, title: "Bank transfer only", note: "0% fees. Clients send it straight to your account." },
     { cards: true, icon: CreditCard, title: "Bank transfer and cards", note: `Transfers stay at 0%. A card payment has a fee of ${TIKKA_FEE_LINE}.` },
   ];
 
   return (
     <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4 sm:p-5">
-      <h2 className="text-title text-[17px] leading-6">How customers pay you</h2>
-      <div className="grid gap-2" role="radiogroup" aria-label="How customers pay you">
+      <h2 className="text-title text-[17px] leading-6">How clients pay you</h2>
+      <div className="grid gap-2" role="radiogroup" aria-label="How clients pay you">
         {options.map((o) => {
           const picked = on === o.cards;
           const Icon = o.icon;

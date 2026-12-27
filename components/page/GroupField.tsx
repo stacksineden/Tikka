@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { OTHER_GROUP, PAGE_LIMITS } from "@/lib/page";
 
 /**
- * Which group a service sits in ("Bridal", "Makeup", "Photography"): tap one the business already
+ * Which group a service sits in ("Bridal", "Makeup", "Lashes"): tap one the business already
  * uses, or type a new one. On the page each group is a tab; services without one show under
  * "Other" (withGroups()).
  *
@@ -56,7 +56,7 @@ export function GroupField({ id, value, groups, onChange }: { id: string; value:
         className="input"
         value={draft}
         maxLength={PAGE_LIMITS.group}
-        placeholder={groups.length ? "Or type a new group" : "e.g. Bridal, Makeup, Photography"}
+        placeholder={groups.length ? "Or type a new group" : "e.g. Bridal, Makeup, Lashes"}
         enterKeyHint="done"
         onChange={(e) => {
           typing.current = true;

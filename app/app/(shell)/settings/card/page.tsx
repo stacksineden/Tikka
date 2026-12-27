@@ -16,7 +16,7 @@ async function Editor() {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
   const b = await getBusiness(user);
-  if (!b) redirect("/app/setup");
+  if (!b) redirect("/app/start");
   return <CardLookEditor key={`${user.id}:${b.id}`} business={b} />;
 }
 
@@ -31,12 +31,12 @@ async function BackToDrop({ searchParams, bottom = false }: { searchParams: Page
   );
   return bottom ? (
     <Link href={href} className="btn btn-lg btn-secondary w-full sm:w-auto sm:justify-self-start">
-      Back to your drop
+      Back to your offer
     </Link>
   ) : (
     <Link href={href} className="text-label -ml-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-brand">
       <ChevronLeft size={18} aria-hidden="true" />
-      Back to your drop
+      Back to your offer
     </Link>
   );
 }
@@ -45,7 +45,7 @@ export default function CardLookPage(props: PageProps<"/app/settings/card">) {
   return (
     <SettingsPage
       title="Card look"
-      intro="The front of every Tikka you drop. Changes show on new and live drops."
+      intro="The front of every Tikka you give out. Changes show on new and live offers."
       wide
       back={
         <Suspense fallback={<span className="block min-h-11" />}>

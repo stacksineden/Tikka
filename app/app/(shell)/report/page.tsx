@@ -7,10 +7,9 @@ import { MonthReportView } from "@/components/report/MonthReportView";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { assistantName } from "@/lib/assistant-name";
 import { getBusiness } from "@/lib/data";
-import { newExperience } from "@/lib/experience";
 import { SPARK_ON } from "@/lib/features";
 import { monthKeyOf } from "@/lib/month-report";
-import { getMonthPeople, getMonthReport } from "@/lib/month-report-data";
+import { getMonthPeople,getMonthReport } from "@/lib/month-report-data";
 import { plusUnlocked } from "@/lib/plus";
 import { getOwnerUser } from "@/lib/session";
 
@@ -34,7 +33,7 @@ async function Report({ searchParams }: { searchParams: Promise<{ m?: string }> 
   }
 
   const { report, first, last } = await getMonthReport(user, b, m, now);
-  return <MonthReportView r={report} first={first} last={last} spark={SPARK_ON && newExperience(b) ? assistantName(b) : null} />;
+  return <MonthReportView r={report} first={first} last={last} spark={SPARK_ON ? assistantName(b) : null} />;
 }
 
 export default function ReportPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {

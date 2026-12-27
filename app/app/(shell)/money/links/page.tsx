@@ -7,10 +7,9 @@ import { Suspense } from "react";
 import { StayFresh } from "@/components/payments/StayFresh";
 import { PayLinkList } from "@/components/today/PayLinkList";
 import { getBusiness } from "@/lib/data";
-import { ownerPayLinks, payLinkLimit, type OwnerPayLink } from "@/lib/paylinks-data";
+import { ownerPayLinks,payLinkLimit,type OwnerPayLink } from "@/lib/paylinks-data";
 import { PayLinksOff } from "@/components/payments/PayLinksOff";
 import { getOwnerUser } from "@/lib/session";
-import { newExperience } from "@/lib/experience";
 import { LoadingGrid } from "@/components/ui/Loading";
 
 export const metadata: Metadata = { title: "Payment links" };
@@ -25,8 +24,7 @@ async function Links() {
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
-  if (!b) redirect("/app/setup");
-  if (!newExperience(b)) redirect("/app/money");
+  if (!b) redirect("/app/start");
   await connection();
   const [links, limit] = await Promise.all([ownerPayLinks(user), payLinkLimit(user)]);
   const waiting = links.filter((l) => l.status === "open");
@@ -56,7 +54,7 @@ async function Links() {
         </div>
       </div>
       {limit.ready ? (
-        <p className="text-caption text-ink-muted">To send one, open their booking on Calendar, tap Take payment on Today, or open the customer&apos;s page. That way it lands on the right booking or bill.</p>
+        <p className="text-caption text-ink-muted">To send one, open their booking on Calendar, tap Take payment on Today, or open the client&apos;s page. That way it lands on the right booking or bill.</p>
       ) : (
         <PayLinksOff why={limit.why} />
       )}

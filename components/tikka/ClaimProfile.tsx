@@ -54,7 +54,7 @@ export interface DropItem {
 export function DropContents({ items, note }: { items: DropItem[]; note: string }) {
   return (
     <div className="tk-box">
-      <h3 className="tk-box-h">What&apos;s in this drop</h3>
+      <h3 className="tk-box-h">What&apos;s in this offer</h3>
       <ul className="tk-list">
         {items.map((it) => (
           <li key={it.tier + it.reward}>

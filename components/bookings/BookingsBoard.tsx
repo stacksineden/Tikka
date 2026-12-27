@@ -356,7 +356,7 @@ export function BookingsBoard({
               // Money is taken on Today (Take payment), where the day's customers are.
               <Link href="/app" className="btn min-h-11">
                 <Wallet size={18} aria-hidden="true" />
-                {bill?.free && !settled ? "Finish" : bill?.package && !settled ? "Use a package visit" : settled ? `Take ${naira(left / 100)}` : bill && bill.leftKobo > 0 ? `Take ${naira(bill.leftKobo / 100)}` : "Take payment"} on Today
+                {bill?.free && !settled ? "Finish" : bill?.package && !settled ? "Use a prepaid visit" : settled ? `Take ${naira(left / 100)}` : bill && bill.leftKobo > 0 ? `Take ${naira(bill.leftKobo / 100)}` : "Take payment"} on Today
               </Link>
             ) : null}
             {b.status === "arrived" && b.phone && b.viewToken && now.getTime() - new Date(b.startsAt).getTime() < REVIEW_WINDOW_DAYS * 86_400_000 && (
@@ -451,7 +451,7 @@ export function BookingsBoard({
                 </div>
               ))
             ) : (
-              list([], ownDay ? "Nothing booked for you in the next 7 days." : picked ? "Nothing here." : "Nothing booked yet. Share your page link so customers can book.")
+              list([], ownDay ? "Nothing booked for you in the next 7 days." : picked ? "Nothing here." : "Nothing booked yet. Share your page link so clients can book.")
             )}
           </section>
 
@@ -827,7 +827,7 @@ export function BookingsBoard({
             )}
           </Sheet>
 
-          <Sheet open={sheet?.kind === "block"} onClose={() => setSheet(null)} title="Block a time" sub="For a day off, an errand or a walk-in. Customers won't see these times.">
+          <Sheet open={sheet?.kind === "block"} onClose={() => setSheet(null)} title="Block a time" sub="For a day off, an errand or a walk-in. Clients won't see these times.">
             <BlockForm
               pending={pending}
               error={error}
@@ -1049,7 +1049,7 @@ function AddForm({
       {isOther && (
         <label className="grid gap-1">
           <span className="text-label">What is it?</span>
-          <input className="input" value={otherLabel} onChange={(e) => setOtherLabel(e.target.value)} maxLength={60} placeholder="e.g. Hair oil, Extra edited photos" autoComplete="off" />
+          <input className="input" value={otherLabel} onChange={(e) => setOtherLabel(e.target.value)} maxLength={60} placeholder="e.g. Extra lashes, Hair oil" autoComplete="off" />
         </label>
       )}
       {asks && <ChoicePicker service={asks} choice={choice} onChange={(c) => (setChoice(c), setAgreed(null))} />}
@@ -1265,7 +1265,7 @@ function DepositForm({ b, pending, error, onSubmit, payLinks, sameMoney, onLink,
         </div>
       )}
       {canLink && (
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Has the customer paid yet">
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Has the client paid yet">
           <button type="button" className={`btn min-h-14 ${mode === "link" ? "" : "btn-secondary"}`} aria-pressed={mode === "link"} onClick={() => setMode("link")}>
             Send a payment link
           </button>
@@ -1321,7 +1321,7 @@ function TotalForm({ b, bill, pending, error, onSubmit }: { b: Booking; bill?: B
     <div className="mt-4 grid gap-3">
       <NairaInput id="bk-total" value={total} onChange={setTotal} label="Total" />
       <p className="text-caption text-ink-muted">
-        What it costs now, e.g. with extra photos or a discount.{paid ? ` ${naira(paid)} paid, so ${naira(Math.max(0, total - paid))} left.` : ""} Their booking pass shows the new amount.
+        What it costs now, e.g. with gele added or a discount.{paid ? ` ${naira(paid)} paid, so ${naira(Math.max(0, total - paid))} left.` : ""} Their booking pass shows the new amount.
       </p>
       <button type="button" className="btn min-h-12" disabled={pending} onClick={() => onSubmit(total)}>
         {pending ? "Saving…" : `Save ${naira(total)} total`}

@@ -1,18 +1,18 @@
 {
   "slug": "share-your-drop",
-  "title": "Share your drop",
+  "title": "Share your offer",
   "section": "drops",
   "order": 2,
   "minutes": 2,
-  "summary": "Your drop only works if people see it. Here's where to put your link.",
+  "summary": "Your offer only works if people see it. Here's where to put your link.",
   "app": {
     "href": "/app/drops",
-    "label": "Open Drops"
+    "label": "Open Limited offers"
   },
   "steps": [
     {
-      "title": "Open your drop",
-      "body": "On a phone, tap More, then Drops, and tap your running drop. \"Share your drop\" is near the top."
+      "title": "Open your offer",
+      "body": "On a phone, tap More, then Limited offers, and tap your running offer. \"Share your offer\" is near the top."
     },
     {
       "title": "Copy the right link for each place",
@@ -23,8 +23,8 @@
       "body": "Under \"Images to post\" there's a WhatsApp status picture and a square post for Instagram. Save them, post them, and put your link in the caption."
     },
     {
-      "title": "Put up your drop poster",
-      "body": "Drop links stop working when the drop ends. For your counter or door, print your drop poster instead: it always opens whatever you're running. See \"Print your drop poster\"."
+      "title": "Put up your offer poster",
+      "body": "Offer links stop working when the offer ends. For your counter or door, print your offer poster instead: it always opens whatever you're running. See \"Print your offer poster\"."
     }
   ],
   "tips": [

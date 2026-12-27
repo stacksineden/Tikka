@@ -139,7 +139,7 @@ function CostDemo({ from }: { from: string }) {
       <div className="rounded-md bg-night-raised p-5">
         <div className="text-serial font-mono uppercase text-on-night-muted">Free</div>
         <ul className="text-body mt-3 grid gap-2.5">
-          {["Your business page, always", "Your first drop", "Redeeming codes, with staff logins"].map((t) => (
+          {["Your business page, always", "Your first offer", "Redeeming codes, with staff logins"].map((t) => (
             <li key={t} className="flex gap-2.5">
               <Tick className="mt-0.5 size-5 shrink-0 text-gold" />
               {t}
@@ -149,7 +149,7 @@ function CostDemo({ from }: { from: string }) {
       </div>
       <div className="rounded-md bg-on-night p-5 text-night">
         <div className="text-serial font-mono uppercase opacity-70">After that</div>
-        <p className="text-body-lg mt-2 font-semibold">Drops come with Tikka Plus{from ? `, ${from} a month` : ""}: as many as you like, one at a time.</p>
+        <p className="text-body-lg mt-2 font-semibold">Limited offers come with Tikka Plus{from ? `, ${from} a month` : ""}: as many as you like, one at a time.</p>
         <p className="text-body mt-1 opacity-75">Every person who claims is yours to follow up.</p>
       </div>
     </div>
@@ -159,10 +159,10 @@ function CostDemo({ from }: { from: string }) {
 const SCREENS: { title: string; body: string; Visual: React.ComponentType<{ from: string }> }[] = [
   { title: "This is a Tikka", body: "A collectible card from your business, sealed until someone tears it open.", Visual: TearDemo },
   { title: "Every Tikka holds something", body: "Legendary, rare and thank-you. You choose what's inside each one.", Visual: TiersDemo },
-  { title: "How it works", body: "No app and no forms for your customers.", Visual: FlowDemo },
+  { title: "How it works", body: "No app and no forms for your clients.", Visual: FlowDemo },
   {
     title: "What it costs",
-    body: "Your business page is free. Drops come with Tikka Plus: one every month. Every person who claims is yours to follow up.",
+    body: "Your business page is free. Limited offers come with Tikka Plus: one every month. Every person who claims is yours to follow up.",
     Visual: CostDemo,
   },
 ];

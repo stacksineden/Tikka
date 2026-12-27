@@ -58,7 +58,7 @@ describe("the reminder", () => {
     );
     expect(birthdayShareText(lashes, "usetikka.com/glow/birthday")).toBe("When's your birthday? 🎉 Add it here and get free lashes with your birthday glam: usetikka.com/glow/birthday");
   });
-  it("shows on Follow up only with Tikka Plus, and makes someone from the link a customer with no visits", () => {
+  it("shows on Who to message only with Tikka Plus, and makes someone from the link a client with no visits", () => {
     const now = new Date("2027-02-22T10:00:00Z");
     const clients = buildClients({ bookings: [], sales: [], claims: [], now, notes: { "+2348030000001": { name: "Ada", birthday: "03-14", birthdayLinkAt: "2027-01-01T09:00:00Z", birthdayJoinedAt: "2027-01-01T09:00:00Z", birthdayPromise: lashes } } });
     expect(clients).toMatchObject([{ name: "Ada", visits: 0, joined: "birthday" }]);

@@ -32,7 +32,7 @@ export const STAT_KEYS: StatKey[] = ["tikkasClaimed", "businesses", "dropsLive",
 export const STAT_LABEL: Record<StatKey, string> = {
   tikkasClaimed: "Tikkas claimed",
   businesses: "Businesses on Tikka",
-  dropsLive: "Drops live now",
+  dropsLive: "Limited offers live now",
   recordedSales: "Recorded sales for businesses",
 };
 
@@ -106,7 +106,7 @@ export function homeTotalItems(t: HomeTotals): { key: keyof HomeTotals; value: s
   const naira = (k: number) => "₦" + Math.round(k / 100).toLocaleString("en-NG");
   const items: { key: keyof HomeTotals; value: string; label: string }[] = [
     { key: "totalKobo", value: naira(t.totalKobo), label: "Taken in by businesses on Tikka" },
-    { key: "dropKobo", value: naira(t.dropKobo), label: "Brought in by drops" },
+    { key: "dropKobo", value: naira(t.dropKobo), label: "Brought in by offers" },
     { key: "otherKobo", value: naira(t.otherKobo), label: "From bookings and payment links" },
     { key: "bookings", value: t.bookings.toLocaleString("en-NG"), label: "Bookings made" },
     { key: "tikkasClaimed", value: t.tikkasClaimed.toLocaleString("en-NG"), label: "Tikkas claimed" },

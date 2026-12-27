@@ -60,7 +60,7 @@ export function ClaimPreview({
   const TOTAL = drop?.total ?? SAMPLE_TOTAL;
   const LEFT = drop?.left ?? SAMPLE_LEFT;
   const items = drop?.items ?? SAMPLE_DROP;
-  const note = drop?.note ?? "Sample rewards: you choose these when you create a drop.";
+  const note = drop?.note ?? "Sample rewards: you choose these when you create an offer.";
   const shown = drop?.sample ?? { tier: "rare" as Tier, reward: "20% off any service" };
   const expiry = drop?.expiry ?? "Sun 31 Dec";
   const low = LEFT / TOTAL < 0.1;

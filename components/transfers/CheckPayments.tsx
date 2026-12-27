@@ -55,7 +55,7 @@ export function CheckPayments({ rows, unsent = [], parts = [], businessName }: {
               Not marked as sent
             </h2>
             <p className="text-body mt-1 text-ink-muted">
-              These customers haven&apos;t tapped &ldquo;I&apos;ve sent it&rdquo;. Some pay and forget to. If the money is in your bank app, tap They paid me.
+              These clients haven&apos;t tapped &ldquo;I&apos;ve sent it&rdquo;. Some pay and forget to. If the money is in your bank app, tap They paid me.
             </p>
           </div>
           {unsent.map((r) =>

@@ -39,9 +39,9 @@ export function PosterNudge({
         <div className="grid content-start gap-3">
           <div>
             <h3 className="text-title text-[17px] leading-6">
-              {opensAt ? `From ${shortDate(opensAt)}, ${clockTime(opensAt)}, your counter poster opens this drop` : "Your counter poster now opens this drop"}
+              {opensAt ? `From ${shortDate(opensAt)}, ${clockTime(opensAt)}, your counter poster opens this offer` : "Your counter poster now opens this offer"}
             </h3>
-            <p className="text-body mt-1 text-ink-muted">Already printed it? Nothing to do: it opens your live drop by itself, this one and every one after.</p>
+            <p className="text-body mt-1 text-ink-muted">Already printed it? Nothing to do: it opens your live offer by itself, this one and every one after.</p>
           </div>
           <UseRewardOnPoster posterId={poster.id} suggestion={suggestion} current={hook} />
           <Link href={`/app/posters/${poster.id}/print?format=a4`} className="btn btn-lg w-full @md:w-auto @md:justify-self-start">

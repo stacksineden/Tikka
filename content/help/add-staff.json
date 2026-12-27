@@ -4,7 +4,7 @@
   "section": "bookings",
   "order": 4,
   "minutes": 2,
-  "summary": "Your staff check codes and mark who came. They never see customers' numbers or your money.",
+  "summary": "Your staff check codes and mark who came. They never see clients' numbers or your money.",
   "app": {
     "href": "/app/settings/team",
     "label": "Open Team"
@@ -20,11 +20,11 @@
     },
     {
       "title": "What they can do",
-      "body": "Staff see Check a code: today's bookings, booking refs and drop cards. They tap Arrived when customers come in and confirm Tikkas. They never see your customers' numbers, your customer list or your money."
+      "body": "Staff see Check a code: today's bookings, booking refs and offer cards. They tap Arrived when clients come in and confirm Tikkas. They never see your clients' numbers, your client list or your money."
     },
     {
-      "title": "Let customers choose who they want",
-      "body": "With Tikka Plus, add the names of the people who do the work under \"Who does the work\", then turn on \"Let customers choose who they want\". Tap Change next to a name to say what they do. When customers pick a time you are picked first, and they can choose someone else or Anyone."
+      "title": "Let clients choose who they want",
+      "body": "With Tikka Plus, add the names of the people who do the work under \"Who does the work\", then turn on \"Let clients choose who they want\". Tap Change next to a name to say what they do. When clients pick a time you are picked first, and they can choose someone else or Anyone."
     },
     {
       "title": "Remove someone",

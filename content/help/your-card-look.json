@@ -4,7 +4,7 @@
   "section": "drops",
   "order": 7,
   "minutes": 3,
-  "summary": "The card people open in a drop: your logo, colour and background. Set it once.",
+  "summary": "The card people open in an offer: your logo, colour and background. Set it once.",
   "app": {
     "href": "/app/settings/card",
     "label": "Open Card look"
@@ -12,7 +12,7 @@
   "steps": [
     {
       "title": "Open Card look",
-      "body": "Go to Settings, then Card look (under Drops). Your name, logo and colour come from your page, so it's mostly ready."
+      "body": "Go to Settings, then Card look (under Limited offers). Your name, logo and colour come from your page, so it's mostly ready."
     },
     {
       "title": "Your look",

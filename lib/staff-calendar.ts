@@ -149,7 +149,7 @@ export function daysFor(days: BookingDay[], busy: [string, string][], minutes: n
 export function doesLine(p: { services?: string[] | null }, services: string[]): string {
   if (!p.services) return "Does everything";
   const does = services.filter((s) => doesService(p, s));
-  if (!does.length) return "Customers can't choose them yet";
+  if (!does.length) return "Clients can't choose them yet";
   return `Does ${does.slice(0, 2).join(does.length === 2 ? " and " : ", ")}${does.length > 2 ? ` and ${does.length - 2} more` : ""}`;
 }
 

@@ -28,12 +28,12 @@
     }
   ],
   "tips": [
-    "Tikka's fee is 3% of each payment, at least ₦200, never more than ₦2,500, and Paystack's fee comes out of it. You choose who pays it in Get paid: your customer pays it on top, or it comes out of the payment. Until you choose, you pay it.",
+    "Tikka's fee is 3% of each payment, at least ₦200, never more than ₦2,500, and Paystack's fee comes out of it. You choose who pays it in Get paid: your client pays it on top, or it comes out of the payment. Until you choose, you pay it.",
     "Tikka never holds your money. Paystack sends each payment to your bank the next working day.",
     "Your ID is only seen by Tikka's team, to check your business."
   ],
   "transfers": {
-    "summary": "Add your ID and bank account once. Customers then pay deposits and payment links by transfer straight to your account.",
+    "summary": "Add your ID and bank account once. Clients then pay deposits and payment links by transfer straight to your account.",
     "steps": [
       {
         "title": "Open Get paid",
@@ -45,20 +45,20 @@
       },
       {
         "title": "Add your bank account",
-        "body": "Pick your bank and type your 10-digit account number. Tikka shows the account name from your bank: check it's yours and confirm. Customers see this bank, number and name when they pay you, so it must be your own account."
+        "body": "Pick your bank and type your 10-digit account number. Tikka shows the account name from your bank: check it's yours and confirm. Clients see this bank, number and name when they pay you, so it must be your own account."
       },
       {
         "title": "Wait for the check",
-        "body": "Tikka checks your ID and your account the same day and tells you on WhatsApp. If something needs fixing, Get paid says what. Once you're Verified, customers can pay you by transfer.\n\nIf you change your bank account later, Tikka checks the new one first. Until then, customers book without a deposit and pay at your shop."
+        "body": "Tikka checks your ID and your account the same day and tells you on WhatsApp. If something needs fixing, Get paid says what. Once you're Verified, clients can pay you by transfer.\n\nIf you change your bank account later, Tikka checks the new one first. Until then, clients book without a deposit and pay at your shop."
       },
       {
         "title": "Cards, if you want them",
-        "body": "Get paid asks how customers pay you: \"Bank transfer only\" or \"Bank transfer and cards\". Bank transfers are 0%: every naira is yours. A card payment has Tikka's fee (3%, at least ₦200, never more than ₦2,500), and you choose who pays it."
+        "body": "Get paid asks how clients pay you: \"Bank transfer only\" or \"Bank transfer and cards\". Bank transfers are 0%: every naira is yours. A card payment has Tikka's fee (3%, at least ₦200, never more than ₦2,500), and you choose who pays it."
       }
     ],
     "tips": [
       "Bank transfers go straight to your account and Tikka takes 0%. Tikka never holds your money.",
-      "When a customer says they've sent it, you get a notification. Check your bank app balance, not an SMS or a screenshot, then tap that it came in.",
+      "When a client says they've sent it, you get a notification. Check your bank app balance, not an SMS or a screenshot, then tap that it came in.",
       "Your ID is only seen by Tikka's team, to check your business."
     ]
   },

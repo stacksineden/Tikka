@@ -136,7 +136,7 @@ export function PayBank({ value, onChange, demo = false }: { value: PickedBank; 
             <span className="text-caption text-ink-muted">The bank says this account belongs to</span>
             <div className="text-title">{found}</div>
           </div>
-          <p className="text-body">Is this your account? Customers send their deposits straight to it.</p>
+          <p className="text-body">Is this your account? Clients send their deposits straight to it.</p>
           <div className="grid grid-cols-2 gap-2.5">
             <button type="button" className="btn min-h-12 rounded-pill" onClick={() => onChange({ code: bank, number, name: found })}>
               Yes, it&apos;s mine

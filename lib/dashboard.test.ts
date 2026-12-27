@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { broughtInNote, foldOldViews, funnel, groupViews, rate, suggestNextSize } from "./dashboard";
 
-describe("drop dashboard", () => {
+describe("Offer dashboard", () => {
   it("gives each funnel step as % of the one before", () => {
     const f = funnel({ opened: 2000, tore: 1500, tapped: 750, continued: 600, claimed: 540, redeemed: 135, followedUp: 27 });
     expect(f.map((s) => s.ofPrev)).toEqual([null, 75, 50, 80, 90, 25, 20]);
@@ -50,7 +50,7 @@ describe("drop dashboard", () => {
   });
 });
 
-describe("what a drop brought in", () => {
+describe("what an offer brought in", () => {
   it("says how many visits the naira is from, and how many had a spend typed in", () => {
     expect(broughtInNote({ redeemed: 9, spendLogged: 6 })).toBe("from 6 of 9 visits");
     expect(broughtInNote({ redeemed: 9, spendLogged: 9 })).toBe("from 9 visits");
@@ -58,7 +58,7 @@ describe("what a drop brought in", () => {
     expect(broughtInNote({ redeemed: 4 })).toBe("from 4 visits");
   });
 
-  it("adds money paid online for the drop's Tikkas", () => {
+  it("adds money paid online for the offer's Tikkas", () => {
     expect(broughtInNote({ redeemed: 4, spendLogged: 4, paidOnline: 15000 })).toBe("from 4 visits + ₦15K paid online");
     expect(broughtInNote({ redeemed: 0, paidOnline: 20000 })).toBe("₦20K paid online");
     expect(broughtInNote({ redeemed: 10, spendLogged: 6, paidOnline: 65000, booked: 41000 })).toBe("from 6 of 10 visits + ₦65K paid online + ₦41K from bookings");

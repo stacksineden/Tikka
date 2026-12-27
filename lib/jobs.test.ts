@@ -82,7 +82,7 @@ describe("jobs", () => {
     expect(list.map((j) => j.title)).toEqual(["Remind Kemi about ₦1,000", "Message Lola"]);
   });
 
-  it("sends the loyalty card from Follow up, where it's made", () => {
+  it("sends the loyalty card from Who to message, where it's made", () => {
     const [j] = jobs({ ...base, followUps: [fu({ kind: "card", message: "" })] });
     expect(j).toMatchObject({ title: "Send Kemi their loyalty card", href: "/app/follow-up", mark: undefined });
   });
@@ -95,7 +95,7 @@ describe("jobs", () => {
     expect(jobs({ ...base, tomorrowCount: 0, marks: [{ kind: "quiet", ref: "2026-12-20", skipped: true, at: now.toISOString() }] })).toEqual([]);
   });
 
-  it("never jobs a customer without a number", () => {
+  it("never jobs a client without a number", () => {
     const list = jobs({
       ...base,
       owed: [{ saleId: "s1", name: "Walk-in", item: "Wash", owedKobo: 100000, at: "2026-12-10T08:00:00Z", linkWaiting: false }],
@@ -191,7 +191,7 @@ describe("didn't finish booking", () => {
 });
 
 describe("last month's report", () => {
-  const report = { month: "2026-12", name: "December", line: "14 customers came in, 5 of them new", full: true };
+  const report = { month: "2026-12", name: "December", line: "14 clients came in, 5 of them new", full: true };
   it("doesn't promise Free the whole report", () => {
     expect(jobs({ ...base, report: { ...report, full: false } }).find((x) => x.kind === "report")?.title).toBe("Your December in numbers");
   });

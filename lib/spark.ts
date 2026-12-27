@@ -188,7 +188,7 @@ export const SPARK_ASKS = [
   "Reply for me",
   "How much did I make this month?",
   "Which are my best days?",
-  "Remind tomorrow's customers",
+  "Remind tomorrow's clients",
 ] as const;
 
 const naira = (kobo: number) =>
@@ -305,7 +305,7 @@ export function sparkLocked(f: SparkFacts, asked?: string): SparkReply {
     todays ? `${todays === 1 ? "1 appointment" : `${todays} appointments`} today` : "",
     f.owed.length ? `${naira(owedTotal)} owed to you from earlier days` : "",
     gaps.length ? `${gaps.length === 1 ? "1 empty stretch" : `${gaps.length} empty stretches`} in the next 3 days` : "",
-    people ? `${people === 1 ? "1 customer" : `${people} customers`} worth a message` : "",
+    people ? `${people === 1 ? "1 client" : `${people} clients`} worth a message` : "",
   ].filter(Boolean);
   return {
     text: asked
@@ -321,7 +321,7 @@ export function sparkLocked(f: SparkFacts, asked?: string): SparkReply {
           "Your day each morning, and who to remind for tomorrow",
           "Who owes you, with a reminder written for each",
           "People to fill your empty times, with the message ready",
-          "Replies to customers with your real prices and free times",
+          "Replies to clients with your real prices and free times",
           "\"Bisi paid 5k cash\", \"Move Tola to 3pm\": done when you approve",
         ],
       },
@@ -444,8 +444,8 @@ export function myDay(
     ],
     next:
       which === "today"
-        ? ["Remind tomorrow's customers", "Who owes me?"]
-        : ["Remind tomorrow's customers", "Fill my empty slots"],
+        ? ["Remind tomorrow's clients", "Who owes me?"]
+        : ["Remind tomorrow's clients", "Fill my empty slots"],
   };
 }
 
@@ -462,7 +462,7 @@ export function remindTomorrow(f: SparkFacts): SparkReply {
       next: ["Fill my empty slots"],
     };
   return {
-    text: `${list.length === 1 ? "1 customer" : `${list.length} customers`} tomorrow. A quick "still good?" cuts no-shows. Here they are, written for you.`,
+    text: `${list.length === 1 ? "1 client" : `${list.length} clients`} tomorrow. A quick "still good?" cuts no-shows. Here they are, written for you.`,
     cards: [
       {
         kind: "people",
@@ -790,8 +790,8 @@ export function blockTime(text: string, f: SparkFacts): SparkReply | null {
   );
   return {
     text: inIt.length
-      ? `${inIt.length === 1 ? "1 customer is" : `${inIt.length} customers are`} already booked then. Blocking it won't cancel them; move them first if you need to.`
-      : `Customers won't be able to book it.`,
+      ? `${inIt.length === 1 ? "1 client is" : `${inIt.length} clients are`} already booked then. Blocking it won't cancel them; move them first if you need to.`
+      : `Clients won't be able to book it.`,
     cards: [
       {
         kind: "approve",
@@ -977,7 +977,7 @@ export function sparkAnswer(
   if (replying) return replyFor(q, f);
   if (/^reply for me/i.test(q)) {
     return {
-      text: "Paste the customer's message here (from WhatsApp or Instagram) and I'll write your answer with your real prices and free times.",
+      text: "Paste the client's message here (from WhatsApp or Instagram) and I'll write your answer with your real prices and free times.",
       cards: [],
       next: [],
     };

@@ -210,11 +210,11 @@ export function ClaimFlow({
     go("front");
     setNote(
       r.kind === "market_sold_out"
-        ? `The marketplace's share of this drop is gone. ${face.name}'s own link may still have some.`
+        ? `The marketplace's share of this offer is gone. ${face.name}'s own link may still have some.`
         : r.kind === "blocked_new_only"
-          ? `This drop is for new customers, and your number has claimed from ${face.name} before.`
+          ? `This offer is for new clients, and your number has claimed from ${face.name} before.`
           : r.kind === "blocked_period"
-            ? `You had a Tikka from ${face.name} recently. Catch their next drop.`
+            ? `You had a Tikka from ${face.name} recently. Catch their next offer.`
             : r.kind === "expired"
               ? "That took a while, so the code expired. Tap Claim to get a new one."
               : "That didn't go through. Tap Claim again.",
@@ -575,7 +575,7 @@ export function ClaimFlow({
             <h1 className="tk-h">Get a reward from {face.name}</h1>
             <p className="tk-p">
               {status === "scheduled"
-                ? `This drop opens ${shortDate(drop.startsAt)}, ${clockTime(drop.startsAt)}. Tear it open to meet them now.`
+                ? `This offer opens ${shortDate(drop.startsAt)}, ${clockTime(drop.startsAt)}. Tear it open to meet them now.`
                 : "Tear it open. It's free, and every Tikka holds something."}
             </p>
           </div>
@@ -583,8 +583,8 @@ export function ClaimFlow({
 
         {beat === "closed" && (
           <div className="tk-copy">
-            <h1 className="tk-h">{status === "sold_out" ? `All ${count(drop.total)} claimed` : "This drop has ended."}</h1>
-            <p className="tk-p">{onPage ? `See what ${face.name} has on now.` : `Get notified when ${face.name} drops again.`}</p>
+            <h1 className="tk-h">{status === "sold_out" ? `All ${count(drop.total)} claimed` : "This offer has ended."}</h1>
+            <p className="tk-p">{onPage ? `See what ${face.name} has on now.` : `Get notified when ${face.name} has another offer.`}</p>
           </div>
         )}
 
@@ -643,7 +643,7 @@ export function ClaimFlow({
               <div className="tk-section">
                 <div className="tk-banner">
                   <Tick />
-                  You already have a Tikka from this drop
+                  You already have a Tikka from this offer
                 </div>
               </div>
             )}
@@ -667,7 +667,7 @@ export function ClaimFlow({
                       </a>
                     </>
                   ) : (
-                    <p className="tk-redeem-instr">Thanks for visiting {face.name}.{comeBack?.next || comeBack?.loyalty ? "" : " Keep an eye out for their next drop."}</p>
+                    <p className="tk-redeem-instr">Thanks for visiting {face.name}.{comeBack?.next || comeBack?.loyalty ? "" : " Keep an eye out for their next offer."}</p>
                   )}
                   {/* The second visit: the visit they booked, or "Book your next visit", and the loyalty card. */}
                   {comeBack?.next ? (
@@ -714,7 +714,7 @@ export function ClaimFlow({
                 <div className="tk-redeem">
                   <div className="tk-redeem-h">Expired {shortDate(card.expiresAt)}</div>
                   <div className="tk-redeem-meta">{card.reward}</div>
-                  <p className="tk-redeem-instr">This Tikka can&apos;t be used any more. {face.name} may drop again soon.</p>
+                  <p className="tk-redeem-instr">This Tikka can&apos;t be used any more. {face.name} may have another offer soon.</p>
                 </div>
               ) : (
                 <div className="tk-redeem">
@@ -809,7 +809,7 @@ export function ClaimFlow({
                 share(
                   status === "live"
                     ? `I got a reward from ${face.name}. There are more to claim: open yours.`
-                    : `I got a reward from ${face.name}. Catch their next drop:`,
+                    : `I got a reward from ${face.name}. Catch their next offer:`,
                 );
               }}>
               <ShareIcon />
@@ -870,7 +870,7 @@ export function ClaimFlow({
                     ? `${count(drop.left)} of ${count(drop.total)} left · closes ${closes}${counterCheck ? " · your WhatsApp is checked at the counter" : ""}`
                     : status === "scheduled"
                       ? opensLabel
-                      : `${face.name}'s next drop is one tap away`)}
+                      : `${face.name}'s next offer is one tap away`)}
           </p>
         </div>
       )}
@@ -954,12 +954,12 @@ export function ClaimFlow({
             </p>
             <label className="tk-check">
               <input type="checkbox" checked={futureDrops} onChange={(e) => setFutureDrops(e.target.checked)} />
-              <span>Send me future drops from {face.name}</span>
+              <span>Send me future offers from {face.name}</span>
             </label>
             {/* Takes no room unless Cloudflare needs the person to tick a box. */}
             {onPage && turnstileSiteKey && <div ref={turnstile.ref} />}
             <p className="tk-consent">
-              {`${face.name} will be able to message you on WhatsApp about this drop.`}{" "}
+              {`${face.name} will be able to message you on WhatsApp about this offer.`}{" "}
               By continuing you agree to Tikka&apos;s{" "}
               <a href="/terms" target="_blank" rel="noopener">
                 terms
@@ -1110,9 +1110,9 @@ function ShareIcon() {
 const PAGE_NUMBER_NOTES: Record<string, (business: string) => string> = {
   phone: () => "That doesn't look like a Nigerian mobile number. Check it and try again.",
   invalid_phone: () => "That doesn't look like a Nigerian mobile number. Check it and try again.",
-  number_taken: () => "That number already has a Tikka from this drop. Check the number, or use your own.",
-  blocked_new_only: (b) => `This drop is for new customers, and that number already got a reward from ${b}. Watch out for their next one.`,
-  blocked_period: (b) => `That number had a Tikka from ${b} recently. Catch their next drop.`,
+  number_taken: () => "That number already has a Tikka from this offer. Check the number, or use your own.",
+  blocked_new_only: (b) => `This offer is for new clients, and that number already got a reward from ${b}. Watch out for their next one.`,
+  blocked_period: (b) => `That number had a Tikka from ${b} recently. Catch their next offer.`,
 };
 
 /** Why a page claim didn't go through, in the claimer's words (lib/claim-mode.ts). */
@@ -1120,7 +1120,7 @@ const PAGE_CLAIM_NOTES: Record<string, string> = {
   network: "No connection. Check your data and tap Claim again.",
   slow_down: "Too many tries from this phone. Try again later.",
   prelaunch: "Tikkas open to claim very soon. Check back in a few days.",
-  market_sold_out: "The marketplace Tikkas for this drop are gone. Follow them for the next one.",
+  market_sold_out: "The marketplace Tikkas for this offer are gone. Follow them for the next one.",
 };
 
 type TurnstileApi = {

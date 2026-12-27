@@ -241,7 +241,7 @@ async function savePortfolioDb(sb: SupabaseClient, id: string, prev: Business["p
 
 /* ------------------------------------------------------------ collections */
 
-const LOCKED = "Your collections are locked. Run a drop to add and sort again.";
+const LOCKED = "Your collections are locked. Run a limited offer to add and sort again.";
 /** "Up to 60 photos and videos on your page" / "Up to 3 videos" / "You've used your 20 free uploads…", as the database said it. */
 function limitMessage(message: string): string {
   if (/free uploads/.test(message)) return `${message}.`;

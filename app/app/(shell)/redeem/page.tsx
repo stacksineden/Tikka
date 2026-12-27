@@ -4,16 +4,15 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { RedeemScreen } from "@/components/redeem/RedeemScreen";
 import { BookingsBoard } from "@/components/bookings/BookingsBoard";
-import { todayKey, watInstant } from "@/lib/bookings";
-import { getBookings, getBookingSetup, getMyBookingPerson, getMyTimeOff } from "@/lib/bookings-data";
+import { todayKey,watInstant } from "@/lib/bookings";
+import { getBookings,getBookingSetup,getMyBookingPerson,getMyTimeOff } from "@/lib/bookings-data";
 import { StaffDay } from "@/components/bookings/StaffDay";
 import { StayFresh } from "@/components/payments/StayFresh";
 import { StaffAlertsCard } from "@/components/alerts/LeadAlerts";
 import { TimeOffCard } from "@/components/bookings/TimeOffCard";
-import { getBusiness, isDbId, memberBusinessId } from "@/lib/data";
+import { getBusiness,isDbId,memberBusinessId } from "@/lib/data";
 import { pushConfigured } from "@/lib/push";
 import { getSessionUser } from "@/lib/session";
-import { newExperience } from "@/lib/experience";
 import { LoadingGrid } from "@/components/ui/Loading";
 
 export const metadata: Metadata = { title: "Redeem" };
@@ -24,7 +23,7 @@ async function Redeem({ searchParams }: { searchParams: Promise<{ c?: string }> 
   const ownerId = await memberBusinessId(user);
   const b = ownerId ? await getBusiness({ id: ownerId }) : null;
   if (!b) {
-    if (user.role === "owner") redirect("/app/setup");
+    if (user.role === "owner") redirect("/app/start");
     return (
       <div className="mx-auto max-w-md px-4 py-10">
         <h1 className="text-heading">Redeem</h1>
@@ -50,9 +49,9 @@ async function Redeem({ searchParams }: { searchParams: Promise<{ c?: string }> 
   return (
     <>
       <RedeemScreen businessName={b.name} prefix={b.codePrefix} isOwner={user.role === "owner"} />
-      {/* Staff can't open Today or Calendar, so they mark who came in here. The owner of a business
-          from the new setup does that on Today, so they don't get the list twice. */}
-      {!(user.role === "owner" && newExperience(b)) && (
+      {/* Staff can't open Today or Calendar, so they mark who came in here. The owner
+          does that on Today, so they don't get the list twice. */}
+      {user.role !== "owner" && (
         <Suspense>
           <TodayAtCounter user={user} businessName={b.name} />
         </Suspense>

@@ -20,7 +20,7 @@ const base: QuoteInput = {
 };
 
 describe("quotes", () => {
-  it("adds up the lines and drops blank rows", () => {
+  it("adds up the lines and offers blank rows", () => {
     expect(cleanLines(base.lines)).toHaveLength(2);
     expect(quoteTotal(base.lines)).toBe(19_000_000);
   });

@@ -68,7 +68,7 @@ export function CacLater() {
       </button>
       {open && (
         <div className="border-t border-line px-4 pt-3 pb-4 sm:px-5">
-          <p className="text-body text-ink-muted">Not registered is fine. If you are, your BN or RC number helps customers trust who they pay.</p>
+          <p className="text-body text-ink-muted">Not registered is fine. If you are, your BN or RC number helps clients trust who they pay.</p>
           <div className="mt-3 grid gap-2" role="radiogroup" aria-label="Registered as">
             {(
               [

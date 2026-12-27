@@ -11,7 +11,7 @@ export function personInviteMessage(name: string, business: string, link: string
 export type StaffAlertKind = "given" | "moved" | "cancelled" | "taken";
 
 export function staffAlertText(kind: StaffAlertKind, a: { businessName: string; firstName: string; service: string; when: string }): { title: string; body: string } {
-  const who = a.firstName.trim() || "A customer";
+  const who = a.firstName.trim() || "A client";
   const line = `${who}, ${a.service}`;
   if (kind === "given") return { title: `New booking for you · ${a.businessName}`, body: `${line}, ${a.when}.` };
   if (kind === "moved") return { title: `Booking moved · ${a.businessName}`, body: `${line} is now ${a.when}.` };

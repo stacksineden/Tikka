@@ -12,7 +12,7 @@ import { getSessionUser } from "@/lib/session";
 import type { Drop } from "@/lib/types";
 import { LoadingGrid } from "@/components/ui/Loading";
 
-export const metadata: Metadata = { title: "Drops" };
+export const metadata: Metadata = { title: "Limited offers" };
 
 const STATUS: Record<Drop["status"], { label: string; cls: string }> = {
   live: { label: "Live", cls: "bg-success-soft text-success" },
@@ -135,8 +135,8 @@ async function DropsList() {
     return (
       <div className="rounded-card border border-line bg-surface-raised p-6">
         <h2 className="text-title">Set up your card first</h2>
-        <p className="text-body mt-1 text-ink-muted">Every drop uses your card, so it takes about 3 minutes before your first drop.</p>
-        <Link href="/app/setup" className="btn mt-4">
+        <p className="text-body mt-1 text-ink-muted">Every offer uses your card, so it takes about 3 minutes before your first offer.</p>
+        <Link href="/app/start" className="btn mt-4">
           Set up your card
         </Link>
       </div>
@@ -150,13 +150,13 @@ async function DropsList() {
           <SoloCard zoom={0.5} face={faceFromBusiness(business)} total={50} finish="foil" label={`${business.name}'s Tikka card`} />
         </div>
         <div>
-          <h2 className="text-title">No drops yet</h2>
+          <h2 className="text-title">No offers yet</h2>
           <p className="text-body mt-1 text-ink-muted">
-            A drop is a batch of Tikkas behind one link. Pick how many, what&apos;s inside, and when it ends. It takes a few minutes.
+            A limited offer is a small batch of Tikkas behind one link. Pick how many, what&apos;s inside, and when it ends. It takes a few minutes.
           </p>
           <Link href="/app/drops/new" className="btn btn-lg mt-5">
             <Plus />
-            Create your first drop
+            Create your first limited offer
           </Link>
         </div>
       </div>
@@ -166,7 +166,7 @@ async function DropsList() {
   const groups: [string, Drop[]][] = [
     ["Running", drops.filter((d) => d.status === "live" || d.status === "scheduled")],
     ["Drafts", drops.filter((d) => d.status === "draft")],
-    ["Past drops", drops.filter((d) => d.status === "ended" || d.status === "sold_out")],
+    ["Past offers", drops.filter((d) => d.status === "ended" || d.status === "sold_out")],
   ];
   return (
     <div className="grid gap-8">
@@ -192,7 +192,7 @@ function CreateLink() {
   return (
     <Link href="/app/drops/new" className="btn">
       <Plus />
-      Create a drop
+      Create a limited offer
     </Link>
   );
 }
@@ -209,10 +209,10 @@ async function CreateButton() {
     <div className="grid gap-1 sm:justify-items-end">
       <button type="button" className="btn" disabled aria-describedby="create-why">
         <Plus />
-        Create a drop
+        Create a limited offer
       </button>
       <p id="create-why" className="text-caption max-w-xs text-ink-muted sm:text-right">
-        You have a live drop and one scheduled. You can create the next after {next.name} opens on {shortDate(next.startsAt)}.
+        You have a live offer and one scheduled. You can create the next after {next.name} opens on {shortDate(next.startsAt)}.
       </p>
     </div>
   );
@@ -223,10 +223,10 @@ export default function DropsPage() {
     <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-heading">Drops</h1>
+          <h1 className="text-heading">Limited offers</h1>
           <p className="text-body mt-1 flex items-center gap-1.5 text-ink-muted">
             <CalendarClock size={16} aria-hidden="true" />
-            Each drop is one link with its own Tikkas.
+            Each offer is one link with its own Tikkas.
           </p>
         </div>
         <Suspense fallback={<CreateLink />}>

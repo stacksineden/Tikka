@@ -198,15 +198,15 @@ export function packageProblem(p: PackageInput, eachKobo: number | null, maxKobo
 /** Why something didn't work, in owners' words. */
 export function packageError(kind: string, maxKobo?: number): string {
   const text: Record<string, string> = {
-    needs_plus: "Making and selling packages is part of Tikka Plus.",
-    needs_id: "Add your ID on Get paid first. You can sell packages once it's approved.",
+    needs_plus: "Making and selling prepaid visits is part of Tikka Plus.",
+    needs_id: "Add your ID on Get paid first. You can sell prepaid visits once it's approved.",
     no_service: "Pick a service with an exact price.",
-    bad_visits: "A package has 2 to 10 visits.",
+    bad_visits: "Pick 2 to 10 visits.",
     bad_months: "Pick how long they have to use it.",
-    too_small: "Type the price for the whole package.",
-    not_cheaper: "That's more than paying each time. Make the package cheaper.",
+    too_small: "Type the price for all the visits.",
+    not_cheaper: "That's more than paying each time. Make it cheaper.",
     too_big: `That's more than you can take in one payment for now${maxKobo ? ` (${n(maxKobo)})` : ""}. Use fewer visits, or message Tikka to raise it.`,
-    too_many: "You have 20 packages. Remove one first.",
+    too_many: "You have 20 sets of prepaid visits. Remove one first.",
     bad_name: "Add their name.",
     bad_phone: "Add their WhatsApp number.",
     bad_note: "Add their name.",
@@ -219,8 +219,8 @@ export function packageError(kind: string, maxKobo?: number): string {
     not_paid: "They haven't paid for it yet.",
     used_up: "All its visits are used.",
     ended: "Its time has run out. Give them more time first.",
-    other_person: "That package belongs to another number.",
-    other_service: "That package is for a different service.",
+    other_person: "Those visits belong to another number.",
+    other_service: "Those visits are for a different service.",
     settled: "That booking is already marked paid.",
     already: "A visit is already counted for that booking.",
     too_early: "You can use a visit from an hour before their time.",
@@ -234,7 +234,7 @@ export function packageError(kind: string, maxKobo?: number): string {
 export const BUY_PROBLEM_TEXT: Record<string, string> = {
   bad_name: "Add your name.",
   bad_phone: "Type your WhatsApp number, like 0803 123 4567, or with + and the country code, like +44.",
-  not_found: "This package isn't for sale any more. Refresh the page to see what there is.",
+  not_found: "These visits aren't for sale any more. Refresh the page to see what there is.",
   no_pay: "You can't pay for this online right now. Message them on WhatsApp instead.",
   too_many: "You've started this a few times without paying. Message them on WhatsApp and they'll send you the link.",
   slow_down: "That's a lot of tries. Wait a few minutes, then try again.",
@@ -247,7 +247,7 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 export function packageOfferMessage(businessName: string, name: string, o: { service: string; option?: string; visits: number; priceKobo: number; months: number; eachKobo: number | null }, url: string): string {
   const { usualKobo, savedKobo } = packageSaving(o);
   return [
-    `Hi ${firstName(name)}, here's your package at ${businessName}: ${visitsWord(o.visits)} for ${packageService(o)}, ${n(o.priceKobo)}${savedKobo > 0 ? ` instead of ${n(usualKobo)}` : ""}.`,
+    `Hi ${firstName(name)}, here are your prepaid visits at ${businessName}: ${visitsWord(o.visits)} for ${packageService(o)}, ${n(o.priceKobo)}${savedKobo > 0 ? ` instead of ${n(usualKobo)}` : ""}.`,
     `You pay once, then come any time in the next ${monthsWord(o.months)}.`,
     `See it and pay here: ${url}`,
   ].join("\n\n");
@@ -256,7 +256,7 @@ export function packageOfferMessage(businessName: string, name: string, o: { ser
 /** Paid: what they have left, and their page. */
 export function packageLeftMessage(businessName: string, s: SoldPackage, url: string): string {
   const left = visitsLeft(s);
-  return `Hi ${firstName(s.name)}, you have ${visitsWord(left)} left for ${packageService(s)} at ${businessName}. Use ${left === 1 ? "it" : "them"} by ${longDay(s.lastDay ?? "")}. See your package and book here: ${url}`;
+  return `Hi ${firstName(s.name)}, you have ${visitsWord(left)} left for ${packageService(s)} at ${businessName}. Use ${left === 1 ? "it" : "them"} by ${longDay(s.lastDay ?? "")}. See your visits and book here: ${url}`;
 }
 
 /* ------------------------------------------------------------ reminders (Things to do) */
@@ -294,7 +294,7 @@ export function packageNudges(sold: SoldPackage[], booked: Map<string, number>, 
       if (sold.some((x) => x.id !== s.id && same(x, s) && (soldState(x, v.today) !== "waiting" ? x.createdAt >= s.createdAt || soldState(x, v.today) === "active" : x.createdAt > s.createdAt))) continue;
       out.push({
         id: s.id, ref: `${s.id}:unpaid`, stage: "unpaid", phone: s.phone, order: 1,
-        title: `${first} picked a package, not paid yet`,
+        title: `${first} picked prepaid visits, not paid yet`,
         detail: `${visitsWord(s.visits)} for ${what} · ${n(s.priceKobo)}`,
         message: `Hi ${first}, it's ${v.business}. I saw you picked ${visitsWord(s.visits)} for ${what}, ${n(s.priceKobo)}. Do you still want it? You can pay here: ${url}`,
       });
@@ -316,7 +316,7 @@ export function packageNudges(sold: SoldPackage[], booked: Map<string, number>, 
     } else if (s.boughtOnline && age(s.startedAt) < 7 * 24 && s.uses.length === 0 && free === s.visits)
       out.push({
         id: s.id, ref: `${s.id}:bought`, stage: "bought", phone: s.phone, order: 2,
-        title: `${first} bought a package`,
+        title: `${first} bought prepaid visits`,
         detail: `${visitsWord(s.visits)} for ${what} · help them book the first one`,
         message: `Hi ${first}, it's ${v.business}. Thank you for buying ${visitsWord(s.visits)} for ${what}! When would you like to come in first? You can pick a time here, and see how many visits you have left: ${url}`,
       });
@@ -326,5 +326,5 @@ export function packageNudges(sold: SoldPackage[], booked: Map<string, number>, 
 
 /** After a visit is used on Today. */
 export function usedLine(name: string, left: number, dueKobo: number): string {
-  return `${firstName(name)}'s visit is used. ${left === 0 ? "That was the last one in their package." : `${visitsWord(left)} left.`}${dueKobo > 0 ? ` ${n(dueKobo)} left to pay for the extras.` : " Nothing to pay."}`;
+  return `${firstName(name)}'s visit is used. ${left === 0 ? "That was their last prepaid visit." : `${visitsWord(left)} left.`}${dueKobo > 0 ? ` ${n(dueKobo)} left to pay for the extras.` : " Nothing to pay."}`;
 }

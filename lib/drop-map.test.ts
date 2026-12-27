@@ -45,7 +45,7 @@ describe("a draft for save_drop_draft()", () => {
 
   it("keeps half-finished values in range for the columns", () => {
     const row = draftTo(draft({ name: "  ", total: 4, startMode: "later", startsAt: "2026-10-25T09:00", endsAt: "2026-10-24T09:00" }), now, "draft-x");
-    expect(row.title).toBe("Untitled drop");
+    expect(row.title).toBe("Untitled offer");
     expect(row.total_cards).toBe(10);
     expect(Date.parse(row.ends_at)).toBeGreaterThan(Date.parse(row.starts_at));
     expect(Date.parse(row.ends_at) - Date.parse(row.starts_at)).toBeLessThanOrEqual(30 * 86_400_000);
@@ -62,7 +62,7 @@ describe("a draft for save_drop_draft()", () => {
   });
 });
 
-describe("a drop from the database", () => {
+describe("an offer from the database", () => {
   const row = (p: Partial<DropRow> = {}): DropRow => ({
     id: "d1",
     slug: "glow-week",
@@ -116,7 +116,7 @@ describe("a drop from the database", () => {
   });
 });
 
-describe("drop addresses", () => {
+describe("offer addresses", () => {
   it("come from the name and never repeat within a business", () => {
     expect(dropSlug("Glow Week & Spa!", new Set())).toBe("glow-week-and-spa");
     expect(dropSlug("Glow week", new Set(["glow-week", "glow-week-2"]))).toBe("glow-week-3");

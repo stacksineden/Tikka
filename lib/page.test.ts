@@ -61,7 +61,7 @@ describe("sections", () => {
     expect(visibleSections({ ...full, page: { ...full.page, showTeam: false, faqs: [] } }, { reviews: 3 })).not.toContain("team");
     expect(visibleSections({ ...full, page: { ...full.page, faqs: [] } }, { reviews: 3 })).not.toContain("faqs");
   });
-  it("drops hours and location for online and come-to-you businesses", () => {
+  it("offers hours and location for online and come-to-you businesses", () => {
     const b: Business = { ...base, address: "14 Admiralty Way", serveMode: "online" };
     expect(showsLocation(b)).toBe(false);
     expect(visibleSections(b, { reviews: 0 })).not.toContain("location");
@@ -103,7 +103,7 @@ describe("editing the page", () => {
   });
 });
 
-describe("pageDropsFrom (the public page's and the poster's drops)", () => {
+describe("pageDropsFrom (the public page's and the poster's offers)", () => {
   const now = new Date("2026-11-07T12:00:00Z");
   const row = (over: Partial<{ slug: string; starts_at: string; ends_at: string; left: number }> = {}) => ({
     slug: "glow-up",
@@ -115,18 +115,18 @@ describe("pageDropsFrom (the public page's and the poster's drops)", () => {
     ...over,
   });
 
-  it("marks a running drop with Tikkas left as live, with its count", () => {
+  it("marks a running offer with Tikkas left as live, with its count", () => {
     expect(pageDropsFrom([row()], now)).toEqual([
       { slug: "glow-up", name: "Glow up", status: "live", total: 200, left: 120, startsAt: "2026-11-01T09:00:00.000Z", endsAt: "2026-11-20T21:00:00.000Z" },
     ]);
   });
 
-  it("marks a drop that hasn't started as scheduled, and one with none left as sold out", () => {
+  it("marks an offer that hasn't started as scheduled, and one with none left as sold out", () => {
     expect(pageDropsFrom([row({ starts_at: "2026-11-10T09:00:00Z" })], now)[0].status).toBe("scheduled");
     expect(pageDropsFrom([row({ left: 0 })], now)[0].status).toBe("sold_out");
   });
 
-  it("leaves out drops that have ended", () => {
+  it("leaves out offers that have ended", () => {
     expect(pageDropsFrom([row({ ends_at: "2026-11-07T11:59:00Z" })], now)).toEqual([]);
   });
 });

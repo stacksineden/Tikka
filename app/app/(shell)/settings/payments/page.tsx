@@ -28,10 +28,10 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 /** No Tikka counts next to prices: old Small, Medium and Large payments read as what they were. */
 function what(p: Payment, tiers: DropTier[], dropName: Map<string, string>): { title: string; detail: string } {
   const tier = tiers.find((t) => t.id === p.toTier);
-  const size = tier?.label ?? "Drop";
-  if (p.kind === "pack") return { title: "Season pack", detail: "3 drops" };
+  const size = tier?.label ?? "Offer";
+  if (p.kind === "pack") return { title: "Season pack", detail: "3 offers" };
   if (p.kind === "plus") return { title: "Tikka Plus", detail: "A month" };
-  const title = (p.dropId && dropName.get(p.dropId)) || "Drop";
+  const title = (p.dropId && dropName.get(p.dropId)) || "Offer";
   return { title, detail: p.kind === "upgrade" ? `More Tikkas · ${size}` : size };
 }
 
@@ -48,7 +48,7 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
     getVouchers(user),
     searchParams,
   ]);
-  if (!business) redirect("/app/setup");
+  if (!business) redirect("/app/start");
   const now = new Date();
   const ready = voucherLines(vouchers, now);
   const dropName = new Map(drops.map((d) => [d.id, d.name]));
@@ -59,7 +59,7 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
       {sp.pack === "1" && (
         <p role="status" className="text-body flex items-center gap-2 rounded-card bg-success-soft p-4 text-success">
           <CheckCircle2 size={20} aria-hidden="true" />
-          Season pack paid. Your drops are ready to publish.
+          Season pack paid. Your offers are ready to publish.
         </p>
       )}
 
@@ -72,7 +72,7 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
         </span>
         <div className="min-w-0">
           <h2 id="ready-h" className="text-title text-[17px] leading-6">
-            Drops you can publish without paying
+            Limited offers you can publish without paying
           </h2>
           {ready.length ? (
             <ul className="text-body mt-1 grid gap-1">
@@ -82,7 +82,7 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
             </ul>
           ) : (
             <p className="text-body mt-1 text-ink-muted">
-              None right now. With Tikka Plus you can run as many drops as you like.
+              None right now. With Tikka Plus you can run as many offers as you like.
             </p>
           )}
         </div>
@@ -93,15 +93,15 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
       <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-6" aria-labelledby="price-h">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="price-h" className="text-title text-[17px] leading-6">
-            Each drop
+            Each offer
           </h2>
           {drop && <span className="text-title text-[17px] tabular-nums">{priceLabel(priceFor(drop, business.foundingMember))}</span>}
         </div>
-        <p className="text-body mt-1 text-ink-muted">The same price for any drop, big or small.</p>
+        <p className="text-body mt-1 text-ink-muted">The same price for any offer, big or small.</p>
         {business.foundingMember && drop && drop.foundingPriceKobo < drop.priceKobo && <p className="text-caption mt-1 text-ink-muted">Founding member price.</p>}
         {drop?.guaranteeMinRedemptions && (
           <p className="text-caption mt-2 text-ink-muted">
-            Paid drops come with a promise: if one brings fewer than {count(drop.guaranteeMinRedemptions)} customers, your next drop is free (once).
+            Paid offers come with a promise: if one brings fewer than {count(drop.guaranteeMinRedemptions)} clients, your next offer is free (once).
           </p>
         )}
       </section>
@@ -114,7 +114,7 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
             <h2 id="packs-h" className="text-title text-[17px] leading-6">
               Season packs
             </h2>
-            <p className="text-body text-ink-muted">Pay once for a few drops and save. Use them within {PACK_MONTHS} months.</p>
+            <p className="text-body text-ink-muted">Pay once for a few offers and save. Use them within {PACK_MONTHS} months.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {packs.map((p) => {
@@ -148,7 +148,7 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
         </h2>
         {payments.length === 0 ? (
           <p className="text-body px-4 pb-5 pt-2 text-ink-muted sm:px-6">
-            Nothing yet. When you pay for Tikka Plus{business.foundingMember ? " or a drop" : ""}, your receipt shows here.{" "}
+            Nothing yet. When you pay for Tikka Plus{business.foundingMember ? " or an offer" : ""}, your receipt shows here.{" "}
             {!business.foundingMember && (
               <Link href="/app/plus" className="text-brand">
                 See Tikka Plus
@@ -191,7 +191,7 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/app/settin
 
 export default function PaymentsPage(props: PageProps<"/app/settings/payments">) {
   return (
-    <SettingsPage title="Paid to Tikka" intro="Tikka Plus, drops and your receipts. What your customers pay you is on Money.">
+    <SettingsPage title="Paid to Tikka" intro="Tikka Plus, offers and your receipts. What your clients pay you is on Money.">
       <Suspense fallback={<LoadingGrid />}>
         <Payments searchParams={props.searchParams} />
       </Suspense>

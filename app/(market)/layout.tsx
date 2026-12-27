@@ -13,7 +13,7 @@ export default function MarketLayout({ children }: LayoutProps<"/">) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/tikka-lockup-reversed.svg" alt="Tikka" width={82} height={24} />
             </WithHat>
-            <span className="rounded-pill bg-night-raised px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-on-night-muted">Drops</span>
+            <span className="rounded-pill bg-night-raised px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-on-night-muted">Limited offers</span>
           </Link>
           <Link href="/" className="text-label rounded-md px-2 py-2.5 text-on-night">
             For businesses

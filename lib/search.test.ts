@@ -10,7 +10,7 @@ describe("the search in the address", () => {
     expect(s).toMatchObject({ q: "braids", trade: "hair", where: "Bodija, Ibadan", when: "date", date: "2026-12-05", tod: "evening", home: true, nodep: false });
     expect(parseSearch(Object.fromEntries(new URL(`https://x${searchHref(s)}`).searchParams))).toEqual(s);
   });
-  it("drops what it doesn't know", () => {
+  it("offers what it doesn't know", () => {
     expect(parseSearch({ trade: "plumbing", when: "someday", tod: "night", date: "soon" })).toEqual({ q: undefined, trade: undefined, where: undefined, when: "any", date: undefined, tod: undefined, home: false, nodep: false });
     expect(parseSearch({ when: "date" }).when).toBe("any");
     expect(searchHref({ when: "any" })).toBe("/search");

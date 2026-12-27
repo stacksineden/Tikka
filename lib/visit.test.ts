@@ -5,7 +5,7 @@ import { claimExpiry, reminderAt, reminderDue, reminderText, validDaysLabel, val
 const now = new Date("2026-10-21T22:30:00+01:00");
 
 describe("expiry", () => {
-  it("is the end of the WAT day, validity days after the claim, even past the drop's end", () => {
+  it("is the end of the WAT day, validity days after the claim, even past the offer's end", () => {
     expect(claimExpiry(now, 14)).toBe(new Date("2026-11-04T23:59:00+01:00").toISOString());
     // 23:30 UTC is already the next day in Lagos
     expect(claimExpiry(new Date("2026-10-21T23:30:00Z"), 7)).toBe(new Date("2026-10-29T23:59:00+01:00").toISOString());
@@ -22,7 +22,7 @@ describe("visit plan", () => {
     expect(o.at(-1)!.date).toBe("2026-10-28");
     expect(o).toHaveLength(8);
   });
-  it("only offers a quiet-day drop's days", () => {
+  it("only offers a quiet-day offer's days", () => {
     const o = visitOptions(now, expires, [1, 2, 3], 20);
     expect(o.map((x) => x.date)).toEqual(["2026-10-21", "2026-10-26", "2026-10-27", "2026-10-28"]);
   });

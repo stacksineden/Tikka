@@ -4,7 +4,7 @@ import Link from "next/link";
 export function PostersTabs({ current }: { current: "posters" | "cards" }) {
   const tabs = [
     { id: "cards", href: "/app/posters/cards", label: "Business cards" },
-    { id: "posters", href: "/app/posters", label: "Drop posters" },
+    { id: "posters", href: "/app/posters", label: "Offer posters" },
   ] as const;
   return (
     <nav aria-label="Business cards and posters" className="flex gap-1 rounded-pill bg-surface-sunken p-1">

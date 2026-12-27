@@ -67,7 +67,7 @@ export function AddTikkas({ dropId, total, tier, tiers }: { dropId: string; tota
                 Add more Tikkas
               </h2>
               <p className="text-body mt-1 text-ink-muted">
-                They join the end of the drop in the same mix, free. Room for {count(Math.max(0, room))} more.
+                They join the end of the offer in the same mix, free. Room for {count(Math.max(0, room))} more.
               </p>
             </div>
             <button type="button" onClick={() => setOpen(false)} className="grid size-11 shrink-0 place-items-center rounded-pill bg-surface-sunken text-ink-muted" aria-label="Close">
@@ -109,7 +109,7 @@ export function AddTikkas({ dropId, total, tier, tiers }: { dropId: string; tota
               ? "Enter how many to add."
               : q.kind === "free"
                 ? `${count(total + extra)} Tikkas in all. Free.`
-                : `For more than ${count(q.maxSelfServe)} Tikkas in one drop, talk to us.`}
+                : `For more than ${count(q.maxSelfServe)} Tikkas in one offer, talk to us.`}
           </div>
 
           {error && (

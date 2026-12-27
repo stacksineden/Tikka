@@ -109,7 +109,7 @@ describe("reviews", () => {
 });
 
 describe("quiet-day codes", () => {
-  it("only work on the drop's days, and checking never uses them", () => {
+  it("only work on the offer's days, and checking never uses them", () => {
     const quiet = { ...claim, validWeekdays: [1, 2] }; // now is a Wednesday
     expect(checkClaim(quiet, claim.ownerId, claim.card.code, now)).toEqual({ kind: "wrong_day", code: claim.card.code, days: "Valid Mon, Tue only" });
     expect(confirmClaim(quiet, claim.ownerId, claim.card.code, { actionConfirmed: false, by }, now).ok).toBe(false);
@@ -140,7 +140,7 @@ describe("bounce-back", () => {
   });
 });
 
-describe("new customer or been here before", () => {
+describe("new client or been here before", () => {
   it("preselects from their history, and the counter's choice is saved", () => {
     const fresh = checkClaim(claim, claim.ownerId, claim.card.code, now);
     expect(fresh.kind === "valid" && fresh.suggestedStatus).toBe("new");

@@ -49,7 +49,7 @@ export function JoinCircle({ token, lead, invite, onTikka }: { token: string; le
         {!onTikka && (
           <Link href={invite ? `/join/${invite}` : "/"} className="grid gap-0.5 rounded-card border border-line px-4 py-3">
             <b>Want your own booking page?</b>
-            <span className="text-caption text-ink-muted">Customers pick a time and pay you a deposit. It&apos;s free on Tikka.</span>
+            <span className="text-caption text-ink-muted">Clients pick a time and pay you a deposit. It&apos;s free on Tikka.</span>
           </Link>
         )}
       </div>

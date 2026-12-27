@@ -74,7 +74,7 @@ describe("Things to do", () => {
 });
 
 describe("words", () => {
-  it("never names the customer or an amount to the team", () => {
+  it("never names the client or an amount to the team", () => {
     for (const m of [askMessage("Kemi Glam", row(), "2027-02-13T06:00:00Z", "u"), bookedMessage("Kemi Glam", row(), "2027-02-13T06:00:00Z", "u")]) {
       expect(m).not.toContain("Bisi");
       expect(m).not.toContain("₦");

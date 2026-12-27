@@ -69,8 +69,8 @@ function Page({ r, business, place, made }: { r: MonthReport; business: string; 
           <Line label="Spent" value={r.knowsSpending ? naira(r.money.spentKobo) : "Not recorded"} />
           <Line label="Kept" value={r.knowsSpending ? naira(r.money.keptKobo) : "Not known"} strong />
         </Box>
-        <Box title="Bookings and customers">
-          <Line label="Customers who came in" value={String(r.people.customers)} />
+        <Box title="Bookings and clients">
+          <Line label="Clients who came in" value={String(r.people.customers)} />
           <Line label="New / came back" value={`${r.people.newCustomers} / ${r.people.returning}`} />
           <Line label="Appointments / didn't show up" value={`${r.booked} / ${r.noShows}`} />
         </Box>

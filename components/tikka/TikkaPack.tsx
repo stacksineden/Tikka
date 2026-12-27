@@ -111,10 +111,10 @@ export function TikkaPack({
               </span>
             )}
             {empty ? (
-              <span className="tk-pack-gone">No more Tikkas from {businessName} in this drop.</span>
+              <span className="tk-pack-gone">No more Tikkas from {businessName} in this offer.</span>
             ) : (
               <span className="tk-pack-inside">
-                <span className="tk-pack-inside-h">Inside this drop</span>
+                <span className="tk-pack-inside-h">Inside this offer</span>
                 {lines.map((it) => (
                   <span className="tk-pack-line" key={it.tier + it.reward}>
                     <i style={{ background: TIER_DOT[it.tier] }} />
@@ -161,7 +161,7 @@ export function TikkaPack({
         <Spark className="tk-pack-spark" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="tk-pack-word" src="/brand/tikka-wordmark-reversed.svg" alt="" width={128} height={45} />
-        <span className="tk-pack-sub">{empty ? `No more Tikkas from ${businessName} in this drop.` : `Something good from ${businessName} is sealed inside.`}</span>
+        <span className="tk-pack-sub">{empty ? `No more Tikkas from ${businessName} in this offer.` : `Something good from ${businessName} is sealed inside.`}</span>
         <span className={`tk-seal${logoUrl ? " has-logo" : ""}`}>
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -170,7 +170,7 @@ export function TikkaPack({
             <span className="tk-seal-in">{initials}</span>
           )}
         </span>
-        <span className="tk-limited">Limited drop · {count(total)} Tikkas</span>
+        <span className="tk-limited">Limited offer · {count(total)} Tikkas</span>
         <span className="tk-odds">
           <span>
             <i style={{ background: "var(--rarity-legendary)" }} />

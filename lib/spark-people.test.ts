@@ -46,7 +46,7 @@ describe("who Spark asks", () => {
   it("never asks someone back because of aftercare tips, a review or a card to send", () => {
     expect(run({ followUps: [follow("A", "1", "aftercare", "x"), follow("B", "2", "review", "x"), follow("C", "3", "card", "x")] })).toEqual([]);
   });
-  it("still finds unused Tikkas from the current drop and regulars gone quiet", () => {
+  it("still finds unused Tikkas from the current offer and regulars gone quiet", () => {
     const people = run({ currentDrop: "d1", clients: [client("Ngozi", "1", { openTikka: { claimId: "c", reward: "Free edge tidy", expiresAt: "2027-01-16T12:00:00Z", extended: false, booked: false, dropId: "d1" } }), client("Ruth", "2", { visits: 4, lastVisit: ago(63) }), client("New", "3", { visits: 1, lastVisit: ago(63) })] });
     expect(people.map((p) => p.why)).toEqual(["Hasn't used their Tikka · Free edge tidy", "4 visits · last one 9 weeks ago"]);
     expect(people[0].ask).toEqual({ words: "You still have a free edge tidy with us.", until: "2027-01-16" });

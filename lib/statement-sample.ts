@@ -21,7 +21,7 @@ export function sampleStatement(o: { months?: string; spending: boolean }): { s:
     }
     if (o.spending || m > 8) expenses.push({ id: `e${m}`, at: new Date(Date.UTC(2026, m, 6, 10)).toISOString(), kind: "Products", kobo: 6_500_000 + m * 550_000 });
   }
-  const clients = [...people].map(([k, ats]) => ({ key: `c${k}`, name: "Customer", history: ats.map((at) => ({ at, kind: "sale", title: "Braids", paidKobo: 1, owedKobo: 0, status: "paid", methods: [] })) })) as unknown as Client[];
+  const clients = [...people].map(([k, ats]) => ({ key: `c${k}`, name: "Client", history: ats.map((at) => ({ at, kind: "sale", title: "Braids", paidKobo: 1, owedKobo: 0, status: "paid", methods: [] })) })) as unknown as Client[];
   const deposits: DepositIn[] = [{ at: "2026-12-19T10:00:00Z", kobo: 1_000_000, name: "Zainab", item: "Bridal makeup", method: "transfer" }, { at: "2027-01-02T10:00:00Z", kobo: 2_000_000, name: "Ada", item: "Soft glam makeup" }];
   const cancelled: DepositIn[] = [{ at: "2026-12-08T10:00:00Z", kobo: 1_200_000, name: "Bola", item: "Soft glam makeup", method: "transfer" }];
   const counter = [{ at: "2026-12-21T10:00:00Z", kobo: 1_500_000, name: "Kemi" }];

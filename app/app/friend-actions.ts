@@ -15,7 +15,7 @@ import { friendTokenFor, getLoyalty, saveFriendProgram, setFriendOn } from "@/li
 
 const WHY: Record<string, string> = {
   plus: "Bring a friend comes with Tikka Plus.",
-  bad_reward: "Check the rewards: a priced service from your list, ₦100 or more off, 5% to 100% off, or your own words (like Free photoshoot).",
+  bad_reward: "Check the rewards: a priced service from your list, ₦100 or more off, 5% to 100% off, or your own words (like Free touch-up).",
   error: "That didn't save. Try again.",
 };
 
@@ -36,7 +36,7 @@ export async function saveFriendAction(input: { welcome: unknown; thanks: unknow
   const welcome = cleanReward(input.welcome);
   const thanks = cleanReward(input.thanks);
   if (!welcome) return { ok: false, error: "Say what the friend gets." };
-  if (!thanks) return { ok: false, error: "Say what your customer gets." };
+  if (!thanks) return { ok: false, error: "Say what your client gets." };
   const r = await saveFriendProgram(user, b, { welcome, thanks, on: input.on === true });
   if (r !== "saved") return { ok: false, error: WHY[r] ?? WHY.error };
   revalidatePath("/app", "layout");
@@ -61,7 +61,7 @@ export async function sendFriendLinkAction(phone: string): Promise<{ ok: true; p
   const p = data.friend;
   if (!p?.on || !p.welcome) return { ok: false, error: "Turn on Bring a friend first." };
   const client = clients.find((c) => c.phone === key);
-  if (!client || client.visits < 1) return { ok: false, error: "Only customers who've come in can bring a friend." };
+  if (!client || client.visits < 1) return { ok: false, error: "Only clients who've come in can bring a friend." };
   const token = await friendTokenFor(user, client);
   if (!token) return { ok: false, error: "That didn't work. Try again." };
   return { ok: true, phone: key, message: linkMessage({ name: client.name, business: b.name, welcome: p.welcome, thanks: p.thanks, url: friendUrl(siteUrl(), b.slug, token) }) };

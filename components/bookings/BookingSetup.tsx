@@ -76,7 +76,7 @@ export function BookingSetup({
     <div className="grid gap-4">
       <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
         <h2 className="text-title">1. Your opening hours</h2>
-        <p className="text-body mt-1 text-ink-muted">Customers can only book inside these.</p>
+        <p className="text-body mt-1 text-ink-muted">Clients can only book inside these.</p>
         <ul className="text-body mt-3 grid gap-1">
           {hoursLine(hours).map((l) => (
             <li key={l}>{l}</li>
@@ -88,7 +88,7 @@ export function BookingSetup({
       </section>
 
       <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
-        <h2 className="text-title">2. How many customers can you serve at the same time?</h2>
+        <h2 className="text-title">2. How many clients can you serve at the same time?</h2>
         <p className="text-body mt-1 text-ink-muted">1 if it&apos;s just you. 3 if you have 3 chairs and 3 people working.</p>
         <div className="mt-3 flex items-center gap-3">
           <button type="button" className="grid size-12 place-items-center rounded-pill border border-line-strong" aria-label="One fewer" disabled={capacity <= 1} onClick={() => setCapacity((c) => Math.max(1, c - 1))}>

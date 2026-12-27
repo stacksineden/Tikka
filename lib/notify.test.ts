@@ -15,7 +15,7 @@ describe("notify me", () => {
     expect(routeInbound("hello")).toEqual({ kind: "other" });
   });
 
-  it("alerts each number once, skips STOP, caps, and uses up drop subscriptions", () => {
+  it("alerts each number once, skips STOP, caps, and uses up offer subscriptions", () => {
     const subs: Subscription[] = [
       { id: "s1", phone: "+2348030000001", businessId: "b1", dropId: "d1" },
       { id: "s2", phone: "+2348030000001", businessId: "b1" },
@@ -34,7 +34,7 @@ describe("notify me", () => {
 });
 
 describe("past claimers (rule 12)", () => {
-  it("only get the alert when they ticked the future-drops box, and never after STOP", () => {
+  it("only get the alert when they ticked the future-offers box, and never after STOP", () => {
     const past = [
       { phone: "+2348030000101", businessId: "b1", marketingOptIn: true },
       { phone: "+2348030000102", businessId: "b1", marketingOptIn: false },

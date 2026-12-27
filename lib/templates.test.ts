@@ -5,7 +5,7 @@ import { daysLabel, parseDays, parseReward, parseTemplatesMarkdown, shareCounts,
 
 const fromDoc = parseTemplatesMarkdown(readFileSync("docs/drop-templates.md", "utf8"));
 
-describe("drop templates", () => {
+describe("offer templates", () => {
   it("has 42: three per goal for beauty and spa, two for photography, one for the other six", () => {
     expect(fromDoc).toHaveLength(42);
     const n = (c: string, g: string) => fromDoc.filter((t) => t.category === c && t.goal === g).length;

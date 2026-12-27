@@ -89,7 +89,7 @@ export function partnerMessage(name: string, code: string, token: string): strin
 
 /** What a business owner gets when a partner shares (business first: no Tikka explainer). */
 export function partnerShareText(code: string): string {
-  return `Get your own booking website, free. Customers pick a time and pay a deposit before they come: ${partnerLink(code)}`;
+  return `Get your own booking website, free. Clients pick a time and pay a deposit before they come: ${partnerLink(code)}`;
 }
 
 /** One business on the partner's own page. */

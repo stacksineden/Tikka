@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/site/Logo";
 
-// The customer side's header (docs/HOMEPAGE_PLAN.md): Tikka, Drops (offers near you) and "For
+// The customer side's header (docs/HOMEPAGE_PLAN.md): Tikka and "For
 // businesses". Signing in is for businesses, so it lives on the For businesses page, not here.
 export function HomeHeader() {
   return (
@@ -11,9 +11,6 @@ export function HomeHeader() {
           <Logo priority />
         </Link>
         <span className="flex-1" />
-        <Link href="/drops" className="text-label inline-flex min-h-11 items-center rounded-pill px-3 hover:bg-surface-sunken sm:px-4">
-          Drops
-        </Link>
         <Link href="/" className="btn btn-secondary min-h-11 rounded-pill px-4">
           For businesses
         </Link>

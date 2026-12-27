@@ -50,7 +50,7 @@ export function buildReceipt(sale: Sale, booking: Booking | null, n: number): Re
   return {
     number: receiptNumber(n),
     at: booking?.startsAt ?? sale.at,
-    customer: (booking?.firstName ?? sale.name).trim() || "Customer",
+    customer: (booking?.firstName ?? sale.name).trim() || "Client",
     item: booking?.service ?? sale.item,
     detail: booking?.detail,
     homeArea: booking?.homeArea,

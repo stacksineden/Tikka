@@ -17,7 +17,7 @@ describe("morningBriefText", () => {
     });
   });
 
-  it("names the one appointment, and a customer without a service", () => {
+  it("names the one appointment, and a client without a service", () => {
     expect(morningBriefText({ ...base, today: [ada] }).body).toBe("1 appointment today: Ada, Knotless braids at 9:00am. Tap to see what to do.");
     expect(morningBriefText({ ...base, today: [bisi] }).body).toBe("1 appointment today: Bisi at 3:00pm. Tap to see what to do.");
   });

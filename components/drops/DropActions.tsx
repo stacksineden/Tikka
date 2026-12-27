@@ -76,8 +76,8 @@ export function DropActions({ dropId, startsAt, endsAt, maxEndsAt }: { dropId: s
 
       <Sheet open={sheet === "extend"} onClose={close} title="Extend the end date">
         <p className="text-body mt-1 text-ink-muted">
-          It now ends {shortDate(endsAt)}, {clockTime(endsAt)}. A drop can run up to 30 days from its start ({shortDate(startsAt)}), so the latest is{" "}
-          {shortDate(maxEndsAt)}, {clockTime(maxEndsAt)}. Every Tikka in the drop is valid until the new end.
+          It now ends {shortDate(endsAt)}, {clockTime(endsAt)}. An offer can run up to 30 days from its start ({shortDate(startsAt)}), so the latest is{" "}
+          {shortDate(maxEndsAt)}, {clockTime(maxEndsAt)}. Every Tikka in the offer is valid until the new end.
         </p>
         <label htmlFor="extend-when" className="text-label mt-4 block">
           New end (Nigeria time)
@@ -102,10 +102,10 @@ export function DropActions({ dropId, startsAt, endsAt, maxEndsAt }: { dropId: s
         </button>
       </Sheet>
 
-      <Sheet open={sheet === "end"} onClose={close} title="End this drop now?">
+      <Sheet open={sheet === "end"} onClose={close} title="End this offer now?">
         <p className="text-body mt-1 text-ink-muted">
-          Nobody else can claim, and the link shows that the drop has ended. People who already claimed keep their Tikkas until they expire. Ending early
-          doesn&apos;t refund the drop.
+          Nobody else can claim, and the link shows that the offer has ended. People who already claimed keep their Tikkas until they expire. Ending early
+          doesn&apos;t refund the offer.
         </p>
         {error && (
           <p role="alert" className="text-caption mt-3 font-semibold text-danger">
@@ -115,7 +115,7 @@ export function DropActions({ dropId, startsAt, endsAt, maxEndsAt }: { dropId: s
         <div className="mt-5 grid gap-2">
           <button type="button" className="btn btn-lg w-full bg-danger text-on-danger" disabled={pending} onClick={() => run(() => endDropEarlyAction(dropId))}>
             {pending && <Loader2 className="animate-spin" />}
-            End the drop now
+            End the offer now
           </button>
           <button type="button" className="text-label min-h-11 text-ink-muted" onClick={close}>
             Keep it running

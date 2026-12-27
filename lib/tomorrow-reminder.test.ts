@@ -30,7 +30,7 @@ describe("tomorrowReminderText", () => {
 
   it("never a phone number, and a missing name still reads", () => {
     const t = tomorrowReminderText({ businessName: "Glow Studio", day: "2026-12-04", bookings: [{ firstName: " ", service: "Braids", startsAt: at("09:00") }] });
-    expect(t?.body).toBe("A customer, Braids at 9:00am, Fri 4 Dec. Tap to see your day.");
+    expect(t?.body).toBe("A client, Braids at 9:00am, Fri 4 Dec. Tap to see your day.");
     expect(`${t?.title} ${t?.body}`).not.toMatch(/\+?\d{7,}/);
   });
 

@@ -1,9 +1,18 @@
+import type { Metadata } from "next";
 import { Logo } from "@/components/site/Logo";
 import Link from "next/link";
 import { HeroPhones } from "@/components/landing/HeroPhones";
 import { APP_METADATA } from "@/lib/splash";
 
-export const metadata = APP_METADATA;
+// A shared sign-up or invite link speaks to the owner (27 Dec 2026), not to someone booking.
+const TITLE = "Get booked while your hands are busy";
+const DESCRIPTION = "For makeup, lashes, nails, hair and gele. Clients see your price, pick a time and pay the deposit while you work. Free to start.";
+export const metadata: Metadata = {
+  ...APP_METADATA,
+  description: DESCRIPTION,
+  openGraph: { title: TITLE, description: DESCRIPTION, siteName: "Tikka", type: "website" },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+};
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (

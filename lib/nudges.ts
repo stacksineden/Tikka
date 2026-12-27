@@ -38,6 +38,6 @@ const OPENER: Record<Season, string> = {
 export function seasonalNudge(now: Date, lastDrop: { id: string; name: string; customers: number } | null): { season: Season; text: string; fromId: string } | null {
   const season = seasonOn(now);
   if (!season || !lastDrop) return null;
-  const brought = lastDrop.customers > 0 ? ` Your last drop brought ${count(lastDrop.customers)} customer${lastDrop.customers === 1 ? "" : "s"}.` : "";
+  const brought = lastDrop.customers > 0 ? ` Your last offer brought ${count(lastDrop.customers)} client${lastDrop.customers === 1 ? "" : "s"}.` : "";
   return { season, text: `${OPENER[season]}${brought} Run it again?`, fromId: lastDrop.id };
 }

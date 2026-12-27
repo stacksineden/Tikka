@@ -4,7 +4,7 @@
   "section": "bookings",
   "order": 1,
   "minutes": 5,
-  "summary": "Your hours, how many customers at once, gaps between bookings and how far ahead people can book.",
+  "summary": "Your hours, how many clients at once, gaps between bookings and how far ahead people can book.",
   "app": {
     "href": "/app/bookings",
     "label": "Open Calendar"
@@ -16,11 +16,11 @@
     },
     {
       "title": "Your opening hours",
-      "body": "Set the days and times customers can book. Close a day by switching it off."
+      "body": "Set the days and times clients can book. Close a day by switching it off."
     },
     {
-      "title": "Customers at the same time",
-      "body": "If you or your team can do two customers at once, say 2. Tikka only shows a time while there's room."
+      "title": "Clients at the same time",
+      "body": "If you or your team can do two clients at once, say 2. Tikka only shows a time while there's room."
     },
     {
       "title": "Time between bookings",
@@ -32,7 +32,7 @@
     },
     {
       "title": "Deposit, rules and questions",
-      "body": "Under No-show protection, choose your deposit (see \"Take deposits on bookings\"), the booking rules customers see before they pay, whether people who missed bookings pay in full (see \"No-show protection\"), and up to 3 questions for any service, like \"What length?\" or \"Is it your first time?\"."
+      "body": "Under No-show protection, choose your deposit (see \"Take deposits on bookings\"), the booking rules clients see before they pay, whether people who missed bookings pay in full (see \"No-show protection\"), and up to 3 questions for any service, like \"What length?\" or \"Is it your first time?\"."
     }
   ],
   "published": true

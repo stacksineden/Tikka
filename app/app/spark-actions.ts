@@ -1,20 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cleanAssistantName, DEFAULT_ASSISTANT } from "@/lib/assistant-name";
+import { cleanAssistantName,DEFAULT_ASSISTANT } from "@/lib/assistant-name";
 import { isDbId } from "@/lib/business-db";
-import { getBusiness, saveBusiness } from "@/lib/data";
+import { getBusiness,saveBusiness } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import { newExperience } from "@/lib/experience";
 import { SPARK_ON } from "@/lib/features";
 import { plusUnlocked } from "@/lib/plus";
-import { sparkAnswer, sparkBrief, sparkLocked, type SparkAct, type SparkReply } from "@/lib/spark";
+import { sparkAnswer,sparkBrief,sparkLocked,type SparkAct,type SparkReply } from "@/lib/spark";
 import type { MoveAsk } from "@/lib/spark-move";
 import { getSparkFacts } from "@/lib/spark-data";
-import { removeSavedReply, saveSavedReply } from "@/lib/spark-replies-data";
+import { removeSavedReply,saveSavedReply } from "@/lib/spark-replies-data";
 import { getOwnerUser } from "@/lib/session";
-import { moveBookingAction, blockTimeAction } from "./bookings-actions";
-import { paidAction, payBalanceAction } from "./today-actions";
+import { moveBookingAction,blockTimeAction } from "./bookings-actions";
+import { paidAction,payBalanceAction } from "./today-actions";
 
 // Spark (lib/spark.ts): owners only (its answers hold customers' numbers, rule 4), for new-setup
 // businesses. With Tikka Plus it answers and Approve really saves, through the same actions as Today
@@ -25,7 +24,7 @@ async function context() {
   const user = await getOwnerUser();
   if (!user) return null;
   const b = await getBusiness(user);
-  if (!b || !newExperience(b)) return null;
+  if (!b) return null;
   return { user, b, plus: plusUnlocked(b), facts: await getSparkFacts(user, b) };
 }
 
@@ -128,7 +127,7 @@ export async function sparkNameAction(raw: string): Promise<{ ok: true; name: st
   const user = await getOwnerUser();
   if (!user) return { ok: false, error: "Only the owner can name the assistant." };
   const b = await getBusiness(user);
-  if (!b || !newExperience(b)) return { ok: false, error: "That didn't save." };
+  if (!b) return { ok: false, error: "That didn't save." };
   const name = cleanAssistantName(String(raw ?? "").slice(0, 100));
   if (name === null) return { ok: false, error: NAME_ERROR };
   if (isDbId(b.id)) {

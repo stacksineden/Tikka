@@ -7,9 +7,9 @@ describe("plusReminderText", () => {
     expect(plusReminderText("last_day", 0).title).toBe("Your Tikka Plus ends today");
   });
 
-  it("mentions drops not used yet", () => {
-    expect(plusReminderText("three_days", 1).body).toContain("You still have a drop to use");
-    expect(plusReminderText("last_day", 2).body).toContain("You still have 2 drops to use");
+  it("mentions offers not used yet", () => {
+    expect(plusReminderText("three_days", 1).body).toContain("You still have a limited offer to use");
+    expect(plusReminderText("last_day", 2).body).toContain("You still have 2 offers to use");
     expect(plusReminderText("last_day", 0).body).not.toContain("still have");
   });
 

@@ -5,7 +5,7 @@ describe("money alerts", () => {
   it("asks about spending in the evening and mentions who isn't marked paid", () => {
     const a = eveningAlertText({ businessName: "Kemi Hair", inKobo: 4_250_000, unpaid: 2 });
     expect(a.title).toBe("Anything you spent today? · Kemi Hair");
-    expect(a.body).toBe("₦42,500 came in today. 2 customers aren't marked paid yet. Tap to add what you spent.");
+    expect(a.body).toBe("₦42,500 came in today. 2 clients aren't marked paid yet. Tap to add what you spent.");
     expect(a.url).toBe("/app");
     expect(eveningAlertText({ businessName: "K", inKobo: 0, unpaid: 0 }).body).toBe("Nothing recorded today yet. Tap to add what you spent.");
   });

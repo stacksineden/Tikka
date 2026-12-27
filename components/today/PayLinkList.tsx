@@ -19,7 +19,7 @@ export function PayLinkList({ links, empty, businessName }: { links: DemoPayLink
         <li key={l.id} className="grid gap-2 px-4 py-3">
           <div className="flex items-start justify-between gap-3">
             <span className="min-w-0">
-              <b className="block">{l.customerName ?? "A customer"}</b>
+              <b className="block">{l.customerName ?? "A client"}</b>
               <span className="text-caption block text-ink-muted">{l.note}</span>
               <span className="text-caption block text-ink-muted">
                 {l.status === "paid" && l.paidAt ? `Paid ${when(l.paidAt)}` : l.status === "cancelled" ? `Sent ${when(l.createdAt)} · cancelled` : `Sent ${when(l.createdAt)}`}

@@ -30,7 +30,7 @@ describe("when to suggest their next visit", () => {
   });
 });
 
-describe("the next-visit reward a new drop starts with", () => {
+describe("the next-visit reward a new offer starts with", () => {
   it("is a free extra, never a percentage", () => {
     expect(DEFAULT_BOUNCE_BACK.type).not.toBe("percent_off");
     for (const text of Object.values(NEXT_VISIT_DEFAULTS)) expect(text).not.toMatch(/%/);

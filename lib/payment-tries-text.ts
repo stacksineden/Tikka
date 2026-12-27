@@ -6,7 +6,7 @@ export const TRY_KIND: Record<string, string> = {
   deposit: "Booking deposit",
   pay_link: "Payment link",
   plus: "Tikka Plus",
-  drop: "Drop",
+  drop: "Offer",
   other: "Payment",
 };
 

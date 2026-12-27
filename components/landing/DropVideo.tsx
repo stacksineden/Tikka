@@ -37,7 +37,7 @@ export function DropVideo() {
           playsInline
           controls={started}
           onPlay={() => setStarted(true)}
-          aria-label="One makeup artist's drop: her clients in the chair, the results from her dashboard, and her booking page"
+          aria-label="One makeup artist's offer: her clients in the chair, the results from her dashboard, and her booking page"
         />
         {!started && (
           <button type="button" onClick={play} className="absolute inset-0 flex items-center justify-center bg-night/20">
@@ -48,7 +48,7 @@ export function DropVideo() {
           </button>
         )}
       </div>
-      <figcaption className="text-caption mt-3 text-center text-on-night-muted">Her drop, in 45 seconds. Sound on.</figcaption>
+      <figcaption className="text-caption mt-3 text-center text-on-night-muted">Her offer, in 45 seconds. Sound on.</figcaption>
     </figure>
   );
 }
@@ -65,7 +65,7 @@ export function WatchDropLink() {
         <Play size={14} className="ml-0.5" fill="currentColor" aria-hidden="true" />
       </span>
       <span>
-        Watch a real drop<span className="hidden sm:inline">: one makeup artist, 10 new customers</span> <span className="text-on-night-muted">(45s)</span>
+        Watch a real offer<span className="hidden sm:inline">: one makeup artist, 10 new clients</span> <span className="text-on-night-muted">(45s)</span>
       </span>
     </a>
   );

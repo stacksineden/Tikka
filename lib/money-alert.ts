@@ -8,7 +8,7 @@ export const MONEY_ALERT_URL = "/app/money";
 export const TODAY_ALERT_URL = "/app";
 
 export function eveningAlertText(a: { businessName: string; inKobo: number; unpaid: number }): { title: string; body: string; url: string } {
-  const unpaid = a.unpaid ? ` ${a.unpaid} ${a.unpaid === 1 ? "customer isn't" : "customers aren't"} marked paid yet.` : "";
+  const unpaid = a.unpaid ? ` ${a.unpaid} ${a.unpaid === 1 ? "client isn't" : "clients aren't"} marked paid yet.` : "";
   return {
     title: `Anything you spent today? · ${a.businessName}`,
     body: `${a.inKobo ? `${naira(a.inKobo)} came in today.` : "Nothing recorded today yet."}${unpaid} Tap to add what you spent.`,

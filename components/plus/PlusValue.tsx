@@ -43,7 +43,7 @@ export function PlusValueRows({ rows }: { rows: PlusValueRow[] }) {
 export function PlusValueCard({ value, priceKobo, preview = false, next }: { value: PlusValue; priceKobo?: number; preview?: boolean; next?: PlusNext }) {
   const h = headline(value);
   const times = timesLine(value, priceKobo);
-  const steps = next ? ([next.drop && { href: "/app/drops/new", label: "Run your drop" }, next.loyalty && { href: "/app/loyalty", label: "Turn on your loyalty card" }, next.friend && { href: "/app/friends", label: "Turn on Bring a friend" }].filter(Boolean) as { href: string; label: string }[]) : [];
+  const steps = next ? ([next.drop && { href: "/app/drops/new", label: "Run your offer" }, next.loyalty && { href: "/app/loyalty", label: "Turn on your loyalty card" }, next.friend && { href: "/app/friends", label: "Turn on Bring a friend" }].filter(Boolean) as { href: string; label: string }[]) : [];
   return (
     <section className="grid gap-3 rounded-card border-2 border-success bg-surface-raised p-5" aria-labelledby="plus-value-title">
       <p id="plus-value-title" className="text-label text-ink-muted">
@@ -75,7 +75,7 @@ export function PlusValueCard({ value, priceKobo, preview = false, next }: { val
       <PlusValueRows rows={value.rows} />
       {value.visits === 0 && (
         <div className="grid gap-2">
-          <p className="text-body text-ink-muted">Customers who come in with a Tikka from your drop, for their loyalty card reward, through a friend or after a Follow up message show here, and packages you sell.</p>
+          <p className="text-body text-ink-muted">Clients who come in with a Tikka from your offer, for their loyalty card reward, through a friend or after you message them show here, and prepaid visits you sell.</p>
           {steps.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {steps.map((s) => (
@@ -88,7 +88,7 @@ export function PlusValueCard({ value, priceKobo, preview = false, next }: { val
         </div>
       )}
       <p className="text-caption text-ink-muted">
-        Counts the money you recorded when they paid, each visit once, and a package on the day it&apos;s paid for. Follow up counts when they come in and pay within 30 days of your message. Regular visits aren&apos;t counted.
+        Counts the money you recorded when they paid, each visit once, and prepaid visits on the day they&apos;re paid for. A message counts when they come in and pay within 30 days of your message. Regular visits aren&apos;t counted.
       </p>
     </section>
   );

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { dropReturn, showsCardNudge } from "./drop";
 
-describe("first drop card nudge", () => {
-  it("shows only before any drop is out, on a plain-colour card", () => {
+describe("first offer card nudge", () => {
+  it("shows only before any offer is out, on a plain-colour card", () => {
     expect(showsCardNudge([], { type: "color" })).toBe(true);
     expect(showsCardNudge([{ status: "draft" }], { type: "color" })).toBe(true);
     expect(showsCardNudge([{ status: "ended" }], { type: "color" })).toBe(false);

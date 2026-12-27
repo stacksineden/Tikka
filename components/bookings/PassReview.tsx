@@ -60,7 +60,7 @@ export function PassReview({
     <section className={box} aria-label={`Review ${businessName}`}>
       <div>
         <h2 className="text-title">How was your visit?</h2>
-        <p className="text-body mt-1 text-ink-muted">Your review helps {businessName} and the next customer. You have {REVIEW_WINDOW_DAYS} days after your visit.</p>
+        <p className="text-body mt-1 text-ink-muted">Your review helps {businessName} and the next client. You have {REVIEW_WINDOW_DAYS} days after your visit.</p>
       </div>
       <form action={action} className="grid gap-3" noValidate>
         <fieldset>
