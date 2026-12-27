@@ -9,8 +9,9 @@
 // It wears the page's colours (lib/sheet-theme.ts), and from a Tikka's card ("Book a time to use it",
 // ?tikka=) it opens by itself and books for that Tikka: before its use-by, no details, no deposit.
 
+import { DepositStep } from "@/components/business/DepositStep";
 import { areaExample } from "@/lib/nigeria";
-import { ArrowLeft, CalendarX, Check, ChevronLeft, ChevronRight, Info, Loader2, Lock, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, CalendarX, Check, ChevronLeft, ChevronRight, Loader2, Lock, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { slotLabel } from "@/lib/booking";
@@ -306,7 +307,6 @@ export function BookingFlow({
   const allNow = !!price && price.restNaira === 0 && (noShow || paysAll || (price.depositNaira > 0 && price.depositNaira >= price.totalNaira));
   // The booking fee the customer pays on top (lib/fees.ts): only real businesses, only with the switch on.
   const fee = local && b.live && server && !tikka && server.depositKobo > 0 ? ((paysAll ? server.fullFeeKobo : server.feeKobo) ?? 0) / 100 : 0;
-  const depositFee = server && !tikka ? (server.feeKobo ?? 0) / 100 : 0;
   const payNow = (price?.depositNaira ?? 0) + fee;
 
   // Ask the server for the price once the picks are made (details and review), with the number once
@@ -512,7 +512,8 @@ export function BookingFlow({
                 <span className="text-caption font-semibold tracking-[0.08em] uppercase" style={{ color: "var(--bf-acc)" }}>
                   {svc.name}
                 </span>
-                <h2 className="biz-serif text-[28px] leading-[1.1]">{step === "review" && price.depositNaira === 0 ? "Check and book" : step === "review" && allNow ? "Check and pay" : TITLES[step](svc)}</h2>
+                <h2 className="biz-serif text-[28px] leading-[1.1]">{step === "review" && price.depositNaira === 0 ? "Check and book" : step === "review" ? `Almost done${name.trim() ? `, ${name.trim().split(/\s+/)[0]}` : ""}.` : TITLES[step](svc)}</h2>
+                {step === "review" && price.depositNaira > 0 && <p className="text-body-lg mt-1">{allNow ? `Pay ${naira(payNow)} to book your time.` : `${naira(payNow)} keeps your time.`}</p>}
                 {tikka && <p className="text-label mt-1">For your Tikka: {tikka.reward}</p>}
                 {pack && <p className="text-label mt-1">Hi {pack.name.trim().split(/\s+/)[0]}, this is one of your prepaid visits. Use it by {untilDay(pack.until)}.</p>}
               </div>
@@ -824,7 +825,34 @@ export function BookingFlow({
               </>
             )}
 
-            {step === "review" && dayKey && time !== null && (
+            {step === "review" && dayKey && time !== null && price.depositNaira > 0 && (
+              <DepositStep
+                business={b.name}
+                service={svc.name}
+                about={svc.description}
+                rules={b.rules}
+                idChecked={!!b.idChecked}
+                when={`${longDay(dayKey)}, ${svc.eventDay ? "start " : ""}${slotLabel(time)}`}
+                person={person?.name}
+                where={home ? [address, area].filter(Boolean).join(", ") : b.address}
+                lines={price.lines}
+                total={price.totalNaira}
+                agreeTravel={!!home && !!agree}
+                rest={price.restNaira}
+                day={svc.eventDay ? "on the day" : "at your appointment"}
+                payNow={payNow}
+                fee={fee}
+                allNow={allNow}
+                notice={noShow ? noShowNotice(allNow) : null}
+                friend={friendWelcome}
+                payAll={canPayAll && server ? { on: payAll, amount: server.fullKobo! / 100 + (server.fullFeeKobo ?? 0) / 100, set: setPayAll } : null}
+                how={!b.live ? null : transfer ? "transfer" : "paystack"}
+                accepted={accepted}
+                onAccept={setAccepted}
+              />
+            )}
+
+            {step === "review" && dayKey && time !== null && price.depositNaira === 0 && (
               <>
                 <div className="rounded-card border border-line bg-surface-raised px-4 py-1.5">
                   <Line label="When" value={`${longDay(dayKey)}, ${svc.eventDay ? "start " : ""}${slotLabel(time)}`} />
@@ -846,70 +874,13 @@ export function BookingFlow({
                     From {friendWelcome.from}&apos;s link: you get <b>{friendWelcome.welcome}</b>. It&apos;s taken off at your visit.
                   </p>
                 )}
-                {noShow && (
-                  <p className="text-body flex gap-2.5 rounded-md bg-gold-soft px-4 py-3">
-                    <Info size={20} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" /> {noShowNotice(allNow)}
-                  </p>
-                )}
-                {canPayAll && server && (
-                  <fieldset className="grid gap-2">
-                    <legend className="text-label mb-1">How much do you want to pay now?</legend>
-                    {[
-                      { all: false, title: "Pay the deposit", amount: server.depositKobo / 100 + depositFee, sub: `${naira((server.totalKobo - server.depositKobo) / 100)} to pay ${svc.eventDay ? "on the day" : "at the appointment"}` },
-                      { all: true, title: "Pay it all now", amount: server.fullKobo! / 100 + (server.fullFeeKobo ?? 0) / 100, sub: "Nothing to pay at the appointment" },
-                    ].map((o) => (
-                      <label key={String(o.all)} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-card border-2 px-4 py-3 ${payAll === o.all ? "border-(--bf-acc)" : "border-line"}`}>
-                        <input type="radio" name="pay-all" className="size-5 shrink-0" checked={payAll === o.all} onChange={() => setPayAll(o.all)} />
-                        <span className="grid min-w-0 flex-1">
-                          <b>{o.title}</b>
-                          <span className="text-caption text-ink-muted">{o.sub}</span>
-                        </span>
-                        <b className="font-mono">{naira(o.amount)}</b>
-                      </label>
-                    ))}
-                  </fieldset>
-                )}
                 {covered ? (
                   <p className="text-body rounded-md bg-success-soft px-4 py-3">
                     <b>{extraNaira > 0 ? "This visit is already paid for." : "You've already paid for this visit."}</b>{" "}
                     {extraNaira > 0 ? `Only ${naira(extraNaira)}${home && agree ? " plus the travel you agree" : ""} is left to pay on the day.` : home && agree ? "Only the travel you agree is left to pay." : "Nothing to pay now or on the day."}
                   </p>
-                ) : price.depositNaira > 0 ? (
-                  <div className="grid gap-1.5 rounded-card bg-ink p-4 text-surface">
-                    <span className="text-caption opacity-80">{allNow ? "To pay now" : `Deposit to pay now${price.depositLabel ? ` (${price.depositLabel})` : ""}`}</span>
-                    <span className="text-code-lg tracking-normal">{naira(price.depositNaira)}</span>
-                    <span className="text-caption opacity-80">
-                      {allNow && !(home && agree) ? "Nothing more to pay at the appointment." : allNow ? "Only the travel you agree is left to pay." : `${naira(price.restNaira)}${home && agree ? " plus travel" : ""} to pay ${svc.eventDay ? "on the day" : "at the appointment"}.`} The {allNow ? "payment" : "deposit"} goes straight to {b.name}.
-                    </span>
-                    {fee > 0 && (
-                      <div className="mt-1.5 grid gap-1 border-t border-surface/25 pt-2.5">
-                        <span className="text-caption flex justify-between gap-3 opacity-80">
-                          <span>Booking fee</span>
-                          <span className="font-mono">{naira(fee)}</span>
-                        </span>
-                        <span className="flex justify-between gap-3 font-bold">
-                          <span>You pay now</span>
-                          <span className="font-mono">{naira(payNow)}</span>
-                        </span>
-                      </div>
-                    )}
-                  </div>
                 ) : (
                   <p className="text-body rounded-md bg-surface-sunken px-4 py-3">No deposit: pay {naira(price.totalNaira)}{home && agree ? " plus the travel you agree" : ""} on the day.</p>
-                )}
-                {b.live && price.depositNaira > 0 && (
-                  <p className="text-body flex gap-2.5 rounded-md bg-gold-soft px-4 py-3">
-                    <Info size={20} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" />
-                    {transfer ? (
-                      <span>
-                        You pay by bank transfer, straight to {b.name}. Next you&apos;ll see their account. We keep your time for 30 minutes while you send it.
-                      </span>
-                    ) : (
-                      <span>
-                        Paying by bank transfer? Send <b className="font-mono">exactly {naira(payNow)}</b>. Paystack sends any other amount back to you.
-                      </span>
-                    )}
-                  </p>
                 )}
                 {svc.description && (
                   <div>
@@ -929,26 +900,15 @@ export function BookingFlow({
                     </ul>
                   </div>
                 )}
-                {price.depositNaira > 0 && (
-                  <p className="text-body flex gap-2.5 rounded-md bg-gold-soft px-4 py-3">
-                    <Info size={20} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" /> The {allNow ? "payment" : "deposit"}
-                    {fee > 0 ? " and the booking fee are" : " is"} not refundable.
-                  </p>
-                )}
-                {(b.rules.length > 0 || price.depositNaira > 0) && (
+                {b.rules.length > 0 && (
                   <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-card border border-line-strong bg-surface-raised px-4 py-3">
                     <input type="checkbox" className="mt-0.5 size-6 shrink-0 accent-(--bf-acc)" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
                     <span className="text-body">
-                      I&apos;ve read and I accept {b.name}&apos;s booking rules{price.depositNaira > 0 ? `, and that the ${allNow ? "payment" : "deposit"} isn't refunded` : ""}.
+                      I&apos;ve read and I accept {b.name}&apos;s booking rules.
                     </span>
                   </label>
                 )}
-                {!accepted && (b.rules.length > 0 || price.depositNaira > 0) && <p className="text-caption -mt-2 text-ink-muted">Tick the box above to {price.depositNaira > 0 ? "pay" : "book"}.</p>}
-                {price.depositNaira > 0 && b.idChecked && (
-                  <p className="text-caption flex items-center gap-2 text-ink-muted">
-                    <ShieldCheck size={18} className="shrink-0" aria-hidden="true" /> ID checked by Tikka: we checked the ID of the person who runs {b.name}.
-                  </p>
-                )}
+                {!accepted && b.rules.length > 0 && <p className="text-caption -mt-2 text-ink-muted">Tick the box above to book.</p>}
               </>
             )}
 
@@ -979,15 +939,9 @@ export function BookingFlow({
 
           {step !== "pay" && (
             <div className="flex items-center gap-3 border-t border-line px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))]">
-              {/* The amounts keep their width; on a narrow phone the button's words wrap instead. */}
-              <div className="flex-1 shrink-0">
-                {step === "review" && price.depositNaira > 0 ? (
-                  <>
-                    <span className="text-caption block whitespace-nowrap text-ink-muted">To pay now</span>
-                    <b className="text-code block text-lg">{naira(payNow)}</b>
-                    <span className="text-caption block whitespace-nowrap text-ink-muted">Total {naira(price.totalNaira)}</span>
-                  </>
-                ) : covered ? (
+              {/* Paying now: the amounts are on the screen, so the button has the whole row. */}
+              {!(step === "review" && price.depositNaira > 0) && <div className="flex-1 shrink-0">
+                {covered ? (
                   <>
                     <span className="text-caption block text-ink-muted">{extraNaira > 0 ? "On the day" : "Your prepaid visits"}</span>
                     <b className={`block text-lg ${extraNaira > 0 ? "text-code" : ""}`}>{extraNaira > 0 ? naira(extraNaira) : "Paid"}</b>
@@ -998,14 +952,14 @@ export function BookingFlow({
                     <b className="text-code block text-lg">{naira(price.totalNaira)}</b>
                   </>
                 )}
-              </div>
+              </div>}
               <button
                 type="button"
-                className="btn btn-lg min-w-0 rounded-pill bg-(--bf-acc) px-4.5 sm:px-7 text-(--bf-on-acc) hover:bg-(--bf-acc)"
+                className={`btn btn-lg min-w-0 rounded-pill bg-(--bf-acc) px-4.5 sm:px-7 text-(--bf-on-acc) hover:bg-(--bf-acc) ${step === "review" && price.depositNaira > 0 ? "w-full" : ""}`}
                 disabled={!ready[step] || busy}
                 onClick={step === "review" ? (price.depositNaira > 0 && !b.live ? next : pay) : next}
               >
-                {step === "review" ? (price.depositNaira > 0 ? (transfer ? "Book and see their account" : fee > 0 ? `Pay ${naira(payNow)}`  : `Pay ${naira(price.depositNaira)}${allNow ? "" : " deposit"}`) : "Book") : "Continue"}
+                {step === "review" ? (price.depositNaira > 0 ? `Pay ${naira(payNow)}` : "Book") : "Continue"}
               </button>
             </div>
           )}
