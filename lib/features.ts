@@ -27,12 +27,17 @@ export const SPARK_TEASERS = false;
  *   on Today and "Tikka listing" in the More sheet (the listing stays in Settings).
  * - FRIEND_PITCH: Bring a friend in the menus. Back on since 24 Dec 2026: most beauty customers find
  *   a business through someone they know.
+ * - READY_POSTS: Ready posts and the status calendar (27 Dec 2026: a business didn't see the use, most
+ *   post their own videos, and owners need fewer things to look at). Off, nothing points to them: not
+ *   the menus, Things to do, the 7am brief or the Tikka Plus list, and /app/posts opens Today. True
+ *   brings all of it back (add its row to PLUS_COMPARE in lib/plus.ts too).
  * - MIXED_DROPS: "Mixed rewards" (Legendary, Rare, Thank-you) for new drops, copies included: they
  *   start as One reward. Drops already saved keep their tiers.
  */
 export const SEARCH_PITCH = false;
 export const FRIEND_PITCH = true;
 export const MIXED_DROPS = false;
+export const READY_POSTS = false;
 
 /**
  * Spark, the PREVIEW (20 Dec 2026; lib/spark.ts, components/spark/): the owner's assistant as it will

@@ -146,8 +146,6 @@ a.pf-svc:hover .pf-svc-book svg { transform: translate(2px, -2px); }
 .pf-team small { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 
 /* 7, 8. Words and questions */
-.pf-text { display: grid; gap: 8px; }
-.pf-text .pf-h2 { padding-top: 14px; border-top: 1px solid var(--ink); font-size: clamp(40px, 9vw, 110px); }
 .pf-qs { border-top: 1px solid var(--line); }
 .pf-qs details { border-bottom: 1px solid var(--line); }
 .pf-qs summary { display: grid; grid-template-columns: 28px 1fr 20px; gap: 14px; align-items: center; min-height: 68px; padding: 16px 0; cursor: pointer; list-style: none; font-weight: 600; font-size: 19px; letter-spacing: -.015em; }
@@ -224,7 +222,6 @@ a.pf-end-link:hover .pf-end-arrow { transform: translateX(12px) rotate(-45deg); 
   .pf-svc-price { text-align: right; font-size: 18px; margin: 0; }
   .pf-svc-book { justify-self: end; }
   .pf-about { grid-template-columns: 1.2fr .8fr; gap: 80px; align-items: start; }
-  .pf-text { grid-template-columns: 1fr 1fr; gap: 64px; }
   .pf-quotes li { grid-template-columns: 60px 1fr; }
   .pf-qs summary { grid-template-columns: 60px 1fr 20px; font-size: 22px; }
   .pf-qs details p { padding-left: 74px; }

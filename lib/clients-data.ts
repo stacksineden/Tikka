@@ -4,6 +4,7 @@ import "server-only";
 // bookings, sales and Tikkas each time; notes and birthdays are stored (real accounts: client_notes,
 // docs/DB_MOVE.md step 5; the demo: in memory).
 
+import { toGift } from "./birthdays";
 import { getBookings } from "./bookings-data";
 import { buildClients, phoneKey, type Client, type ClientNote, type PastVisit, type TikkaClaim } from "./clients";
 import { watParts } from "./bookings";
@@ -13,6 +14,12 @@ import { getLedger } from "./ledger-data";
 import type { SessionUser } from "./types";
 
 const notes: Map<string, Record<string, ClientNote>> = ((globalThis as { __tikkaClientNotes?: Map<string, Record<string, ClientNote>> }).__tikkaClientNotes ??= new Map());
+/** The demo's notes for one owner, to change in place (lib/birthdays-data.ts). */
+export const demoNotes = (ownerId: string) => {
+  let n = notes.get(ownerId);
+  if (!n) notes.set(ownerId, (n = {}));
+  return n;
+};
 /** The demo's past visits, by owner. */
 const pastStore: Map<string, PastVisit[]> = ((globalThis as { __tikkaPastVisits?: Map<string, PastVisit[]> }).__tikkaPastVisits ??= new Map());
 
@@ -45,8 +52,8 @@ async function dbNotes(user: Pick<SessionUser, "id" | "role">): Promise<Record<s
   const { data, error } = await sb.rpc("get_client_notes", { p_business: biz });
   if (error || !data) return {};
   const out: Record<string, ClientNote> = {};
-  for (const [phone, n] of Object.entries(data as Record<string, { notes?: string; birthday?: string; name?: string; added_at?: string }>))
-    out[phone] = { notes: n.notes, birthday: n.birthday, name: n.name, addedAt: n.added_at };
+  for (const [phone, n] of Object.entries(data as Record<string, { notes?: string; birthday?: string; name?: string; added_at?: string; birthday_reward?: unknown; birthday_joined_at?: string; birthday_link_at?: string; birthday_reward_off?: boolean }>))
+    out[phone] = { notes: n.notes, birthday: n.birthday, name: n.name, addedAt: n.added_at, birthdayPromise: toGift(n.birthday_reward), birthdayJoinedAt: n.birthday_joined_at, birthdayLinkAt: n.birthday_link_at, birthdayOff: n.birthday_reward_off };
   return out;
 }
 

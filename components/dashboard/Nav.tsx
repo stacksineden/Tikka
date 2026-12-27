@@ -1,12 +1,12 @@
 "use client";
 
 import { SparkButton } from "@/components/spark/SparkButton";
-import { Banknote, CalendarCog, CalendarDays, CalendarHeart, CalendarRange, ChartColumn, CircleHelp, FileText, Globe, HandCoins, Handshake, HandHeart, House, Images, Landmark, Layers, LogOut, MapPin, Menu, MessageCircleHeart, MessageSquareText, Package, QrCode, ScanLine, Settings, ShieldCheck, Sparkles, Stamp, Sun, Users, UsersRound, Wallet, X, type LucideIcon } from "lucide-react";
+import { Banknote, Cake, CalendarCog, CalendarDays, CalendarHeart, CalendarRange, ChartColumn, CircleHelp, FileText, Globe, HandCoins, Handshake, HandHeart, House, Images, Landmark, Layers, LogOut, MapPin, Menu, MessageCircleHeart, MessageSquareText, Package, QrCode, ScanLine, Settings, ShieldCheck, Sparkles, Stamp, Sun, Users, UsersRound, Wallet, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/(auth)/actions";
-import { FRIEND_PITCH, SEARCH_PITCH } from "@/lib/features";
+import { FRIEND_PITCH, READY_POSTS, SEARCH_PITCH } from "@/lib/features";
 
 type Item = { href: string; label: string; Icon: LucideIcon };
 
@@ -46,13 +46,14 @@ export const NAV_NEW_GROUPS: NavGroup[] = [
     title: "Get more customers",
     items: [
       { href: "/app/follow-up", label: "Follow up", Icon: MessageCircleHeart },
-      { href: "/app/posts", label: "Ready posts", Icon: Images },
+      ...(READY_POSTS ? [{ href: "/app/posts", label: "Ready posts", Icon: Images }] : []),
       { href: "/app/quotes", label: "Quotes", Icon: FileText },
       { href: "/app/packages", label: "Packages", Icon: Package },
       { href: "/app/drops", label: "Drops", Icon: Layers },
       { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
       // Back in the menus since 24 Dec 2026 (lib/features.ts).
       ...(FRIEND_PITCH ? [{ href: "/app/friends", label: "Bring a friend", Icon: HandHeart }] : []),
+      { href: "/app/birthdays", label: "Birthdays", Icon: Cake },
       { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText },
       { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
       ...(SEARCH_PITCH ? [{ href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin }] : []),

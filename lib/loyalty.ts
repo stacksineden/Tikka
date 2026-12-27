@@ -36,8 +36,8 @@ export interface LoyaltyProgram {
   countFrom: string;
 }
 
-/** half / full: the loyalty card; friend: the thank-you for a friend they brought; welcome: a brought friend's own reward (Bring a friend). */
-export type LoyaltySlot = "half" | "full" | "friend" | "welcome";
+/** half / full: the loyalty card; friend: the thank-you for a friend they brought; welcome: a brought friend's own reward (Bring a friend); birthday: once a year, card is the birthday's year (lib/birthdays.ts). */
+export type LoyaltySlot = "half" | "full" | "friend" | "welcome" | "birthday";
 
 export interface LoyaltyUse {
   phone: string;

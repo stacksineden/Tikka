@@ -5,7 +5,7 @@
 // sheet ("Bisi has ₦6,000 left to pay": Cash, Transfer, Send payment link), and anything they ask for
 // on the day goes on their bill ("Add to bill"), so "Paid in full" becomes "₦5,000 left to pay".
 
-import { Banknote, CalendarPlus, Car, Check, CircleCheck, Gift, Images, Link2, Loader2, MapPin, Plus, Send, Smartphone, Star, UserCheck } from "lucide-react";
+import { Banknote, Cake, CalendarPlus, Car, Check, CircleCheck, Gift, Images, Link2, Loader2, MapPin, Plus, Send, Smartphone, Star, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { reviewAskMessage } from "@/lib/bookings";
 import { looksLikePayment } from "@/lib/bill";
@@ -13,6 +13,7 @@ import { whatsappLink } from "@/lib/booking";
 import { useState, useTransition, type ReactNode } from "react";
 import { setBookingFreeAction } from "@/app/app/bookings-actions";
 import { addToBookingAction, addToSaleAction, arrivedAction, attachSaleAction, paidAction, payBalanceAction, payLinkTodayAction, removeSaleAction, setSaleTotalAction } from "@/app/app/today-actions";
+import { gaveBirthdayAction } from "@/app/app/birthday-actions";
 import { countPackageVisitAction } from "@/app/app/package-actions";
 import { PayLinkReady, payLinkMessage } from "@/components/payments/PayLinkSheet";
 import { SamePayment, type PaidLink } from "@/components/payments/SamePayment";
@@ -128,7 +129,13 @@ export function DayRow({
   onFiles,
   resendFiles,
   files,
+  birthday,
+  onAskBirthday,
 }: {
+  /** Their birthday reward, not used yet, on a visit already paid for: "They got it" (lib/birthdays.ts). */
+  birthday?: LoyaltyOffer;
+  /** Done, and no birthday saved for them yet. */
+  onAskBirthday?: () => void;
   /** "With Bisi" or "Who's doing it?" (staff calendars), on bookings. */
   who?: ReactNode;
   /** Done: send their finished photos and videos (docs/FILE_DELIVERY.md). Unset once they have a link. */
@@ -186,6 +193,12 @@ export function DayRow({
       else if (missed || (x.package.dueKobo ?? 0) > 0) onDone(r.message);
       else (onFinished ?? onDone)(r.message);
     });
+  const gaveBirthday = () =>
+    start(async () => {
+      if (!birthday || !x.phone) return;
+      const r = await gaveBirthdayAction(x.phone, birthday.card ?? 0, x.bookingId);
+      onDone(r.ok ? `Saved. ${first(x.name)} got their birthday reward.` : r.error);
+    });
   const attach = () =>
     start(async () => {
       if (!x.stray || !x.bookingId) return;
@@ -225,9 +238,19 @@ export function DayRow({
           ) : null}
           {rewards?.length && x.state !== "done" ? (
             <span className="text-caption mt-0.5 inline-flex w-fit items-center gap-1 rounded-pill bg-gold-soft px-2.5 py-0.5 font-semibold text-gold-text">
-              <Gift size={12} aria-hidden="true" /> {rewards.length === 1 ? `${rewards[0].label} ready` : `${rewards.length} loyalty rewards ready`}
+              <Gift size={12} aria-hidden="true" /> {rewards.length === 1 ? (rewards[0].slot === "birthday" ? `Birthday reward: ${rewards[0].label}` : `${rewards[0].label} ready`) : `${rewards.length} rewards ready`}
             </span>
           ) : null}
+          {birthday && (
+            <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-caption inline-flex items-center gap-1 rounded-pill bg-gold-soft px-2.5 py-0.5 font-semibold text-gold-text">
+                <Cake size={12} className="shrink-0" aria-hidden="true" /> Birthday reward: {birthday.label}
+              </span>
+              <button type="button" className="text-caption min-h-11 font-semibold text-brand underline underline-offset-4" disabled={pending} onClick={gaveBirthday}>
+                They got it
+              </button>
+            </span>
+          )}
           {x.linkKobo ? (
             <span className="text-caption inline-flex items-center gap-1 font-semibold text-gold-text">
               <Link2 size={12} aria-hidden="true" /> Payment link sent · {naira(x.linkKobo)} · waiting for them to pay
@@ -343,6 +366,11 @@ export function DayRow({
             </Link>
           )}
           {x.state === "done" && x.saleId && x.paidKobo > 0 && <ReceiptButton saleId={x.saleId} name={x.name} phone={x.phone} item={x.what} businessName={businessName} />}
+          {x.state === "done" && onAskBirthday && (
+            <button type="button" className={SECOND} onClick={onAskBirthday}>
+              <Cake size={16} aria-hidden="true" /> Ask their birthday
+            </button>
+          )}
           {x.state === "done" && (
             // Something extra after they've paid (two more edited photos): on the same bill, kept quiet.
             <button type="button" className="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold text-brand" onClick={onAdd}>
@@ -509,7 +537,7 @@ export function TakeSheet({
       )}
       {usable.length > 0 && (
         <div className="grid gap-2">
-          <span className="text-label">Loyalty rewards waiting</span>
+          <span className="text-label">Rewards waiting</span>
           {usable.map((r) => {
             const k = offerKey(r);
             const on = ticked.includes(k);
@@ -517,8 +545,8 @@ export function TakeSheet({
               <label key={k} className={`flex min-h-14 items-center gap-3 rounded-card border-2 px-4 py-3 ${on ? "border-gold bg-gold-soft" : "border-line bg-surface-raised"}`}>
                 <input type="checkbox" className="size-6 shrink-0 accent-brand" checked={on} onChange={() => setTicked(on ? ticked.filter((t) => t !== k) : [...ticked, k])} />
                 <span className="grid gap-0.5">
-                  <b>Use their {r.label.toLowerCase()}</b>
-                  <span className="text-caption text-ink-muted">{r.slot === "friend" ? `Thank-you for bringing ${r.friendName ?? "a friend"}` : r.slot === "welcome" ? "Their reward from the friend who sent them" : r.slot === "half" ? "Halfway reward on their loyalty card" : "Their full loyalty card"}
+                  <b>{r.slot === "birthday" ? `Birthday reward: ${r.label}` : `Use their ${r.label.toLowerCase()}`}</b>
+                  <span className="text-caption text-ink-muted">{r.slot === "friend" ? `Thank-you for bringing ${r.friendName ?? "a friend"}` : r.slot === "welcome" ? "Their reward from the friend who sent them" : r.slot === "birthday" ? "Once a year, around their birthday" : r.slot === "half" ? "Halfway reward on their loyalty card" : "Their full loyalty card"}
                     {r.reward?.kind === "own" ? ". Give it to them: nothing comes off the bill." : ""}</span>
                 </span>
               </label>

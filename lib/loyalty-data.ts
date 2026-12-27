@@ -14,6 +14,7 @@ import { hasPlus } from "./plus";
 import { createClient } from "./supabase/server";
 import { adminClient } from "./supabase/admin";
 import { fromStored } from "./media-path";
+import { birthdayRewardOn, readyBirthday, toGift, type BirthdayProgram } from "./birthdays";
 import { friendLive, welcomeFor, type FriendProgram } from "./bring-friend";
 import { cardState, countedVisits, friendThanksFor, loyaltyFor, rewardLabel, rewardValue, stampLine, type CardState, type LoyaltyProgram, type LoyaltyReferral, type LoyaltyReward, type LoyaltySlot, type LoyaltyState, type LoyaltyUse, type ReadyReward } from "./loyalty";
 import type { Business, SessionUser } from "./types";
@@ -30,6 +31,8 @@ export interface LoyaltyData {
   sent: Record<string, string>;
   /** Bring a friend (lib/bring-friend.ts): its own program; the friends brought are `referrals`. */
   friend: FriendProgram | null;
+  /** Birthdays (lib/birthdays.ts): the reward the owner gives; people's birthdays are on their notes. */
+  birthday: BirthdayProgram | null;
 }
 
 /* ------------------------------------------------------------------ demo store */
@@ -40,12 +43,13 @@ interface DemoStore {
   referrals: LoyaltyReferral[];
   cards: Record<string, { token: string; state: CardState; sentAt?: string }>;
   friend?: FriendProgram | null;
+  birthday?: BirthdayProgram | null;
   /** Bring a friend links by number. */
   friendLinks?: Record<string, string>;
 }
 const demo: Map<string, DemoStore> = ((globalThis as { __tikkaLoyalty?: Map<string, DemoStore> }).__tikkaLoyalty ??= new Map());
 const demoTokens: Map<string, { ownerId: string; phone: string }> = ((globalThis as { __tikkaLoyaltyTokens?: Map<string, { ownerId: string; phone: string }> }).__tikkaLoyaltyTokens ??= new Map());
-const demoOf = (ownerId: string) => {
+export const demoOf = (ownerId: string) => {
   let s = demo.get(ownerId);
   if (!s) demo.set(ownerId, (s = { program: null, uses: [], referrals: [], cards: {} }));
   return s;
@@ -70,20 +74,21 @@ async function realBusinessId(user: Owner): Promise<string | null> {
 /* ------------------------------------------------------------------ reads */
 
 export async function getLoyalty(user: Owner): Promise<LoyaltyData> {
-  const empty: LoyaltyData = { program: null, uses: [], referrals: [], tokens: {}, sent: {}, friend: null };
+  const empty: LoyaltyData = { program: null, uses: [], referrals: [], tokens: {}, sent: {}, friend: null, birthday: null };
   if (user.role !== "owner") return empty;
   if (!isDbId(user.id)) {
     const s = demoOf(user.id);
     const friend = s.friend ?? null;
-    return { friend, program: s.program ? { ...s.program, friend: friend?.on && friend.welcome ? friend.thanks : null } : null, uses: s.uses, referrals: s.referrals, tokens: Object.fromEntries(Object.entries(s.cards).map(([p, c]) => [p, c.token])), sent: Object.fromEntries(Object.entries(s.cards).flatMap(([p, c]) => (c.sentAt ? [[p, c.sentAt]] : []))) };
+    return { friend, birthday: s.birthday ?? null, program: s.program ? { ...s.program, friend: friend?.on && friend.welcome ? friend.thanks : null } : null, uses: s.uses, referrals: s.referrals, tokens: Object.fromEntries(Object.entries(s.cards).map(([p, c]) => [p, c.token])), sent: Object.fromEntries(Object.entries(s.cards).flatMap(([p, c]) => (c.sentAt ? [[p, c.sentAt]] : []))) };
   }
   const biz = await realBusinessId(user);
   if (!biz) return empty;
   const sb = await createClient();
-  const [{ data, error }, sentRes, friendRes] = await Promise.all([
+  const [{ data, error }, sentRes, friendRes, birthdayRes] = await Promise.all([
     sb.rpc("get_loyalty", { p_business: biz }),
     sb.rpc("loyalty_cards_sent", { p_business: biz }),
     sb.rpc("get_friend_program", { p_business: biz }),
+    sb.rpc("get_birthday_program", { p_business: biz }),
   ]);
   if (error || !data) return empty;
   const d = data as {
@@ -95,8 +100,11 @@ export async function getLoyalty(user: Owner): Promise<LoyaltyData> {
   const p = d.program;
   const f = friendRes.data as { on: boolean; welcome: RewardRow; thanks: RewardRow; started_at: string } | null;
   const friend: FriendProgram | null = f && toReward(f.thanks) ? { on: f.on, welcome: toReward(f.welcome), thanks: toReward(f.thanks)!, startedAt: f.started_at } : null;
+  const g = birthdayRes.data as { on: boolean; started_at: string } | null;
+  const gift = toGift(g);
   return {
     friend,
+    birthday: g && gift ? { ...gift, on: g.on, startedAt: g.started_at } : null,
     // The loyalty card's friend line is Bring a friend's thank-you now (its own program, 13 Dec 2026).
     program: p ? { on: p.on, size: p.size, half: toReward(p.half), full: toReward(p.full)!, friend: friend?.on && friend.welcome ? friend.thanks : null, minKobo: p.min_kobo, countPast: p.count_past, startedAt: p.started_at, countFrom: p.count_from } : null,
     uses: d.uses.map((u) => ({ phone: u.phone, slot: u.slot, card: u.card ?? undefined, referralId: u.referral_id ?? undefined, label: u.label, valueKobo: u.value_kobo, at: u.at })),
@@ -160,6 +168,12 @@ export function waitingRewards(clients: Client[], data: LoyaltyData, b: Pick<Bus
   }
   // A brought friend's welcome: while Bring a friend is live (once used or 90 days on, gone).
   if (f && friendLive(f, plus)) for (const r of data.referrals) add(r.friend, welcomeFor({ phone: r.friend, welcome: f.welcome, uses: data.uses, referrals: data.referrals, now }));
+  // Around their birthday: this year's reward, until it's used.
+  const today = watParts(now).day;
+  for (const c of clients) {
+    const r = c.phone && c.note.birthday ? birthdayRewardOn(c.note, data.birthday, today, data.uses.filter((u) => u.phone === c.phone)) : null;
+    if (r) add(c.phone!, [readyBirthday(r)]);
+  }
   return out;
 }
 

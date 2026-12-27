@@ -1,0 +1,36 @@
+/* The owner's own section (OwnWords.tsx): one layout, in each page style's own colours. The heading
+   is a size down from the other sections', because owners' titles run long ("Booking and
+   Appointment Policies") and the words under it are what people came to read. */
+.ow {
+  --ow-serif: var(--font-biz-serif), Georgia, serif;
+  --ow-acc: color-mix(in srgb, var(--biz) 75%, var(--ink));
+  --ow-ink: var(--ink);
+  --ow-muted: var(--ink-muted);
+  --ow-line: color-mix(in srgb, var(--ink) 14%, transparent);
+  display: grid;
+  gap: clamp(28px, 6vw, 48px);
+}
+.st-luxe .ow, .st-film .ow, .st-soft .ow { --ow-acc: var(--acc); --ow-ink: currentColor; --ow-muted: var(--muted); --ow-line: var(--line); }
+.st-portfolio .ow { --ow-acc: var(--ink); --ow-muted: var(--muted); --ow-line: var(--line); }
+.pg .ow { --ow-acc: var(--pg-accent); --ow-ink: var(--pg-fg); --ow-muted: var(--pg-muted); --ow-line: var(--pg-rule); }
+
+.ow .ow-head h2 { margin-top: 18px; padding-top: 0; border: 0; max-width: 14ch; font-size: clamp(34px, 4.8vw, 60px); line-height: 1.04; text-wrap: balance; }
+
+.ow-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ow-line); }
+.ow-list li { display: grid; grid-template-columns: clamp(40px, 6vw, 72px) minmax(0, 1fr); align-items: baseline; padding: clamp(18px, 2.4vw, 28px) 0; border-bottom: 1px solid var(--ow-line); }
+.ow-n { font-family: var(--ow-serif); font-style: italic; font-weight: 300; font-size: clamp(28px, 3vw, 38px); line-height: 1; color: var(--ow-acc); }
+.ow-list p, .ow-list b { font-size: clamp(18px, 1.7vw, 21px); line-height: 1.45; color: var(--ow-ink); overflow-wrap: anywhere; text-wrap: pretty; }
+.ow-list b { display: block; font-family: var(--ow-serif); font-weight: 400; font-size: clamp(22px, 2.2vw, 28px); line-height: 1.2; }
+.ow-p { white-space: pre-line; font-size: 17px; line-height: 1.7; color: var(--ow-muted); }
+.ow-list .ow-p { margin-top: 6px; font-size: 16px; line-height: 1.6; color: var(--ow-muted); }
+.ow-p + .ow-list, .ow-list + .ow-p, .ow-lede + .ow-p, .ow-p + .ow-p { margin-top: 22px; }
+.ow-lede { white-space: pre-line; font-family: var(--ow-serif); font-weight: 350; font-size: clamp(22px, 2.5vw, 32px); line-height: 1.35; letter-spacing: -0.012em; color: var(--ow-ink); overflow-wrap: anywhere; text-wrap: pretty; }
+.ow-lede.ow-long { font-size: clamp(19px, 1.8vw, 23px); line-height: 1.55; }
+
+@media (min-width: 900px) {
+  .ow { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(56px, 7vw, 112px); align-items: start; }
+}
+/* Soft studio's label is a white pill on the tint; on this white card it takes the tint instead. */
+.st-soft .ow .sf-label { background: var(--tint); box-shadow: none; }
+/* Film's italic title leans past the edge of its last letter ("and"), which the word reveal clips. */
+.st-film .ow h2 .st-w { padding-right: .12em; margin-right: -.12em; }

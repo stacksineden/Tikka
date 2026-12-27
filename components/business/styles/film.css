@@ -215,6 +215,8 @@ a.fm-scene:hover .fm-scene-book svg { transform: translate(2px, -2px); }
   .fm-strip, .fm-reel { padding-inline: max(20px, calc((100% - 1240px) / 2)); }
   .fm-scenes { grid-template-columns: 1fr 1fr; gap: 64px 40px; }
   .fm-subs { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; width: min(1240px, 100% - 40px); margin-inline: auto; padding-inline: 0; gap: 32px; }
+  /* One or two reviews fill the row instead of leaving a gap. */
+  .fm-subs:not(:has(> :nth-child(3))) { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
   .fm-cols { grid-template-columns: 1fr 1fr; gap: 64px; }
   .fm-cols-wide { grid-column: 1 / -1; }
   .fm-foot { padding: 24px 32px; }

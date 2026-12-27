@@ -11,6 +11,7 @@ import { dbPageStatus } from "@/lib/business-db";
 import { notFound } from "next/navigation";
 import { redirectIfMoved } from "@/lib/moved";
 import { Fragment, Suspense } from "react";
+import { OwnWords } from "@/components/business/OwnWords";
 import { BookingSheet } from "@/components/business/BookingSheet";
 import { DropBand } from "@/components/business/DropBand";
 import { PhotoPage } from "@/components/business/photo/PhotoPage";
@@ -546,15 +547,15 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
                 {b.rating} from {count(b.reviewCount)} {b.reviewCount === 1 ? "review" : "reviews"} · every review is from a real visit
               </p>
             ) : null}
-            <ul className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-px-4 gap-px overflow-x-auto bg-[var(--biz-rule)] px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3">
+            <ul className={`-mx-4 mt-10 flex snap-x snap-mandatory scroll-px-4 gap-px overflow-x-auto px-4 py-px [scrollbar-width:none] sm:mx-0 sm:grid sm:overflow-visible sm:px-0 ${reviews.length > 1 ? "sm:grid-cols-2" : ""} ${reviews.length > 2 ? "lg:grid-cols-3" : ""}`}>
               {reviews.slice(0, 6).map((r, i) => (
-                <li key={r.id} data-reveal="up" style={{ "--i": i % 3 } as React.CSSProperties} className="flex w-[82%] shrink-0 snap-start flex-col bg-surface-raised p-6 sm:w-auto sm:p-8">
+                <li key={r.id} data-reveal="up" style={{ "--i": i % 3 } as React.CSSProperties} className={`flex ${reviews.length > 1 ? "w-[82%]" : "w-full"} shrink-0 snap-start flex-col p-6 shadow-[0_0_0_1px_var(--biz-rule)] sm:w-auto sm:p-8`}>
                   <p className="flex gap-0.5" aria-label={`${r.rating} out of 5`}>
                     {Array.from({ length: 5 }, (_, k) => (
                       <Star key={k} size={15} className={k < r.rating ? "fill-current text-gold" : "text-line-strong"} aria-hidden="true" />
                     ))}
                   </p>
-                  {r.text && <p className="mt-5 text-[20px] font-medium leading-snug tracking-[-0.01em]">&ldquo;{r.text}&rdquo;</p>}
+                  <p className={`biz-serif mt-5 text-[clamp(21px,2vw,26px)] leading-snug tracking-[-0.01em] ${r.text ? "" : "text-ink-muted"}`}>{r.text ? <>&ldquo;{r.text}&rdquo;</> : `${r.rating} out of 5`}</p>
                   <p className="mt-auto pt-6 text-[12px] font-semibold uppercase tracking-[0.1em] text-ink-muted">{r.name}</p>
                 </li>
               ))}
@@ -588,16 +589,22 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
         </section>
       )}
 
-      {/* 8. Text section (optional): big title left, words right. */}
+      {/* 8. The owner's own section (optional): their rules as numbered points, or a statement. */}
       {sections.has("text") && (
         <section id="more" aria-labelledby="more-h" className="scroll-mt-4 bg-surface px-4 py-24 sm:px-8 sm:py-32">
-          <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-2 lg:items-start">
-            <h2 id="more-h" data-reveal="words" className="biz-display text-[clamp(36px,6vw,80px)]">
-              <Words text={page.textTitle!} />
-            </h2>
-            <p data-reveal="up" className="text-body-lg max-w-xl whitespace-pre-line text-ink-muted lg:pt-3">
-              {page.textBody}
-            </p>
+          <div className="mx-auto max-w-7xl">
+            <OwnWords
+              reveal={{ "data-reveal": "up" }}
+              body={page.textBody!}
+              head={
+                <>
+                  <Label>A note from us</Label>
+                  <h2 id="more-h" data-reveal="words" className="biz-display">
+                    <Words text={page.textTitle!} />
+                  </h2>
+                </>
+              }
+            />
           </div>
         </section>
       )}

@@ -242,6 +242,8 @@ a.sf-svc:hover .sf-svc-book { transform: rotate(45deg) scale(1.06); }
   .sf-albums { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; width: min(1180px, 100% - 32px); margin-inline: auto; padding: 16px 0 0; gap: 40px 32px; }
   .sf-bento { grid-auto-rows: 260px; gap: 14px; }
   .sf-reviews { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; width: min(1180px, 100% - 32px); margin-inline: auto; padding: 0; gap: 18px; }
+  /* One or two reviews fill the row instead of leaving a gap. */
+  .sf-reviews:not(:has(> :nth-child(3))) { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
   .sf-team { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sf-panels { grid-template-columns: 1fr 1fr; gap: 18px; }
   .sf-panel-wide { grid-column: 1 / -1; }

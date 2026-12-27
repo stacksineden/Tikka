@@ -30,6 +30,7 @@ import { matchesSearch, phoneKey, phoneTail, repeatedNames } from "@/lib/clients
 import { nextVisitDay } from "@/lib/next-visit";
 import { WhoSentThem } from "@/components/loyalty/WhoSentThem";
 import { METHOD_LABEL, reminderText, waLink, type ExpenseKind, type PayMethod } from "@/lib/ledger";
+import { AskBirthday } from "@/components/birthdays/AskBirthday";
 import { ExpenseSheet } from "./ExpenseSheet";
 import { AddSheet, DayRow, stateLine, TakeSheet, type DayItem } from "./DayRow";
 import { CloseVisitSheet } from "./CloseVisitSheet";
@@ -105,6 +106,8 @@ export interface TodayData {
   friendThanks?: string | null;
   /** Loyalty rewards waiting, by customer's number (lib/loyalty.ts): Take payment offers them. */
   rewards: Record<string, LoyaltyOffer[]>;
+  /** Today's customers whose birthday isn't saved yet, and what they'd get for telling (lib/birthdays.ts). Owners only. */
+  askBirthday?: { phones: string[]; reward?: string };
   /** Pay links can be sent (payments are ready for the business). */
   payLinks: boolean;
   greetingName: string;
@@ -151,6 +154,7 @@ type Open =
   | { kind: "add"; x: DayItem }
   | { kind: "close"; x: DayItem }
   | { kind: "files"; appt: TodayAppt }
+  | { kind: "birthday"; x: DayItem }
   | { kind: "end" }
   | { kind: "remind"; appt: TodayAppt }
   | { kind: "remindOwed"; i: number }
@@ -341,7 +345,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
             <DayRow
               key={x.key}
               x={x}
-              rewards={x.phone && x.bookingId && !x.saleId ? d.rewards[x.phone] : undefined}
+              rewards={x.phone && x.bookingId && !x.saleId ? d.rewards[x.phone]?.filter((r) => !(r.slot === "birthday" && r.reward.kind === "own" && x.state === "paidfull" && !x.free)) : undefined}
               businessName={d.businessName}
               onTake={() => setOpen({ kind: "take", x })}
               onAdd={() => setOpen({ kind: "add", x })}
@@ -355,6 +359,8 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
               nextVisit={x.state === "done" ? nextVisitHref(x) : undefined}
               who={whoFor(x)}
               {...filesFor(x)}
+              birthday={x.phone && !x.free && x.paidKobo > 0 && (x.state === "paidfull" || x.state === "done") ? d.rewards[x.phone]?.find((r) => r.slot === "birthday" && r.reward.kind === "own") : undefined}
+              onAskBirthday={x.phone && d.askBirthday?.phones.includes(x.phone) ? () => setOpen({ kind: "birthday", x }) : undefined}
             />
           ))}
           {fullDay}
@@ -463,6 +469,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
       {open?.kind === "files" && d.files && (
         <SendFiles key={open.appt.id} booking={{ id: open.appt.id, name: open.appt.first, what: open.appt.service, phone: open.appt.phone, online: !!open.appt.online }} business={d.files.business} onClose={() => (setOpen(null), router.refresh())} />
       )}
+      {open?.kind === "birthday" && open.x.phone && <AskBirthday name={open.x.name} phone={open.x.phone} reward={d.askBirthday?.reward} onClose={() => setOpen(null)} onDone={(m) => said(m)} />}
       {open?.kind === "end" && <EndOfDaySheet d={d} items={items} onTake={(x) => setOpen({ kind: "take", x })} onSpent={(k) => setOpen({ kind: "expense", expense: k })} onClose={() => setOpen(null)} />}
       {open?.kind === "remind" && (
         <RemindSheet

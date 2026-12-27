@@ -1,3 +1,4 @@
+import { OwnWords } from "@/components/business/OwnWords";
 import "./styles.css";
 import "./soft.css";
 import { ArrowRight, ArrowUpRight, Clock, MapPin, Star } from "lucide-react";
@@ -340,10 +341,18 @@ export function SoftPage(props: StylePageProps) {
         <section className="sf-sec sf-sec-tight" aria-labelledby="more-h">
           <div className="sf-wrap">
             <div className="sf-note" data-reveal="">
-              <h2 id="more-h" className="sf-h2">
-                {d.text.title}
-              </h2>
-              <p className="sf-body">{d.text.body}</p>
+            <OwnWords
+              reveal={{ "data-reveal": "" }}
+              body={d.text.body}
+              head={
+                <>
+                  <Label>A note from us</Label>
+                  <h2 id="more-h" className="sf-h2" data-reveal="words">
+                    <Words text={d.text.title} />
+                  </h2>
+                </>
+              }
+            />
             </div>
           </div>
         </section>

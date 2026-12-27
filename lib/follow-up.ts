@@ -12,9 +12,12 @@ import { shortDate } from "./format";
 import { aftercareMessage, tipsFor } from "./aftercare";
 import { nextVisitGapDays } from "./next-visit";
 import type { SlotAsk } from "./spark";
+import { lower, offerWords } from "./offer-words";
+import { birthdayMessage, birthdayReward, dayMonth, reminderDue, birthdaySoon, type BirthdayProgram } from "./birthdays";
+import type { LoyaltyUse } from "./loyalty";
 import { templateCategory, type TemplateCategory } from "./templates";
 
-export type FollowUpKind = "started" | "claimed" | "expiring" | "aftercare" | "unused" | "friend" | "next_visit" | "review" | "due" | "card" | "back";
+export type FollowUpKind = "started" | "claimed" | "expiring" | "aftercare" | "unused" | "friend" | "next_visit" | "review" | "due" | "card" | "back" | "birthday";
 
 /**
  * Most pressing first: one row per person shows the first that fits. A review comes before aftercare
@@ -26,6 +29,7 @@ export const FOLLOW_UP_KINDS: { id: FollowUpKind; label: string }[] = [
   { id: "expiring", label: "Runs out tomorrow" },
   { id: "review", label: "Ask for a review" },
   { id: "aftercare", label: "Aftercare" },
+  { id: "birthday", label: "Birthday coming up" },
   { id: "unused", label: "Hasn't come in yet" },
   { id: "friend", label: "Sent you a friend" },
   { id: "next_visit", label: "Next-visit reward waiting" },
@@ -127,6 +131,8 @@ export interface FollowUpInput {
   aftercare?: { own: Record<string, string> } | null;
   /** Gave their details on the page and didn't finish booking, in the last 7 days (lib/booking-starts.ts). */
   starts?: BookingStart[];
+  /** Birthday reminders (Tikka Plus, lib/birthdays.ts): the reward the owner gives and which are used. Null: off. */
+  birthdays?: { program: BirthdayProgram | null; uses: LoyaltyUse[] } | null;
   /** Visits whose review is already in (booking or claim ids): never asked again. */
   reviewed?: Set<string>;
   now: Date;
@@ -298,6 +304,23 @@ export function followUps(input: FollowUpInput): FollowUp[] {
         }
       }
     }
+    // A birthday coming up: about three weeks before, and once more in the last week. Not when they're
+    // booked already, or have used this year's reward.
+    if (input.birthdays && c.note.birthday && !c.next) {
+      const uses = input.birthdays.uses.filter((u) => u.phone === phone);
+      const due = reminderDue(c.note.birthday, today, input.marks.filter((m) => m.phone === phone && m.kind === "birthday"));
+      if (due && !uses.some((u) => u.slot === "birthday" && u.card === Number(due.day.slice(0, 4)))) {
+        const r = birthdayReward(c.note, input.birthdays.program, today, uses);
+        const reward = r?.day === due.day ? r : null;
+        found.push({
+          kind: "birthday",
+          ref: due.ref,
+          why: `${dayMonth(due.day)}, ${birthdaySoon(due.days)}${reward ? ` · ${reward.label}` : ""}`,
+          ask: { words: due.days === 0 ? "Happy birthday 🎉 Come and treat yourself." : `Your birthday is coming up 🎉${reward ? ` We have ${offerWords(reward.label)} saved for you.` : " Come and treat yourself."}`, until: reward?.to },
+          message: birthdayMessage({ name, business: biz, days: due.days, day: due.day, reward, link }),
+        });
+      }
+    }
     // A friend they sent came in: their thank-you is waiting.
     for (const f of input.loyalty?.friends[phone] ?? []) {
       if (isMarked(phone, "friend", f.ref)) continue;
@@ -351,7 +374,7 @@ export function followUps(input: FollowUpInput): FollowUp[] {
   // The rest aren't customers yet.
   for (const s of starts.values()) out.push({ ...started(s, first(s.firstName)), phone: s.phone, clientKey: null, name: s.firstName, also: [] });
   const rank = (k: FollowUpKind) => FOLLOW_UP_KINDS.findIndex((x) => x.id === k);
-  return out.sort((a, b) => rank(a.kind) - rank(b.kind) || a.name.localeCompare(b.name));
+  return out.sort((a, b) => rank(a.kind) - rank(b.kind) || (a.kind === "birthday" ? a.ref.localeCompare(b.ref) : 0) || a.name.localeCompare(b.name));
 }
 
 /** "4 of 11 came back": comeback messages sent (not skipped) in the last 90 days, and how many came in after. */
@@ -368,25 +391,7 @@ export function cameBack(clients: Client[], marks: FollowUpMark[], now: Date): {
   return { sent: latest.size, came };
 }
 
-/**
- * An offer in words a customer reads as theirs: "₦5,000 off any makeup", "a free photoshoot with
- * your makeup", "free alterations". Never "your reward" or "your Tikka".
- */
-export function offerWords(s: string): string {
-  const t = lower(s);
-  if (!/^free\s/i.test(t)) return t;
-  // "free photoshoot with your makeup" → "a free …"; "free alterations", "free lashes" stay plural.
-  const noun = t.split(/\s+(?:with|on|for|when|after|at)\s+/i)[0].trim().split(/\s+/).pop() ?? "";
-  return /[^s]s$/i.test(noun) ? t : `a ${t}`;
-}
-
-/** Lowercase the first letter unless it's a name-like word or a ₦ amount: "Free lashes" → "free lashes". */
-function lower(s: string): string {
-  const t = s.trim();
-  return /^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
-}
-
-export { BRING_BACK_DAYS };
+export { BRING_BACK_DAYS, offerWords };
 
 /** The 6pm push: "Follow up: 3 messages to send" / "Ada, Bola and Chi are waiting to hear from you." */
 export function followUpNudgeText(a: { day: string; names: string[] }): { title: string; body: string; url: string; tag: string } | null {

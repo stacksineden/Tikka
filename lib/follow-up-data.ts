@@ -112,6 +112,7 @@ export async function getFollowUp(user: Owner, b: Business, now = new Date(), cl
     backOffer: x.backOffer,
     currentDrop: currentDropId(drops),
     aftercare: plusUnlocked(b) ? { own: x.aftercare } : null,
+    birthdays: plusUnlocked(b) ? { program: loyalty?.birthday ?? null, uses: loyalty?.uses ?? [] } : null,
     starts,
     reviewed,
     now,

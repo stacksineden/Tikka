@@ -15,7 +15,7 @@ const JUST_CAME_DAYS = 7;
 const QUIET_DAYS = 35;
 
 /** The reasons, most worth a free time first. */
-const RANK: Partial<Record<FollowUpKind, number>> = { started: 0, due: 1, next_visit: 2, expiring: 2, unused: 2, friend: 3, back: 4, claimed: 5 };
+const RANK: Partial<Record<FollowUpKind, number>> = { started: 0, due: 1, next_visit: 2, expiring: 2, unused: 2, birthday: 2, friend: 3, back: 4, claimed: 5 };
 const BIRTHDAY_RANK = 2;
 /** Not a reason to come in: tips for a visit just gone, a review to ask for, a card to send. */
 const NOT_A_REASON: FollowUpKind[] = ["aftercare", "review", "card"];
@@ -44,6 +44,12 @@ export function sparkPeople(input: { followUps: FollowUp[]; clients: Client[]; u
 
   for (const f of input.followUps) {
     if (!f.phone || seen.has(f.phone) || upcoming.has(f.phone) || NOT_A_REASON.includes(f.kind)) continue;
+    if (f.kind === "birthday") {
+      // Its own words say the birthday already.
+      seen.add(f.phone);
+      people.push({ name: f.name, phone: f.phone, why: `Birthday ${f.why}`, rank: BIRTHDAY_RANK, ask: f.ask });
+      continue;
+    }
     add({ name: f.name, phone: f.phone, why: `${kindLabel(f.kind)} · ${f.why}`, rank: RANK[f.kind] ?? 7, ask: f.ask });
   }
   for (const c of clients) {

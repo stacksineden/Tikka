@@ -45,7 +45,10 @@ export function ClientDetail({
   loyalty,
   justAdded,
   serviceNames,
+  birthday,
 }: {
+  /** Their birthday and the reward saved for it. */
+  birthday?: React.ReactNode;
   /** Every service's name, for "Add a past visit". */
   serviceNames?: string[];
   /** The loyalty card's counting rules (when the business has one): "Add a past visit" says if it adds a stamp. */
@@ -154,6 +157,8 @@ export function ClientDetail({
       </section>
 
       {c.openTikka && <OpenTikkaCard t={c.openTikka} at={at} />}
+
+      {birthday}
 
       {noShow?.paysInFull && c.phone && (
         <section className="grid gap-2.5 rounded-card border border-line bg-gold-soft p-4">

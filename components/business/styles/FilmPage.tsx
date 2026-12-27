@@ -1,3 +1,4 @@
+import { OwnWords } from "@/components/business/OwnWords";
 import "./styles.css";
 import "./film.css";
 import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
@@ -287,14 +288,20 @@ export function FilmPage(props: StylePageProps) {
 
       {/* 7. The owner's own words */}
       {d.text && (
-        <section className="fm-sec fm-about" aria-labelledby="more-h">
+        <section className="fm-sec" aria-labelledby="more-h">
           <div className="fm-wrap">
-            <h2 id="more-h" className="fm-statement" data-reveal="words">
-              <Words text={d.text.title} />
-            </h2>
-            <p className="fm-body" data-reveal="">
-              {d.text.body}
-            </p>
+            <OwnWords
+              reveal={{ "data-reveal": "" }}
+              body={d.text.body}
+              head={
+                <>
+                  <Slate>A note from us</Slate>
+                  <h2 id="more-h" className="fm-statement" data-reveal="words">
+                    <Words text={d.text.title} />
+                  </h2>
+                </>
+              }
+            />
           </div>
         </section>
       )}

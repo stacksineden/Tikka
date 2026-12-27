@@ -1,3 +1,4 @@
+import { OwnWords } from "@/components/business/OwnWords";
 import "./styles.css";
 import "./luxe.css";
 import { ArrowRight, ArrowUpRight, Clock, MapPin } from "lucide-react";
@@ -353,13 +354,19 @@ export function LuxePage(props: StylePageProps) {
       {/* 7. The owner's own words */}
       {d.text && (
         <section className="lx-sec lx-alt" aria-labelledby="more-h">
-          <div className="lx-wrap lx-text">
-            <h2 id="more-h" className="lx-h2" data-reveal="words">
-              <Words text={d.text.title} />
-            </h2>
-            <p className="lx-body" data-reveal="">
-              {d.text.body}
-            </p>
+          <div className="lx-wrap">
+            <OwnWords
+              reveal={{ "data-reveal": "" }}
+              body={d.text.body}
+              head={
+                <>
+                  <p className="lx-eyebrow" data-reveal="">A note from us</p>
+                  <h2 id="more-h" className="lx-h2" data-reveal="words">
+                    <Words text={d.text.title} />
+                  </h2>
+                </>
+              }
+            />
           </div>
         </section>
       )}

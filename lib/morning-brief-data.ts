@@ -1,4 +1,5 @@
 import "server-only";
+import { READY_POSTS } from "./features";
 
 // The morning brief (lib/morning-brief.ts has the words). Real businesses: morning_briefs() (server
 // only) gives each business with an owner's phone that has it on: today's appointments, what's owed
@@ -48,7 +49,7 @@ export async function morningBriefFor(user: Pick<SessionUser, "id" | "role">, no
     .filter((x) => (x.status === "booked" || x.status === "arrived") && new Date(x.startsAt) >= from && new Date(x.startsAt) < to)
     .map((x) => ({ firstName: x.firstName, service: x.service, startsAt: x.startsAt }));
   const owed = owedList(ledger).filter((o) => new Date(o.sale.at) < from);
-  return morningBriefText({ businessName: b.name, day, today, owedCount: owed.length, owedKobo: owed.reduce((n, o) => n + o.owedKobo, 0), toCheck: 0, status: plusUnlocked(b) });
+  return morningBriefText({ businessName: b.name, day, today, owedCount: owed.length, owedKobo: owed.reduce((n, o) => n + o.owedKobo, 0), toCheck: 0, status: READY_POSTS && plusUnlocked(b) });
 }
 
 /**
@@ -83,7 +84,7 @@ export async function sendMorningBriefs({ again = false, now = new Date() }: { a
         toCheck: Number(r.to_check) || 0,
         partsCount: due.get(r.business_id)?.n ?? 0,
         partsKobo: Number(due.get(r.business_id)?.kobo ?? 0),
-        status: plus.has(r.business_id),
+        status: READY_POSTS && plus.has(r.business_id),
       });
       // Recorded before it goes: a second call the same day sends nothing.
       if (!again) {
