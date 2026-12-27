@@ -3,6 +3,7 @@
 // person. A walk-in saved without a number is its own customer until the owner matches them.
 // Pure, so the list, the customer's page and the tests agree. Amounts are kobo.
 
+import type { BirthdayGift } from "./birthdays";
 import { dayLabel, watParts, type Booking } from "./bookings";
 import type { PayMethod, Sale } from "./ledger";
 import { owedOf, paidOf } from "./ledger";
@@ -61,7 +62,7 @@ export interface PastVisit {
 }
 
 /** How a customer first got into the client book: the first thing Tikka recorded for their number. */
-export type JoinRoute = "tikka" | "online" | "owner_booking" | "walk_in" | "added";
+export type JoinRoute = "birthday" | "tikka" | "online" | "owner_booking" | "walk_in" | "added";
 
 export const JOIN_ROUTES: { id: JoinRoute; label: string }[] = [
   { id: "added", label: "Added by you" },
@@ -69,6 +70,7 @@ export const JOIN_ROUTES: { id: JoinRoute; label: string }[] = [
   { id: "online", label: "Booked online" },
   { id: "tikka", label: "Claimed a Tikka" },
   { id: "walk_in", label: "Walk-in" },
+  { id: "birthday", label: "Birthday link" },
 ];
 
 export const joinLabel = (r: JoinRoute) => JOIN_ROUTES.find((x) => x.id === r)!.label;
@@ -87,6 +89,13 @@ export interface ClientNote {
   name?: string;
   /** When the owner added this customer ("Add a customer"). */
   addedAt?: string;
+  /** Joined from the birthday link (lib/birthdays.ts): what they were promised, and when. */
+  birthdayPromise?: BirthdayGift;
+  birthdayJoinedAt?: string;
+  /** The owner took their birthday reward away. */
+  birthdayOff?: boolean;
+  /** New to the business when they joined from the birthday link: it's how they got in. */
+  birthdayLinkAt?: string;
 }
 
 export interface Client {
@@ -281,8 +290,9 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
   // Customers the owner added, and visits before Tikka (the owner added those too): a visit and
   // what they paid, for the loyalty card as well; Money never reads them.
   for (const [key, note] of Object.entries(input.notes)) {
-    if (!note.addedAt || !phoneKey(key)) continue;
-    joined(get(key, note.name ?? "", note.addedAt), "added", note.addedAt);
+    if (!phoneKey(key)) continue;
+    if (note.addedAt) joined(get(key, note.name ?? "", note.addedAt), "added", note.addedAt);
+    if (note.birthdayLinkAt) joined(get(key, note.name ?? "", note.birthdayLinkAt), "birthday", note.birthdayLinkAt);
   }
   for (const v of input.past ?? []) {
     const c = get(v.phone, input.notes[phoneKey(v.phone) ?? ""]?.name ?? "", v.createdAt);

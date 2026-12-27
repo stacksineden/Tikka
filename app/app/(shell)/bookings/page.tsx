@@ -40,6 +40,8 @@ import { FilesEnding } from "@/components/files/FilesEnding";
 import { getPasses } from "@/lib/pass-job-data";
 import { needsPrice } from "@/lib/page";
 import { bookingBill } from "@/lib/bill";
+import { birthdayRewardOn } from "@/lib/birthdays";
+import { getLoyalty } from "@/lib/loyalty-data";
 import { coveredBookings, dueAfterVisit, eachToday } from "@/lib/packages";
 import { getPackages } from "@/lib/packages-data";
 import { getLedger } from "@/lib/ledger-data";
@@ -204,6 +206,16 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
   const deliveries = await getDeliveries(user, b).catch(() => null);
   const files = deliveries ? { sent: Object.fromEntries(deliveries.map((d) => [d.bookingId, d])), business: { name: b.name, slug: b.slug, collections: (b.collections ?? []).map(({ id, name, serviceName }) => ({ id, name, serviceName })) } } : undefined;
 
+  // Booked around their birthday with this year's reward still to use.
+  const rewards = await getLoyalty(user).catch(() => null);
+  const notes = new Map(clients.flatMap((c) => (c.phone && c.note.birthday ? [[c.phone, c.note] as const] : [])));
+  const birthdays: Record<string, string> = {};
+  for (const x of list) {
+    const note = x.phone ? notes.get(x.phone) : undefined;
+    const r = rewards && note && x.status === "booked" ? birthdayRewardOn(note, rewards.birthday, watParts(x.startsAt).day, rewards.uses.filter((u) => u.phone === x.phone)) : null;
+    if (r) birthdays[x.id] = r.label;
+  }
+
   return (
     <>
       {/* New bookings and paid deposits show without a reload. */}
@@ -255,6 +267,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         people={await getBookingPeople(user)}
         peopleLocked={!plusUnlocked(b, now)}
         files={files}
+        birthdays={birthdays}
         passes={newExperience(b) ? Object.fromEntries((await getPasses(user, b).catch(() => [])).map((p) => [p.bookingId, passLine(p)]).filter(([, l]) => l)) as Record<string, string> : undefined}
       />
     </>

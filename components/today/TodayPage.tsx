@@ -42,7 +42,8 @@ import { PlusSaleCard } from "@/components/promo/PlusSaleCard";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
-import { SEARCH_PITCH, SPARK_ON } from "@/lib/features";
+import { READY_POSTS, SEARCH_PITCH, SPARK_ON } from "@/lib/features";
+import { giftWords } from "@/lib/birthdays";
 import { monthName } from "@/lib/month-report";
 import { reportNews } from "@/lib/month-report-data";
 import { assistantName } from "@/lib/assistant-name";
@@ -193,6 +194,13 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           now: now.toISOString(),
         }
       : undefined,
+    askBirthday:
+      user.role === "owner"
+        ? {
+            phones: [...new Set([...todays.map((b) => b.phone), ...ledger.sales.filter((x) => isToday(x.at)).map((x) => x.phone)])].filter((p): p is string => !!p && !clients.find((c) => c.phone === p)?.note.birthday),
+            reward: loyalty?.birthday?.on ? giftWords(loyalty.birthday.reward) : undefined,
+          }
+        : undefined,
     people: await getBookingPeople(user),
     peopleLocked: !plusUnlocked(business, now),
     rewards: rewardsByPhone,
@@ -373,7 +381,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           setup: setupList.length ? { count: setupList.length, first: setupList[0].title, assistant: assistantName(business), ask: SETUP_ASK } : null,
           report: news ? { month: news.month, name: monthName(news.month), line: news.line, full: !real || plusLeft > 0 } : null,
           // Today's status idea (Tikka Plus): only its title here, so no free times are read.
-          status: !real || plusLeft > 0 ? { title: statusToday(await statusInput(user, business, now)).title } : null,
+          status: READY_POSTS && (!real || plusLeft > 0) ? { title: statusToday(await statusInput(user, business, now)).title } : null,
         })
       : [];
   const dep = setup?.deposit;

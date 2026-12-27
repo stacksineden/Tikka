@@ -5,7 +5,7 @@ import { fileLink, SendFiles, type FilesBusiness } from "@/components/files/Send
 import { deliveryMessage, deliveryState } from "@/lib/client-files";
 import type { StoredDelivery } from "@/lib/client-files-data";
 import { filesApi } from "@/lib/file-upload";
-import { Ban, CalendarPlus, Check, Clock, Download, Gift, Images, MoreHorizontal, MoveRight, Pencil, Plus, Star, Trash2, Undo2, UserX, UsersRound, Wallet } from "lucide-react";
+import { Cake, Ban, CalendarPlus, Check, Clock, Download, Gift, Images, MoreHorizontal, MoveRight, Pencil, Plus, Star, Trash2, Undo2, UserX, UsersRound, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
@@ -144,6 +144,7 @@ export function BookingsBoard({
   people = [],
   peopleLocked = false,
   passes,
+  birthdays,
   files,
   ownDay = false,
 }: {
@@ -152,6 +153,8 @@ export function BookingsBoard({
   peopleLocked?: boolean;
   /** Jobs being passed to someone in the circle, a line each, by booking (lib/pass-job.ts). Unset: no passing. */
   passes?: Record<string, string>;
+  /** The birthday reward a booking falls on, by booking (lib/birthdays.ts). */
+  birthdays?: Record<string, string>;
   /** Finished photos and videos sent to customers, by booking (lib/client-files.ts). Unset: files can't be sent. */
   files?: { sent: Record<string, StoredDelivery>; business: FilesBusiness };
   /** Staff looking at only their own bookings. */
@@ -285,6 +288,11 @@ export function BookingsBoard({
                 {billLine(bill)}
                 {b.tikkaOffKobo && !bill.free ? <span className="text-caption ml-1 font-normal text-gold-text">· {naira(b.tikkaOffKobo / 100)} off with their Tikka</span> : null}
                 {b.depositPaidKobo && !settled && !b.laterPayments?.length ? <span className="text-caption ml-1 font-normal text-ink-muted">({depositHow(b)})</span> : null}
+              </p>
+            )}
+            {birthdays?.[b.id] && b.status === "booked" && (
+              <p className="text-caption mt-1 inline-flex w-fit items-center gap-1 rounded-pill bg-gold-soft px-2.5 py-0.5 font-semibold text-gold-text">
+                <Cake size={12} className="shrink-0" aria-hidden="true" /> Birthday reward: {birthdays[b.id]}
               </p>
             )}
             {passes?.[b.id] && !cancelled && (

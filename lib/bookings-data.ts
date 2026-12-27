@@ -68,6 +68,8 @@ import {
 } from "./bookings-db";
 import { demoTikkaForBooking, getBusiness, getBusinessBySlug, isDbId, memberBusinessId } from "./data";
 import { demoPassReviews } from "./booking-reviews-demo";
+import { phoneKey } from "./phone";
+import { adminClient } from "./supabase/admin";
 import { passReviewState, validateReview, REVIEW_WINDOW_DAYS, type PassReviewState, type ReviewRecord } from "./redeem";
 import { dbPassReview, dbSubmitPassReview } from "./reviews-db";
 import type { SessionUser } from "./types";
@@ -881,6 +883,19 @@ export function demoBookingByToken(token: string): { ownerId: string; booking: B
     if (booking) return { ownerId, booking };
   }
   return null;
+}
+
+/** Who a pass belongs to, for the birthday box on it. Server only: the number never leaves the server. */
+export async function passPhone(token: string): Promise<{ businessId: string; ownerId: string; phone: string; name: string } | null> {
+  for (const [ownerKey, d] of demo) {
+    const b = d.bookings.find((x) => x.viewToken === token);
+    if (!b) continue;
+    const owner = await getBusiness({ id: ownerKey });
+    const phone = phoneKey(b.phone);
+    return owner && phone ? { businessId: owner.id, ownerId: ownerKey, phone, name: b.firstName } : null;
+  }
+  const { data, error } = await adminClient().from("bookings").select("business_id, phone, first_name").eq("view_token", token).maybeSingle();
+  return error || !data?.phone ? null : { businessId: data.business_id, ownerId: data.business_id, phone: data.phone, name: data.first_name };
 }
 
 /** The pass's booking, for moving it (its business and service): the demo store, else the database. */

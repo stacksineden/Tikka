@@ -55,6 +55,8 @@ export const LIMITS = {
   team_answer: [{ max: 10, seconds: 3600 }, { max: 120, seconds: 3600 }],
   // Joining someone's circle from their link (lib/circle.ts). A group on one Wi-Fi can join together.
   circle_join: [{ max: 6, seconds: 3600 }, { max: 60, seconds: 3600 }],
+  // Adding a birthday from a business's link (lib/birthdays.ts), or from a booking pass.
+  birthday_join: [{ max: 6, seconds: 3600 }, { max: 120, seconds: 3600 }],
   // Buying a prepaid package on the business page (lib/packages.ts).
   package_buy: [{ max: 6, seconds: 3600 }, { max: 60, seconds: 3600 }],
   // Starting a checkout on a pay link.

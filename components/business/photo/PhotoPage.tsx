@@ -1,3 +1,4 @@
+import { OwnWords } from "@/components/business/OwnWords";
 import "./photo.css";
 import { ArrowUpRight, CalendarDays, Play, Star } from "lucide-react";
 import { VerifiedSeal } from "@/components/business/VerifiedSeal";
@@ -537,13 +538,21 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
       {/* 11. Text section (optional) */}
       {sections.has("text") && (
         <section aria-labelledby="text-h" className="pg-sec">
-          <div className="pg-wrap pg-two">
-            <h2 id="text-h" data-pg-r className="pg-h2" style={{ marginTop: 0 }}>
-              {page.textTitle}
-            </h2>
-            <p data-pg-r className="pg-lede" style={{ maxWidth: "52ch", whiteSpace: "pre-line" }}>
-              {page.textBody}
-            </p>
+          <div className="pg-wrap">
+            <OwnWords
+              reveal={{ "data-pg-r": "" }}
+              body={page.textBody!}
+              head={
+                <>
+                  <p data-pg-r className="pg-eyebrow">
+                    A note from us
+                  </p>
+                  <h2 id="text-h" data-pg-r className="pg-h2">
+                    {page.textTitle}
+                  </h2>
+                </>
+              }
+            />
           </div>
         </section>
       )}

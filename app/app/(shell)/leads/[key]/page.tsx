@@ -9,7 +9,9 @@ import { longDay, packageService, soldState, visitsLeft } from "@/lib/packages";
 import { getPackages } from "@/lib/packages-data";
 import { ClientDetail } from "@/components/clients/ClientDetail";
 import { getClient } from "@/lib/clients-data";
-import { possibleMatches } from "@/lib/clients";
+import { BirthdayCard } from "@/components/birthdays/BirthdayCard";
+import { birthdayReward, birthdaySoon, dayMonth, daysText } from "@/lib/birthdays";
+import { daysToBirthday, possibleMatches } from "@/lib/clients";
 import { getBusiness, isDbId } from "@/lib/data";
 import { payLinkLimit } from "@/lib/paylinks-data";
 import { getOwnerUser } from "@/lib/session";
@@ -43,6 +45,10 @@ async function Customer({ params, searchParams }: { params: PageProps<"/app/lead
   // Prepaid packages with visits still to use (lib/packages.ts).
   const today = todayKey(new Date());
   const packages = found.client.phone ? (await getPackages(user, b).catch(() => ({ sold: [] }))).sold.filter((s) => s.phone === found.client.phone && soldState(s, today) === "active") : [];
+  // Their birthday and the reward saved for it (lib/birthdays.ts).
+  const note = found.client.note;
+  const uses = loyalty?.uses.filter((u) => u.phone === found.client.phone) ?? [];
+  const reward = note.birthday ? birthdayReward(note, loyalty?.birthday ?? null, today, uses) : null;
   return (
     <>
       {packages.map((s) => (
@@ -62,6 +68,20 @@ async function Customer({ params, searchParams }: { params: PageProps<"/app/lead
         serviceNames={b.services.map((s) => s.name).filter(Boolean)}
         loyalty={loyalty?.program ? { countFrom: loyalty.program.countFrom, minKobo: loyalty.program.minKobo } : undefined}
         justAdded={sp.added === "1"}
+        birthday={
+          note.birthday && found.client.phone ? (
+            <BirthdayCard
+              phone={found.client.phone}
+              first={found.client.name.split(/\s+/)[0]}
+              date={dayMonth(note.birthday)}
+              soon={birthdaySoon(daysToBirthday(note.birthday, today))}
+              reward={reward?.label}
+              when={reward ? (reward.from <= today ? `ready now, until ${dayMonth(reward.to)}` : `from ${daysText(reward)}`) : undefined}
+              off={!!note.birthdayOff}
+              usedThisYear={uses.some((u) => u.slot === "birthday" && new Date().getTime() - new Date(u.at).getTime() < 180 * 86_400_000)}
+            />
+          ) : undefined
+        }
       />
       {row && loyalty?.program && (
         <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-4" aria-labelledby="loyalty-h">

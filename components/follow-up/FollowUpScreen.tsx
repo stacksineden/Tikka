@@ -20,6 +20,7 @@ const WHY: Record<FollowUpKind, string> = {
   claimed: "Thank them today, while it's fresh, and get a time in your diary.",
   expiring: "Their reward runs out tomorrow. A reminder brings most of them in.",
   aftercare: "They came in yesterday. Tips for their service, and when to book the next one, while they still remember how good it felt.",
+  birthday: "People plan their birthday look early. Message them now, before they book somewhere else.",
   unused: "They got your offer but haven't come in or booked yet. A friendly reminder brings them in before it runs out.",
   friend: "A friend they sent came in. Tell them their thank-you is waiting.",
   next_visit: "Their next-visit reward is waiting and they haven't booked yet.",

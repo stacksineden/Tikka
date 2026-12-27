@@ -1,3 +1,4 @@
+import { OwnWords } from "@/components/business/OwnWords";
 import "./styles.css";
 import "./portfolio.css";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -281,13 +282,19 @@ export function PortfolioPage(props: StylePageProps) {
 
       {/* 7. The owner's own words */}
       {d.text && (
-        <section className="pf-sec pf-wrap pf-text" aria-labelledby="more-h">
-          <h2 id="more-h" className="pf-h2" data-reveal="words">
-            <Words text={d.text.title} />
-          </h2>
-          <p className="pf-body" data-reveal="">
-            {d.text.body}
-          </p>
+        <section className="pf-sec pf-wrap" aria-labelledby="more-h">
+            <OwnWords
+              reveal={{ "data-reveal": "" }}
+              body={d.text.body}
+              head={
+                <>
+                  <p className="pf-cap" data-reveal="">A note from us</p>
+                  <h2 id="more-h" className="pf-h2" data-reveal="words">
+                    <Words text={d.text.title} />
+                  </h2>
+                </>
+              }
+            />
         </section>
       )}
 

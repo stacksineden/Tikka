@@ -12,6 +12,7 @@ import { statusInput } from "@/lib/status-calendar-data";
 import { plusUnlocked } from "@/lib/plus";
 import { postReviews, postServices, quoteText, reviewerName, workPhotos } from "@/lib/ready-posts";
 import { getOwnerUser } from "@/lib/session";
+import { READY_POSTS } from "@/lib/features";
 
 // Ready posts (Tikka Plus phase 2 step 3, docs/PLUS_PHASES.md): pictures for WhatsApp status and
 // Instagram in the business's own brand and page style, from its own services, reviews, free times
@@ -20,6 +21,7 @@ import { getOwnerUser } from "@/lib/session";
 export const metadata: Metadata = { title: "Ready posts" };
 
 async function Posts() {
+  if (!READY_POSTS) redirect("/app");
   await connection();
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");

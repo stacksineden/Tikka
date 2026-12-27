@@ -188,7 +188,6 @@ a.lx-svc:hover .lx-svc-book svg { transform: translate(2px, -2px); }
 .lx-arch-sm img { inset: 0; height: 100%; }
 
 /* 7, 8. The owner's words; FAQs */
-.lx-text { display: grid; gap: 12px; }
 .lx-faq { display: grid; gap: 40px; }
 .lx-qs { border-top: 1px solid var(--line2); }
 .lx-qs details { border-bottom: 1px solid var(--line); }
@@ -252,8 +251,9 @@ a.lx-svc:hover .lx-svc-book svg { transform: translate(2px, -2px); }
   .lx-colls li:nth-child(3n + 2) { margin-top: 64px; }
   .lx-coll:hover::after { inset: 16px; }
   .lx-quotes { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; width: min(1180px, 100% - 40px); margin-inline: auto; padding: 0; gap: 20px; }
+  /* One or two reviews fill the row instead of leaving a gap. */
+  .lx-quotes:not(:has(> :nth-child(3))) { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
   .lx-team { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 48px 24px; }
-  .lx-text { grid-template-columns: 1fr 1fr; gap: 80px; align-items: start; }
   .lx-faq { grid-template-columns: .9fr 1.1fr; gap: 80px; }
   .lx-visit { grid-template-columns: 1fr 1fr; gap: 96px; }
   .lx-foot { padding-bottom: 64px; }
