@@ -7,6 +7,7 @@
 import { Check, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { GroupField } from "@/components/page/GroupField";
+import { LastPriceField, lastToSave, type LastTyped } from "@/components/page/LastPriceField";
 import { QuoteSwitch } from "@/components/page/QuoteSwitch";
 import { ServicePhotoField } from "@/components/page/ServicePhoto";
 import { UnitFields } from "@/components/page/UnitFields";
@@ -160,14 +161,15 @@ export function ServicesEditor({
         <SetupServiceSheet
           key={editing.at}
           initial={editing.item}
+          initialLast={services[editing.at]?.last}
           isNew={editing.at < 0}
           groups={[...new Set([...groups, ...groupIdeas])]}
           work={work}
           ideas={editing.at < 0 ? ideas.filter((i) => !list.some((s) => s.name.trim().toLowerCase() === i.item.name.toLowerCase())) : []}
           onClose={() => setEditing(null)}
-          onSave={(item) => {
+          onSave={(item, last) => {
             const at = editing.at;
-            const next = at >= 0 ? services.map((s, j) => (j === at ? { ...s, item } : s)) : [...services, { trade, on: true, item }];
+            const next = at >= 0 ? services.map((s, j) => (j === at ? { ...s, item, last } : s)) : [...services, { trade, on: true, item, last }];
             onChange(next);
             setEditing(null);
             const where = item.group ? ` ${at >= 0 ? "in" : "to"} ${item.group}` : "";
@@ -201,6 +203,7 @@ function oneIdea(item: ServiceItem, group: string | undefined): ServiceItem {
 /** One service in its own sheet: name, price, how long, group; the rest under More options. */
 function SetupServiceSheet({
   initial,
+  initialLast,
   isNew,
   groups,
   ideas,
@@ -210,15 +213,17 @@ function SetupServiceSheet({
   onRemove,
 }: {
   initial: ServiceItem;
+  initialLast?: LastTyped;
   isNew: boolean;
   groups: string[];
   ideas: PresetService[];
   work: PortfolioPhoto[];
   onClose: () => void;
-  onSave: (item: ServiceItem) => void;
+  onSave: (item: ServiceItem, last?: LastTyped) => void;
   onRemove: () => void;
 }) {
   const [x, setX] = useState<ServiceItem>(initial);
+  const [last, setLast] = useState<LastTyped | undefined>(initialLast);
   const [error, setError] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -237,7 +242,9 @@ function SetupServiceSheet({
     const item: ServiceItem = { ...x, name: x.name.trim(), group: x.group?.trim() || undefined };
     const problem = serviceProblem(item);
     if (problem) return setError(problem);
-    onSave(item);
+    const wrong = last && lastToSave(item, last).error;
+    if (wrong) return setError(wrong);
+    onSave(item, last);
   };
   const showIdeas = isNew && ideas.length > 0 && !x.name.trim();
 
@@ -306,6 +313,8 @@ function SetupServiceSheet({
             {!x.quote && <Naira label="Price" value={x.price ?? 0} onChange={(v) => patch({ price: v })} />}
             <TimeSelect label="Takes about" value={x.minutes ?? 60} onChange={(v) => patch({ minutes: v, duration: durationLabel(v) })} />
           </div>
+
+          <LastPriceField service={x} value={last ?? {}} onChange={(v) => (setError(""), setLast(v))} />
 
           <QuoteSwitch on={!!x.quote} onChange={(v) => patch({ quote: v || undefined })} />
 

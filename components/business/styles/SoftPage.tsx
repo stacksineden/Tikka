@@ -1,4 +1,5 @@
 import { OwnWords } from "@/components/business/OwnWords";
+import { BudgetAsk } from "../BudgetAsk";
 import "./styles.css";
 import "./soft.css";
 import { ArrowRight, ArrowUpRight, Clock, MapPin, Star } from "lucide-react";
@@ -195,6 +196,7 @@ export function SoftPage(props: StylePageProps) {
                               {s.linkProps && <span className="sr-only">{s.action} {s.name}</span>}
                             </span>
                           </Tag>
+                          {s.budget && <BudgetAsk service={s.budget} />}
                         </li>
                       );
                     })}

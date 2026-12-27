@@ -11,6 +11,7 @@ import { isMondayWat } from "@/lib/page-visits";
 import { sendFilesEnding, sendVisitDigests } from "@/lib/push";
 import { purgeDeliveries } from "@/lib/client-files-data";
 import { closeUnpaidPackages } from "@/lib/packages-data";
+import { deleteOldLooks } from "@/lib/looks-data";
 import { sendPlusReminders } from "@/lib/plus-reminder-data";
 
 // The scheduler (Supabase pg_cron, see the scheduler migration) at 07:00 UTC (8:00 WAT): owner
@@ -41,5 +42,7 @@ export async function GET(request: Request) {
   // Files sent to customers: the ones past their last day are deleted, and owners hear about the ones ending soon.
   const filesDeleted = await purgeDeliveries().catch(() => -1);
   const filesEnding = await sendFilesEnding(now);
-  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests, plusReminders, startsPurged, packagesClosed, filesDeleted, filesEnding });
+  // Pictures clients sent of the look they want: gone 60 days after the visit.
+  const looksDeleted = await deleteOldLooks().catch(() => -1);
+  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests, plusReminders, startsPurged, packagesClosed, filesDeleted, filesEnding, looksDeleted });
 }

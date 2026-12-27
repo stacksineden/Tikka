@@ -22,7 +22,7 @@ export type StylePageProps = PhotoPageProps;
 
 export type StyleService = ReturnType<typeof pageData>["services"][number];
 
-export function pageData({ b, reviews, serviceLinks, deposits, sheet, sections, preview }: StylePageProps) {
+export function pageData({ b, reviews, serviceLinks, deposits, sheet, sections, preview, budget }: StylePageProps) {
   const page = b.page ?? {};
   const photos = b.portfolio.filter((p) => p.kind !== "video");
   const hero = page.heroImageUrl ?? photos.find((p) => !p.width || p.width >= (p.height ?? 0))?.url ?? photos[0]?.url;
@@ -47,6 +47,8 @@ export function pageData({ b, reviews, serviceLinks, deposits, sheet, sections, 
       duration: s.duration ?? "",
       description: s.description?.trim() ?? "",
       img,
+      /** The service's own name when it takes a client's budget (BudgetAsk). */
+      budget: budget?.includes(s.name) ? s.name : null,
       depositLine: deposit ? `${naira(deposit / 100)} deposit to book` : "",
       // The booking sheet opens from these (BookingFlow / CalendarSheet listen for [data-book]); a quote
       // service opens Get a quote ([data-quote], QuoteRequestSheet).

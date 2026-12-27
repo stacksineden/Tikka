@@ -1,4 +1,5 @@
 import { OwnWords } from "@/components/business/OwnWords";
+import { BudgetAsk } from "../BudgetAsk";
 import "./styles.css";
 import "./film.css";
 import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
@@ -225,6 +226,7 @@ export function FilmPage(props: StylePageProps) {
                               </span>
                             </span>
                           </Tag>
+                          {s.budget && <BudgetAsk service={s.budget} />}
                         </li>
                       );
                     })}

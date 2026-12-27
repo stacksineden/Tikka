@@ -8,7 +8,7 @@ import { VerifiedSeal } from "@/components/business/VerifiedSeal";
 import Link from "next/link";
 import { NotHere } from "@/components/site/NotHere";
 import { dbPageStatus } from "@/lib/business-db";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { redirectIfMoved } from "@/lib/moved";
 import { Fragment, Suspense } from "react";
 import { OwnWords } from "@/components/business/OwnWords";
@@ -31,7 +31,10 @@ import { reachLabel } from "@/lib/presets";
 import { bizSerif } from "@/components/business/fonts";
 import { Gallery } from "@/components/business/Gallery";
 import { Reveal } from "@/components/business/Reveal";
+import { BudgetSheet } from "@/components/business/BudgetSheet";
 import { ServicesSection } from "@/components/business/ServicesSection";
+import { offerPrices } from "@/lib/price-offers";
+import { budgetServices, flowOffer, isOfferToken, openOffer } from "@/lib/price-offers-data";
 import { Logo } from "@/components/site/Logo";
 import { SeasonScene } from "@/components/business/Season";
 import { ACTION_LABEL, ActionIcon, actionHref } from "@/components/tikka/ActionIcon";
@@ -198,6 +201,14 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
   const tikka = calendar && tikkaToken ? await getTikkaForBooking(tikkaToken, found.ownerId, b) : null;
   // "Book a visit" from a customer's package link: ?package=<its link>. Only this business's, with a visit free.
   const pack = calendar && !tikka && isPackageToken(sp.package) ? await packageForSheet(sp.package, found.ownerId, b) : null;
+  // A price the owner agreed with this client: ?offer=<its link>. Already booked with it: her booking opens.
+  const offerToken = calendar && !tikka && !pack && isOfferToken(sp.offer) ? sp.offer : null;
+  const opened = offerToken ? await openOffer(offerToken, found.ownerId, b).catch(() => null) : null;
+  if (opened?.booking) redirect(`/bk/${opened.booking}`);
+  const offer = opened && offerToken ? flowOffer(offerToken, opened, b) : null;
+  // "Working with a budget?" under the price, on every business's page.
+  const newSheet = calendar && (!!b.trades?.length || isDbId(found.ownerId));
+  const budget = newSheet && !tikka && !pack ? await budgetServices(found.ownerId, b).catch(() => []) : [];
   // Prepaid packages to buy (Tikka Plus), under the services in every style.
   const offers = await getPagePackages(found.ownerId, b).catch(() => []);
   const theme = sheetTheme(look, b.page?.galleryTone, b.brandColor, b.onBrandColor);
@@ -240,6 +251,18 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
         />
       )}
       {offers.length > 0 && <BuyPackageSheet slug={b.slug} business={b.name} offers={offers} theme={theme} whatsapp={number ? `https://wa.me/${number.slice(1)}` : null} />}
+      {(budget.length > 0 || (offerToken && !offer)) && (
+        <BudgetSheet
+          slug={b.slug}
+          business={b.name}
+          services={b.services
+            .filter((s) => budget.includes(s.name))
+            .map((s) => ({ id: s.id!, name: s.name, prices: offerPrices(s).map((o) => ({ ...o, at: s.options?.length ? s.options.findIndex((x) => x.label === (o.option ?? s.options![0].label)) : undefined })) }))}
+          theme={theme}
+          whatsapp={number ? `https://wa.me/${number.slice(1)}` : null}
+          ended={!!offerToken && !offer}
+        />
+      )}
       {/* Bring a friend: who sent them and what they get. */}
       <FriendWelcome slug={b.slug} business={b.name} />
       {calendar && (b.trades?.length || isDbId(found.ownerId)) ? (
@@ -269,6 +292,8 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
           theme={theme}
           tikka={tikka ?? undefined}
           pack={pack ?? undefined}
+          offer={offer ?? undefined}
+          budget={budget}
         />
       ) : calendar ? (
         <CalendarSheet
@@ -286,6 +311,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
 
   const styleProps = {
     packages,
+    budget,
     fromCard,
     b,
     live,
@@ -313,6 +339,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
       <div className={bizSerif.variable}>
         <PhotoPage
           packages={packages}
+          budget={budget}
           fromCard={fromCard}
           b={b}
           live={live}
@@ -477,6 +504,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
             <Heading id="services-h" n={n("services")} label="What we offer" title="Our services" center />
             <div className="mt-12">
               <ServicesSection
+                budget={budget}
                 services={withServicePhotos(b.services, work.collections)}
                 groups={serviceGroups(b.services)}
                 links={serviceLinks}

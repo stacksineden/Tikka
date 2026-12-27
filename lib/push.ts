@@ -9,6 +9,7 @@ import { dbTransferAlert } from "./transfers-db";
 import { BOOKING_ALERT_URL, bookingAlertText, DEPOSITS_LIVE_URL, depositsLiveText, depositText, LEAD_ALERT_URL, leadAlertText, PAY_ALERT_URL, payAlertText, testAlertText } from "./lead-alert";
 import { START_ALERT_URL, startAlertText } from "./booking-starts";
 import { staffAlertText, timeOffText, type StaffAlertKind } from "./staff-alert";
+import { offerAlertText, PRICE_OFFERS_URL } from "./price-offers";
 import { QUOTE_REQUEST_URL, requestAlertText } from "./quote-requests";
 import { endingAlert } from "./client-files";
 import { adminClient } from "./supabase/admin";
@@ -94,6 +95,20 @@ export async function sendQuoteRequestAlert(requestId: string): Promise<void> {
     if (!a || !a.subscriptions?.length) return;
     const text = requestAlertText({ businessName: a.business_name, firstName: a.first_name, service: a.service, day: a.day });
     await sendAll(a.subscriptions, { ...text, tag: `quote-request-${requestId}`, url: QUOTE_REQUEST_URL });
+  } catch {
+    // Asking never depends on its alert.
+  }
+}
+
+/** A client's budget for the owner to answer (lib/price-offers.ts): first name and amounts, never the number. Never throws. */
+export async function sendPriceOfferAlert(offerId: string): Promise<void> {
+  try {
+    if (!setup()) return;
+    const { data } = await adminClient().rpc("price_offer_alert", { p_offer: offerId });
+    const a = data as { first_name: string; service: string; asked_kobo: number; list_kobo: number; day: string | null; subscriptions: Sub[] } | null;
+    if (!a || !a.subscriptions?.length) return;
+    const text = offerAlertText({ firstName: a.first_name, service: a.service, askedKobo: a.asked_kobo, listKobo: a.list_kobo, day: a.day });
+    await sendAll(a.subscriptions, { ...text, tag: `price-offer-${offerId}`, url: PRICE_OFFERS_URL });
   } catch {
     // Asking never depends on its alert.
   }

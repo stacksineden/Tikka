@@ -7,6 +7,7 @@ import { focalPosition, priceText, QUOTE_PRICE } from "@/lib/page";
 import { naira } from "@/lib/format";
 import type { ServiceItem } from "@/lib/types";
 import { blurProps } from "@/lib/blur";
+import { BudgetAsk } from "./BudgetAsk";
 
 const GLYPHS = ["○", "✕", "◇", "✦", "△", "□"];
 
@@ -23,6 +24,7 @@ export function ServicesSection({
   sheet = false,
   brand,
   deposits = {},
+  budget = [],
 }: {
   services: ServiceItem[];
   groups: string[];
@@ -33,6 +35,8 @@ export function ServicesSection({
   brand: { color: string; on: string; initials: string };
   /** Deposits to book, in kobo by service id (REVENUE_PLAN 5.4). */
   deposits?: Record<string, number>;
+  /** Services that take a client's budget (lib/price-offers.ts). */
+  budget?: string[];
 }) {
   const [group, setGroup] = useState<string | null>(null);
   const track = useRef<HTMLUListElement>(null);
@@ -158,6 +162,7 @@ export function ServicesSection({
                 )}
                 {link && <span className="sr-only">{s.quote ? "Get a quote for" : "Book"} {s.name}</span>}
               </Tag>
+              {budget.includes(s.name) && <BudgetAsk service={s.name} />}
             </li>
           );
         })}

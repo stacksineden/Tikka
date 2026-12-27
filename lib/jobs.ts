@@ -14,7 +14,7 @@ import { daysBetween, dueLabel, nextStep, partText, planSteps, type PayPlan } fr
 import type { PackageNudge } from "./packages";
 import type { OpeningHours } from "./types";
 
-export type JobKind = "payments" | "quotes" | "started" | "owed" | "part" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet" | "setup" | "report" | "package" | "team";
+export type JobKind = "payments" | "quotes" | "budget" | "started" | "owed" | "part" | "tomorrow" | "tikka" | "follow_up" | "status" | "quiet" | "setup" | "report" | "package" | "team";
 
 /** A job's "done" as recorded: job_marks for the kinds new here, follow_up_marks for Follow up's. */
 export interface JobMark {
@@ -59,6 +59,8 @@ export interface JobsInput {
   payments: number;
   /** Brides who asked for a quote from the page and haven't had one (lib/quote-requests.ts), newest first. */
   quoteRequests?: { name: string; service: string }[];
+  /** Clients' budgets waiting for a yes or no (lib/price-offers.ts), newest first. */
+  budgets?: { name: string; service: string; askedKobo: number; listKobo: number }[];
   /** Teams on quotes that need the owner (teamJobs() in lib/circle.ts). They go when it's sorted. */
   team?: TeamNudge[];
   /** Balances still owed, from the sale. Today's own visits are left out (Your day takes them). */
@@ -152,6 +154,20 @@ export function jobs(input: JobsInput): Job[] {
       href: "/app/quotes",
       action: "Open",
       count: asked.length,
+    });
+
+  // 2''. Budgets to answer: a quick yes keeps them. One job; Price offers has them all.
+  const budgets = input.budgets ?? [];
+  if (budgets.length)
+    out.push({
+      id: "budget",
+      kind: "budget",
+      title: budgets.length === 1 ? `${first(budgets[0].name)}'s budget is ${naira(budgets[0].askedKobo)}` : `${budgets.length} people told you their budget`,
+      detail: budgets.length === 1 ? `${budgets[0].service} is ${naira(budgets[0].listKobo)}. Say yes, or offer another price.` : budgets.slice(0, 3).map((a) => `${first(a.name)} (${naira(a.askedKobo)})`).join(", "),
+      href: "/app/price-offers",
+      action: "Answer",
+      count: budgets.length,
+      free: true,
     });
 
   // 2'. Teams (lib/circle.ts): someone can't make it, hasn't answered, or is waiting to be paid.
@@ -345,6 +361,7 @@ export function jobsSummary(list: Job[]): string {
   const parts = [
     [n(["payments"]), "payment check", "payment checks"],
     [n(["quotes"]), "quote to send", "quotes to send"],
+    [n(["budget"]), "budget to answer", "budgets to answer"],
     [n(["owed", "part", "tomorrow"]), "reminder", "reminders"],
     [n(["started", "tikka", "package", "follow_up"]), "message", "messages"],
     [n(["status"]), "status to post", "statuses to post"],

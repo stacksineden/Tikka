@@ -1,3 +1,4 @@
+import { flowOffer, isOfferToken, openOffer } from "@/lib/price-offers-data";
 import { cleanZone } from "@/lib/travel";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
@@ -25,13 +26,16 @@ import { typedPhone } from "@/lib/phone";
 const noStore = { "Cache-Control": "no-store" };
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as { slug?: string; serviceId?: string; option?: number; people?: number[]; extras?: number[]; home?: boolean; zone?: string; qty?: number; phone?: string; startsAt?: string; package?: string } | null;
+  const body = (await request.json().catch(() => null)) as { slug?: string; serviceId?: string; option?: number; people?: number[]; extras?: number[]; home?: boolean; zone?: string; qty?: number; phone?: string; startsAt?: string; package?: string; offer?: string } | null;
   if (!body?.slug || !body.serviceId) return NextResponse.json({ price: null }, { status: 400, headers: noStore });
   const found = await getBusinessBySlug(body.slug);
   if (!found) return NextResponse.json({ price: null }, { status: 404, headers: noStore });
   // Booking from their package link: the number stays here.
   const pack = isPackageToken(body.package) ? await getPackageBooker(body.package) : null;
-  const phone = pack && pack.businessId === found.business.id ? pack.phone : typeof body.phone === "string" ? typedPhone(body.phone) : null;
+  // Their agreed price, and their number if the owner has it: both stay here.
+  const opened = !pack && isOfferToken(body.offer) ? await openOffer(body.offer, found.ownerId, found.business) : null;
+  const offer = opened && flowOffer(String(body.offer), opened, found.business)?.serviceId === body.serviceId ? String(body.offer) : null;
+  const phone = offer && opened?.phone ? opened.phone : pack && pack.businessId === found.business.id ? pack.phone : typeof body.phone === "string" ? typedPhone(body.phone) : null;
   const startsAt = typeof body.startsAt === "string" && !Number.isNaN(Date.parse(body.startsAt)) ? new Date(body.startsAt).toISOString() : null;
   if (phone) {
     const visitor = (await cookies()).get(VISITOR_COOKIE)?.value ?? randomUUID();
@@ -47,7 +51,7 @@ export async function POST(request: Request) {
   const price = await dbPriceBooking(
     found.business.id,
     body.serviceId,
-    { option: Number.isInteger(body.option) ? body.option : undefined, people: nums(body.people), extras: nums(body.extras), home: !!body.home, zone: body.home ? cleanZone(body.zone) : undefined, qty: Number.isInteger(body.qty) && (body.qty as number) > 0 && (body.qty as number) <= 50 ? body.qty : undefined },
+    { option: Number.isInteger(body.option) ? body.option : undefined, people: nums(body.people), extras: nums(body.extras), home: !!body.home, zone: body.home ? cleanZone(body.zone) : undefined, qty: Number.isInteger(body.qty) && (body.qty as number) > 0 && (body.qty as number) <= 50 ? body.qty : undefined, ...(offer ? { offer } : {}) },
     paystackMode(),
     phone,
     startsAt,

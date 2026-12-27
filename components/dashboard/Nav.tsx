@@ -1,7 +1,7 @@
 "use client";
 
 import { SparkButton } from "@/components/spark/SparkButton";
-import { Banknote,Cake,CalendarCog,CalendarDays,CalendarHeart,CalendarRange,ChartColumn,ChevronDown,CircleHelp,FileText,Globe,HandCoins,Handshake,HandHeart,Images,Landmark,Layers,LogOut,MapPin,Menu,MessageCircleHeart,MessageSquareText,Package,QrCode,ScanLine,Settings,ShieldCheck,Sparkles,Stamp,Sun,Users,UsersRound,Wallet,X,type LucideIcon } from "lucide-react";
+import { Banknote,Cake,CalendarCog,CalendarDays,CalendarHeart,CalendarRange,ChartColumn,ChevronDown,CircleHelp,FileText,Globe,HandCoins,Handshake,HandHeart,Images,Landmark,Layers,LogOut,MapPin,Menu,MessageCircleHeart,MessageSquareText,Package,QrCode,ScanLine,Settings,ShieldCheck,Sparkles,Stamp,Sun,Tag,Users,UsersRound,Wallet,X,type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect,useRef,useState } from "react";
@@ -33,6 +33,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       ...(READY_POSTS ? [{ href: "/app/posts", label: "Ready posts", Icon: Images }] : []),
       { href: "/app/quotes", label: "Quotes", Icon: FileText },
+      { href: "/app/price-offers", label: "Price offers", Icon: Tag },
       { href: "/app/drops", label: "Limited offers", Icon: Layers },
       { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText },
       ...(SEARCH_PITCH ? [{ href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin }] : []),

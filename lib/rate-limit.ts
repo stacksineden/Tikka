@@ -56,7 +56,12 @@ export const LIMITS = {
   // Joining someone's circle from their link (lib/circle.ts). A group on one Wi-Fi can join together.
   circle_join: [{ max: 6, seconds: 3600 }, { max: 60, seconds: 3600 }],
   // Adding a birthday from a business's link (lib/birthdays.ts), or from a booking pass.
+  booking_offers: [{ max: 10, seconds: 3600 }, { max: 200, seconds: 3600 }],
   birthday_join: [{ max: 6, seconds: 3600 }, { max: 120, seconds: 3600 }],
+  // A picture of the look, sent while booking (lib/looks-data.ts).
+  // A budget typed on a service, and sending it to the owner (lib/price-offers.ts).
+  price_offer: [{ max: 20, seconds: 3600 }, { max: 200, seconds: 3600 }],
+  look: [{ max: 10, seconds: 3600 }, { max: 200, seconds: 3600 }],
   // Buying a prepaid package on the business page (lib/packages.ts).
   package_buy: [{ max: 6, seconds: 3600 }, { max: 60, seconds: 3600 }],
   // Starting a checkout on a pay link.

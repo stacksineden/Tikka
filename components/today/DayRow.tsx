@@ -131,7 +131,10 @@ export function DayRow({
   files,
   birthday,
   onAskBirthday,
+  look,
 }: {
+  /** The picture of the look they sent when booking (LookPhoto). */
+  look?: ReactNode;
   /** Their birthday reward, not used yet, on a visit already paid for: "They got it" (lib/birthdays.ts). */
   birthday?: LoyaltyOffer;
   /** Done, and no birthday saved for them yet. */
@@ -222,6 +225,7 @@ export function DayRow({
               <Car size={12} aria-hidden="true" /> Home visit · {x.homeArea}
             </span>
           )}
+          {look}
           <span className={`text-body mt-1 font-semibold ${tone}`}>
             {x.state === "done" && <CircleCheck size={16} className="mr-1 inline align-[-3px]" aria-hidden="true" />}
             {stateLine(x)}

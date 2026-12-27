@@ -25,6 +25,8 @@ import { nextStep, planSteps, todayWat } from "@/lib/quote-parts";
 import { getBookingPackage } from "@/lib/packages-data";
 import { PassBirthday } from "@/components/birthdays/BirthdayForm";
 import { giftWords } from "@/lib/birthdays";
+import { PassOffers } from "@/components/bookings/PassOffers";
+import { passOffersAsk } from "@/lib/booking-offers";
 import { passBirthdayAsk } from "@/lib/birthdays-data";
 import { PassReview } from "@/components/bookings/PassReview";
 import { ComeBackCard } from "@/components/claim/ComeBack";
@@ -80,6 +82,8 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
   const comeBack = pass.status === "arrived" ? await getComeBack("booking", token) : null;
   // One optional question while the business gives a birthday reward and doesn't know theirs yet.
   const birthday = pass.status === "booked" || pass.status === "arrived" ? await passBirthdayAsk(token).catch(() => null) : null;
+  // Else, whether they want to hear about offers (it used to be a tick before paying). One question at a time.
+  const offers = !birthday && pass.status === "booked" ? await passOffersAsk(token).catch(() => false) : false;
   // Covered by a visit from their prepaid package: nothing to pay but the extras.
   const pack = await getBookingPackage(token);
   // The business said their free reward covers the whole visit.
@@ -294,6 +298,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
       {review && <PassReview token={token} businessName={b.name} shownAs={review.shownAs} state={review.state} review={review.review} />}
       {comeBack && <ComeBackCard c={comeBack} />}
       {birthday && !passedOn && offer?.state !== "ask" && <PassBirthday token={token} business={b.name} words={giftWords(birthday.reward)} />}
+      {offers && !passedOn && offer?.state !== "ask" && <PassOffers token={token} business={b.name} />}
 
       {number && (
         <a href={whatsappLink(number, message)} target="_blank" rel="noopener noreferrer" className="biz-btn min-h-[52px] w-full bg-ink text-surface-raised">
