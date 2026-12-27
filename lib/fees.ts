@@ -34,7 +34,7 @@ export const TIKKA_FEE_LINE = `${TIKKA_FEE_PERCENT}%, at least ₦${TIKKA_FEE_MI
 export const FEE_HEADLINE = `${TIKKA_FEE_PERCENT}% per online payment. You choose who pays it.`;
 
 /** What it means, in plain words for owners. */
-export const FEE_HOW = `Tikka's fee is ${TIKKA_FEE_LINE} on each deposit or payment link, and Paystack's fee comes out of it. You choose: your customer pays it on top, or it comes out of the payment. Nothing monthly.`;
+export const FEE_HOW = `Tikka's fee is ${TIKKA_FEE_LINE} on each deposit or payment link, and Paystack's fee comes out of it. You choose: your client pays it on top, or it comes out of the payment. Nothing monthly.`;
 
 /** Under the amount on a payment-link sheet. */
 export const FEE_SHEET_LINE = `Tikka's fee: ${TIKKA_FEE_LINE}. Who pays it is set in Get paid.`;

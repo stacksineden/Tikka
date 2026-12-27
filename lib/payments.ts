@@ -69,8 +69,8 @@ export function abandonStale(payments: Payment[], now: Date): Payment[] {
 export function paymentPlace(p: Payment): { done: string; back: { href: string; label: string } } {
   if (p.kind === "pack") return { done: "/app/settings/payments?pack=1", back: { href: "/app/settings/payments", label: "Back to Paid to Tikka" } };
   if (p.kind === "plus") return { done: "/app/plus?paid=1", back: { href: "/app/plus", label: "Back to Tikka Plus" } };
-  if (p.kind === "upgrade") return { done: `/app/drops/${p.dropId}?added=${p.extraCards ?? 0}`, back: { href: `/app/drops/${p.dropId}`, label: "Back to the drop" } };
-  return { done: `/app/drops/${p.dropId}?published=1`, back: { href: `/app/drops/${p.dropId}`, label: "Back to the drop" } };
+  if (p.kind === "upgrade") return { done: `/app/drops/${p.dropId}?added=${p.extraCards ?? 0}`, back: { href: `/app/drops/${p.dropId}`, label: "Back to the offer" } };
+  return { done: `/app/drops/${p.dropId}?published=1`, back: { href: `/app/drops/${p.dropId}`, label: "Back to the offer" } };
 }
 
 export function newReference(): string {

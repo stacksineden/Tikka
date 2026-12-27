@@ -23,7 +23,7 @@ export function checkinDue(now: Date): boolean {
 /** An appointment this long past its start and not marked is "not marked yet". */
 const LATE_MS = 30 * 60_000;
 
-const who = (b: CheckinBooking) => b.firstName.trim() || "A customer";
+const who = (b: CheckinBooking) => b.firstName.trim() || "A client";
 const what = (b: CheckinBooking) => (b.service.trim() ? `${who(b)}, ${b.service.trim()}` : who(b));
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 

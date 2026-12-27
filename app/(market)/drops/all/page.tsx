@@ -5,12 +5,12 @@ import { getMarketplaceDrops } from "@/lib/data";
 import { cityLabel } from "@/lib/market";
 import { gridFilters } from "@/lib/market-server";
 
-export const metadata: Metadata = { title: "All drops" };
+export const metadata: Metadata = { title: "All offers" };
 
 async function All({ searchParams }: { searchParams: PageProps<"/drops/all">["searchParams"] }) {
   const [drops, sp] = await Promise.all([getMarketplaceDrops(), searchParams]);
   const f = await gridFilters(sp);
-  return <MarketGrid drops={drops} filters={f} now={new Date()} heading={f.city && f.city !== "all" ? `Drops in ${f.city === "other" ? "other cities" : cityLabel(f.city)}` : "Drops across Nigeria"} />;
+  return <MarketGrid drops={drops} filters={f} now={new Date()} heading={f.city && f.city !== "all" ? `Limited offers in ${f.city === "other" ? "other cities" : cityLabel(f.city)}` : "Limited offers across Nigeria"} />;
 }
 
 export default function Page(props: PageProps<"/drops/all">) {

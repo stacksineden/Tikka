@@ -514,7 +514,7 @@ export function BookingFlow({
                 </span>
                 <h2 className="biz-serif text-[28px] leading-[1.1]">{step === "review" && price.depositNaira === 0 ? "Check and book" : step === "review" && allNow ? "Check and pay" : TITLES[step](svc)}</h2>
                 {tikka && <p className="text-label mt-1">For your Tikka: {tikka.reward}</p>}
-                {pack && <p className="text-label mt-1">Hi {pack.name.trim().split(/\s+/)[0]}, this visit is from your package. Use it by {untilDay(pack.until)}.</p>}
+                {pack && <p className="text-label mt-1">Hi {pack.name.trim().split(/\s+/)[0]}, this is one of your prepaid visits. Use it by {untilDay(pack.until)}.</p>}
               </div>
             )}
 
@@ -836,7 +836,7 @@ export function BookingFlow({
                     <Line key={l.label} label={l.label} value={naira(l.naira)} mono />
                   ))}
                   {home && agree && <Line label="Travel" value="Agreed with you on WhatsApp" />}
-                  {covered && <Line label="Paid with your package" value={`−${naira(price.totalNaira - extraNaira)}`} mono />}
+                  {covered && <Line label="Prepaid visit, already paid" value={`−${naira(price.totalNaira - extraNaira)}`} mono />}
                   <div className="mt-1 border-t border-line">
                     <Line label={covered ? "To pay on the day" : home && agree ? "Total, before travel" : "Total"} value={naira(covered ? extraNaira : price.totalNaira)} mono strong />
                   </div>
@@ -871,7 +871,7 @@ export function BookingFlow({
                 )}
                 {covered ? (
                   <p className="text-body rounded-md bg-success-soft px-4 py-3">
-                    <b>{extraNaira > 0 ? "Your package covers this visit." : "You've already paid for this visit."}</b>{" "}
+                    <b>{extraNaira > 0 ? "This visit is already paid for." : "You've already paid for this visit."}</b>{" "}
                     {extraNaira > 0 ? `Only ${naira(extraNaira)}${home && agree ? " plus the travel you agree" : ""} is left to pay on the day.` : home && agree ? "Only the travel you agree is left to pay." : "Nothing to pay now or on the day."}
                   </p>
                 ) : price.depositNaira > 0 ? (
@@ -989,7 +989,7 @@ export function BookingFlow({
                   </>
                 ) : covered ? (
                   <>
-                    <span className="text-caption block text-ink-muted">{extraNaira > 0 ? "On the day" : "Your package"}</span>
+                    <span className="text-caption block text-ink-muted">{extraNaira > 0 ? "On the day" : "Your prepaid visits"}</span>
                     <b className={`block text-lg ${extraNaira > 0 ? "text-code" : ""}`}>{extraNaira > 0 ? naira(extraNaira) : "Paid"}</b>
                   </>
                 ) : (

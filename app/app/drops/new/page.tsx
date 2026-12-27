@@ -13,14 +13,14 @@ import { templateCategory } from "@/lib/templates";
 import { getLoyalty, loyaltyLive } from "@/lib/loyalty-data";
 import { LoadingGrid } from "@/components/ui/Loading";
 
-export const metadata: Metadata = { title: "Create a drop" };
+export const metadata: Metadata = { title: "Create a limited offer" };
 
 async function Builder({ searchParams }: { searchParams: PageProps<"/app/drops/new">["searchParams"] }) {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in?next=/app/drops/new");
   if (user.role !== "owner") redirect("/app/redeem");
   const business = await getBusiness(user);
-  if (!business) redirect("/app/setup");
+  if (!business) redirect("/app/start");
 
   const sp = await searchParams;
   const draftId = typeof sp.draft === "string" ? sp.draft : undefined;

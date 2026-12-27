@@ -50,7 +50,7 @@ export interface DropReport {
   feeLabel: string;
   /** (estimated reward cost + fee) ÷ customers; per new customer for new-customer drops. */
   costPerCustomerKobo: number | null;
-  costPerLabel: "per customer" | "per new customer";
+  costPerLabel: "per client" | "per new client";
   /** Customers who paid something on top of their reward. */
   spentBeyondReward: number;
   /** Next-visit Tikkas redeemed. */
@@ -72,10 +72,10 @@ export function rewardCost(r: ReportClaim["reward"], billKobo = 0): { kobo: numb
 }
 
 const FEE_LABEL: Record<Exclude<DropFee["kind"], "paid">, string> = {
-  free: "Free drop",
+  free: "Free offer",
   pack: "Season pack",
-  earned: "Free (the drop you earned)",
-  gift: "Free (a drop from Tikka)",
+  earned: "Free (the offer you earned)",
+  gift: "Free (an offer from Tikka)",
   plus: "With Tikka Plus",
 };
 
@@ -101,10 +101,10 @@ export function dropReport(drop: { goal?: Goal; validWeekdays?: number[] | null 
   const recorded = `${naira(brought / 100)} recorded`;
   const headline =
     drop.goal === "bring_back"
-      ? `${count(customers)} customer${customers === 1 ? "" : "s"} came back · ${recorded}`
+      ? `${count(customers)} client${customers === 1 ? "" : "s"} came back · ${recorded}`
       : drop.goal === "quiet_days"
-        ? `${count(customers)} customer${customers === 1 ? "" : "s"} on ${drop.validWeekdays?.length ? validDaysLabel(drop.validWeekdays).replace(/^Valid | only$/g, "") : "your quiet days"} · ${recorded}`
-        : `${count(newCustomers)} new customer${newCustomers === 1 ? "" : "s"} · ${recorded}`;
+        ? `${count(customers)} client${customers === 1 ? "" : "s"} on ${drop.validWeekdays?.length ? validDaysLabel(drop.validWeekdays).replace(/^Valid | only$/g, "") : "your quiet days"} · ${recorded}`
+        : `${count(newCustomers)} new client${newCustomers === 1 ? "" : "s"} · ${recorded}`;
   return {
     headline,
     customers,
@@ -121,7 +121,7 @@ export function dropReport(drop: { goal?: Goal; validWeekdays?: number[] | null 
     feeKobo,
     feeLabel: fee.kind === "paid" ? naira(fee.amountKobo / 100) : FEE_LABEL[fee.kind],
     costPerCustomerKobo: base > 0 ? Math.round((cost + feeKobo) / base) : null,
-    costPerLabel: perNew ? "per new customer" : "per customer",
+    costPerLabel: perNew ? "per new client" : "per client",
     spentBeyondReward: used.filter((c) => (c.billKobo ?? 0) > 0).length,
     cameBack: claims.filter((c) => c.kind === "bounce_back" && c.redeemed).length,
   };

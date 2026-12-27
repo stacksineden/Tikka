@@ -94,7 +94,7 @@ export async function dbDrops(now: Date, rebuild: (d: Drop) => DropDraft): Promi
 /** Saves a draft (creating it on first save) and returns its id. Drafts get a placeholder address until they publish. */
 export async function dbSaveDraft(draft: DropDraft, now: Date, slug?: string): Promise<string> {
   const { sb, businessId } = await mine();
-  if (!businessId) throw new DropSaveError("Set up your card before creating a drop.");
+  if (!businessId) throw new DropSaveError("Set up your card before creating an offer.");
   const existing = draft.id && /^[0-9a-f-]{36}$/i.test(draft.id) ? draft.id : null;
   let placeholder = slug;
   if (!placeholder && existing) {
@@ -104,9 +104,9 @@ export async function dbSaveDraft(draft: DropDraft, now: Date, slug?: string): P
   placeholder ??= `draft-${randomBytes(4).toString("hex")}`;
   const { data, error } = await sb.rpc("save_drop_draft", { p_business: businessId, p_drop: existing, p_draft: draftTo(draft, now, placeholder) });
   if (error) {
-    if (error.code === "23505") throw new DropSaveError("You already have a drop at that address. Change the name a little.");
-    if (error.code === "23514") throw new DropSaveError("Some of this drop's details aren't allowed. Check the dates and the number of Tikkas.");
-    throw new DropSaveError("We couldn't save your drop. Try again.");
+    if (error.code === "23505") throw new DropSaveError("You already have an offer at that address. Change the name a little.");
+    if (error.code === "23514") throw new DropSaveError("Some of this offer's details aren't allowed. Check the dates and the number of Tikkas.");
+    throw new DropSaveError("We couldn't save your offer. Try again.");
   }
   return data as string;
 }
@@ -125,12 +125,12 @@ export type DbPublishResult =
  */
 export async function dbPublish(draft: DropDraft, now: Date): Promise<DbPublishResult> {
   const { sb, businessId } = await mine();
-  if (!businessId) throw new DropSaveError("Set up your card before creating a drop.");
+  if (!businessId) throw new DropSaveError("Set up your card before creating an offer.");
   const { data: others } = await sb.from("drops").select("id, slug").eq("business_id", businessId);
   const taken = new Set((others ?? []).filter((o) => o.id !== draft.id).map((o) => o.slug));
   const id = await dbSaveDraft(draft, now, dropSlug(draft.name, taken));
   const { data, error } = await sb.rpc("publish_drop", { p_drop: id });
-  if (error) throw new DropSaveError("We couldn't publish your drop. Try again.");
+  if (error) throw new DropSaveError("We couldn't publish your offer. Try again.");
   const r = data as { kind: string; problem?: string; payment_id?: string; max?: number };
   if (r.kind === "published") return { kind: "published", id };
   if (r.kind === "payment") return { kind: "payment", id, paymentId: r.payment_id! };
@@ -162,18 +162,18 @@ export async function dbExtend(dropId: string, endsAtIso: string): Promise<strin
   const r = data as { kind: string; problem?: string };
   if (r.kind === "extended") return null;
   return r.problem === "too_long"
-    ? "A drop can run for up to 30 days from its start."
+    ? "An offer can run for up to 30 days from its start."
     : r.problem === "overlaps_next"
-      ? "That runs into your next scheduled drop. Pick an earlier end."
+      ? "That runs into your next scheduled offer. Pick an earlier end."
       : r.problem === "ended"
         ? "Pick a time in the future."
-        : "This drop isn't running.";
+        : "This offer isn't running.";
 }
 
 export async function dbEndEarly(dropId: string): Promise<void> {
   const sb = await createClient();
   const { error } = await sb.rpc("end_drop_early", { p_drop: dropId });
-  if (error) throw new DropSaveError("We couldn't end the drop. Try again.");
+  if (error) throw new DropSaveError("We couldn't end the offer. Try again.");
 }
 
 /* ------------------------------------------------------------ money */

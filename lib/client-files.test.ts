@@ -33,7 +33,7 @@ describe("sending files", () => {
     expect(fit.map((x) => x.bytes)).toEqual([3e9, 1e6]);
     expect(left).toBe(1);
   });
-  it("tells the customer the last day, link last", () => {
+  it("tells the client the last day, link last", () => {
     expect(deliveryMessage(d, "Imole Studio", "L")).toBe("Hi Bimpe, it's Imole Studio. Your photos and video are ready! Please save them to your phone now. The link only works until Friday 8 January, then the files are deleted. L");
     expect(changedMessage(d, "Imole Studio", "L")).toBe("Hi Bimpe, it's Imole Studio. I've updated your link. Please open it again and save your photos and video to your phone now. It only works until Friday 8 January, then the files are deleted. L");
     expect(endingMessage({ ...d, files: [f("video")] }, "Imole Studio", "L")).toContain("lose it. L");

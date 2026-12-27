@@ -50,10 +50,10 @@ describe("people", () => {
   });
   it("says it in one line", () => {
     const p = (customers: number, newCustomers: number) => peopleLine({ customers, newCustomers, returning: 0, visits: customers });
-    expect(p(14, 5)).toBe("14 customers came in, 5 of them new");
-    expect(p(3, 0)).toBe("3 customers came in");
-    expect(p(1, 1)).toBe("1 new customer came in");
-    expect(p(2, 2)).toBe("2 customers came in, all of them new");
+    expect(p(14, 5)).toBe("14 clients came in, 5 of them new");
+    expect(p(3, 0)).toBe("3 clients came in");
+    expect(p(1, 1)).toBe("1 new client came in");
+    expect(p(2, 2)).toBe("2 clients came in, all of them new");
     expect(p(0, 0)).toBeNull();
   });
 });

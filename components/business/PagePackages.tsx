@@ -58,7 +58,7 @@ function Offer({ o }: { o: PageOffer }) {
         </p>
       </div>
       <button type="button" data-package={o.id} className="btn min-h-12 w-full rounded-pill bg-(--bf-acc)! px-5! text-[15px]! font-semibold! text-(--bf-on-acc)!">
-        Get this package<span className="sr-only">: {visitsWord(o.visits)}, {packageService(o)}</span>
+        Get these visits<span className="sr-only">: {visitsWord(o.visits)}, {packageService(o)}</span>
       </button>
     </li>
   );

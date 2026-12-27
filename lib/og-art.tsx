@@ -172,7 +172,7 @@ function Wrapper({ b, drop, s }: { b: Business; drop: PublicDrop; s: number }) {
             background: alpha(on, 0.12),
           }}
         >
-          <div style={{ display: "flex", fontSize: 11 * s, fontWeight: 800, color: alpha(on, 0.8), ...mono, letterSpacing: 2 * s }}>Inside this drop</div>
+          <div style={{ display: "flex", fontSize: 11 * s, fontWeight: 800, color: alpha(on, 0.8), ...mono, letterSpacing: 2 * s }}>Inside this offer</div>
           {lines.map((it) => (
             <div key={it.tier + it.reward} style={{ display: "flex", alignItems: "center", gap: 9 * s, fontSize: 16 * s, fontWeight: 800 }}>
               <div style={{ display: "flex", width: 10 * s, height: 10 * s, borderRadius: 10 * s, background: DOT[it.tier], flexShrink: 0 }} />

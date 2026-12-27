@@ -43,7 +43,7 @@ export async function dbSetSpent(businessId: string, target: { claimId: string }
     p_claim: "claimId" in target ? target.claimId : null,
     p_code: "code" in target ? target.code : null,
   });
-  if (error) throw new Error("Only the owner can change what a customer spent.");
+  if (error) throw new Error("Only the owner can change what a client spent.");
   return (data ?? { kind: "unknown" }) as Record<string, unknown>;
 }
 

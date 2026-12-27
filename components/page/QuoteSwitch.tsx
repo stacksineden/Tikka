@@ -20,7 +20,7 @@ export function QuoteSwitch({ on, onChange }: { on: boolean; onChange: (v: boole
       </span>
       <span className="min-w-0">
         <b className="block text-[15px]">I send a quote for this</b>
-        <span className="text-caption block text-ink-muted">For jobs you price after talking, like a wedding. Customers tap Get a quote and you send the price on WhatsApp.</span>
+        <span className="text-caption block text-ink-muted">For jobs you price after talking, like a wedding. Clients tap Get a quote and you send the price on WhatsApp.</span>
       </span>
     </button>
   );

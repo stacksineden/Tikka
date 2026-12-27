@@ -165,7 +165,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     const key = phoneKey(phone) ?? nameKey(name);
     let c = map.get(key);
     if (!c) {
-      c = { key, name: name.trim() || "Customer", phone: phoneKey(phone) ?? undefined, visits: 0, spentKobo: 0, owedKobo: 0, noShows: 0, sources: [], joined: "walk_in", history: [], note: input.notes[key] ?? {} };
+      c = { key, name: name.trim() || "Client", phone: phoneKey(phone) ?? undefined, visits: 0, spentKobo: 0, owedKobo: 0, noShows: 0, sources: [], joined: "walk_in", history: [], note: input.notes[key] ?? {} };
       map.set(key, c);
       firstAt.set(key, at);
     } else if (name.trim() && at < (firstAt.get(key) ?? "")) {
@@ -216,7 +216,7 @@ export function buildClients(input: { bookings: Booking[]; sales: Sale[]; claims
     const owed = owedOf(s);
     // Bought a prepaid package: money now, and each visit counts on the day they use it.
     if (s.packageId) {
-      c.history.push({ at: s.at, kind: "sale", title: s.item, paidKobo: paid, owedKobo: owed, status: "paid", methods: [...new Set(s.payments.map((p) => p.method))], saleId: s.id, sale: { totalKobo: s.totalKobo, paidKobo: paid, item: s.item }, towards: { bookingId: "", at: s.at, title: "their package" }, pkg: "bought" });
+      c.history.push({ at: s.at, kind: "sale", title: s.item, paidKobo: paid, owedKobo: owed, status: "paid", methods: [...new Set(s.payments.map((p) => p.method))], saleId: s.id, sale: { totalKobo: s.totalKobo, paidKobo: paid, item: s.item }, towards: { bookingId: "", at: s.at, title: "their prepaid visits" }, pkg: "bought" });
       c.spentKobo += paid;
       c.owedKobo += owed;
       continue;

@@ -58,7 +58,7 @@ export function sections(drops: MarketDrop[], now: Date): Section[] {
     { id: "ending", title: "Ending soon", drops: live.filter((d) => new Date(d.endsAt).getTime() - t < 24 * HOUR).sort((a, b) => a.endsAt.localeCompare(b.endsAt)) },
     { id: "most", title: "Most claimed today", drops: live.filter((d) => d.claims24h > 0).sort((a, b) => b.claims24h - a.claims24h) },
     { id: "legendary", title: "Legendary inside", drops: live.filter((d) => d.legendaryLeft > 0).sort((a, b) => b.legendaryLeft - a.legendaryLeft) },
-    { id: "new", title: "New drops", drops: live.filter((d) => t - new Date(d.publishedAt).getTime() < 3 * 24 * HOUR).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)) },
+    { id: "new", title: "New offers", drops: live.filter((d) => t - new Date(d.publishedAt).getTime() < 3 * 24 * HOUR).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)) },
     { id: "soon", title: "Coming soon", drops: drops.filter((d) => d.status === "scheduled").sort((a, b) => a.startsAt.localeCompare(b.startsAt)) },
   ];
   return rows.filter((r) => r.drops.length >= MIN_IN_SECTION).map((r) => ({ ...r, drops: r.drops.slice(0, ROW_SIZE) }));

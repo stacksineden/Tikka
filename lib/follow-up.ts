@@ -39,6 +39,40 @@ export const FOLLOW_UP_KINDS: { id: FollowUpKind; label: string }[] = [
 ];
 export const kindLabel = (k: FollowUpKind) => FOLLOW_UP_KINDS.find((x) => x.id === k)!.label;
 
+/**
+ * Why they're on the list, in one short line an owner reads at a glance (27 Dec 2026: the screen had a
+ * heading and a paragraph for each reason, and owners couldn't tell what it was for).
+ */
+export function plainWhy(x: Pick<FollowUp, "kind" | "why">): string {
+  const [head = "", tail = ""] = x.why.split(" · ");
+  switch (x.kind) {
+    case "started":
+      return `Wanted ${lower(head.replace(/^Wanted /, ""))}, didn't finish booking`;
+    case "claimed":
+      return "Took your offer today";
+    case "expiring":
+      return "Their reward ends tomorrow";
+    case "review":
+      return `Came in${tail ? ` ${tail}` : ""}. Ask for a review`;
+    case "aftercare":
+      return `Came in${tail ? ` ${tail}` : ""}. Send care tips`;
+    case "birthday":
+      return `Birthday: ${head}`;
+    case "unused":
+      return "Took your offer, hasn't come in yet";
+    case "friend":
+      return "Sent you a friend. Say thank you";
+    case "next_visit":
+      return "Has a reward to use";
+    case "due":
+      return `Due for ${lower(head)} again`;
+    case "card":
+      return "Hasn't got their loyalty card yet";
+    case "back":
+      return head;
+  }
+}
+
 /** Due back stays on the list this long after they're due; after that, "Haven't been back" takes over. */
 export const DUE_WINDOW_DAYS = 21;
 /** A next-visit reward gets a nudge a week after it's given, or in its last week. */
@@ -400,7 +434,7 @@ export function followUpNudgeText(a: { day: string; names: string[] }): { title:
   const n = names.length;
   const who = n === 1 ? names[0] : n === 2 ? `${names[0]} and ${names[1]}` : n === 3 ? `${names[0]}, ${names[1]} and ${names[2]}` : `${names[0]}, ${names[1]} and ${n - 2} more`;
   return {
-    title: `Follow up: ${n} ${n === 1 ? "message" : "messages"} to send`,
+    title: `Who to message: ${n} ${n === 1 ? "message" : "messages"} to send`,
     body: `${who} ${n === 1 ? "is" : "are"} waiting to hear from you. Tap to send from your WhatsApp.`,
     url: "/app/follow-up",
     tag: `follow-up-${a.day}`,

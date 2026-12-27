@@ -115,7 +115,7 @@ export function TeamFields({
         <>
           <dl className="text-body grid gap-1.5 rounded-card bg-surface-sunken px-4 py-3">
             <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-label">{who || "Your customer"} pays</dt>
+              <dt className="text-label">{who || "Your client"} pays</dt>
               <dd className="text-[20px] font-bold">{naira(totalKobo / 100)}</dd>
             </div>
             <div className="flex justify-between gap-3">
@@ -131,7 +131,7 @@ export function TeamFields({
           <label className="flex min-h-11 items-start gap-3">
             <input type="checkbox" className="mt-1 size-5 shrink-0 accent-brand" checked={showTeam} onChange={(e) => onShowTeam(e.target.checked)} />
             <span className="text-body">
-              Show {who || "your customer"} everyone&apos;s names
+              Show {who || "your client"} everyone&apos;s names
               <span className="text-caption block text-ink-muted">Like &ldquo;{picks[0].does} by {picks[0].name}&rdquo;. Never what they get.</span>
             </span>
           </label>

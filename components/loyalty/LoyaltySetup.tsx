@@ -150,7 +150,7 @@ export function RewardField({
             value={value.text}
             maxLength={40}
             onChange={(e) => onChange({ ...value, text: e.target.value })}
-            placeholder="e.g. Free photoshoot"
+            placeholder="e.g. Free touch-up"
             autoComplete="off"
           />
           <span className="text-caption text-ink-muted">
@@ -244,8 +244,8 @@ export function LoyaltySetup({
             </div>
             <p className="text-caption text-ink-muted">
               {SUGGESTED_SIZES.includes(size)
-                ? "4 to 6 suits most businesses: customers reach a reward while it still feels close."
-                : `Most customers come every 4 to 6 weeks, so ${size} visits can take most of a year. 4 to 6 keeps the reward in sight.`}
+                ? "4 to 6 suits most businesses: clients reach a reward while it still feels close."
+                : `Most clients come every 4 to 6 weeks, so ${size} visits can take most of a year. 4 to 6 keeps the reward in sight.`}
             </p>
           </fieldset>
           <RewardField
@@ -266,7 +266,7 @@ export function LoyaltySetup({
           />
           {halfStepsDown(halfR, fullR, typicalKobo) && (
             <p role="alert" className="text-body rounded-md bg-gold-soft px-4 py-3">
-              Your halfway reward is worth as much as the full card, or more. Make the full card the bigger one, so customers have a reason to keep coming.
+              Your halfway reward is worth as much as the full card, or more. Make the full card the bigger one, so clients have a reason to keep coming.
             </p>
           )}
           <div className="grid gap-1.5">
@@ -316,14 +316,14 @@ export function LoyaltySetup({
           </button>
           {initial && (
             <p className="text-caption text-ink-muted">
-              Changes apply from each customer&apos;s next visit. Rewards
+              Changes apply from each client&apos;s next visit. Rewards
               already waiting are kept.
             </p>
           )}
         </div>
         <div className="grid gap-2 @3xl:sticky @3xl:top-6">
           <span className="text-label text-ink-muted">
-            What your customers see
+            What your clients see
           </span>
           {fullR ? (
             <LoyaltyCard

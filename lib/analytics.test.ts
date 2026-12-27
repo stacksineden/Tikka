@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { scrubProps, scrubText, scrubUrl } from "./analytics";
 
 describe("analytics never sends anything personal", () => {
-  it("cleans customer keys, numbers, tokens and query strings out of URLs", () => {
+  it("cleans client keys, numbers, tokens and query strings out of URLs", () => {
     expect(scrubUrl("https://usetikka.com/app/leads/%2B2348031110001")).toBe("https://usetikka.com/app/leads/:customer");
     expect(scrubUrl("/app/leads/name%3Aada%20obi")).toBe("/app/leads/:customer");
     expect(scrubUrl("/app/bookings?for=%2B2348031110001&edit=1")).toBe("/app/bookings");

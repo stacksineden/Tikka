@@ -77,14 +77,14 @@ export function PassChange({ token, slug, minutes, gap = 0, eventDay, startsAt, 
             <CalendarX size={22} className="text-danger" aria-hidden="true" />
             <span>
               <b className="block">Cancel my booking</b>
-              <span className="text-caption text-ink-muted">{depositKobo ? `The ${naira(depositKobo)} deposit isn't refunded` : "Your time goes back to other customers"}</span>
+              <span className="text-caption text-ink-muted">{depositKobo ? `The ${naira(depositKobo)} deposit isn't refunded` : "Your time goes back to other clients"}</span>
             </span>
           </button>
         </Sheet>
       )}
       {open === "cancel" && (
         <Sheet title="Cancel this booking?" onClose={() => setOpen(null)}>
-          <p className="text-body">{depositKobo ? `The ${naira(depositKobo)} deposit isn't refunded, as the booking rules say.` : "The time goes back to other customers."}</p>
+          <p className="text-body">{depositKobo ? `The ${naira(depositKobo)} deposit isn't refunded, as the booking rules say.` : "The time goes back to other clients."}</p>
           {error && <p role="alert" className="text-body text-danger">{error}</p>}
           <button type="button" className="btn btn-lg w-full rounded-pill bg-danger text-on-danger hover:bg-danger" disabled={busy} onClick={() => send({ kind: "cancel" })}>
             {busy && <Loader2 className="animate-spin" aria-hidden="true" />} Yes, cancel it

@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Tikka",
     short_name: "Tikka",
-    description: "Your Tikka dashboard: today, bookings, customers and money.",
+    description: "Your Tikka dashboard: today, bookings, clients and money.",
     // The logo page (scripts/make-splash.mjs), which goes on to /app: never a white screen while the
     // dashboard loads. `id` stays what it was, so phones know it's the same app.
     id: "/app",

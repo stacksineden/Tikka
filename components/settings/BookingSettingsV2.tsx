@@ -94,7 +94,7 @@ export function BookingSettingsV2({ d }: { d: BookingSettingsData }) {
       <button type="button" onClick={() => save({ kind: "open", enabled: !d.enabled }, false)} disabled={pending} className="flex min-h-16 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 text-left">
         <Power size={20} className={d.enabled ? "text-success" : "text-ink-muted"} aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <b className="block">{d.enabled ? "Customers can book on your page" : "Bookings are paused"}</b>
+          <b className="block">{d.enabled ? "Clients can book on your page" : "Bookings are paused"}</b>
           <span className="text-caption text-ink-muted">{d.enabled ? "Tap to pause, for a holiday or a busy week." : "Tap to open bookings again."}</span>
         </span>
         <span className={`relative inline-block h-7 w-11.5 shrink-0 rounded-pill ${d.enabled ? "bg-success" : "bg-line-strong"}`} aria-hidden="true">
@@ -104,10 +104,10 @@ export function BookingSettingsV2({ d }: { d: BookingSettingsData }) {
 
       <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface-raised">
         <SettingRow icon={Clock} title="Opening hours" value={`Mon–Fri ${dayText(d.hours.weekdays)} · Sat ${dayText(d.hours.saturday)} · Sun ${dayText(d.hours.sunday)}`} onClick={() => setOpen("hours")} />
-        <SettingRow icon={Users} title="Customers at the same time" value={d.capacity === 1 ? "1: just you" : `${d.capacity} at once`} onClick={() => setOpen("capacity")} />
+        <SettingRow icon={Users} title="Clients at the same time" value={d.capacity === 1 ? "1: just you" : `${d.capacity} at once`} onClick={() => setOpen("capacity")} />
         <SettingRow icon={CalendarClock} title="How soon and how far ahead" value={`${NOTICE.find(([m]) => m === d.noticeMinutes)?.[1] ?? `${d.noticeMinutes} min before`} · up to ${AHEAD.find(([n]) => n === d.aheadDays)?.[1] ?? `${d.aheadDays} days`} ahead`} onClick={() => setOpen("timing")} />
         <SettingRow icon={Timer} title="Time between bookings" value={gapText(d)} onClick={() => setOpen("gap")} />
-        <SettingRow icon={Car} title="Where you work" value={d.workPlace === "shop" ? "Customers come to you" : `${d.workPlace === "home" ? "You go to customers" : "Both"} · ${naira(d.travelFee)} in ${d.place.city}${d.travelZones.state !== null ? `, ${naira(d.travelZones.state)} further out` : ""}${d.travelZones.far || d.travelZones.abroad ? ", far trips agreed" : ""}`} onClick={() => setOpen("place")} />
+        <SettingRow icon={Car} title="Where you work" value={d.workPlace === "shop" ? "Clients come to you" : `${d.workPlace === "home" ? "You go to clients" : "Both"} · ${naira(d.travelFee)} in ${d.place.city}${d.travelZones.state !== null ? `, ${naira(d.travelZones.state)} further out` : ""}${d.travelZones.far || d.travelZones.abroad ? ", far trips agreed" : ""}`} onClick={() => setOpen("place")} />
         <SettingRow icon={MessageCircleQuestion} title="Questions when booking" value={asked ? `Asked on ${asked} ${asked === 1 ? "service" : "services"}` : "None yet, e.g. “Any allergies?”"} onClick={() => setOpen("questions")} />
       </ul>
 
@@ -133,13 +133,13 @@ export function BookingSettingsV2({ d }: { d: BookingSettingsData }) {
             />
           )}
           {d.feePayer && d.deposit.mode !== "off" && (
-            <SettingRow icon={Wallet} title="Who pays the fee" value={d.feePayer === "customer" ? "Your customer, on top of the deposit" : "You: it comes out of the deposit"} onClick={() => router.push("/app/settings/get-paid")} />
+            <SettingRow icon={Wallet} title="Who pays the fee" value={d.feePayer === "customer" ? "Your client, on top of the deposit" : "You: it comes out of the deposit"} onClick={() => router.push("/app/settings/get-paid")} />
           )}
-          <SettingRow icon={ScrollText} title="Booking rules" value={d.rules.length ? `${d.rules.length} rules customers see before they pay` : "No rules yet"} onClick={() => setOpen("rules")} />
+          <SettingRow icon={ScrollText} title="Booking rules" value={d.rules.length ? `${d.rules.length} rules clients see before they pay` : "No rules yet"} onClick={() => setOpen("rules")} />
           <SettingRow icon={UserX} title="Missed bookings" value={noShow.on ? `${noShowRuleText(noShow.limit)}${d.depositsLive === false ? " · starts once Get paid is approved" : ""}` : "Off: everyone pays the usual deposit"} onClick={() => setOpen("noshow")} />
         </ul>
         <p className="text-caption px-1 text-ink-muted">
-          Always on: customers can move a booking from their pass with 24 hours&apos; notice and keep their deposit. If they cancel, the deposit isn&apos;t refunded.{" "}
+          Always on: clients can move a booking from their pass with 24 hours&apos; notice and keep their deposit. If they cancel, the deposit isn&apos;t refunded.{" "}
           <Link href="/help/no-show-protection" className="font-semibold underline">
             How it works
           </Link>
@@ -192,7 +192,7 @@ function HoursSheet({ initial, pending, error, onSave, onClose }: { initial: Ope
   const [h, setH] = useState(initial);
   return (
     <Sheet title="Opening hours" onClose={onClose}>
-      <p className="text-body text-ink-muted">Customers can only book inside these times.</p>
+      <p className="text-body text-ink-muted">Clients can only book inside these times.</p>
       {(
         [
           ["weekdays", "Monday to Friday"],
@@ -225,8 +225,8 @@ function HoursSheet({ initial, pending, error, onSave, onClose }: { initial: Ope
 function CapacitySheet({ initial, pending, onSave, onClose }: { initial: number; pending: boolean; onSave: (n: number) => void; onClose: () => void }) {
   const [n, setN] = useState(initial);
   return (
-    <Sheet title="Customers at the same time" onClose={onClose}>
-      <p className="text-body text-ink-muted">If you have helpers or more than one chair, more customers can book the same time.</p>
+    <Sheet title="Clients at the same time" onClose={onClose}>
+      <p className="text-body text-ink-muted">If you have helpers or more than one chair, more clients can book the same time.</p>
       <div className="flex items-center justify-center gap-5 py-2">
         <button type="button" className="grid size-14 place-items-center rounded-pill border border-line-strong text-2xl" aria-label="Fewer" onClick={() => setN(Math.max(1, n - 1))}>
           −
@@ -282,10 +282,10 @@ function PlaceSheet({ d, pending, onSave, onClose }: { d: BookingSettingsData; p
     <Sheet title="Where you work" onClose={onClose}>
       <div className="flex flex-wrap gap-2">
         <Chip on={wp === "shop"} onClick={() => setWp("shop")}>
-          Customers come to me
+          Clients come to me
         </Chip>
         <Chip on={wp === "home"} onClick={() => setWp("home")}>
-          I go to customers
+          I go to clients
         </Chip>
         <Chip on={wp === "both"} onClick={() => setWp("both")}>
           Both
@@ -305,11 +305,11 @@ function DepositSheet({ d, pending, onSave, onClose }: { d: BookingSettingsData;
   return (
     <Sheet title={d.events ? "Deposit for appointments" : "Deposit"} onClose={onClose}>
       <p className="text-body text-ink-muted">
-        Customers pay it when they book. {d.events ? `It covers ${namesLine((d.appointments ?? []).map((x) => x.name))}; weddings and events have their own.` : "It's the same for all your services."} If they don&apos;t come, you keep it.
+        Clients pay it when they book. {d.events ? `It covers ${namesLine((d.appointments ?? []).map((x) => x.name))}; weddings and events have their own.` : "It's the same for all your services."} If they don&apos;t come, you keep it.
       </p>
       {d.depositsLive === false && (
         <p className="text-body rounded-md bg-gold-soft px-4 py-3">
-          Customers start paying deposits once your ID and bank account are approved.{" "}
+          Clients start paying deposits once your ID and bank account are approved.{" "}
           <Link href="/app/settings/get-paid" className="font-semibold underline">
             Open Get paid
           </Link>
@@ -358,7 +358,7 @@ function DepositSheet({ d, pending, onSave, onClose }: { d: BookingSettingsData;
               <p className="text-caption rounded-md bg-surface-sunken px-3 py-2">
                 {(() => {
                   const dep = mode === "fixed" ? Math.min(amount, d.sample.price) : depositOn(d.sample.price, { mode: "percent", percent: Math.max(MIN_DEPOSIT_PERCENT, percent) });
-                  return `${d.sample.name} (${naira(d.sample.price)}): customers pay ${naira(dep)} now and ${naira(counts ? d.sample.price - dep : d.sample.price)} on the day${counts ? "." : `, ${naira(d.sample.price + dep)} in all.`}`;
+                  return `${d.sample.name} (${naira(d.sample.price)}): clients pay ${naira(dep)} now and ${naira(counts ? d.sample.price - dep : d.sample.price)} on the day${counts ? "." : `, ${naira(d.sample.price + dep)} in all.`}`;
                 })()}
               </p>
             )}
@@ -380,7 +380,7 @@ function EventDepositSheet({ events, appointments, pending, onSave, onClose }: {
   return (
     <Sheet title={both ? "Deposit for weddings and events" : "Deposit"} onClose={onClose}>
       <p className="text-body text-ink-muted">
-        Customers pay it when they book.{" "}
+        Clients pay it when they book.{" "}
         {both ? `It covers ${namesLine(events.services.map((x) => x.name))}: usually more, because it takes the whole day.` : "It's the same for all your services."} If they don&apos;t come, you keep it.
       </p>
       <div className="flex flex-wrap gap-2">
@@ -432,7 +432,7 @@ function NoShowSheet({ initial, pending, error, onSave, onClose }: { initial: No
           </div>
         </div>
       )}
-      <p className="text-caption text-ink-muted">You can forgive someone from their page in Customers, and they pay the usual deposit again.</p>
+      <p className="text-caption text-ink-muted">You can forgive someone from their page in Clients, and they pay the usual deposit again.</p>
       {error && <p role="alert" className="text-body text-danger">{error}</p>}
       <SaveButton pending={pending} onClick={() => onSave({ on, limit })} />
     </Sheet>
@@ -443,7 +443,7 @@ function RulesSheet({ initial, pending, onSave, onClose }: { initial: string[]; 
   const [rules, setRules] = useState(initial.length ? initial : [""]);
   return (
     <Sheet title="Booking rules" onClose={onClose}>
-      <p className="text-body text-ink-muted">Customers see these before they pay. Tap a line to change it.</p>
+      <p className="text-body text-ink-muted">Clients see these before they pay. Tap a line to change it.</p>
       <div className="divide-y divide-line rounded-card border border-line bg-surface-raised">
         {rules.map((r, i) => (
           <div key={i} className="flex items-start gap-2 px-4 py-3">
@@ -494,7 +494,7 @@ function QuestionsSheet({ services, pending, onSave, onClose }: { services: Book
     );
   return (
     <Sheet title={svc.name} onClose={onClose}>
-      <p className="text-body text-ink-muted">Customers answer these when they book {svc.name.toLowerCase()}.</p>
+      <p className="text-body text-ink-muted">Clients answer these when they book {svc.name.toLowerCase()}.</p>
       {qs.map((q, i) => (
         <div key={i} className="flex items-center gap-2">
           <input aria-label={`Question ${i + 1}`} className="input h-12 min-w-0 flex-1" value={q} maxLength={80} placeholder={i === 0 ? "e.g. Any allergies?" : "e.g. Will you bring your own hair?"} onChange={(e) => setQs(qs.map((x, j) => (j === i ? e.target.value : x)))} />
@@ -538,7 +538,7 @@ function GapSheet({ d, pending, onSave, onClose }: { d: BookingSettingsData; pen
   const [showOwn, setShowOwn] = useState(d.services.some((s) => s.gapMinutes != null));
   return (
     <Sheet title="Time between bookings" onClose={onClose}>
-      <p className="text-body text-ink-muted">Time to clean up, rest or get ready before the next customer. Customers can&apos;t book into it, and their booking still shows its real length.</p>
+      <p className="text-body text-ink-muted">Time to clean up, rest or get ready before the next client. Clients can&apos;t book into it, and their booking still shows its real length.</p>
       <div>
         <b className="mb-2 block">After every booking</b>
         <div className="flex flex-wrap gap-2">

@@ -1,10 +1,10 @@
 {
   "slug": "what-customers-see",
-  "title": "What your customers see",
+  "title": "What your clients see",
   "section": "start",
   "order": 4,
   "minutes": 3,
-  "summary": "From finding you to their booking pass: what a customer sees, step by step. No app, no account.",
+  "summary": "From finding you to their booking pass: what a client sees, step by step. No app, no account.",
   "steps": [
     {
       "title": "They find you",
@@ -12,11 +12,11 @@
     },
     {
       "title": "They pick a service and a time",
-      "body": "They choose a service and any choices or extras, and see the total. Only your free times show. If a day is full, they can join your waitlist. If you go to customers, they add their address and see your travel fee."
+      "body": "They choose a service and any choices or extras, and see the total. Only your free times show. If a day is full, they can join your waitlist. If you go to clients, they add their address and see your travel fee."
     },
     {
       "title": "They pay the deposit, if you take one",
-      "body": "Before they pay, they see the deposit, Tikka's booking fee on top if you've chosen that your customer pays it (3%, at least ₦200, never more than ₦2,500), what's left to pay at your shop, and your booking rules. They pay by card or bank transfer through Paystack."
+      "body": "Before they pay, they see the deposit, Tikka's booking fee on top if you've chosen that your client pays it (3%, at least ₦200, never more than ₦2,500), what's left to pay at your shop, and your booking rules. They pay by card or bank transfer through Paystack."
     },
     {
       "title": "They get a booking pass",
@@ -24,7 +24,7 @@
     }
   ],
   "tips": [
-    "Customers never need an app or an account. Their WhatsApp number is how you both know who they are."
+    "Clients never need an app or an account. Their WhatsApp number is how you both know who they are."
   ],
   "transfers": {
     "steps": [
@@ -34,7 +34,7 @@
       },
       {
         "title": "They pick a service and a time",
-        "body": "They choose a service and any choices or extras, and see the total. Only your free times show. If a day is full, they can join your waitlist. If you go to customers, they add their address and see your travel fee."
+        "body": "They choose a service and any choices or extras, and see the total. Only your free times show. If a day is full, they can join your waitlist. If you go to clients, they add their address and see your travel fee."
       },
       {
         "title": "They pay the deposit, if you take one",

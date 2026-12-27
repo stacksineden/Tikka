@@ -793,7 +793,7 @@ function NameSheet({
           onChange={(e) => (setName(e.target.value), setError(""))}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), make())}
         />
-        <span className="text-caption text-ink-muted">Customers see this name on your page.</span>
+        <span className="text-caption text-ink-muted">Clients see this name on your page.</span>
       </label>
       {ideas.length > 0 && (
         <div className="grid gap-2">

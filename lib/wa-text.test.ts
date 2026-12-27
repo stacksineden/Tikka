@@ -16,7 +16,7 @@ describe("WhatsApp messages", () => {
   it("explain why a claim didn't go through", () => {
     const ctx = { business_name: "Glow Studio", business_slug: "glowstudio", drop_slug: "october-glow" };
     expect(compose("reply", { ...ctx, reply: "blocked_new_only" }, SITE).text).toBe(
-      "This drop is for new customers. You're already on Glow Studio's list, so watch out for their next drop.",
+      "This offer is for new clients. You're already on Glow Studio's list, so watch out for their next offer.",
     );
     expect(compose("reply", { ...ctx, reply: "expired" }, SITE).text).toContain("https://usetikka.com/d/glowstudio/october-glow");
     expect(compose("reply", { reply: "invalid" }, SITE).text).toBe("Tap Claim on the Tikka page again and send the message as it is.");
@@ -26,9 +26,9 @@ describe("WhatsApp messages", () => {
 
   it("confirm Notify me", () => {
     expect(compose("notify_confirm", { business_name: "Glow Studio", scope: "drop", starts_at: "2026-12-14T08:00:00Z" }, SITE).text).toBe(
-      "Done. We'll message you when Glow Studio's drop opens on Mon 14 Dec, 9am.",
+      "Done. We'll message you when Glow Studio's offer opens on Mon 14 Dec, 9am.",
     );
-    expect(compose("notify_confirm", { business_name: "Glow Studio", scope: "business" }, SITE).text).toBe("Done. We'll message you when Glow Studio drops again.");
+    expect(compose("notify_confirm", { business_name: "Glow Studio", scope: "business" }, SITE).text).toBe("Done. We'll message you when Glow Studio has another offer.");
   });
 
   it("thank them, with the next-visit Tikka and the review link, and the template's values", () => {
@@ -48,7 +48,7 @@ describe("WhatsApp messages", () => {
       "https://usetikka.com/t/abc",
     ]);
     expect(compose("drop_live", { business_name: "Glow Studio", business_slug: "glowstudio", drop_slug: "december", total: 600, legendary: 10 }, SITE).text).toBe(
-      "Glow Studio's drop is live. 600 Tikkas, 10 legendary. Claim yours: https://usetikka.com/d/glowstudio/december",
+      "Glow Studio's offer is live. 600 Tikkas, 10 legendary. Claim yours: https://usetikka.com/d/glowstudio/december",
     );
   });
 

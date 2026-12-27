@@ -110,7 +110,7 @@ function cell(v: string | number | undefined): string {
 
 /** export_leads: every lead for the chosen drop or all drops. Owners only (the route checks). */
 export function leadsCsv(leads: Lead[], dropNames: Record<string, string>): string {
-  const head = ["Name", "WhatsApp", "Drop", "Tier", "Reward", "Status", "Source", "New customer", "Claimed (WAT)", "Spent (₦)", "Last followed up (WAT)", "Future drops"];
+  const head = ["Name", "WhatsApp", "Offer", "Tier", "Reward", "Status", "Source", "New client", "Claimed (WAT)", "Spent (₦)", "Last followed up (WAT)", "Future offers"];
   const when = (iso?: string) =>
     iso ? new Date(iso).toLocaleString("en-GB", { timeZone: WAT, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
   const rows = leads.map((l) =>

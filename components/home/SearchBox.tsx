@@ -225,7 +225,7 @@ function WhatStep({ q, set, autoFocus }: { q: SearchQuery; set: SetFn; autoFocus
           autoFocus={autoFocus}
           aria-label="Service or business"
           className="min-h-12 min-w-0 flex-1 bg-transparent text-[16px] outline-none"
-          placeholder="Braids, makeup, photoshoot…"
+          placeholder="Braids, makeup, lashes…"
           value={typed}
           enterKeyHint="next"
           onChange={(e) => setTyped(e.target.value)}

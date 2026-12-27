@@ -16,7 +16,7 @@ export const STAGES: { id: ClientStage; title: string; todo: string; empty: stri
   { id: "coming", title: "Coming up", todo: "Send their booking pass so they don't forget.", empty: "Nobody booked yet." },
   { id: "new", title: "New", todo: "They haven't come in yet. Book them in.", empty: "Everyone new has come in or booked." },
   { id: "came", title: "Came in", todo: "Ask for a review, then book their next visit.", empty: `Nobody came in the last ${BRING_BACK_DAYS} days.` },
-  { id: "regular", title: "Regulars", todo: "Your best customers. Keep them coming.", empty: "Customers with 3 or more visits show here." },
+  { id: "regular", title: "Regulars", todo: "Your best clients. Keep them coming.", empty: "Clients with 3 or more visits show here." },
   { id: "away", title: "Not back", todo: `No visit in ${BRING_BACK_DAYS} days. Send them a message.`, empty: `Everyone has been in within ${BRING_BACK_DAYS} days or is booked.` },
 ];
 

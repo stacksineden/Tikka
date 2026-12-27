@@ -191,7 +191,7 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
             Getting ready…
           </p>
         ) : opened.kind === "needs_plus" ? (
-          <PlusGate title="Send finished photos and videos with one link" lines={["Full quality, without filling up WhatsApp", "Your customer saves them from a page in your colours", "Put your best ones on your page as you go"]} />
+          <PlusGate title="Send finished photos and videos with one link" lines={["Full quality, without filling up WhatsApp", "Your client saves them from a page in your colours", "Put your best ones on your page as you go"]} />
         ) : (
           <>
             <p className="text-body">{NO_START[opened.kind] ?? "We couldn't get this ready. Check your network."}</p>

@@ -58,7 +58,7 @@ describe("buildDeck", () => {
     expect(buildDeck(balanced, seededRng(9))).not.toEqual(buildDeck(balanced, seededRng(10)));
   });
 
-  it("handles small and uneven drops", () => {
+  it("handles small and uneven offers", () => {
     const deck = buildDeck(
       [
         { id: "a", count: 1 },
@@ -88,7 +88,7 @@ describe("serials and appending", () => {
 });
 
 describe("a good card early", () => {
-  it("puts a Rare or Legendary in the first 3 whenever the drop has one, totals unchanged", () => {
+  it("puts a Rare or Legendary in the first 3 whenever the offer has one, totals unchanged", () => {
     for (let seed = 1; seed <= 200; seed++) {
       const deck = buildDeck([{ id: "L", count: 1 }, { id: "R", count: 2 }, { id: "T", count: 297 }], seededRng(seed), CHUNK, new Set(["L", "R"]));
       expect(deck.slice(0, 3).some((x) => x === "L" || x === "R")).toBe(true);

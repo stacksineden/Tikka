@@ -5,7 +5,7 @@ describe("dropOpensIcs", () => {
   const ics = dropOpensIcs({
     id: "abc",
     business: "Maril kay",
-    drop: "Xmas special drop, 🎄",
+    drop: "Xmas special offer, 🎄",
     startsAt: "2026-12-15T08:00:00.000Z",
     url: "https://usetikka.com/d/marilkay/xmas-special-drop",
     now: new Date("2026-12-14T20:00:00.000Z"),
@@ -17,8 +17,8 @@ describe("dropOpensIcs", () => {
     expect(ics).toContain("DTSTAMP:20261214T200000Z");
   });
 
-  it("escapes commas and names the business and the drop", () => {
-    expect(ics).toContain("SUMMARY:Maril kay: Xmas special drop\\, 🎄 opens");
+  it("escapes commas and names the business and the offer", () => {
+    expect(ics).toContain("SUMMARY:Maril kay: Xmas special offer\\, 🎄 opens");
   });
 
   it("uses CRLF and folds long lines", () => {

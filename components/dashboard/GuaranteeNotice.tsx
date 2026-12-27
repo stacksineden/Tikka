@@ -12,7 +12,7 @@ export function GuaranteeNotice({ message }: { message: string }) {
       <div className="min-w-0 flex-1">
         <p className="text-body font-semibold text-ink">{message}</p>
         <Link href="/app/drops/new" className="text-label mt-1 inline-flex min-h-11 items-center text-brand">
-          Create your next drop
+          Create your next offer
         </Link>
       </div>
       <form action={dismissGuaranteeAction}>

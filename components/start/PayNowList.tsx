@@ -13,7 +13,7 @@ export interface PricedService {
   price: number;
 }
 
-export function PayNowList({ services, depositFor, label = "What customers pay now" }: { services: PricedService[]; depositFor: (price: number) => number; label?: string }) {
+export function PayNowList({ services, depositFor, label = "What clients pay now" }: { services: PricedService[]; depositFor: (price: number) => number; label?: string }) {
   const priced = services.filter((s) => s.price > 0);
   if (!priced.length) return null;
   const shown = priced.slice(0, FIRST);

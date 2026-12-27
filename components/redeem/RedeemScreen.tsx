@@ -68,9 +68,9 @@ function reason(p: Problem, businessName: string): string {
     case "wrong_business":
       return `${code} is a Tikka from another business.`;
     case "typo":
-      return `${code} has a typo. Check the code with the customer.`;
+      return `${code} has a typo. Check the code with the client.`;
     case "unknown":
-      return `${code} isn't a ${businessName} Tikka. Check the code with the customer.`;
+      return `${code} isn't a ${businessName} Tikka. Check the code with the client.`;
     case "no_access":
       return `You can't redeem for ${businessName} any more. Ask the owner to invite you again.`;
   }
@@ -111,7 +111,7 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
       if (!offline.ok && typedIn) {
         // Typed: say what's wrong right under the field, so they fix one character.
         setTypedError(
-          offline.result.kind === "typo" ? "That code has a typo. Check it with the customer." : `Tikka codes look like ${prefix}-7X4QP.`,
+          offline.result.kind === "typo" ? "That code has a typo. Check it with the client." : `Tikka codes look like ${prefix}-7X4QP.`,
         );
         return;
       }
@@ -291,7 +291,7 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
     if (view.kind !== "valid") return;
     const r = view.result;
     if (wa.kind === "open" || wa.kind === "closed" || wa.kind === "repeat") {
-      setConfirmError(wa.kind === "repeat" ? "This WhatsApp has already used a Tikka from this drop." : "Check their WhatsApp first.");
+      setConfirmError(wa.kind === "repeat" ? "This WhatsApp has already used a Tikka from this offer." : "Check their WhatsApp first.");
       return;
     }
     if (r.action && !ticked) {
@@ -526,9 +526,9 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
             <div className="mt-4 grid gap-1 rounded-md bg-danger-soft p-4" role="alert">
               <p className="text-title flex items-center gap-2 text-[17px] text-danger">
                 <XCircle size={20} aria-hidden="true" />
-                This WhatsApp has already used a Tikka from this drop.
+                This WhatsApp has already used a Tikka from this offer.
               </p>
-              <p className="text-body">Don&apos;t give the reward. One Tikka per person per drop. Nothing was used.</p>
+              <p className="text-body">Don&apos;t give the reward. One Tikka per person per offer. Nothing was used.</p>
             </div>
           )}
 
@@ -548,10 +548,10 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
 
           {wa.kind !== "closed" && (
             <>
-            <div className="mt-4 grid grid-cols-2 gap-1 rounded-pill bg-surface-raised p-1" role="radiogroup" aria-label="Customer">
+            <div className="mt-4 grid grid-cols-2 gap-1 rounded-pill bg-surface-raised p-1" role="radiogroup" aria-label="Client">
               {(
                 [
-                  ["new", "New customer"],
+                  ["new", "New client"],
                   ["returning", "Been here before"],
                 ] as const
               ).map(([v, label]) => (
@@ -585,7 +585,7 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
                 </p>
               ) : (
                 <p id="redeem-bill-help" className="text-body -mt-1 text-ink-muted">
-                  This adds to your drop&apos;s results.
+                  This adds to your offer&apos;s results.
                 </p>
               )}
               <div className="flex items-center rounded-md border-2 border-line-strong bg-surface-raised focus-within:outline-2 focus-within:outline-brand">
@@ -713,7 +713,7 @@ export function RedeemScreen({ businessName, prefix, isOwner = false }: { busine
               </div>
             ) : (
               <p className="text-body mt-4 rounded-md bg-surface-raised p-4 text-ink">
-                Only the owner can give more time. Ask them to open Leads and find {view.problem.name ?? "this customer"}, then check the code again.
+                Only the owner can give more time. Ask them to open Leads and find {view.problem.name ?? "this client"}, then check the code again.
               </p>
             ))}
           {view.problem.kind === "expired" && view.problem.moreTime && !isOwner && view.problem.code && (

@@ -1,6 +1,6 @@
 {
   "slug": "print-your-counter-poster",
-  "title": "Print your drop poster",
+  "title": "Print your offer poster",
   "section": "drops",
   "order": 3,
   "minutes": 3,
@@ -11,8 +11,8 @@
   },
   "steps": [
     {
-      "title": "Open Drop posters",
-      "body": "On a phone, tap More, then Cards & posters, then Drop posters. On a computer, it's Cards & posters in the menu on the left."
+      "title": "Open Offer posters",
+      "body": "On a phone, tap More, then Cards & posters, then Offer posters. On a computer, it's Cards & posters in the menu on the left."
     },
     {
       "title": "Choose the line on your poster",
@@ -28,7 +28,7 @@
     }
   ],
   "tips": [
-    "When there's no drop running, the poster opens your business page, so it never leads nowhere."
+    "When there's no offer running, the poster opens your business page, so it never leads nowhere."
   ],
   "published": true
 }

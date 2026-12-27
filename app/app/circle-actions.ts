@@ -17,7 +17,7 @@ const PROBLEM: Record<string, string> = {
   bad_does: "Say what they do, like Gele.",
   bad_phone: PHONE_HINT,
   bad_amount: "Type what they get.",
-  too_much: "That's more than your customer is paying for the whole job.",
+  too_much: "That's more than your client is paying for the whole job.",
   full: "That's as many as fit. Remove someone first.",
   already: "They're already on this job.",
   team_paid: "You've marked them as paid. Undo that first.",

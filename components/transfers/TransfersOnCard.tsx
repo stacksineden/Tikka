@@ -19,7 +19,7 @@ export function TransfersOnCard() {
       </span>
       <div>
         <h2 id="t-direct" className="text-[17px] leading-snug font-bold">
-          Customers can now pay you directly
+          Clients can now pay you directly
         </h2>
         <p className="text-body mt-1 text-ink-muted">
           Deposits and payment links can go straight into your bank account by transfer. <b className="text-ink">0% fees: every naira is yours.</b> Add your full account number to

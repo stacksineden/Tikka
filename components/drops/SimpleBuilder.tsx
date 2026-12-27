@@ -74,8 +74,8 @@ import { TierStep, TIER_COPY } from "./TierStep";
  */
 
 const TITLES: Record<Screen, string> = {
-  goal: "Create a drop",
-  offer: "Create a drop",
+  goal: "Create a limited offer",
+  offer: "Create a limited offer",
   cards: "Your cards",
   legendary: "Legendary",
   rare: "Rare",
@@ -190,7 +190,7 @@ function Builder({
     total: draft.total || 1,
     left: draft.total || 1,
     items,
-    note: draft.eligibility === "new_only" ? "Every Tikka holds something. New customers only." : "Every Tikka holds something. One per WhatsApp number.",
+    note: draft.eligibility === "new_only" ? "Every Tikka holds something. New clients only." : "Every Tikka holds something. One per WhatsApp number.",
     finish: draft.finish,
     opensLabel,
     sample: items[0] ? { tier: items[0].tier, reward: items[0].reward } : undefined,
@@ -270,7 +270,7 @@ function Builder({
     if (s === "when") {
       const rest = validateStep3(draft);
       delete rest.bounceBack;
-      return { ...validateStep1({ ...draft, name: draft.name || "Drop" }, now), ...rest };
+      return { ...validateStep1({ ...draft, name: draft.name || "Offer" }, now), ...rest };
     }
     return {};
   }
@@ -298,7 +298,7 @@ function Builder({
     if (Object.keys(e).length) return showErrors(e);
     if (screen !== "review") return persist(draft, () => show(flow[at + 1]));
 
-    if (!draft.name.trim()) return showErrors({ name: "Name your drop, e.g. December Glow." });
+    if (!draft.name.trim()) return showErrors({ name: "Name your offer, e.g. December Glow." });
     setPublishing(true);
     start(async () => {
       try {
@@ -357,7 +357,7 @@ function Builder({
       <div className={`mx-auto grid w-full max-w-5xl flex-1 lg:gap-10 lg:px-4 lg:py-8 ${last ? "lg:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
         <main ref={main} className={`px-4 pt-6 lg:px-0 lg:pt-0 ${screen === "goal" ? "pb-10" : "pb-36 lg:pb-8"}`}>
           {screen === "goal" && (
-            <Heading title="What do you want this drop to do?" body="Pick one. We'll suggest offers that work for it.">
+            <Heading title="What do you want this offer to do?" body="Pick one. We'll suggest offers that work for it.">
               <StepGoal goal={draft.goal} chosen={!!draft.id} pending={pending} onPick={pickGoal} />
             </Heading>
           )}
@@ -454,7 +454,7 @@ function Builder({
             </Heading>
           )}
           {screen === "review" && (
-            <Heading title="Your drop" body={(isOneReward(filled) ? `${count(filled.total)} Tikkas, the same reward for everyone` : summary(filled))}>
+            <Heading title="Your offer" body={(isOneReward(filled) ? `${count(filled.total)} Tikkas, the same reward for everyone` : summary(filled))}>
               <StepReview draft={draft} filled={filled} errors={errors} update={update} patch={patch} opensLabel={opensLabel} face={face} expiry={expiry} loyaltyOn={loyaltyOn} breakHint={<BreakHint draft={draft} lastEndsAt={lastEndsAt} now={new Date(openedAt)} update={update} />} />
               {cardNudge && draft.id && (
                 <Link
@@ -466,7 +466,7 @@ function Builder({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="text-body block font-semibold">Make your card yours</span>
-                    <span className="text-caption block text-ink-muted">Add a pattern or a photo behind your logo. Your drop stays saved.</span>
+                    <span className="text-caption block text-ink-muted">Add a pattern or a photo behind your logo. Your offer stays saved.</span>
                   </span>
                   <ChevronRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
                 </Link>
@@ -477,18 +477,18 @@ function Builder({
                 </p>
                 <p className="text-caption text-ink-muted">
                   {count(draft.total)} Tikkas{quote.kind === "paid" && !quote.plusExtra && business.foundingMember && quote.tier.foundingPriceKobo < quote.tier.priceKobo ? " · founding member price" : ""}
-                  {quote.kind === "included" ? " · run as many drops as you like, one at a time" : ""}
+                  {quote.kind === "included" ? " · run as many offers as you like, one at a time" : ""}
                 </p>
                 {quote.kind === "plus" && (
                   <p className="text-body mt-1">
-                    Tikka Plus{quote.plusKobo ? ` is ${priceLabel(quote.plusKobo)} a month` : ""} and includes as many drops as you like, your loyalty card and {assistantName(business)}&apos;s full list every morning.
-                    We&apos;ll save this drop: once you have Tikka Plus, publish it.
+                    Tikka Plus{quote.plusKobo ? ` is ${priceLabel(quote.plusKobo)} a month` : ""} and includes as many offers as you like, your loyalty card and {assistantName(business)}&apos;s full list every morning.
+                    We&apos;ll save this offer: once you have Tikka Plus, publish it.
                   </p>
                 )}
                 {guaranteeLine(quote) && <p className="text-body mt-1">{guaranteeLine(quote)}</p>}
               </section>
               <details className="rounded-card border border-line bg-surface-raised lg:hidden">
-                <summary className="text-label flex min-h-12 cursor-pointer list-none items-center px-4 [&::-webkit-details-marker]:hidden">See your drop page</summary>
+                <summary className="text-label flex min-h-12 cursor-pointer list-none items-center px-4 [&::-webkit-details-marker]:hidden">See your offer page</summary>
                 <div className="border-t border-line p-2">
                   <ClaimPreview face={face} business={business as PreviewBusiness} prefix={business.codePrefix} drop={previewDrop} />
                 </div>
@@ -540,7 +540,7 @@ function Heading({ title, body, children }: { title: string; body: string; child
 
 function StepGoal({ goal, chosen, pending, onPick }: { goal: Goal; chosen: boolean; pending: boolean; onPick: (g: Goal) => void }) {
   return (
-    <div className="grid gap-3" role="radiogroup" aria-label="What this drop is for">
+    <div className="grid gap-3" role="radiogroup" aria-label="What this offer is for">
       {GOALS.map((g) => {
         const Icon = GOAL_ICON[g.id];
         const on = chosen && goal === g.id;
@@ -848,7 +848,7 @@ function StepWhen({
         {q && q.kind !== "contact" && (
           <p className="text-body flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-card border border-line bg-surface-raised p-3">
             <span className="font-semibold">{quoteLine(q)}</span>
-            <span className="text-caption text-ink-muted">{q.kind === "voucher" ? `Any size up to ${MAX_PLACES}` : q.kind === "plus" || q.kind === "included" ? "As many drops as you like with Tikka Plus" : "The same price for any size"}</span>
+            <span className="text-caption text-ink-muted">{q.kind === "voucher" ? `Any size up to ${MAX_PLACES}` : q.kind === "plus" || q.kind === "included" ? "As many offers as you like with Tikka Plus" : "The same price for any size"}</span>
           </p>
         )}
         {!isOneReward(draft) && draft.total >= LIMITS.minTotal && !errors.total && (
@@ -948,7 +948,7 @@ function StepWhen({
             </Chip>
           ))}
         </div>
-        <p className="text-caption text-ink-muted">Counted from when each person claims. 7 days brings them in soonest; pick 14 if your customers book ahead.</p>
+        <p className="text-caption text-ink-muted">Counted from when each person claims. 7 days brings them in soonest; pick 14 if your clients book ahead.</p>
       </section>
 
       {draft.goal === "quiet_days" && (
@@ -999,7 +999,7 @@ function BreakHint({ draft, lastEndsAt, now, update }: { draft: DropDraft; lastE
   return (
     <div className="grid gap-2 rounded-card border border-line bg-brand-soft p-3">
       <p className="text-body">
-        Your last drop {over ? "ended" : "ends"} {shortDate(lastEndsAt)}. Leave about two weeks between drops, so people don&apos;t just wait for the next one.
+        Your last offer {over ? "ended" : "ends"} {shortDate(lastEndsAt)}. Leave about two weeks between offers, so people don&apos;t just wait for the next one.
       </p>
       <button
         type="button"
@@ -1069,7 +1069,7 @@ function MoreOptions({ draft, errors, patch, pageClaims }: { draft: DropDraft; e
         </fieldset>
 
         <label className="grid gap-1.5">
-          <span className="text-label">Share kept for new customers</span>
+          <span className="text-label">Share kept for new clients</span>
           <span className="flex items-center gap-2">
             <input
               className="input w-24 text-center tabular-nums"
@@ -1173,7 +1173,7 @@ function StepReview({
       </section>
 
       <TextInput
-        label="Drop name"
+        label="Offer name"
         value={draft.name}
         onChange={(v) => patch({ name: v })}
         error={errors.name}
@@ -1186,7 +1186,7 @@ function StepReview({
 
       <section className="grid gap-2" aria-labelledby="check-h">
         <h2 id="check-h" className="text-title text-[17px]">
-          The drop check
+          The offer check
         </h2>
         {warnings.length === 0 ? (
           <p className="text-body flex items-center gap-2 rounded-md bg-success-soft px-3 py-3 text-success">

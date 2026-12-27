@@ -42,13 +42,13 @@ function replyText(p: P, site: string): string {
   const dropUrl = `${site}/d/${str(p.business_slug)}/${str(p.drop_slug)}`;
   switch (p.reply as Reply) {
     case "sold_out":
-      return `All of ${b}'s Tikkas in this drop have been claimed. Get told when they drop again: ${site}/${str(p.business_slug)}`;
+      return `All of ${b}'s Tikkas in this offer have been claimed. Get told when they have another offer: ${site}/${str(p.business_slug)}`;
     case "market_sold_out":
-      return `The marketplace's share of ${b}'s drop is gone. ${b}'s own link may still have some.`;
+      return `The marketplace's share of ${b}'s offer is gone. ${b}'s own link may still have some.`;
     case "blocked_new_only":
-      return `This drop is for new customers. You're already on ${b}'s list, so watch out for their next drop.`;
+      return `This offer is for new clients. You're already on ${b}'s list, so watch out for their next offer.`;
     case "blocked_period":
-      return `You had a Tikka from ${b} recently. Watch out for their next drop.`;
+      return `You had a Tikka from ${b} recently. Watch out for their next offer.`;
     case "expired":
       return p.business_slug ? `That code has expired. Open the Tikka page and tap Claim again: ${dropUrl}` : "That code has expired. Open the Tikka page and tap Claim again.";
     case "invalid":
@@ -58,7 +58,7 @@ function replyText(p: P, site: string): string {
     case "stopped_all":
       return "You won't get any more Tikka messages.";
     case "notify_live":
-      return `${b}'s drop is open right now. Claim yours: ${dropUrl}`;
+      return `${b}'s offer is open right now. Claim yours: ${dropUrl}`;
     case "notify_invalid":
       return "That code has expired. Tap Notify me on the page again.";
     case "help":
@@ -81,7 +81,7 @@ export function compose(kind: string, p: P, site: string, template?: string | nu
       return { text: replyText(p, site) };
     case "notify_confirm": {
       const b = str(p.business_name);
-      const when = p.scope === "drop" && p.starts_at ? `${b}'s drop opens on ${shortDate(str(p.starts_at))}, ${clockTime(str(p.starts_at))}` : `${b} drops again`;
+      const when = p.scope === "drop" && p.starts_at ? `${b}'s offer opens on ${shortDate(str(p.starts_at))}, ${clockTime(str(p.starts_at))}` : `${b} has another offer`;
       return { text: `${p.already ? "You're already on the list." : "Done."} We'll message you when ${when}.` };
     }
     case "thanks": {
@@ -109,7 +109,7 @@ export function compose(kind: string, p: P, site: string, template?: string | nu
       const url = `${site}/d/${str(p.business_slug)}/${str(p.drop_slug)}`;
       const total = count(Number(p.total) || 0);
       const legendary = count(Number(p.legendary) || 0);
-      return { text: `${str(p.business_name)}'s drop is live. ${total} Tikkas, ${legendary} legendary. Claim yours: ${url}`, params: [str(p.business_name), total, legendary, url] };
+      return { text: `${str(p.business_name)}'s offer is live. ${total} Tikkas, ${legendary} legendary. Claim yours: ${url}`, params: [str(p.business_name), total, legendary, url] };
     }
     case "owner_daily": {
       const c = { newClaims: Number(p.new_claims) || 0, planningTomorrow: Number(p.planning_tomorrow) || 0, expiringSoon: Number(p.expiring_soon) || 0 };

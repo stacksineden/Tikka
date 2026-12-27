@@ -521,7 +521,7 @@ function toDrop(s: StoredDrop, now: Date): Drop {
   return {
     id: s.id,
     slug: s.slug,
-    name: d.name || "Untitled drop",
+    name: d.name || "Untitled offer",
     status,
     total: d.total,
     claimed: 0,
@@ -827,29 +827,29 @@ export type AddTikkasResult =
 export async function addTikkas(user: Pick<SessionUser, "id" | "role">, dropId: string, extra: number): Promise<AddTikkasResult> {
   if (user.role !== "owner") return { ok: false, error: "Only the owner can add Tikkas." };
   const target = await getDrop(user, dropId);
-  if (target && fixedOnceLive(target.drop)) return { ok: false, error: "A drop keeps the number of Tikkas it started with." };
+  if (target && fixedOnceLive(target.drop)) return { ok: false, error: "An offer keeps the number of Tikkas it started with." };
   if (isDbId(user.id)) {
     if (!Number.isInteger(extra) || extra < 10) return { ok: false, error: "Add at least 10 Tikkas." };
     try {
       const r = await dbAddTikkas(dropId, extra);
       if (r.kind === "added") return { ok: true, kind: "added", extra };
       if (r.kind === "payment") return { ok: true, kind: "payment", paymentId: r.paymentId };
-      if (r.kind === "contact") return { ok: false, error: `For more than ${r.max.toLocaleString("en-NG")} Tikkas in one drop, talk to us.` };
-      return { ok: false, error: "This drop isn't running, so you can't add Tikkas." };
+      if (r.kind === "contact") return { ok: false, error: `For more than ${r.max.toLocaleString("en-NG")} Tikkas in one offer, talk to us.` };
+      return { ok: false, error: "This offer isn't running, so you can't add Tikkas." };
     } catch (e) {
       if (e instanceof DropSaveError) return { ok: false, error: e.message };
       throw e;
     }
   }
   const found = await getDrop(user, dropId);
-  if (!found || found.drop.status === "draft") return { ok: false, error: "We couldn't find that drop." };
+  if (!found || found.drop.status === "draft") return { ok: false, error: "We couldn't find that offer." };
   const { drop } = found;
-  if (drop.status === "ended") return { ok: false, error: "This drop has ended. Run it again as a new drop." };
+  if (drop.status === "ended") return { ok: false, error: "This offer has ended. Run it again as a new offer." };
   if (!Number.isInteger(extra) || extra < 10) return { ok: false, error: "Add at least 10 Tikkas." };
   const tiers = await getDropTiers();
   const current = tiers.find((t) => t.id === drop.tierId);
   const q = quoteAddTikkas(tiers, current, drop.total, extra);
-  if (q.kind === "contact") return { ok: false, error: `For more than ${q.maxSelfServe.toLocaleString("en-NG")} Tikkas in one drop, talk to us.` };
+  if (q.kind === "contact") return { ok: false, error: `For more than ${q.maxSelfServe.toLocaleString("en-NG")} Tikkas in one offer, talk to us.` };
   appendTikkas(dropId, extra);
   return { ok: true, kind: "added", extra };
 }
@@ -1597,7 +1597,7 @@ export async function startNotify(businessSlug: string, dropSlug: string | undef
   if (!found) return { ok: false, error: "We couldn't find that business." };
   if (!isDbId(found.business.id)) return demoSubscribeNotify(businessSlug, dropSlug, visitorId);
   const pub = dropSlug ? await getPublicDrop(businessSlug, dropSlug) : null;
-  if (dropSlug && !pub) return { ok: false, error: "We couldn't find that drop." };
+  if (dropSlug && !pub) return { ok: false, error: "We couldn't find that offer." };
   const code = await dbNotifyIntent(found.business.id, pub?.drop.id ?? null, visitorId);
   if (!code) return { ok: false, error: "This business can't take sign-ups right now." };
   const text = `Notify me about ${found.business.name} ${code}`;
@@ -1618,7 +1618,7 @@ export async function demoSubscribeNotify(businessSlug: string, dropSlug: string
   const found = await getBusinessBySlug(businessSlug);
   if (!found) return { ok: false, error: "We couldn't find that business." };
   const f = dropSlug ? await findDrop(businessSlug, dropSlug) : null;
-  if (dropSlug && !f) return { ok: false, error: "We couldn't find that drop." };
+  if (dropSlug && !f) return { ok: false, error: "We couldn't find that offer." };
   const dropId = f?.drop.id;
   const existing = notifyStore.find((n) => n.ownerId === found.ownerId && n.dropId === dropId && n.visitorId === visitorId);
   const code = existing?.code ?? notifyCode();
@@ -1626,8 +1626,8 @@ export async function demoSubscribeNotify(businessSlug: string, dropSlug: string
   const name = found.business.name;
   const message =
     f && f.drop.status === "scheduled"
-      ? `Done. We'll message you when ${name}'s drop opens on ${shortDate(f.drop.startsAt)}, ${clockTime(f.drop.startsAt)}.`
-      : `Done. We'll message you when ${name} drops again.`;
+      ? `Done. We'll message you when ${name}'s offer opens on ${shortDate(f.drop.startsAt)}, ${clockTime(f.drop.startsAt)}.`
+      : `Done. We'll message you when ${name} has another offer.`;
   return { ok: true, code, message, waiting: dropId ? notifyWaitingFor(dropId) : notifyStore.filter((n) => n.ownerId === found.ownerId && !n.dropId).length };
 }
 
@@ -2602,21 +2602,21 @@ export type DropChangeResult = { ok: true } | { ok: false; error: string };
 
 /** Extend the end date: later than now and the current end, at most 30 days after it started. */
 export async function extendDrop(user: Pick<SessionUser, "id" | "role">, dropId: string, endsAtIso: string): Promise<DropChangeResult> {
-  if (user.role !== "owner") return { ok: false, error: "Only the owner can change a drop." };
+  if (user.role !== "owner") return { ok: false, error: "Only the owner can change an offer." };
   const target = await getDrop(user, dropId);
-  if (target && fixedOnceLive(target.drop)) return { ok: false, error: "A drop ends when it said it would, so the end date can't move." };
+  if (target && fixedOnceLive(target.drop)) return { ok: false, error: "An offer ends when it said it would, so the end date can't move." };
   if (isDbId(user.id)) {
     const problem = await dbExtend(dropId, endsAtIso);
     return problem ? { ok: false, error: problem } : { ok: true };
   }
   const found = await getDrop(user, dropId);
-  if (!found || found.drop.status === "draft") return { ok: false, error: "We couldn't find that drop." };
+  if (!found || found.drop.status === "draft") return { ok: false, error: "We couldn't find that offer." };
   const { drop } = found;
-  if (drop.status === "ended") return { ok: false, error: "This drop has ended. Run it again as a new drop." };
+  if (drop.status === "ended") return { ok: false, error: "This offer has ended. Run it again as a new offer." };
   const end = new Date(endsAtIso);
   const max = new Date(new Date(drop.startsAt).getTime() + LIMITS.maxDays * 86_400_000);
   if (Number.isNaN(end.getTime()) || end <= new Date(drop.endsAt)) return { ok: false, error: "Pick a time after the current end." };
-  if (end > max) return { ok: false, error: `A drop can run for up to ${LIMITS.maxDays} days, so the latest is ${shortDate(max.toISOString())}.` };
+  if (end > max) return { ok: false, error: `An offer can run for up to ${LIMITS.maxDays} days, so the latest is ${shortDate(max.toISOString())}.` };
   changeStore.set(dropId, { ...changeStore.get(dropId), endsAt: end.toISOString() });
   // Tikkas expire with the drop, so the ones already claimed get the new end too.
   for (const c of claimsFor(dropId)) claimStore.set(c.token, { ...c, card: { ...c.card, expiresAt: end.toISOString() } });
@@ -2625,9 +2625,9 @@ export async function extendDrop(user: Pick<SessionUser, "id" | "role">, dropId:
 
 /** End early: no refund. Tikkas already claimed stay valid until their own expiry. */
 export async function endDropEarly(user: Pick<SessionUser, "id" | "role">, dropId: string): Promise<DropChangeResult> {
-  if (user.role !== "owner") return { ok: false, error: "Only the owner can change a drop." };
+  if (user.role !== "owner") return { ok: false, error: "Only the owner can change an offer." };
   const found = await getDrop(user, dropId);
-  if (!found || found.drop.status === "draft" || found.drop.status === "ended") return { ok: false, error: "This drop isn't running." };
+  if (!found || found.drop.status === "draft" || found.drop.status === "ended") return { ok: false, error: "This offer isn't running." };
   if (isDbId(user.id)) {
     await dbEndEarly(dropId);
     return { ok: true };

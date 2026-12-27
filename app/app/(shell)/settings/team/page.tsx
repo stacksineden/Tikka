@@ -30,7 +30,7 @@ async function Team() {
     <>
       <p className="text-label flex items-start gap-2 rounded-md bg-brand-soft px-3 py-2.5 font-medium text-ink">
         <ShieldCheck size={18} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
-        Staff check codes and mark who came. They never see your leads, phone numbers, drops or settings.
+        Staff check codes and mark who came. They never see your leads, phone numbers, offers or settings.
       </p>
 
       {/* Who does the work (docs/STAFF_CALENDARS.md): a name is enough; a sign-in shows them their own day. */}
@@ -51,7 +51,7 @@ async function Team() {
         )}
         {locked && people.length < 2 && (
           <div className={people.length ? "mt-4" : ""}>
-            <PlusGate title="See who's doing each booking" lines={["Bisi has the 2pm, Tola is free: you see it before you say yes.", "Each person signs in and sees their own day, never your customers' numbers."]} />
+            <PlusGate title="See who's doing each booking" lines={["Bisi has the 2pm, Tola is free: you see it before you say yes.", "Each person signs in and sees their own day, never your clients' numbers."]} />
           </div>
         )}
       </div>
@@ -112,7 +112,7 @@ async function Team() {
 
 export default function Page() {
   return (
-    <SettingsPage title="Team" intro="The people who check codes and mark who came. They never see your customers' numbers or your money.">
+    <SettingsPage title="Team" intro="The people who check codes and mark who came. They never see your clients' numbers or your money.">
       <Suspense fallback={<LoadingGrid />}>
         <Team />
       </Suspense>

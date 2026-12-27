@@ -58,10 +58,10 @@ export function evaluateGuarantee(i: GuaranteeInput, now: Date): GuaranteeResult
 
 /** The promise in one sentence, with its conditions, wherever it's sold (5 Dec 2026). */
 export function guaranteeTerms(min: number): string {
-  return `If a drop brings fewer than ${min} customers who come in and use their Tikka, your next drop is free. Once per business, for drops shared in at least 3 places (your link, status, posters), made from a ready-made offer or with none of the drop check's warnings skipped.`;
+  return `If an offer brings fewer than ${min} clients who come in and use their Tikka, your next offer is free. Once per business, for offers shared in at least 3 places (your link, status, posters), made from a ready-made idea or with none of the offer check's warnings skipped.`;
 }
 
 /** "Your drop brought fewer customers than we promised. Your next drop is on us." */
 export function guaranteeMessage(): string {
-  return "Your drop brought fewer customers than we promised. Your next drop is on us.";
+  return "Your offer brought fewer clients than we promised. Your next offer is on us.";
 }

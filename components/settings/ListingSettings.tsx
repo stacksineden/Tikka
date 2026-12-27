@@ -176,7 +176,7 @@ function Extras({ amenities, languages, onChange }: { amenities: string[]; langu
         </fieldset>
       ))}
       <fieldset>
-        <legend className="text-label mb-2">Languages you speak with customers</legend>
+        <legend className="text-label mb-2">Languages you speak with clients</legend>
         <div className="flex flex-wrap gap-2">
           {LANGUAGES.map((l) => (
             <Chip key={l.id} on={languages.includes(l.id)} onClick={() => onChange(amenities, flip(languages, l.id))}>
@@ -218,7 +218,7 @@ const TITLES: Record<Step, string> = {
   terms: "Get listed on Tikka",
   photos: "Photos of your space",
   pin: "Where's your shop?",
-  extras: "What customers like to know",
+  extras: "What clients like to know",
   check: "Check and list",
 };
 
@@ -287,7 +287,7 @@ function GetListed(p: Props) {
 
       {step === "terms" && (
         <>
-          <p className="text-body-lg text-ink-muted">Customers search Tikka for a service near them, see a map, and book. Being listed puts you there, next to your own page.</p>
+          <p className="text-body-lg text-ink-muted">Clients search Tikka for a service near them, see a map, and book. Being listed puts you there, next to your own page.</p>
           <section className="rounded-card border border-line bg-surface-raised p-4">
             <h3 className="text-title mb-3">The terms</h3>
             <Terms />
@@ -314,7 +314,7 @@ function GetListed(p: Props) {
 
       {step === "pin" && (
         <>
-          <p className="text-body-lg text-ink-muted">Customers see your pin on the map and get directions to it.</p>
+          <p className="text-body-lg text-ink-muted">Clients see your pin on the map and get directions to it.</p>
           <Pin lat={p.lat} lng={p.lng} approx={p.approx} area={p.area} onProblem={setProblem} />
         </>
       )}
@@ -417,7 +417,7 @@ function Listed(p: Props) {
       <button type="button" aria-pressed={listed} disabled={pending} onClick={toggle} className="flex min-h-18 items-center gap-4 rounded-card border border-line bg-surface-raised px-4 py-4 text-left">
         <span className="min-w-0 flex-1">
           <b className="block text-[17px]">Show me in Tikka&apos;s search</b>
-          <span className="text-caption text-ink-muted">{listed ? `Listed since ${day(p.termsAt!)}. Customers find you by service, place and time.` : "Hidden from search. Your own page still works."}</span>
+          <span className="text-caption text-ink-muted">{listed ? `Listed since ${day(p.termsAt!)}. Clients find you by service, place and time.` : "Hidden from search. Your own page still works."}</span>
         </span>
         <span className={`flex h-7 w-12 shrink-0 items-center rounded-pill p-0.5 transition-colors ${listed ? "bg-success" : "bg-line-strong"}`} aria-hidden="true">
           <span className={`size-6 rounded-pill bg-white shadow transition-transform ${listed ? "translate-x-5" : ""}`} />
@@ -440,7 +440,7 @@ function Listed(p: Props) {
       )}
 
       <section className="rounded-card border border-line bg-surface-raised p-4">
-        <h2 className="text-title mb-3">What customers like to know</h2>
+        <h2 className="text-title mb-3">What clients like to know</h2>
         <Extras
           amenities={amenities}
           languages={languages}

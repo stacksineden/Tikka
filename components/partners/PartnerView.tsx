@@ -85,7 +85,7 @@ export function PartnerView({ p, monthKobo, quarterKobo, help }: { p: PartnerPag
 
       <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-5">
         <h2 className="text-title">What to tell them</h2>
-        <p className="text-body text-ink-muted">Tikka is free for every business: a booking page, customers who book a time and pay a deposit before they come, and their customer list. With Tikka Plus they also get:</p>
+        <p className="text-body text-ink-muted">Tikka is free for every business: a booking page, clients who book a time and pay a deposit before they come, and their client list. With Tikka Plus they also get:</p>
         <ul className="grid gap-1.5">
           {PLUS_FEATURES.map((f) => (
             <li key={f} className="text-body flex gap-2">
@@ -105,7 +105,7 @@ export function PartnerView({ p, monthKobo, quarterKobo, help }: { p: PartnerPag
             {p.businesses.map((b, i) => {
               const steps: [boolean, string][] = [
                 [true, `Joined ${shortDate(b.joinedAt)}`],
-                [!!b.firstDepositAt, b.firstDepositAt ? `First customer deposit ${shortDate(b.firstDepositAt)}` : "First customer deposit: not yet"],
+                [!!b.firstDepositAt, b.firstDepositAt ? `First client deposit ${shortDate(b.firstDepositAt)}` : "First client deposit: not yet"],
                 [b.plusKobo > 0, b.plusKobo > 0 ? `Tikka Plus: ${k(b.plusKobo)} paid, ${share(b.plusKobo)} to you` : "Tikka Plus: not yet"],
               ];
               return (

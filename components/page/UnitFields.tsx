@@ -100,7 +100,7 @@ export function UnitFields({ x, patch }: { x: ServiceItem; patch: (p: Partial<Se
             </label>
           )}
           <p className="text-caption text-ink-muted">
-            Customers pick {x.unit === "hour" ? "how many hours" : "how many"}, from {r.min} to {r.max} (at most {top}). The price above is {perText(x)}
+            Clients pick {x.unit === "hour" ? "how many hours" : "how many"}, from {r.min} to {r.max} (at most {top}). The price above is {perText(x)}
             {x.unit === "hour" ? ", and the booking takes that many hours." : "."}
           </p>
         </>

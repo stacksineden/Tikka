@@ -38,7 +38,7 @@ async function GetPaid() {
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
-  if (!b) redirect("/app/setup");
+  if (!b) redirect("/app/start");
   const [state, setup, feeCap, customerFee, feeChoice] = await Promise.all([
     isDbId(b.id) ? dbPayoutState(b.id) : null,
     getBookingSetup(user).catch(() => null),
@@ -71,7 +71,7 @@ async function GetPaid() {
       : live && payout && transferOn && !transfer?.checked
         ? `Your deposit: ${depWords}, starts once we've checked your bank account.`
         : live && payout
-        ? `Your deposit: ${depWords}. Customers pay it when they book.`
+        ? `Your deposit: ${depWords}. Clients pay it when they book.`
         : kyc?.status === "approved" || live
           ? `Your deposit: ${depWords}, starts once your bank account is in.`
           : `Your deposit: ${depWords}, starts when we approve your ID.`;
@@ -80,8 +80,8 @@ async function GetPaid() {
     <div className="grid gap-4">
       <p className="text-body text-ink-muted">
         {transferOn
-          ? "Customers pay deposits and payment links by bank transfer, straight into your account. Tikka never touches the money and takes nothing from transfers."
-          : "When customers pay you through Tikka (deposits when they book, and payment links), the money goes straight to your bank account the next working day. Tikka never holds it."}
+          ? "Clients pay deposits and payment links by bank transfer, straight into your account. Tikka never touches the money and takes nothing from transfers."
+          : "When clients pay you through Tikka (deposits when they book, and payment links), the money goes straight to your bank account the next working day. Tikka never holds it."}
       </p>
       {depLine && !closed && (
         <Link href="/app/bookings?edit=1" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
@@ -126,12 +126,12 @@ async function GetPaid() {
                 <p role="alert" className="text-body flex items-start gap-2 rounded-md bg-danger-soft px-4 py-3 text-danger">
                   <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
                   <span>
-                    <b>Payments are paused.</b> Add your ID to switch deposits and payment links back on. Drops, bookings and redeeming still work, and customers can book and pay at your shop.
+                    <b>Payments are paused.</b> Add your ID to switch deposits and payment links back on. Limited offers, bookings and redeeming still work, and clients can book and pay at your shop.
                   </span>
                 </p>
               )}
               {!kyc && !state?.graceUntil && problem !== "needs_id" && (
-                <p className="text-body text-ink-muted">Before payments go on, we check every business so customers can trust who they pay. First, your ID. It takes about 3 minutes.</p>
+                <p className="text-body text-ink-muted">Before payments go on, we check every business so clients can trust who they pay. First, your ID. It takes about 3 minutes.</p>
               )}
               <KycForm again={kyc?.status === "again"} />
             </>
@@ -163,8 +163,8 @@ async function GetPaid() {
               <h2 className="text-title text-[17px] leading-6">What it costs</h2>
               <p className="mt-2 text-[22px] leading-tight font-extrabold tracking-[-0.01em]">0% on bank transfers. Every naira is yours.</p>
               <ul className="text-body mt-2 grid gap-1.5">
-                <li>The money goes straight from your customer&apos;s bank to yours. Tikka never holds it.</li>
-                <li>When a customer says they&apos;ve sent it, check your bank app, then tap that it came in.</li>
+                <li>The money goes straight from your client&apos;s bank to yours. Tikka never holds it.</li>
+                <li>When a client says they&apos;ve sent it, check your bank app, then tap that it came in.</li>
                 <li>One payment can be up to {naira(state!.maxKobo / 100)}. Need more? Message Tikka.</li>
               </ul>
             </section>
@@ -185,9 +185,9 @@ async function GetPaid() {
                   <p className="mt-2 text-[22px] leading-tight font-extrabold tracking-[-0.01em]">You keep 100% of every payment.</p>
                   <ul className="text-body mt-2 grid gap-1.5">
                     <li>Nothing to set up, nothing monthly.</li>
-                    <li>Your customer pays a service fee on top when they pay online: {CUSTOMER_FEE_LINE}. They see it before they pay.</li>
+                    <li>Your client pays a service fee on top when they pay online: {CUSTOMER_FEE_LINE}. They see it before they pay.</li>
                     <li>Paystack&apos;s fee comes out of Tikka&apos;s fee, not your money.</li>
-                    <li>Example: a ₦20,000 deposit. Your customer pays ₦21,000 and you get ₦20,000.</li>
+                    <li>Example: a ₦20,000 deposit. Your client pays ₦21,000 and you get ₦20,000.</li>
                     <li>One payment can be up to {naira(state!.maxKobo / 100)}. Need more? Message Tikka.</li>
                   </ul>
                 </>
@@ -217,7 +217,7 @@ async function GetPaid() {
         <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>
           {transferOn
-            ? "Tikka keeps your bank, account number and the account name to show customers who pay you, and your ID only for checking your business. Card payments are processed by Paystack."
+            ? "Tikka keeps your bank, account number and the account name to show clients who pay you, and your ID only for checking your business. Card payments are processed by Paystack."
             : "Payments are processed by Paystack. Tikka keeps your bank, the last 4 digits and the account name, and your ID only for checking your business."}{" "}
           Taking
           payments means you follow our{" "}

@@ -12,13 +12,13 @@ type Result = { ok: true } | { ok: false; error: string };
 const PROBLEM: Record<string, string> = {
   needs_plus: "Passing a job is part of Tikka Plus.",
   not_booked: "This booking can't be passed any more.",
-  no_phone: "Add your customer's number to this booking first, so they can agree.",
+  no_phone: "Add your client's number to this booking first, so they can agree.",
   no_price: "Add the price first: More, then Change total.",
   tikka: "They booked this with their Tikka, so it can only be used with you.",
-  package: "It's paid with their package, so it can only be used with you.",
+  package: "It's already paid, one of their prepaid visits, so it can only be used with you.",
   has_team: "Your circle is already on this job. Take them off first.",
   bad_percent: `Your share can be 0 to ${MAX_SHARE}%.`,
-  same_person: "That's your customer's own number.",
+  same_person: "That's your client's own number.",
   not_found: "That's changed. Refresh and try again.",
 };
 const fail = (kind: string): Result => ({ ok: false, error: PROBLEM[kind] ?? "That didn't work. Try again." });

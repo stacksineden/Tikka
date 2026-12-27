@@ -65,4 +65,4 @@ export function quoteText(text: string): string {
 }
 
 /** The reviewer's first name. */
-export const reviewerName = (r: Pick<Review, "name">) => r.name.trim().split(/\s+/)[0] || "A customer";
+export const reviewerName = (r: Pick<Review, "name">) => r.name.trim().split(/\s+/)[0] || "A client";

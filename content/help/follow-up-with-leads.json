@@ -1,18 +1,18 @@
 {
   "slug": "follow-up-with-leads",
-  "title": "Follow up with people from your drops",
+  "title": "Message people from your offers",
   "section": "drops",
   "order": 5,
   "minutes": 3,
-  "summary": "Everyone who claims is in your customers. Message them on WhatsApp, from your own phone.",
+  "summary": "Everyone who claims is in your clients. Message them on WhatsApp, from your own phone.",
   "app": {
     "href": "/app/leads",
-    "label": "Open Customers"
+    "label": "Open Clients"
   },
   "steps": [
     {
-      "title": "Open Customers, then From drops",
-      "body": "Tap Customers in the bar at the bottom, then \"From drops\". You see everyone who claimed, as it happens, with the drop tools below."
+      "title": "Open Clients, then From offers",
+      "body": "Tap Clients in the bar at the bottom, then \"From offers\". You see everyone who claimed, as it happens, with the offer tools below."
     },
     {
       "title": "See who's coming in",
@@ -28,16 +28,16 @@
     },
     {
       "title": "Find people",
-      "body": "Search by name, or filter by drop, where they came from, or which Tikka they got. \"Wants future drops\" shows people who asked to hear about your next drop."
+      "body": "Search by name, or filter by offer, where they came from, or which Tikka they got. \"Wants future offers\" shows people who asked to hear about your next offer."
     },
     {
       "title": "Download your list",
-      "body": "Tap \"Export CSV\" to download your leads as a spreadsheet, for one drop or all of them."
+      "body": "Tap \"Export CSV\" to download your leads as a spreadsheet, for one offer or all of them."
     }
   ],
   "tips": [
     "Keep messages short and friendly, and mention what's waiting for them.",
-    "Only message people about new drops if they ticked \"Wants future drops\".",
+    "Only message people about new offers if they ticked \"Wants future offers\".",
     "If someone asks you to stop, stop. Respecting that keeps people happy to hear from you.",
     "Someone can't come before their Tikka runs out? Tap \"Give more time\" on their row for 7 more days. You can do it once per Tikka, never more than 30 days from when they claimed."
   ],

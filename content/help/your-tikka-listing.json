@@ -4,7 +4,7 @@
   "section": "start",
   "order": 3,
   "minutes": 3,
-  "summary": "Customers search Tikka by service, place and time. Get listed (free for now): agree to the terms, add photos of your space and your pin.",
+  "summary": "Clients search Tikka by service, place and time. Get listed (free for now): agree to the terms, add photos of your space and your pin.",
   "app": {
     "href": "/app/settings/listing",
     "label": "Open Your Tikka listing"
@@ -16,18 +16,18 @@
     },
     {
       "title": "Read and agree to the terms",
-      "body": "Listing is free for now. If Tikka adds a fee, it applies only to new customers who find you through Tikka search, never to your regulars, your own link or your Instagram. You'll hear 30 days before any fee starts, and you can leave Tikka's search any time."
+      "body": "Listing is free for now. If Tikka adds a fee, it applies only to new clients who find you through Tikka search, never to your regulars, your own link or your Instagram. You'll hear 30 days before any fee starts, and you can leave Tikka's search any time."
     },
     {
       "title": "Add photos of your space",
-      "body": "Your studio, your chairs, your front, so people know where they're going. Add at least one; three to six works best. They come first on your listing. If you only go to customers, this step is skipped."
+      "body": "Your studio, your chairs, your front, so people know where they're going. Add at least one; three to six works best. They come first on your listing. If you only go to clients, this step is skipped."
     },
     {
       "title": "Put your pin on your shop",
-      "body": "Tikka places your pin near your area to start. Drag it to your door, or tap the map where you are, then tap \"Save my pin\". Customers see it on the map and get directions to it."
+      "body": "Tikka places your pin near your area to start. Drag it to your door, or tap the map where you are, then tap \"Save my pin\". Clients see it on the map and get directions to it."
     },
     {
-      "title": "Say what customers like to know",
+      "title": "Say what clients like to know",
       "body": "Tap what's true: air-conditioned, always-on power, parking, Wi-Fi, a waiting area; who it's for; how you take payment; and the languages you speak. It shows on your listing. You can skip this."
     },
     {
@@ -36,7 +36,7 @@
     }
   ],
   "tips": [
-    "Search understands what people mean: someone typing \"bridal glam\" still finds your \"Bridal makeup\". Name your services the way your customers say them.",
+    "Search understands what people mean: someone typing \"bridal glam\" still finds your \"Bridal makeup\". Name your services the way your clients say them.",
     "Were you listed before the terms? You stay in search until the end of 9 December 2026. Agree to the terms by then to stay.",
     "To leave, switch off \"Show me in Tikka's search\". Your own page keeps working."
   ],

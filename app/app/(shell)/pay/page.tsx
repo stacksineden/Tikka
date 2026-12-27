@@ -31,9 +31,9 @@ async function Pay({ searchParams }: { searchParams: PageProps<"/app/pay">["sear
   const live = paystackConfigured();
 
   const head = {
-    drop: ["Pay and publish", "Your drop stays a draft until the payment goes through."],
-    upgrade: ["Pay and add Tikkas", "The extra Tikkas join your drop as soon as the payment goes through."],
-    pack: ["Buy a season pack", `Your drops are ready to publish as soon as the payment goes through. Use them within ${PACK_MONTHS} months.`],
+    drop: ["Pay and publish", "Your offer stays a draft until the payment goes through."],
+    upgrade: ["Pay and add Tikkas", "The extra Tikkas join your offer as soon as the payment goes through."],
+    pack: ["Buy a season pack", `Your offers are ready to publish as soon as the payment goes through. Use them within ${PACK_MONTHS} months.`],
     plus: ["Get Tikka Plus", "Plus starts as soon as the payment goes through, for 30 days. Nothing is charged again unless you pay for another month."],
   }[payment.kind];
 
@@ -45,10 +45,10 @@ async function Pay({ searchParams }: { searchParams: PageProps<"/app/pay">["sear
       : payment.kind === "upgrade"
         ? [
             // An old payment from before flat pricing: adding Tikkas is free now.
-            ["Drop", found?.drop.name ?? ""],
+            ["Offer", found?.drop.name ?? ""],
             ["Adding", `${count(payment.extraCards ?? 0)} Tikkas`],
           ]
-        : [["Drop", found?.drop.name ?? ""]];
+        : [["Offer", found?.drop.name ?? ""]];
   rows.push(["Reference", payment.reference]);
 
   return (
@@ -97,11 +97,11 @@ async function Pay({ searchParams }: { searchParams: PageProps<"/app/pay">["sear
       ) : (
         <p role="alert" className="text-body rounded-card bg-danger-soft p-4 text-danger">
           This payment {payment.status === "abandoned" ? "wasn't completed" : "didn't go through"}, so nothing was charged.{" "}
-          {payment.kind === "drop" ? "The drop is still a draft: open it and publish again to start a new payment." : "Start again to make a new payment."}
+          {payment.kind === "drop" ? "The offer is still a draft: open it and publish again to start a new payment." : "Start again to make a new payment."}
         </p>
       )}
       {(payment.kind === "drop" || payment.kind === "upgrade") && (
-        <p className="text-caption text-ink-muted">Ending a drop early doesn&apos;t refund it. You can extend it up to 30 days from its start.</p>
+        <p className="text-caption text-ink-muted">Ending an offer early doesn&apos;t refund it. You can extend it up to 30 days from its start.</p>
       )}
     </>
   );

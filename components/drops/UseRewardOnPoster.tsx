@@ -16,7 +16,7 @@ export function UseRewardOnPoster({ posterId, suggestion, current }: { posterId:
     return (
       <p className="text-label flex items-start gap-1.5 text-success" role="status">
         <Check size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-        Your poster shows this drop&apos;s best reward.
+        Your poster shows this offer&apos;s best reward.
       </p>
     );
   }
@@ -42,7 +42,7 @@ export function UseRewardOnPoster({ posterId, suggestion, current }: { posterId:
       >
         <Sparkles size={18} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
         <span className="min-w-0">
-          <span className="text-label block">{pending ? "Updating your poster…" : "Use this drop's best reward on your poster"}</span>
+          <span className="text-label block">{pending ? "Updating your poster…" : "Use this offer's best reward on your poster"}</span>
           <span className="text-caption block text-ink-muted">&ldquo;{suggestion}&rdquo;</span>
         </span>
       </button>

@@ -65,7 +65,7 @@ describe("marketplace", () => {
     expect(categoryFromSlug("nope")).toBeUndefined();
   });
 
-  it("builds sections and hides any with fewer than 3 drops", () => {
+  it("builds sections and hides any with fewer than 3 offers", () => {
     const drops = [
       tile({ claimsLastHour: 9 }),
       tile({ claimsLastHour: 30, endsAt: "2026-10-21T22:00:00+01:00" }),
@@ -78,7 +78,7 @@ describe("marketplace", () => {
     expect(s[0].drops.map((d) => d.claimsLastHour)).toEqual([30, 9, 2]);
   });
 
-  it("searches business, category, city, area and drop title", () => {
+  it("searches business, category, city, area and offer title", () => {
     const d = tile({ businessName: "Kiekie Café", category: "Food & drinks", area: "Yaba", dropName: "Morning Rush" });
     expect(matches(d, "kiekie cafe")).toBe(true);
     expect(matches(d, "yaba coffee")).toBe(false);
@@ -111,7 +111,7 @@ describe("marketplace home", () => {
     expect(marketStats(drops)).toEqual({ live: 3, claimedToday: 120, legendaryLeft: 4, waiting: 140, cities: 2 });
   });
 
-  it("ranks drops four ways", () => {
+  it("ranks offers four ways", () => {
     const r = rankings(drops, now);
     expect(r.trending.map((d) => d.businessName)).toEqual(["C", "A", "B"]);
     expect(r.most.map((d) => d.businessName)).toEqual(["A", "C", "B"]);

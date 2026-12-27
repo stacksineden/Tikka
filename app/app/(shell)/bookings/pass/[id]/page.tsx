@@ -55,7 +55,7 @@ async function Pass({ params }: { params: Promise<{ id: string }> }) {
         <Link href="/app/bookings" className="text-label -mb-3 inline-flex min-h-11 items-center text-ink-muted">
           ← Calendar
         </Link>
-        <PlusGate title="Can't do a job? Pass it to someone you trust" lines={["Pick someone from your circle and what you keep", "Your customer sees their work and agrees first", "Same time, same price for your customer"]} />
+        <PlusGate title="Can't do a job? Pass it to someone you trust" lines={["Pick someone from your circle and what you keep", "Your client sees their work and agrees first", "Same time, same price for your client"]} />
       </div>
     );
   }

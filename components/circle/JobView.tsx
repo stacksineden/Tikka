@@ -71,7 +71,7 @@ export function JobView({ job: j, lead, mine }: { job: TeamJob; lead: Business; 
           ) : j.job === "off" ? (
             <p className="text-body">Your day is free. {lead.name} will message you if it comes back.</p>
           ) : j.answer === "in" && j.job === "waiting" ? (
-            <p className="text-body">{lead.name} is confirming with the customer, so it isn&apos;t booked yet. This page changes when it is.</p>
+            <p className="text-body">{lead.name} is confirming with the client, so it isn&apos;t booked yet. This page changes when it is.</p>
           ) : (
             <p className="text-caption text-ink-muted">{lead.name} pays you directly. Tikka doesn&apos;t hold the money.</p>
           )}
@@ -116,7 +116,7 @@ export function JobView({ job: j, lead, mine }: { job: TeamJob; lead: Business; 
       {!mine && !j.connected && (j.answer || j.paidAt) && (
         <Link href={j.ref ? `/join/${j.ref}` : "/"} className="grid gap-0.5 rounded-card border border-line bg-surface-raised px-4 py-3">
           <b>Want your own booking page?</b>
-          <span className="text-caption text-ink-muted">Customers pick a time and pay you a deposit. It&apos;s free on Tikka.</span>
+          <span className="text-caption text-ink-muted">Clients pick a time and pay you a deposit. It&apos;s free on Tikka.</span>
         </Link>
       )}
     </div>

@@ -29,7 +29,7 @@ async function Invite({ params, searchParams }: PageProps<"/invite/[token]">) {
         <>
           <h1 className="text-heading mt-4">Join {b.name} on Tikka</h1>
           <p className="text-body mt-2 text-ink-muted">
-            {invite.person ? `Hi ${invite.person}! You'll see your own bookings on this phone, get told about new ones, and say when you're off.` : "You'll redeem Tikka codes at the counter. That's all staff see: no customer numbers, no settings."}
+            {invite.person ? `Hi ${invite.person}! You'll see your own bookings on this phone, get told about new ones, and say when you're off.` : "You'll redeem Tikka codes at the counter. That's all staff see: no client numbers, no settings."}
           </p>
           {error === "account" && (
             <p role="alert" className="text-body mt-4 rounded-md bg-danger-soft p-3 text-danger">

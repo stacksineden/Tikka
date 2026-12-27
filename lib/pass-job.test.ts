@@ -8,7 +8,7 @@ const pass = (state: PassState, x: Partial<JobPass> = {}): JobPass => ({
 });
 
 describe("the money", () => {
-  it("₦100,000 with ₦30,000 paid at 10%: keep ₦10,000, send ₦20,000, the customer pays ₦70,000", () => {
+  it("₦100,000 with ₦30,000 paid at 10%: keep ₦10,000, send ₦20,000, the client pays ₦70,000", () => {
     expect(passMoney(10_000_000, 3_000_000, 10)).toEqual({ totalKobo: 10_000_000, paidKobo: 3_000_000, shareKobo: 1_000_000, owedKobo: 2_000_000, leftKobo: 7_000_000 });
   });
   it("nothing paid: the new person owes the share; 0% passes it all on", () => {
@@ -40,12 +40,12 @@ describe("where their work is", () => {
 });
 
 describe("messages", () => {
-  it("the first message never says who the customer is", () => {
+  it("the first message never says who the client is", () => {
     const m = askPassMessage("Kemi Glam", pass("new"), "https://x/job/t");
     expect(m).not.toContain("Bisi");
     expect(m).toContain("bridal makeup job on");
   });
-  it("the customer hears same time, same price", () => {
+  it("the client hears same time, same price", () => {
     expect(askCustomerMessage("Kemi Glam", pass("accepted"), "u")).toContain("same time, same price");
   });
   it("a push for each answer", () => {

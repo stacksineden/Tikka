@@ -36,7 +36,7 @@ describe("names", () => {
   });
 });
 
-describe("customers choose who they want", () => {
+describe("clients choose who they want", () => {
   const tola: Chooser = { id: "t", name: "Tola", busy: [["2026-12-28T13:00:00.000Z", "2026-12-28T14:00:00.000Z"]] };
   const ada: Chooser = { id: "a", name: "Ada", services: ["pedicure"], busy: [] };
   const day = { key: "2026-12-28", slots: [780, 810, 840, 870, 900] } as unknown as BookingDay;
@@ -60,10 +60,10 @@ describe("customers choose who they want", () => {
     expect(doesLine({}, all)).toBe("Does everything");
     expect(doesLine({ services: ["braids", "wigs"] }, all)).toBe("Does Braids and Wigs");
     expect(doesLine({ services: ["braids", "cornrows", "wigs"] }, all)).toBe("Does Braids, Cornrows and 1 more");
-    expect(doesLine({ services: ["old name"] }, all)).toBe("Customers can't choose them yet");
+    expect(doesLine({ services: ["old name"] }, all)).toBe("Clients can't choose them yet");
   });
 
-  it("reminds the owner until the customer is told, and writes the message", () => {
+  it("reminds the owner until the client is told, and writes the message", () => {
     const b = { askedId: "t", personId: "a", status: "booked", endsAt: "2026-12-28T14:00:00.000Z" };
     const now = new Date("2026-12-27T09:00:00.000Z");
     expect(needsTelling(b, now)).toBe(true);

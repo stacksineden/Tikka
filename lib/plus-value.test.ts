@@ -106,7 +106,7 @@ describe("what Tikka Plus brought in", () => {
   });
 });
 
-describe("Follow up", () => {
+describe("Who to message", () => {
   const p = "+2348031110001";
   const mark = (o: Partial<FollowUpMark> = {}): FollowUpMark => ({ phone: p, kind: "back", ref: "x", skipped: false, at: "2026-12-04T09:00:00+01:00", ...o });
   const go = (history: ClientVisit[], marks = [mark()], plusFrom?: string) =>
@@ -116,8 +116,8 @@ describe("Follow up", () => {
   it("counts the first paid visit after the message, once, and says what brought it", () => {
     const v = go([paid("2026-12-08T10:00:00+01:00"), paid("2026-12-12T10:00:00+01:00")], [mark(), mark({ kind: "aftercare", at: "2026-12-05T08:00:00+01:00" })]);
     expect(v.groups).toEqual([{ kind: "follow_up", people: 1, visits: 1, spentKobo: 2_000_000 }]);
-    expect(v.rows).toEqual([{ kind: "follow_up", at: "2026-12-08T10:00:00+01:00", name: "Ada", how: "You messaged them from Follow up on Fri 4 Dec", spentKobo: 2_000_000 }]);
-    expect(groupLine(v.groups[0])).toBe("1 customer came in after your Follow up message");
+    expect(v.rows).toEqual([{ kind: "follow_up", at: "2026-12-08T10:00:00+01:00", name: "Ada", how: "You messaged them on Fri 4 Dec", spentKobo: 2_000_000 }]);
+    expect(groupLine(v.groups[0])).toBe("1 client came in after your message");
   });
   it("leaves out visits the message didn't bring", () => {
     const day = "2026-12-08T10:00:00+01:00";
@@ -132,19 +132,19 @@ describe("Follow up", () => {
   it("never counts a visit twice, and the rows add up to the total", () => {
     const v = go([paid("2026-12-08T10:00:00+01:00", { tikka: { reward: "Free lashes", used: true } }), paid("2026-12-10T10:00:00+01:00")]);
     expect(v.groups.map((g) => g.kind)).toEqual(["drop"]);
-    expect(v.rows[0].how).toBe("Used a Tikka from your drop: Free lashes");
+    expect(v.rows[0].how).toBe("Used a Tikka from your offer: Free lashes");
     expect(v.rows.reduce((s, r) => s + r.spentKobo, 0)).toBe(v.spentKobo);
   });
 });
 
-describe("Prepaid packages", () => {
+describe("Prepaid visits", () => {
   it("counts the payment on its day, once, next to a visit the same day", () => {
-    const bought = visit("2026-12-05T10:00:00+01:00", { kind: "sale", status: "paid", title: "5 visits: Gel nails", paidKobo: 6_300_000, saleId: "s1", pkg: "bought", towards: { bookingId: "", at: "2026-12-05T10:00:00+01:00", title: "their package" } });
+    const bought = visit("2026-12-05T10:00:00+01:00", { kind: "sale", status: "paid", title: "5 visits: Gel nails", paidKobo: 6_300_000, saleId: "s1", pkg: "bought", towards: { bookingId: "", at: "2026-12-05T10:00:00+01:00", title: "their prepaid visits" } });
     const v = run([client("+2348031110001", [bought, visit("2026-12-05T12:00:00+01:00", { kind: "tikka", status: "used", paidKobo: 1_000_000 })])]);
     expect(v.groups.map((g) => [g.kind, g.spentKobo])).toEqual([["drop", 1_000_000], ["package", 6_300_000]]);
     expect(v.people).toBe(1);
-    expect(v.rows.find((r) => r.kind === "package")?.how).toBe("Bought a package: 5 visits: Gel nails");
-    expect(groupLine(v.groups[1])).toBe("1 customer paid upfront for a package");
+    expect(v.rows.find((r) => r.kind === "package")?.how).toBe("Bought prepaid visits: 5 visits: Gel nails");
+    expect(groupLine(v.groups[1])).toBe("1 client paid upfront for prepaid visits");
   });
 });
 
@@ -154,10 +154,10 @@ describe("the words", () => {
       client("+2348031110001", [visit("2026-12-05T10:00:00+01:00", { kind: "tikka", status: "used", paidKobo: 4_000_000 })]),
       client("+2348031110002", [visit("2026-12-06T10:00:00+01:00", { kind: "tikka", status: "used", paidKobo: 2_000_000 })]),
     ]);
-    expect(headline(v)).toEqual({ big: "₦60,000", small: "spent by 2 customers Tikka Plus brought in" });
-    expect(groupLine(v.groups[0])).toBe("2 customers came in with a Tikka from your drop");
-    expect(groupLine({ kind: "friend", people: 1, visits: 1, spentKobo: 0 })).toBe("1 customer came in through Bring a friend");
-    expect(groupLine({ kind: "loyalty", people: 3, visits: 3, spentKobo: 0 })).toBe("3 customers came back for their loyalty card reward");
+    expect(headline(v)).toEqual({ big: "₦60,000", small: "spent by 2 clients Tikka Plus brought in" });
+    expect(groupLine(v.groups[0])).toBe("2 clients came in with a Tikka from your offer");
+    expect(groupLine({ kind: "friend", people: 1, visits: 1, spentKobo: 0 })).toBe("1 client came in through Bring a friend");
+    expect(groupLine({ kind: "loyalty", people: 3, visits: 3, spentKobo: 0 })).toBe("3 clients came back for their loyalty card reward");
     expect(timesLine(v, 1_000_000)).toBe("That's 6 times what a month of Tikka Plus costs.");
     expect(timesLine(v, 4_000_000)).toBeNull();
     expect(timesLine(v, undefined)).toBeNull();
@@ -166,6 +166,6 @@ describe("the words", () => {
 
   it("counts people when no amounts were recorded", () => {
     const v = run([client("+2348031110001", [visit("2026-12-05T10:00:00+01:00", { kind: "tikka", status: "used" })])]);
-    expect(headline(v)).toEqual({ big: "1 customer", small: "Tikka Plus brought in" });
+    expect(headline(v)).toEqual({ big: "1 client", small: "Tikka Plus brought in" });
   });
 });

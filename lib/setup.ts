@@ -183,7 +183,7 @@ export function formatTime(t: string): string {
   return m ? `${hr}:${String(m).padStart(2, "0")}${suffix}` : `${hr}${suffix}`;
 }
 
-export const NAME_HINT = "The short name customers call you, e.g. Glow Studio. Put the rest in your tagline.";
+export const NAME_HINT = "The short name clients call you, e.g. Glow Studio. Put the rest in your tagline.";
 
 /** The name field's typing limit: 24, or a longer name saved before the limit, so it isn't cut off. */
 export function nameMax(saved?: string): number {

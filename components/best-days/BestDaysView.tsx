@@ -15,7 +15,7 @@ export function BestDaysView({ x, spark }: { x: BestDaysResult; spark: string | 
     return (
       <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-5">
         <p className="text-[19px] leading-snug font-bold">{x.weeks < MIN_WEEKS ? "Your best days show after your first month." : "Not enough visits to tell yet."}</p>
-        <p className="text-body text-ink-muted">Mark every customer on Today as they come in, walk-ins too. This page then works out which days bring in the most.</p>
+        <p className="text-body text-ink-muted">Mark every client on Today as they come in, walk-ins too. This page then works out which days bring in the most.</p>
         <Link href="/app" className="btn btn-lg rounded-pill">
           Go to Today
         </Link>
@@ -48,7 +48,7 @@ export function BestDaysView({ x, spark }: { x: BestDaysResult; spark: string | 
             <span className="min-w-0">
               {spark && <b className="text-caption block text-brand">{spark}</b>}
               <span className="text-body">
-                {dayNames([r.quiet])} are quiet: {r.quiet.visits ? `only ${visits(r.quiet.visits)}` : "nobody came in"} in {r.weeks} weeks. {spark ? "Shall I find people to ask for the next one?" : "Message a few customers for the next one."}
+                {dayNames([r.quiet])} are quiet: {r.quiet.visits ? `only ${visits(r.quiet.visits)}` : "nobody came in"} in {r.weeks} weeks. {spark ? "Shall I find people to ask for the next one?" : "Message a few clients for the next one."}
               </span>
             </span>
           </p>
@@ -56,7 +56,7 @@ export function BestDaysView({ x, spark }: { x: BestDaysResult; spark: string | 
             <AskButton ask={fillDayAsk(r.quiet.name)} label={`Find people for ${r.quiet.name}`} />
           ) : (
             <Link href="/app/follow-up" className="btn min-h-12 rounded-pill">
-              Follow up <ChevronRight size={18} aria-hidden="true" />
+              Who to message <ChevronRight size={18} aria-hidden="true" />
             </Link>
           )}
         </section>
@@ -100,9 +100,9 @@ export function BestDaysView({ x, spark }: { x: BestDaysResult; spark: string | 
       )}
 
       <p className="text-caption text-ink-muted">
-        From {visits(r.visits)} you marked in the last {r.weeks} full weeks. Money counts on the day the customer came in
+        From {visits(r.visits)} you marked in the last {r.weeks} full weeks. Money counts on the day the client came in
         {r.rates.length > 0 ? ", and an hour is the time you set for each service, before what you spend on products" : ""}.
-        {r.packages && " Visits from a prepaid package are counted without money, because it was paid earlier."}
+        {r.packages && " Prepaid visits are counted without money, because they were paid for earlier."}
       </p>
     </>
   );

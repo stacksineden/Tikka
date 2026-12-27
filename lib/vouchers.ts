@@ -83,16 +83,16 @@ export function adminVoucher(businessId: string, tierId: string, now: Date, expi
 export function voucherLines(vouchers: Voucher[], now: Date): string[] {
   const left = vouchers.filter((v) => usable(v, now));
   const lines: string[] = [];
-  if (left.some((v) => v.source === "signup")) lines.push("Your first drop is free");
+  if (left.some((v) => v.source === "signup")) lines.push("Your first offer is free");
   const packs = left.filter((v) => v.source === "pack");
   if (packs.length) {
     const soonest = packs.map((v) => v.expiresAt!).sort()[0];
-    lines.push(`Drops left in your season pack: ${count(packs.length)} (use by ${dayMonthYear(soonest)})`);
+    lines.push(`Limited offers left in your season pack: ${count(packs.length)} (use by ${dayMonthYear(soonest)})`);
   }
-  lines.push(...left.filter((x) => x.source === "guarantee").map(() => "You've earned a free drop"));
-  for (const v of left.filter((x) => x.source === "admin")) lines.push(`Tikka gave you a free drop${v.expiresAt ? ` (use by ${dayMonthYear(v.expiresAt)})` : ""}`);
-  lines.push(...left.filter((x) => x.source === "paid").map(() => "A drop you've already paid for"));
-  for (const v of left.filter((x) => x.source === "plus")) lines.push(`This month's drop with Tikka Plus${v.expiresAt ? ` (use by ${dayMonthYear(v.expiresAt)})` : ""}`);
+  lines.push(...left.filter((x) => x.source === "guarantee").map(() => "You've earned a free offer"));
+  for (const v of left.filter((x) => x.source === "admin")) lines.push(`Tikka gave you a free offer${v.expiresAt ? ` (use by ${dayMonthYear(v.expiresAt)})` : ""}`);
+  lines.push(...left.filter((x) => x.source === "paid").map(() => "An offer you've already paid for"));
+  for (const v of left.filter((x) => x.source === "plus")) lines.push(`This month's offer with Tikka Plus${v.expiresAt ? ` (use by ${dayMonthYear(v.expiresAt)})` : ""}`);
   return lines;
 }
 

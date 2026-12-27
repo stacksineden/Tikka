@@ -157,7 +157,7 @@ export function KycForm({ again = false, short = false, onSent }: { again?: bool
           </button>
         </>
       )}
-      <p className="text-caption mt-3 text-ink-muted">Only Tikka&apos;s review team sees your documents, never your customers or staff.</p>
+      <p className="text-caption mt-3 text-ink-muted">Only Tikka&apos;s review team sees your documents, never your clients or staff.</p>
     </section>
   );
 }

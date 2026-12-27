@@ -68,7 +68,7 @@ export function Ticker({ claims, now }: { claims: MarketClaim[]; now: Date }) {
 
 export function Featured({ items, now }: { items: { pin: MarketPin; d: MarketDrop }[]; now: Date }) {
   return (
-    <Carousel count={items.length} label="Featured drops">
+    <Carousel count={items.length} label="Featured offers">
       {items.map(({ pin, d }, i) => {
         const live = d.status === "live";
         return (
@@ -154,10 +154,10 @@ export function Featured({ items, now }: { items: { pin: MarketPin; d: MarketDro
 
 export function StatStrip({ stats }: { stats: MarketStats }) {
   const items: [ReactNode, string, string][] = [
-    [<Flame key="i" size={18} aria-hidden="true" />, count(stats.live), "drops live now"],
+    [<Flame key="i" size={18} aria-hidden="true" />, count(stats.live), "offers live now"],
     [<TrendingUp key="i" size={18} aria-hidden="true" />, count(stats.claimedToday), "Tikkas claimed today"],
     [<Gem key="i" size={18} aria-hidden="true" />, count(stats.legendaryLeft), "legendary still out there"],
-    [<Users key="i" size={18} aria-hidden="true" />, count(stats.waiting), "waiting for drops to open"],
+    [<Users key="i" size={18} aria-hidden="true" />, count(stats.waiting), "waiting for offers to open"],
     [<MapPin key="i" size={18} aria-hidden="true" />, count(stats.cities), "cities live"],
   ];
   return (
@@ -338,7 +338,7 @@ export function SellBand() {
         <Store className="mt-1 shrink-0 text-on-night-muted" aria-hidden="true" />
         <div>
           <h2 className="text-title">Put your business on the marketplace</h2>
-          <p className="text-body mt-1 text-on-night-muted">People across Nigeria find drops here every day. Your first drop and your business page are free.</p>
+          <p className="text-body mt-1 text-on-night-muted">People across Nigeria find offers here every day. Your first offer and your business page are free.</p>
         </div>
       </div>
       <Link href="/sign-up" className="btn btn-paper shrink-0">

@@ -13,7 +13,7 @@ export function AddPoster() {
         Add a poster for another spot
       </label>
       <div className="flex gap-2">
-        <input id="poster-label" name="label" maxLength={LABEL_MAX} placeholder="e.g. Mall, Gym next door" className="input min-w-0 flex-1" aria-invalid={!!state?.error} />
+        <input id="poster-label" name="label" maxLength={LABEL_MAX} placeholder="e.g. Mirror, Salon next door" className="input min-w-0 flex-1" aria-invalid={!!state?.error} />
         <button type="submit" className="btn min-h-11 shrink-0 px-4" disabled={pending}>
           <Plus />
           Add
@@ -70,7 +70,7 @@ export function HookLine({ posterId, hook, suggestion }: { posterId: string; hoo
           </span>
         )}
       </div>
-      <p className="text-caption text-ink-muted">Your poster stays up for every drop, so the everyday line never goes out of date.</p>
+      <p className="text-caption text-ink-muted">Your poster stays up for every offer, so the everyday line never goes out of date.</p>
     </form>
   );
 }

@@ -17,12 +17,12 @@ export function sampleReport(o: { spending: boolean; month?: string }): MonthRep
       const s = (d + i) % 4;
       const who = (d * 3 + i * 7) % 34;
       const at = day.toISOString();
-      sales.push({ id: `${d}-${i}`, at, name: `Customer ${who}`, item: services[s], totalKobo: price[s], payments: [{ at, kobo: price[s], method: (["cash", "transfer", "transfer", "pay_link"] as const)[(d + i) % 4] }] });
+      sales.push({ id: `${d}-${i}`, at, name: `Client ${who}`, item: services[s], totalKobo: price[s], payments: [{ at, kobo: price[s], method: (["cash", "transfer", "transfer", "pay_link"] as const)[(d + i) % 4] }] });
       const used = d > 32 && d % 9 === 0;
       people.set(who, [...(people.get(who) ?? []), { at, kind: "sale", title: services[s], paidKobo: price[s], owedKobo: 0, status: "paid", methods: ["cash"], ...(used ? { tikka: { reward: "Free hair wash", used: true } } : {}) }]);
     }
   }
-  const clients = [...people].map(([k, history]) => ({ key: `c${k}`, name: `Customer ${k}`, phone: `+23480300000${String(k).padStart(2, "0")}`, history })) as unknown as Client[];
+  const clients = [...people].map(([k, history]) => ({ key: `c${k}`, name: `Client ${k}`, phone: `+23480300000${String(k).padStart(2, "0")}`, history })) as unknown as Client[];
   const ledger: Ledger = {
     sales,
     expenses: o.spending ? [{ id: "e1", at: "2026-12-04T10:00:00Z", kind: "Products", kobo: 6_500_000 }, { id: "e2", at: "2026-11-04T10:00:00Z", kind: "Products", kobo: 4_000_000 }] : [],

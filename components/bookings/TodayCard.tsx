@@ -14,7 +14,7 @@ export function TodayCard({ setUp, bookings }: { setUp: boolean; bookings: Booki
           <CalendarDays size={20} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="text-label block">Let customers book a time on your page</span>
+          <span className="text-label block">Let clients book a time on your page</span>
           <span className="text-caption text-ink-muted">They pick a free time; you see every booking here.</span>
         </span>
         <ArrowRight size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />

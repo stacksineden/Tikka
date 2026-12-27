@@ -80,7 +80,7 @@ export function SalePopup(props: Props) {
             <p className="text-body mt-2 text-on-night-muted">Your first month, once per business. December is your busiest month. Tikka Plus includes:</p>
             <ul className="text-body mt-3 grid gap-2">
               {[
-                "A drop that brings new customers through the door",
+                "An offer that brings new clients through the door",
                 "A loyalty card that brings them back",
                 "Bring them back: who hasn't come in lately",
                 "The top of search, and 60 new photos a month",

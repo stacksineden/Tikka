@@ -27,7 +27,7 @@ export function startMessage(s: Pick<BookingStart, "firstName" | "service" | "st
 
 /** The push, 30 minutes later: no number, one per person. */
 export function startAlertText(a: { businessName: string; firstName: string; service: string; startsAt: string }): { title: string; body: string } {
-  const who = a.firstName.trim() || "A customer";
+  const who = a.firstName.trim() || "A client";
   return { title: `${who} didn't finish booking · ${a.businessName}`, body: `They wanted ${a.service} on ${startWhen(a.startsAt)}. Tap to message them.` };
 }
 

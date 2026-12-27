@@ -70,7 +70,7 @@ describe("its time and its visits", () => {
     const list = [sold({ uses: [use("2026-12-24"), use("2027-01-02", true)] }), sold({ id: "p2", phone: "+2348030000002" }), sold({ id: "p3", lastDay: "2026-12-30" }), sold({ id: "p4", startedAt: undefined })];
     expect(visitsOwed(list, "2027-01-05")).toEqual({ visits: 8, kobo: 3_900_000 + 6_500_000, people: 2 });
   });
-  it("picks the customer's own, for that service, ending first", () => {
+  it("picks the client's own, for that service, ending first", () => {
     const list = [sold(), sold({ id: "soon", lastDay: "2027-02-01" }), sold({ id: "other", service: "Braids" })];
     expect(packageFor(list, "+2348030000001", "gel nails", "2027-01-05")?.id).toBe("soon");
     expect(packageFor(list, "+2348030000001", "Gel nails", "2027-03-05")?.id).toBe("p1");
@@ -103,11 +103,11 @@ describe("the words", () => {
   it("reads like the owner talking", () => {
     const o = { service: "Gel nails", visits: 5, priceKobo: 6_500_000, months: 6, eachKobo: 1_500_000 };
     expect(packageOfferMessage("Divora", "Ada Obi", o, "https://x/pk/t")).toBe(
-      "Hi Ada, here's your package at Divora: 5 visits for Gel nails, ₦65,000 instead of ₦75,000.\n\nYou pay once, then come any time in the next 6 months.\n\nSee it and pay here: https://x/pk/t",
+      "Hi Ada, here are your prepaid visits at Divora: 5 visits for Gel nails, ₦65,000 instead of ₦75,000.\n\nYou pay once, then come any time in the next 6 months.\n\nSee it and pay here: https://x/pk/t",
     );
-    expect(packageLeftMessage("Divora", sold({ uses: [use("a"), use("b"), use("c"), use("d")] }), "u")).toBe("Hi Ada, you have 1 visit left for Gel nails at Divora. Use it by 23 June 2027. See your package and book here: u");
+    expect(packageLeftMessage("Divora", sold({ uses: [use("a"), use("b"), use("c"), use("d")] }), "u")).toBe("Hi Ada, you have 1 visit left for Gel nails at Divora. Use it by 23 June 2027. See your visits and book here: u");
     expect(usedLine("Ada Obi", 3, 0)).toBe("Ada's visit is used. 3 visits left. Nothing to pay.");
-    expect(usedLine("Ada", 0, 500_000)).toBe("Ada's visit is used. That was the last one in their package. ₦5,000 left to pay for the extras.");
+    expect(usedLine("Ada", 0, 500_000)).toBe("Ada's visit is used. That was their last prepaid visit. ₦5,000 left to pay for the extras.");
   });
 });
 
@@ -135,9 +135,9 @@ describe("the money once, the visits as visits", () => {
     expect(countedVisits(c.history, { minKobo: 1_000_000, countFrom: "2026-12-01T00:00:00Z" }, { now }).map((v) => v.day)).toEqual(["2026-12-24"]);
   });
   it("says so on the bill", () => {
-    expect(billLine(bookingBill(booking, used))).toBe("Paid with their package");
-    expect(billLine(bookingBill(booking, { ...used, totalKobo: 500_000 }))).toBe("Package visit · ₦5,000 left for extras");
-    expect(billLine(bookingBill(booking, { ...used, totalKobo: 500_000, payments: [{ at: "x", kobo: 500_000, method: "cash" }] }))).toBe("Package visit · ₦5,000 paid for extras");
+    expect(billLine(bookingBill(booking, used))).toBe("Prepaid visit, already paid");
+    expect(billLine(bookingBill(booking, { ...used, totalKobo: 500_000 }))).toBe("Prepaid visit · ₦5,000 left for extras");
+    expect(billLine(bookingBill(booking, { ...used, totalKobo: 500_000, payments: [{ at: "x", kobo: 500_000, method: "cash" }] }))).toBe("Prepaid visit · ₦5,000 paid for extras");
   });
 });
 

@@ -20,7 +20,7 @@
     },
     {
       "title": "Someone walked in",
-      "body": "Tap \"Add booking\", then \"They're here now\". Pick what they're having (or \"Something else\" for a product or anything not on your list), pick or add the customer with their WhatsApp number, and say how they paid. It's saved as one visit. If they're already booked, Tikka asks to add it to that booking instead, so nobody is counted twice. Someone who booked for another day? Tap \"Another time\"."
+      "body": "Tap \"Add booking\", then \"They're here now\". Pick what they're having (or \"Something else\" for a product or anything not on your list), pick or add the client with their WhatsApp number, and say how they paid. It's saved as one visit. If they're already booked, Tikka asks to add it to that booking instead, so nobody is counted twice. Someone who booked for another day? Tap \"Another time\"."
     },
     {
       "title": "Still owed to you",
@@ -36,11 +36,11 @@
     },
     {
       "title": "Your month",
-      "body": "Open More, then Monthly report. It says how many customers came in and how many were new. With Tikka Plus you see the whole month: what you kept, your best services and days, who came back, and a PDF for your accountant."
+      "body": "Open More, then Monthly report. It says how many clients came in and how many were new. With Tikka Plus you see the whole month: what you kept, your best services and days, who came back, and a PDF for your accountant."
     }
   ],
   "tips": [
-    "Send a receipt from the done list: it's proof of payment your customer can keep."
+    "Send a receipt from the done list: it's proof of payment your client can keep."
   ],
   "published": true
 }

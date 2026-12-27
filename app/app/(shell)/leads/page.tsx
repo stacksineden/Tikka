@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Check, Download, Search, ShieldCheck } from "lucide-react";
+import { Check,Download,Search,ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AutoSubmit, FollowUpButton, LiveRefresh } from "@/components/leads/LeadBits";
+import { AutoSubmit,FollowUpButton,LiveRefresh } from "@/components/leads/LeadBits";
 import { RarityBadge } from "@/components/tikka/RarityBadge";
 import { ComingIn } from "@/components/leads/ComingIn";
 import { MessageToday } from "@/components/leads/MessageToday";
@@ -13,32 +13,31 @@ import { SpentEdit } from "@/components/leads/SpentEdit";
 import { BookHerIn } from "@/components/leads/BookHerIn";
 import { SendPayLink } from "@/components/payments/SendPayLink";
 import { paystackMode } from "@/lib/paystack";
-import { dbPayoutState, payReady } from "@/lib/payouts-db";
+import { dbPayoutState,payReady } from "@/lib/payouts-db";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { whatsappLink } from "@/lib/booking";
-import { whenLabel, type BookingRules } from "@/lib/bookings";
-import { ClientList, type MoreLink } from "@/components/clients/ClientList";
-import { BringBack, type BringBackData } from "@/components/clients/BringBack";
+import { whenLabel,type BookingRules } from "@/lib/bookings";
+import { ClientList,type MoreLink } from "@/components/clients/ClientList";
+import { BringBack,type BringBackData } from "@/components/clients/BringBack";
 import { getClients } from "@/lib/clients-data";
-import { birthdaysThisMonth, claimedNeverCame, notBackSince } from "@/lib/clients";
+import { birthdaysThisMonth,claimedNeverCame,notBackSince } from "@/lib/clients";
 import { BRING_BACK_DAYS } from "@/lib/bring-back";
 import { hasPlus } from "@/lib/plus";
-import { getBookingLeads, getBookings, getBookingSetup, serviceLengths, type BookingLead } from "@/lib/bookings-data";
+import { getBookingLeads,getBookings,getBookingSetup,serviceLengths,type BookingLead } from "@/lib/bookings-data";
 import { isDbId } from "@/lib/data";
 import { assistantName } from "@/lib/assistant-name";
-import { getBusiness, getDrops, getFollowups, getLeads, getReviewAsks, leadsNow } from "@/lib/data";
-import { comingIn, visitPlanLabel } from "@/lib/followups";
-import { naira, shortDate, timeAgo } from "@/lib/format";
-import { filterLeads, followUpLink, reviewAskLink, LEAD_TABS, parseLeadFilters, SOURCE_LABEL, tabCounts, waLink, type LeadFilters } from "@/lib/leads";
+import { getBusiness,getDrops,getFollowups,getLeads,getReviewAsks,leadsNow } from "@/lib/data";
+import { comingIn,visitPlanLabel } from "@/lib/followups";
+import { naira,shortDate,timeAgo } from "@/lib/format";
+import { filterLeads,followUpLink,reviewAskLink,LEAD_TABS,parseLeadFilters,SOURCE_LABEL,tabCounts,waLink,type LeadFilters } from "@/lib/leads";
 import { moreTimeUntil } from "@/lib/more-time";
 import { canSetSpent } from "@/lib/spent";
 import { getOwnerUser } from "@/lib/session";
 import { siteUrl } from "@/lib/supabase/env";
-import type { ServiceItem, Source, Tier } from "@/lib/types";
-import { newExperience } from "@/lib/experience";
+import type { ServiceItem,Source,Tier } from "@/lib/types";
 import { LoadingGrid } from "@/components/ui/Loading";
 
-export const metadata: Metadata = { title: "Customers" };
+export const metadata: Metadata = { title: "Clients" };
 
 const TIER_OPTIONS: [Tier, string][] = [
   ["legendary", "Legendary"],
@@ -49,7 +48,7 @@ const TIER_OPTIONS: [Tier, string][] = [
 type From = "all" | "drops" | "bookings";
 const FROM: [From, string][] = [
   ["all", "All"],
-  ["drops", "From drops"],
+  ["drops", "From offers"],
   ["bookings", "From bookings"],
 ];
 const BOOKED_FROM: Record<string, string> = { page: "Booked on your page", owner: "Booked by you", tikka: "Booked with a Tikka" };
@@ -72,9 +71,9 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
   const [b, all, drops, today, sp, planNow, asks] = await Promise.all([getBusiness(user), getLeads(user), getDrops(user), getFollowups(user), searchParams, leadsNow(user), getReviewAsks(user)]);
-  if (!b) redirect("/app/setup");
-  // NEW DIRECTION: the client book for businesses from the new setup (demo only for now).
-  if (newExperience(b) && sp.view !== "drops") {
+  if (!b) redirect("/app/start");
+  // The client book; the drop leads below open from its More.
+  if (sp.view !== "drops") {
     await connection();
     const clients = await getClients(user);
     const at = new Date();
@@ -88,7 +87,7 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
     // Drop leads, Bring them back and the loyalty card: under More, so names come first on the phone.
     const more: MoreLink[] = [
       ...(drops.length > 0
-        ? [{ href: "/app/leads?view=drops", label: "Drop leads and follow-ups", hint: [today.length ? `${today.length} to message today` : "", asks.size ? `${asks.size} to ask for a review` : ""].filter(Boolean).join(" · ") || "Follow-ups, review asks and the CSV export.", waiting: today.length + asks.size > 0 }]
+        ? [{ href: "/app/leads?view=drops", label: "Offer leads and follow-ups", hint: [today.length ? `${today.length} to message today` : "", asks.size ? `${asks.size} to ask for a review` : ""].filter(Boolean).join(" · ") || "Follow-ups, review asks and the CSV export.", waiting: today.length + asks.size > 0 }]
         : []),
       { href: "/app/leads?view=back", label: "Bring them back", hint: backTotal > 0 ? `${backTotal} worth a message, birthdays too` : "Who to message to fill your diary" },
       { href: "/app/loyalty", label: "Loyalty card", hint: plus ? "Their visits fill their card. See who's close to a reward." : regulars ? `${regulars} have come 3 or more times. With Tikka Plus.` : "Give them a reason to come back. With Tikka Plus." },
@@ -138,12 +137,12 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
       {live && <LiveRefresh />}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-heading">Customers</h1>
+          <h1 className="text-heading">Clients</h1>
           <p className="text-body mt-1 text-ink-muted">Everyone who booked with you or claimed a Tikka. They&apos;re yours to follow up.</p>
         </div>
         <a href={exportHref} className="btn btn-secondary" download>
           <Download />
-          Export CSV{f.dropId ? "" : " (all drops)"}
+          Export CSV{f.dropId ? "" : " (all offers)"}
         </a>
       </div>
 
@@ -196,10 +195,10 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
           <input name="q" defaultValue={f.q} placeholder="Search by name" enterKeyHint="search" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
         </label>
         <label className="sr-only" htmlFor="f-drop">
-          Drop
+          Offer
         </label>
         <select id="f-drop" name="drop" defaultValue={f.dropId ?? ""} className="input col-span-2 sm:w-auto">
-          <option value="">All drops</option>
+          <option value="">All offers</option>
           {published.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
@@ -238,7 +237,7 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
       {rows.length === 0 ? (
         <div className="rounded-card border border-dashed border-line-strong bg-surface-raised p-6">
           <p className="text-body-lg text-ink-muted">
-            {all.length === 0 ? "No claims yet. Everyone who claims shows up here the moment they do, so share your drop link." : "No leads match these filters."}
+            {all.length === 0 ? "No claims yet. Everyone who claims shows up here the moment they do, so share your offer link." : "No leads match these filters."}
           </p>
           {all.length > 0 && (
             <Link href="/app/leads" className="btn btn-secondary mt-4">
@@ -269,7 +268,7 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
                       <span className="text-body font-semibold">{l.name}</span>
                       {l.isNew && <span className="tag tag--new">New</span>}
                       {l.fromMarketplace && <span className="tag bg-brand-soft text-brand">From marketplace</span>}
-                      {l.marketingOptIn && <span className="tag bg-surface-sunken text-ink-muted">Wants future drops</span>}
+                      {l.marketingOptIn && <span className="tag bg-surface-sunken text-ink-muted">Wants future offers</span>}
                       {/* Typed-in numbers: Verified once they pass the WhatsApp check at the counter. */}
                       {l.phoneConfirmed === false &&
                         (l.counterChecked ? (
@@ -309,7 +308,7 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/app/leads">["
                       </span>
                     )}
                     <span>
-                      {drop?.name ?? "Drop"} · {SOURCE_LABEL[l.source]} · {shortDate(l.claimedAt)}
+                      {drop?.name ?? "Offer"} · {SOURCE_LABEL[l.source]} · {shortDate(l.claimedAt)}
                     </span>
                     {l.lastFollowupAt && <span className="text-success">Messaged {timeAgo(l.lastFollowupAt, now)}</span>}
                   </div>
@@ -359,7 +358,7 @@ function BookingLeads({ rows, title, businessName }: { rows: BookingLead[]; titl
         {rows.length} {rows.length === 1 ? "person" : "people"}
       </p>
       {rows.length === 0 ? (
-        <p className="text-body p-4 text-ink-muted">Nobody has booked yet. Share your page link so customers can book.</p>
+        <p className="text-body p-4 text-ink-muted">Nobody has booked yet. Share your page link so clients can book.</p>
       ) : (
         <ul className="divide-y divide-line">
           {rows.map((x) => (

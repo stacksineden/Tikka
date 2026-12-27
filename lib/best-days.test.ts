@@ -50,7 +50,7 @@ describe("best days", () => {
   });
   it("compares what an hour of each service brings in", () => {
     const nails = { title: "Gel nails", paidKobo: 900_000, minutes: 60 };
-    const r = run(weekly(SAT, 9), weekly(FRI, 6, nails), weekly(MON, 4, { title: "Bridal", minutes: 1440 }), weekly(TUE, 4, { title: "Owing", owedKobo: 5 }), weekly(THU, 4, { title: "Package", pkg: "visit", paidKobo: 0 }));
+    const r = run(weekly(SAT, 9), weekly(FRI, 6, nails), weekly(MON, 4, { title: "Bridal", minutes: 1440 }), weekly(TUE, 4, { title: "Owing", owedKobo: 5 }), weekly(THU, 4, { title: "Prepaid visits", pkg: "visit", paidKobo: 0 }));
     expect(r.rates).toEqual([
       { name: "Gel nails", visits: 6, koboPerHour: 900_000 },
       { name: "Braids", visits: 8, koboPerHour: 500_000 },

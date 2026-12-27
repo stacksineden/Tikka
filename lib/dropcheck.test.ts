@@ -8,7 +8,7 @@ const now = new Date("2026-10-21T09:00:00+01:00");
 const fromTemplate = (id: string) => draftFromTemplate(blankDraft(now), (templates as DropTemplate[]).find((t) => t.id === id)!);
 const ids = (d: DropDraft) => dropCheck(d).map((w) => w.id);
 
-describe("drop check", () => {
+describe("offer check", () => {
   it("every template passes clean", () => {
     for (const t of templates as DropTemplate[]) expect(ids(draftFromTemplate(blankDraft(now), t)), t.id).toEqual([]);
   });
@@ -33,7 +33,7 @@ describe("drop check", () => {
     expect(ids(fixed)).toEqual([]);
   });
 
-  it("warns when the drop is much bigger than the audience, and fixes the size", () => {
+  it("warns when the offer is much bigger than the audience, and fixes the size", () => {
     const d = { ...fromTemplate("food-new-1"), audienceBand: "under_300" as const, total: 1000 };
     expect(ids(d)).toEqual(["too_big"]);
     const fixed = applyFix(d, "too_big");

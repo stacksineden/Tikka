@@ -38,7 +38,7 @@ describe("landing numbers", () => {
     expect(s.recordedSales).toBe(25_000);
   });
 
-  it("shows the stats bar from 20 real businesses and 10 live drops", () => {
+  it("shows the stats bar from 20 real businesses and 10 live offers", () => {
     expect(platformStats(world({ businesses: THRESHOLDS.barBusinesses, liveDrops: THRESHOLDS.barLiveDrops }), now).show.bar).toBe(true);
     expect(platformStats(world({ businesses: 19, liveDrops: 30 }), now).show.bar).toBe(false);
     expect(platformStats(world({ businesses: 30, liveDrops: 9 }), now).show.bar).toBe(false);
@@ -49,7 +49,7 @@ describe("landing numbers", () => {
     expect(platformStats(world({ businesses: 1, liveDrops: 1, claims: 1, claimedHoursAgo: 25 }), now).show.ticker).toBe(false);
   });
 
-  it("shows the marketplace strip from 6 real live drops, on the same count as the bar", () => {
+  it("shows the marketplace strip from 6 real live offers, on the same count as the bar", () => {
     const s = platformStats(world({ businesses: 6, liveDrops: 6 }), now);
     expect(s.show.strip).toBe(true);
     expect(s.dropsLive).toBe(6);
@@ -61,7 +61,7 @@ describe("homepage live totals", () => {
   it("shows each total in ₦ or as a count, and leaves zeros out", () => {
     expect(homeTotalItems({ totalKobo: 54_210_000, dropKobo: 25_700_000, otherKobo: 28_510_000, bookings: 20, tikkasClaimed: 28 })).toEqual([
       { key: "totalKobo", value: "₦542,100", label: "Taken in by businesses on Tikka" },
-      { key: "dropKobo", value: "₦257,000", label: "Brought in by drops" },
+      { key: "dropKobo", value: "₦257,000", label: "Brought in by offers" },
       { key: "otherKobo", value: "₦285,100", label: "From bookings and payment links" },
       { key: "bookings", value: "20", label: "Bookings made" },
       { key: "tikkasClaimed", value: "28", label: "Tikkas claimed" },

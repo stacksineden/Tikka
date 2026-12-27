@@ -112,6 +112,7 @@ export async function signOut() {
   redirect("/");
 }
 
+// Only the old welcome tour uses this (components/dashboard/WelcomeTour.tsx, no longer shown).
 export async function finishTour(form: FormData) {
   const user = await getSessionUser();
   if (user && demoAllowed && user.id === "user_demo") {

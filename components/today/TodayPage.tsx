@@ -1,40 +1,40 @@
-import { CalendarHeart, ChevronRight, Globe, MapPin, Sparkles, Ticket } from "lucide-react";
+import { CalendarHeart,ChevronRight,Globe,MapPin,Sparkles,Ticket } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { finishSetupMissing } from "@/lib/experience";
 import { pageFuller } from "@/lib/page-fuller";
 import { fullDaysAhead } from "@/lib/full-days";
 import { FullDayCard } from "./FullDayCard";
-import { billLine, bookingBill, freeWithTikka, openBookingFor, takenOn } from "@/lib/bill";
-import { needsChoice, priceBooking } from "@/lib/booking-price";
-import { getBookingPeople, getBookings } from "@/lib/bookings-data";
-import { dayLabel, timeLabel, todayKey, watInstant, watParts } from "@/lib/bookings";
+import { billLine,bookingBill,freeWithTikka,openBookingFor,takenOn } from "@/lib/bill";
+import { needsChoice,priceBooking } from "@/lib/booking-price";
+import { getBookingPeople,getBookings } from "@/lib/bookings-data";
+import { dayLabel,timeLabel,todayKey,watInstant,watParts } from "@/lib/bookings";
 import { getLedger } from "@/lib/ledger-data";
 import { getClients } from "@/lib/clients-data";
-import { nameFor, namesByPhone, tikkaUseBy } from "@/lib/clients";
-import { owedList, owedOf, paidOf } from "@/lib/ledger";
-import { coveredBookings, dueAfterVisit, eachToday, packageFor, packageNudges, packageService, soldState, visitsLeft } from "@/lib/packages";
+import { nameFor,namesByPhone,tikkaUseBy } from "@/lib/clients";
+import { owedList,owedOf,paidOf } from "@/lib/ledger";
+import { coveredBookings,dueAfterVisit,eachToday,packageFor,packageNudges,packageService,soldState,visitsLeft } from "@/lib/packages";
 import { getPackages } from "@/lib/packages-data";
 import { getDeliveries } from "@/lib/client-files-data";
-import { getDrops, getLeads, isDbId } from "@/lib/data";
+import { getDrops,getLeads,isDbId } from "@/lib/data";
 import { currentDropId } from "@/lib/follow-up";
 import { shortDate } from "@/lib/format";
-import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
-import type { Business, SessionUser } from "@/lib/types";
-import { TodayHeader, TodayScreen, type TodayData } from "./TodayScreen";
+import { ownerPayLinks,payLinkLimit } from "@/lib/paylinks-data";
+import type { Business,SessionUser } from "@/lib/types";
+import { TodayHeader,TodayScreen,type TodayData } from "./TodayScreen";
 import { DepositsLiveCard } from "./DepositsLiveCard";
 import { ThingsToDo } from "./ThingsToDo";
-import { reviewYear, yearCardSeason } from "@/lib/year";
+import { reviewYear,yearCardSeason } from "@/lib/year";
 import { jobs as workOutJobs } from "@/lib/jobs";
 import { getJobMarks } from "@/lib/jobs-data";
-import { SETUP_ASK, setupJobs } from "@/lib/spark-setup";
+import { SETUP_ASK,setupJobs } from "@/lib/spark-setup";
 import { statusToday } from "@/lib/status-calendar";
 import { statusInput } from "@/lib/status-calendar-data";
 import { getQuoteRequests } from "@/lib/quote-requests-data";
 import { siteUrl } from "@/lib/supabase/env";
 import { TransfersOnCard } from "@/components/transfers/TransfersOnCard";
 import { earlyAccessState } from "@/lib/studio-db";
-import { dbPartPaidTransfers, dbUnsentTransfers, dbWaitingTransfers } from "@/lib/transfers-db";
+import { dbPartPaidTransfers,dbUnsentTransfers,dbWaitingTransfers } from "@/lib/transfers-db";
 import { probablyPaid } from "@/lib/transfers";
 import { getFollowUp } from "@/lib/follow-up-data";
 import { FeeChangedCard } from "@/components/payments/FeeChangedCard";
@@ -42,26 +42,25 @@ import { PlusSaleCard } from "@/components/promo/PlusSaleCard";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
-import { READY_POSTS, SEARCH_PITCH, SPARK_ON } from "@/lib/features";
+import { READY_POSTS,SEARCH_PITCH,SPARK_ON } from "@/lib/features";
 import { giftWords } from "@/lib/birthdays";
 import { monthName } from "@/lib/month-report";
 import { reportNews } from "@/lib/month-report-data";
 import { assistantName } from "@/lib/assistant-name";
-import { newExperience } from "@/lib/experience";
 import { dbPlusState } from "@/lib/plus-db";
 import { lastDayLabel } from "@/lib/promo";
 import { priceLabel } from "@/lib/pricing";
-import { plusDaysLeft, plusUnlocked } from "@/lib/plus";
+import { plusDaysLeft,plusUnlocked } from "@/lib/plus";
 import { dbGetFeePayer } from "@/lib/customer-fee-db";
 import { TrackOnce } from "@/components/analytics/TrackOnce";
 import { EVENTS } from "@/lib/analytics";
 import { getBookingSetup } from "@/lib/bookings-data";
-import { dbDepositLiveNotice, dbPayoutState } from "@/lib/payouts-db";
+import { dbDepositLiveNotice,dbPayoutState } from "@/lib/payouts-db";
 import { depositText } from "@/lib/lead-alert";
 import { paystackMode } from "@/lib/paystack";
 import { takeDeposits } from "@/lib/take-deposits";
 import { TakeDepositsCard } from "./TakeDepositsCard";
-import { getLoyalty, waitingRewards } from "@/lib/loyalty-data";
+import { getLoyalty,waitingRewards } from "@/lib/loyalty-data";
 import { teamJobs } from "@/lib/circle";
 import { passJobs } from "@/lib/pass-job";
 import { getPasses } from "@/lib/pass-job-data";
@@ -333,7 +332,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const jobMarks = await getJobMarks(user, business).catch(() => []);
   // Quick things to set up, done in the assistant's chat (Tikka Plus, lib/spark-setup.ts).
   const setupList =
-    SPARK_ON && followUpPage && newExperience(business) && (!real || plusLeft > 0)
+    SPARK_ON && followUpPage && (!real || plusLeft > 0)
       ? setupJobs({ business, gaps: followUpPage.services, aftercare: followUpPage.aftercare, backOffer: followUpPage.backOffer, marks: jobMarks, now: new Date() })
       : [];
   // Last month's report, for the first 10 days of a month (lib/month-report.ts).
@@ -424,7 +423,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
                 <span className="absolute -top-0.5 -right-0.5 size-3 rounded-pill border-2 border-surface-raised bg-success" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <b id="t-drop" className="block text-[17px] leading-snug">Your drop is live</b>
+                <b id="t-drop" className="block text-[17px] leading-snug">Your offer is live</b>
                 <span className="text-caption text-ink-muted">
                   {liveDrop.name} · ends {shortDate(liveDrop.endsAt)}
                 </span>
@@ -448,7 +447,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
               So far: {liveDrop.claimed} claimed · {liveDrop.redeemed} came in · {Math.max(0, liveDrop.total - liveDrop.claimed)} of {liveDrop.total} left
             </p>
             <Link href={`/app/drops/${liveDrop.id}`} className="btn btn-secondary min-h-11">
-              See how your drop is doing
+              See how your offer is doing
               <ChevronRight size={18} aria-hidden="true" />
             </Link>
           </section>
@@ -461,7 +460,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         {plusEnding && (
           <Link href="/app/plus" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
             <span className="text-body min-w-0 flex-1">
-              <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep {assistantName(business)}&apos;s full list, your drops and your loyalty card going.
+              <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep {assistantName(business)}&apos;s full list, your offers and your loyalty card going.
             </span>
             <span className="text-label shrink-0 text-brand">Renew</span>
           </Link>
@@ -470,7 +469,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           <Link href="/app/year" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
             <CalendarHeart size={20} className="shrink-0 text-brand" aria-hidden="true" />
             <span className="text-body min-w-0 flex-1">
-              <b>Your {reviewYear(now)} on Tikka is ready.</b> Your customers, your busiest month and what you booked most.
+              <b>Your {reviewYear(now)} on Tikka is ready.</b> Your clients, your busiest month and what you booked most.
             </span>
             <span className="text-label shrink-0 text-brand">See it</span>
           </Link>
@@ -511,7 +510,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
             <span className="min-w-0 flex-1">
               <b className="block text-[17px]">{graceDay ? "Stay in Tikka's search" : "Get listed on Tikka"}</b>
               <span className="text-caption text-ink-muted">
-                {graceDay ? `Accept the listing terms by ${graceDay} and add a photo of your space.` : "Customers searching for a service near them find you, free for now. About 3 minutes."}
+                {graceDay ? `Accept the listing terms by ${graceDay} and add a photo of your space.` : "Clients searching for a service near them find you, free for now. About 3 minutes."}
               </span>
             </span>
             <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />

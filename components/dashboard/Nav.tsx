@@ -1,91 +1,87 @@
 "use client";
 
 import { SparkButton } from "@/components/spark/SparkButton";
-import { Banknote, Cake, CalendarCog, CalendarDays, CalendarHeart, CalendarRange, ChartColumn, CircleHelp, FileText, Globe, HandCoins, Handshake, HandHeart, House, Images, Landmark, Layers, LogOut, MapPin, Menu, MessageCircleHeart, MessageSquareText, Package, QrCode, ScanLine, Settings, ShieldCheck, Sparkles, Stamp, Sun, Users, UsersRound, Wallet, X, type LucideIcon } from "lucide-react";
+import { Banknote,Cake,CalendarCog,CalendarDays,CalendarHeart,CalendarRange,ChartColumn,ChevronDown,CircleHelp,FileText,Globe,HandCoins,Handshake,HandHeart,Images,Landmark,Layers,LogOut,MapPin,Menu,MessageCircleHeart,MessageSquareText,Package,QrCode,ScanLine,Settings,ShieldCheck,Sparkles,Stamp,Sun,Users,UsersRound,Wallet,X,type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect,useRef,useState } from "react";
 import { signOut } from "@/app/(auth)/actions";
-import { FRIEND_PITCH, READY_POSTS, SEARCH_PITCH } from "@/lib/features";
+import { FRIEND_PITCH,READY_POSTS,SEARCH_PITCH } from "@/lib/features";
 
 type Item = { href: string; label: string; Icon: LucideIcon };
 
-export const NAV: Item[] = [
-  { href: "/app", label: "Home", Icon: House },
-  { href: "/app/drops", label: "Drops", Icon: Layers },
-  { href: "/app/bookings", label: "Bookings", Icon: CalendarDays },
-  { href: "/app/leads", label: "Customers", Icon: Users },
-  { href: "/app/money", label: "Money", Icon: Banknote },
-  { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText },
-  { href: "/app/page", label: "Your page", Icon: Globe },
-  { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
-  { href: "/app/redeem", label: "Redeem", Icon: ScanLine },
-  { href: "/app/year", label: "Your year", Icon: CalendarHeart },
-  { href: "/app/settings", label: "Settings", Icon: Settings },
-  { href: "/help", label: "Help", Icon: CircleHelp },
-];
-
-/** NEW DIRECTION, stage 2: the new tabs for businesses from the new setup (demo only for now). */
 /**
- * NEW DIRECTION: the menus in the order of the owner's day (19 Dec 2026, docs/PLAN_2027.md). One list
- * for the desktop sidebar (with the group headings) and the phone's More sheet (without "Your day",
- * which is the tab bar), so the two never drift apart. Most used first in each group.
+ * The menus follow a beauty owner's work (27 Dec 2026, "speak their language"): her day,
+ * getting booked, bringing them back, her money, her page. One list for the desktop sidebar (with the
+ * group headings) and the phone's More sheet (without "Your day", which is the tab bar), so the two never
+ * drift apart. `less` is what's used now and then: folded behind "See N more".
  */
-export type NavGroup = { title: string; items: Item[] };
-export const NAV_NEW_GROUPS: NavGroup[] = [
+type NewItem = Item & { less?: true };
+export type NavGroup = { title: string; items: NewItem[] };
+export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Your day",
     items: [
       { href: "/app", label: "Today", Icon: Sun },
       { href: "/app/bookings", label: "Calendar", Icon: CalendarDays },
-      { href: "/app/leads", label: "Customers", Icon: Users },
+      { href: "/app/leads", label: "Clients", Icon: Users },
       { href: "/app/money", label: "Money", Icon: Wallet },
     ],
   },
   {
-    title: "Get more customers",
+    title: "Get booked",
     items: [
-      { href: "/app/follow-up", label: "Follow up", Icon: MessageCircleHeart },
       ...(READY_POSTS ? [{ href: "/app/posts", label: "Ready posts", Icon: Images }] : []),
       { href: "/app/quotes", label: "Quotes", Icon: FileText },
-      { href: "/app/packages", label: "Packages", Icon: Package },
-      { href: "/app/drops", label: "Drops", Icon: Layers },
+      { href: "/app/drops", label: "Limited offers", Icon: Layers },
+      { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText },
+      ...(SEARCH_PITCH ? [{ href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin }] : []),
+      { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode, less: true },
+    ],
+  },
+  {
+    title: "Bring them back",
+    items: [
+      { href: "/app/follow-up", label: "Who to message", Icon: MessageCircleHeart },
       { href: "/app/loyalty", label: "Loyalty card", Icon: Stamp },
       // Back in the menus since 24 Dec 2026 (lib/features.ts).
       ...(FRIEND_PITCH ? [{ href: "/app/friends", label: "Bring a friend", Icon: HandHeart }] : []),
       { href: "/app/birthdays", label: "Birthdays", Icon: Cake },
-      { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText },
-      { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
-      ...(SEARCH_PITCH ? [{ href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin }] : []),
+      { href: "/app/packages", label: "Prepaid visits", Icon: Package },
     ],
   },
   {
-    title: "Your business",
+    title: "Your money",
     items: [
+      { href: "/app/settings/get-paid", label: "Get paid", Icon: Banknote },
       { href: "/app/report", label: "Monthly report", Icon: ChartColumn },
-      { href: "/app/best-days", label: "Best days", Icon: CalendarRange },
-      { href: "/app/statement", label: "Business statement", Icon: Landmark },
+      { href: "/app/best-days", label: "Best days", Icon: CalendarRange, less: true },
+      { href: "/app/statement", label: "Business statement", Icon: Landmark, less: true },
+      { href: "/app/team-pay", label: "Team pay", Icon: HandCoins, less: true },
+    ],
+  },
+  {
+    title: "Your page and team",
+    items: [
       { href: "/app/page", label: "Your page", Icon: Globe },
       { href: "/app/bookings?edit=1", label: "Booking settings", Icon: CalendarCog },
-      { href: "/app/settings/get-paid", label: "Get paid", Icon: Banknote },
       { href: "/app/settings/team", label: "Team", Icon: UsersRound },
-      { href: "/app/circle", label: "Your circle", Icon: Handshake },
-      { href: "/app/team-pay", label: "Team pay", Icon: HandCoins },
+      { href: "/app/circle", label: "Your circle", Icon: Handshake, less: true },
       // Staff's screen; owners check codes on Today.
-      { href: "/app/redeem", label: "Check a code", Icon: ScanLine },
+      { href: "/app/redeem", label: "Check a code", Icon: ScanLine, less: true },
     ],
   },
   {
     title: "Account",
     items: [
       { href: "/app/plus", label: "Tikka Plus", Icon: Sparkles },
-      { href: "/app/year", label: "Your year on Tikka", Icon: CalendarHeart },
       { href: "/app/settings", label: "Settings", Icon: Settings },
       { href: "/help", label: "Help", Icon: CircleHelp },
+      { href: "/app/year", label: "Your year on Tikka", Icon: CalendarHeart, less: true },
     ],
   },
 ];
-export const NAV_NEW: Item[] = NAV_NEW_GROUPS.flatMap((g) => g.items);
+export const NAV: Item[] = NAV_GROUPS.flatMap((g) => g.items);
 
 /** What the account areas show. Comes from the server; null while it streams in. */
 export interface AccountSummary {
@@ -104,10 +100,10 @@ export interface AccountSummary {
   staff?: boolean;
   /** DEMO: profiles.is_admin; shows the Admin link. */
   admin?: boolean;
-  /** NEW DIRECTION: set up with the new setup, so the new tabs show. */
-  newDirection?: boolean;
   /** On Tikka Plus until then (only while it lasts): the Plus badge by the business's name. */
   plusUntil?: string;
+  /** Not read any more (everyone has the same menus since 27 Dec 2026); the picture pages in app/dev still pass it. */
+  newDirection?: boolean;
   /** Spark (lib/features.ts SPARK_ON): owners of new-setup businesses. */
   spark?: boolean;
   /** The assistant's name (lib/assistant-name.ts): Spark unless the owner named it. */
@@ -158,30 +154,31 @@ export function BusinessAvatar({ account, size = 36 }: { account: AccountSummary
 
 /* ------------------------------------------------------------ desktop */
 
-export function SideNav({ staff = false, admin = false, newDirection = false }: { staff?: boolean; admin?: boolean; newDirection?: boolean }) {
-  return <SideNavList path={usePathname()} staff={staff} admin={admin} newDirection={newDirection} />;
+export function SideNav({ staff = false, admin = false }: { staff?: boolean; admin?: boolean }) {
+  return <SideNavList path={usePathname()} staff={staff} admin={admin} />;
 }
 
 /** The sidebar links for a given path. With path="" it's the plain version shown while the page loads.
  *  Staff only ever see Redeem (and Help). */
-export function SideNavList({ path, staff = false, admin = false, newDirection = false }: { path: string; staff?: boolean; admin?: boolean; newDirection?: boolean }) {
+export function SideNavList({ path, staff = false, admin = false }: { path: string; staff?: boolean; admin?: boolean }) {
   const adminRow: Item[] = admin && !staff ? [{ href: "/admin", label: "Admin", Icon: ShieldCheck }] : [];
-  const groups: { title?: string; items: Item[] }[] = staff
+  const [all, setAll] = useState(false);
+  const groups: { title?: string; items: NewItem[] }[] = staff
     ? [{ items: NAV.filter((n) => n.href === "/app/redeem" || n.href === "/help") }]
-    : newDirection
-      ? NAV_NEW_GROUPS.map((g, i, all) => (i === all.length - 1 ? { ...g, items: [...g.items, ...adminRow] } : g))
-      : [{ items: [...NAV, ...adminRow] }];
+    : NAV_GROUPS.map((g, i, all) => (i === all.length - 1 ? { ...g, items: [...g.items, ...adminRow] } : g));
   // One link is "here": the longest match (so Booking settings doesn't also light up Calendar's).
   const here = groups
     .flatMap((g) => g.items)
     .filter((n) => isActive(path, n.href.split("?")[0]))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const less = groups.flatMap((g) => g.items).filter((n) => n.less);
+  const shown = all || less.some((n) => n.href === here);
   return (
     <nav aria-label="Dashboard" className="grid gap-4">
       {groups.map((g, i) => (
         <div key={g.title ?? i} className="grid gap-0.5">
           {g.title && <h2 className="text-caption px-3 pb-1 font-semibold text-ink-muted">{g.title}</h2>}
-          {g.items.map(({ href, label, Icon }) => {
+          {g.items.filter((n) => shown || !n.less).map(({ href, label, Icon }) => {
             const active = href === here && !href.includes("?");
             return (
               <Link
@@ -199,6 +196,11 @@ export function SideNavList({ path, staff = false, admin = false, newDirection =
           })}
         </div>
       ))}
+      {less.length > 0 && !shown && (
+        <button type="button" onClick={() => setAll(true)} className="text-body flex h-10 items-center gap-3 rounded-md px-3 font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink">
+          <ChevronDown size={20} strokeWidth={1.75} aria-hidden="true" /> See {less.length} more
+        </button>
+      )}
     </nav>
   );
 }
@@ -230,10 +232,9 @@ export function MobileHeader({ account, staff = false }: { account: AccountSumma
 }
 
 // Everything that isn't one of the four tabs lights up More.
-const MORE_PATHS_NEW = NAV_NEW_GROUPS.slice(1).flatMap((g) => g.items.map((n) => n.href.split("?")[0])).filter((h) => h.startsWith("/app/") && h !== "/app/bookings");
-const MORE_PATHS = ["/app/drops", "/app/money", "/app/reviews", "/app/page", "/app/posters", "/app/settings"];
+const MORE_PATHS = NAV_GROUPS.slice(1).flatMap((g) => g.items.map((n) => n.href.split("?")[0])).filter((h) => h.startsWith("/app/") && h !== "/app/bookings");
 
-/** Bottom tab bar on phones. Redeem sits in the middle: it's what gets used at the counter. */
+/** Bottom tab bar on phones. */
 export function BottomNav({ account }: { account: AccountSummary | null }) {
   return <BottomBar account={account} path={usePathname()} />;
 }
@@ -241,13 +242,9 @@ export function BottomNav({ account }: { account: AccountSummary | null }) {
 /** The phone tab bar for a given path. With path="" it's the plain version shown while the page loads. */
 export function BottomBar({ account, path }: { account: AccountSummary | null; path: string }) {
   const [open, setOpen] = useState(false);
-  const fresh = !!account?.newDirection;
-  const moreActive = (fresh ? MORE_PATHS_NEW : MORE_PATHS).some((p) => path.startsWith(p));
-  // Bookings is checked every day; Drops (set up now and then) lives in More.
-  // NEW DIRECTION: Today · Calendar · Customers · Money · More; checking a code is on Today.
-  const tabs = fresh
-    ? ["/app", "/app/bookings", "/app/leads", "/app/money"].map((href) => NAV_NEW.find((n) => n.href === href)!)
-    : ["/app", "/app/bookings", "/app/redeem", "/app/leads"].map((href) => NAV.find((n) => n.href === href)!);
+  const moreActive = MORE_PATHS.some((p) => path.startsWith(p));
+  // Today · Calendar · Clients · Money · More; checking a code is on Today.
+  const tabs = ["/app", "/app/bookings", "/app/leads", "/app/money"].map((href) => NAV.find((n) => n.href === href)!);
 
   return (
     <>
@@ -258,7 +255,6 @@ export function BottomBar({ account, path }: { account: AccountSummary | null; p
         <ul className="grid grid-cols-5">
           {tabs.map(({ href, label, Icon }) => {
             const active = isActive(path, href);
-            const redeem = href === "/app/redeem";
             return (
               <li key={href}>
                 <Link
@@ -268,15 +264,9 @@ export function BottomBar({ account, path }: { account: AccountSummary | null; p
                     active ? "text-brand" : "text-ink-muted"
                   }`}
                 >
-                  {redeem ? (
-                    <span className="grid size-10 place-items-center rounded-pill bg-brand text-on-brand shadow-raised">
-                      <Icon size={20} aria-hidden="true" />
-                    </span>
-                  ) : (
-                    <span className="grid size-10 place-items-center">
-                      <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                  )}
+                  <span className="grid size-10 place-items-center">
+                    <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
+                  </span>
                   {label}
                 </Link>
               </li>
@@ -307,6 +297,7 @@ export function BottomBar({ account, path }: { account: AccountSummary | null; p
 
 function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: () => void; account: AccountSummary | null; path: string }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [all, setAll] = useState(false);
 
   useEffect(() => {
     const d = ref.current;
@@ -322,7 +313,7 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
     lastPath.current = path;
   }, [path, onClose]);
 
-  type Row = { href: string; label: string; Icon: LucideIcon; badge?: string };
+  type Row = { href: string; label: string; Icon: LucideIcon; badge?: string; less?: true };
   type Group = { title?: string; rows: Row[] };
   const rating = account?.rating ? `★ ${account.rating}` : undefined;
   const admin: Row[] = account?.admin ? [{ href: "/admin", label: "Admin", Icon: ShieldCheck }] : [];
@@ -334,30 +325,13 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
     "/app/reviews": rating,
     "/app/plus": account?.plusUntil ? "On" : undefined,
   };
-  const groups: Group[] = account?.newDirection ? NAV_NEW_GROUPS.slice(1).map((g, i, all) => ({
+  const groups: Group[] = NAV_GROUPS.slice(1).map((g, i, all) => ({
     title: g.title,
     rows: [...g.items.map((n) => ({ ...n, badge: badges[n.href] })), ...(i === all.length - 1 ? admin : [])],
-  })) : [
-    {
-      rows: [
-        { href: "/app/drops", label: "Drops", Icon: Layers, badge: account?.dropLive ? "Live" : undefined },
-        { href: "/app/money", label: "Money", Icon: Banknote },
-        { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText, badge: rating },
-        {
-          href: "/app/settings/payments",
-          label: "Paid to Tikka",
-          Icon: Wallet,
-          badge: account?.dropsReady ? `${account.dropsReady} ready` : undefined,
-        },
-        { href: "/app/page", label: "Your page", Icon: Globe },
-        { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode },
-        { href: "/app/settings/team", label: "Team", Icon: UsersRound },
-        { href: "/app/settings", label: "Settings", Icon: Settings },
-        { href: "/help", label: "Help", Icon: CircleHelp },
-        ...admin,
-      ],
-    },
-  ];
+  }));
+
+  const less = groups.flatMap((g) => g.rows).filter((r) => r.less);
+  const shown = all || less.some((r) => path.startsWith(r.href));
 
   return (
     <dialog
@@ -400,7 +374,7 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
             <section key={g.title ?? i} className={i ? "mt-4" : ""}>
               {g.title && <h2 className="text-caption mb-2 px-1 font-semibold text-ink-muted">{g.title}</h2>}
               <ul className="grid grid-cols-3 gap-2">
-                {g.rows.map(({ href, label, Icon, badge }) => {
+                {g.rows.filter((r) => shown || !r.less).map(({ href, label, Icon, badge }) => {
                   const base = href.split("?")[0];
                   const active = path === base || (base !== "/app/settings" && path.startsWith(base));
                   return (
@@ -430,6 +404,12 @@ function MoreSheet({ open, onClose, account, path }: { open: boolean; onClose: (
               </ul>
             </section>
           ))}
+
+          {less.length > 0 && !shown && (
+            <button type="button" onClick={() => setAll(true)} className="text-label mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-card bg-surface-sunken text-ink">
+              See {less.length} more <ChevronDown size={18} aria-hidden="true" />
+            </button>
+          )}
 
           <form action={signOut} className="mt-4">
             <button

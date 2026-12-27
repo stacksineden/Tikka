@@ -49,7 +49,7 @@ export async function saveBookingSettingsAction(input: {
   const capacity = Math.round(Number(input.capacity));
   const notice = Math.round(Number(input.noticeMinutes));
   const ahead = Math.round(Number(input.aheadDays));
-  if (!(capacity >= 1 && capacity <= 20)) return { ok: false, error: "Pick how many customers you can serve at once (1 to 20)." };
+  if (!(capacity >= 1 && capacity <= 20)) return { ok: false, error: "Pick how many clients you can serve at once (1 to 20)." };
   if (!(notice >= 0 && notice <= 10080) || !(ahead >= 7 && ahead <= 183)) return { ok: false, error: "Check the notice and how far ahead." };
   const minutes: Record<string, number | null> = {};
   for (const [id, m] of Object.entries(input.minutes ?? {})) {

@@ -24,7 +24,7 @@ export function AddClientButton({ known }: { known: KnownClient[] }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="btn min-h-11 shrink-0 rounded-pill px-4 text-sm">
-        <UserPlus size={18} aria-hidden="true" /> Add a customer
+        <UserPlus size={18} aria-hidden="true" /> Add a client
       </button>
       {open && <AddClientSheet known={known} onClose={() => setOpen(false)} />}
     </>
@@ -50,14 +50,14 @@ function AddClientSheet({ known, onClose }: { known: KnownClient[]; onClose: () 
         router.push(`${href(r.key)}?added=1`);
         return;
       }
-      if (r.kind === "exists" && r.key) return setError(`${formatPhone(r.key)} is already one of your customers. Search for it on Customers.`);
-      if (r.kind === "too_many") return setError("You've added as many customers as Tikka allows. Message Tikka for help.");
+      if (r.kind === "exists" && r.key) return setError(`${formatPhone(r.key)} is already one of your clients. Search for it on Clients.`);
+      if (r.kind === "too_many") return setError("You've added as many clients as Tikka allows. Message Tikka for help.");
       setError("Couldn't add them. Check the name and number and try again.");
     });
   }
 
   return (
-    <Sheet title="Add a customer" onClose={onClose}>
+    <Sheet title="Add a client" onClose={onClose}>
       <p className="text-body text-ink-muted">Someone who came to you before Tikka. Next, you can add their past visits.</p>
       <label className="grid gap-1.5">
         <span className="text-label">Their name</span>
@@ -74,7 +74,7 @@ function AddClientSheet({ known, onClose }: { known: KnownClient[]; onClose: () 
       {!existing && (
         <button type="button" className="btn btn-lg w-full rounded-pill" disabled={!ok || pending} onClick={save}>
           {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
-          Add customer
+          Add client
         </button>
       )}
       {error && (
@@ -94,9 +94,9 @@ function Existing({ existing, typed, onLeave }: { existing: KnownClient; typed: 
   const first = existing.name.split(" ")[0];
   const other = typed.trim().length >= 2 && !same(typed, existing.name);
   return (
-    <div role="group" aria-label="Already a customer" className="grid gap-2.5 rounded-md bg-brand-soft p-3.5">
+    <div role="group" aria-label="Already a client" className="grid gap-2.5 rounded-md bg-brand-soft p-3.5">
       <p className="text-body">
-        <span className="font-mono">{formatPhone(existing.phone)}</span> is already saved as <b>{existing.name}</b>. One number is one customer, so their visits stay together.
+        <span className="font-mono">{formatPhone(existing.phone)}</span> is already saved as <b>{existing.name}</b>. One number is one client, so their visits stay together.
       </p>
       <Link href={href(existing.key)} onClick={onLeave} className="btn btn-lg w-full rounded-pill">
         Open {first}

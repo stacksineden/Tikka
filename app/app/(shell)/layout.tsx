@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/(auth)/actions";
-import { BottomBar, BottomNav, BusinessAvatar, MobileHeader, PlusBadge, SideNav, SideNavList, type AccountSummary } from "@/components/dashboard/Nav";
+import { BottomBar,BottomNav,BusinessAvatar,MobileHeader,PlusBadge,SideNav,SideNavList,type AccountSummary } from "@/components/dashboard/Nav";
 import { hasPlus } from "@/lib/plus";
 import { Logo } from "@/components/site/Logo";
-import { getBusiness, getDrops, getVouchers } from "@/lib/data";
+import { getBusiness,getDrops,getVouchers } from "@/lib/data";
 import { dropsReady } from "@/lib/vouchers";
 import { getSessionUser } from "@/lib/session";
-import { newExperience } from "@/lib/experience";
 import { SPARK_ON } from "@/lib/features";
 import { assistantName } from "@/lib/assistant-name";
 import { SparkButton } from "@/components/spark/SparkButton";
@@ -33,9 +32,8 @@ async function getAccount(): Promise<AccountSummary | null> {
     dropLive: drops.some((x) => x.status === "live"),
     admin: !!user.isAdmin,
     staff,
-    newDirection: newExperience(b),
     plusUntil: hasPlus(b) ? b.plusUntil : undefined,
-    spark: SPARK_ON && owner && newExperience(b),
+    spark: SPARK_ON && owner,
     assistantName: assistantName(b),
   };
 }
@@ -86,8 +84,7 @@ async function MobileChrome() {
 
 async function SideNavForRole() {
   const user = await getSessionUser();
-  const b = user ? await getBusiness(user) : null;
-  return <SideNav staff={user?.role === "staff"} admin={!!user?.isAdmin} newDirection={newExperience(b)} />;
+  return <SideNav staff={user?.role === "staff"} admin={!!user?.isAdmin} />;
 }
 
 export default function ShellLayout({ children }: LayoutProps<"/app">) {

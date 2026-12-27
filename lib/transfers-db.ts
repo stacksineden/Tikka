@@ -1,5 +1,6 @@
 import "server-only";
 
+import { clientName } from "./client-name";
 import { adminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
 
@@ -58,7 +59,7 @@ export async function dbWaitingTransfers(businessId: string): Promise<WaitingTra
   return (data as Record<string, unknown>[]).map((r) => ({
     kind: r.kind === "link" ? "link" : "booking",
     id: String(r.id),
-    firstName: String(r.first_name ?? "Customer"),
+    firstName: clientName(r.first_name),
     phone: (r.phone as string | null) ?? null,
     kobo: Number(r.kobo ?? 0),
     for: (r.for as string | null) ?? null,
@@ -145,7 +146,7 @@ export async function dbPartPaidTransfers(businessId: string): Promise<PartPaid[
   return (data as Record<string, unknown>[]).map((r) => ({
     state: r.state === "waiting" ? "waiting" : "refund",
     id: String(r.id),
-    firstName: String(r.first_name ?? "Customer"),
+    firstName: clientName(r.first_name),
     phone: (r.phone as string | null) ?? null,
     for: (r.for as string | null) ?? null,
     startsAt: String(r.starts_at),
@@ -222,7 +223,7 @@ export async function dbUnsentTransfers(businessId: string): Promise<UnsentTrans
   return (data as Record<string, unknown>[]).map((r) => ({
     kind: r.kind === "link" ? "link" : "booking",
     id: String(r.id),
-    firstName: String(r.first_name ?? "Customer"),
+    firstName: clientName(r.first_name),
     phone: (r.phone as string | null) ?? null,
     kobo: Number(r.kobo ?? 0),
     for: (r.for as string | null) ?? null,

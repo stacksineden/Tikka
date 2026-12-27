@@ -7,7 +7,7 @@ export function RankTabs({ tabs }: { tabs: { id: string; label: string; panel: R
   const [active, setActive] = useState(tabs[0].id);
   return (
     <div>
-      <div role="tablist" aria-label="Rank drops by" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <div role="tablist" aria-label="Rank offers by" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {tabs.map((t) => (
           <button
             key={t.id}

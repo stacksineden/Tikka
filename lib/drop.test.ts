@@ -95,7 +95,7 @@ describe("validation", () => {
     expect(validateStep1(draft({ endsAt: "2026-10-20T10:30" }), NOW).endsAt).toBeDefined();
     expect(validateStep1(draft({ endsAt: "2026-11-25T10:00" }), NOW).endsAt).toMatch(/up to 3 days/);
     expect(validateStep1(draft({ endsAt: "2026-10-23T21:00" }), NOW).endsAt).toBeUndefined();
-    expect(validateStep1(draft({ total: 1001 }), NOW).total).toBe("A drop can have up to 20 Tikkas. Fewer places get people moving.");
+    expect(validateStep1(draft({ total: 1001 }), NOW).total).toBe("An offer can have up to 20 Tikkas. Fewer places get people moving.");
   });
 
   it("step 2: every reward that's given out needs its details", () => {
@@ -107,7 +107,7 @@ describe("validation", () => {
     expect(validateStep2(fixed)).toEqual({});
   });
 
-  it("step 2: legendary and rare can't outnumber the drop", () => {
+  it("step 2: legendary and rare can't outnumber the offer", () => {
     const d = setTierCount(draft({ total: 100, mix: "custom" }), "rare", 150);
     expect(validateStep2(d).counts).toMatch(/more than the 100/);
   });
@@ -125,7 +125,7 @@ describe("dates, copies and size advice", () => {
     expect(isoToWat("2026-12-31T21:00:00+01:00")).toBe("2026-12-31T21:00");
   });
 
-  it("runs a drop again with fresh dates and the same rewards", () => {
+  it("runs an offer again with fresh dates and the same rewards", () => {
     const from = applyMix(draft({ name: "September Reset" }), "generous");
     const copy = copyDraft(from, NOW, "drop_sep");
     expect(copy.name).toBe("September Reset (again)");
@@ -134,7 +134,7 @@ describe("dates, copies and size advice", () => {
     expect(copy.rewards[0].id).not.toBe(from.rewards[0].id);
   });
 
-  it("suggests a size on offer from the last drop", () => {
+  it("suggests a size on offer from the last offer", () => {
     expect(sizeAdvice({ name: "October Glow", total: 10, claimed: 10 })).toEqual({ suggest: 15, text: "October Glow ran out (10 of 10 claimed). Try 15." });
     expect(sizeAdvice({ name: "October Glow", total: 20, claimed: 19 })?.text).toBe("October Glow nearly ran out (19 of 20 claimed). Try 20.");
     expect(sizeAdvice({ name: "Big one", total: 400, claimed: 400 })?.suggest).toBe(20);
@@ -160,7 +160,7 @@ describe("few places, a short time (24 Dec 2026)", () => {
     expect(validateStep1(draft({ endsAt: "2026-10-29T21:00" }), NOW).endsAt).toMatch(/up to 3 days/);
   });
 
-  it("brings an older draft or a copy of a bigger drop within the limits, and leaves one that fits", () => {
+  it("brings an older draft or a copy of a bigger offer within the limits, and leaves one that fits", () => {
     const old = { ...draft({ marketplaceCap: 100 }), total: 200, validityDays: 30 as const, durationDays: 14 as unknown as DropDraft["durationDays"], endsAt: "2026-11-03T21:00" };
     const d = withinLimits(old, NOW);
     expect([d.total, d.durationDays, d.endsAt, d.validityDays, d.marketplaceCap]).toEqual([10, 3, "2026-10-23T21:00", 14, null]);
@@ -170,7 +170,7 @@ describe("few places, a short time (24 Dec 2026)", () => {
     expect(withinLimits(fits, NOW)).toBe(fits);
   });
 
-  it("suggests two weeks between drops, only when they're closer", () => {
+  it("suggests two weeks between offers, only when they're closer", () => {
     const now = { startMode: "now" as const, startsAt: "" };
     expect(dropBreak("2026-10-15T21:00:00+01:00", now, NOW)?.startsAt).toBe("2026-10-29T09:00");
     expect(dropBreak("2026-10-15T21:00:00+01:00", { startMode: "later", startsAt: "2026-10-29T09:00" }, NOW)).toBeNull();
@@ -178,33 +178,33 @@ describe("few places, a short time (24 Dec 2026)", () => {
     expect(dropBreak(null, now, NOW)).toBeNull();
   });
 
-  it("keeps the end date and size of drops published from 25 Dec 2026", () => {
+  it("keeps the end date and size of offers published from 25 Dec 2026", () => {
     expect(fixedOnceLive({ publishedAt: "2026-12-26T10:00:00+01:00" })).toBe(true);
     expect(fixedOnceLive({ publishedAt: "2026-12-20T10:00:00+01:00" })).toBe(false);
     expect(fixedOnceLive({})).toBe(false);
   });
 });
 
-describe("one live drop, one scheduled next", () => {
+describe("one live offer, one scheduled next", () => {
   const now = new Date("2026-10-21T12:00:00+01:00");
   const live = { id: "a", status: "live" as const, startsAt: "2026-10-14T09:00:00+01:00", endsAt: "2026-10-31T21:00:00+01:00" };
   const next = { id: "b", status: "scheduled" as const, startsAt: "2026-11-07T09:00:00+01:00", endsAt: "2026-11-30T21:00:00+01:00" };
 
-  it("allows a first drop now, or a next drop after the live one ends", () => {
+  it("allows a first offer now, or a next offer after the live one ends", () => {
     expect(publishWindowProblem([], { startsAt: now.toISOString() }, now)).toBeNull();
     expect(publishWindowProblem([live], { startsAt: "2026-11-01T09:00:00+01:00" }, now)).toBeNull();
     expect(publishWindowProblem([{ ...live, status: "ended" }], { startsAt: now.toISOString() }, now)).toBeNull();
   });
 
-  it("refuses a second live drop, a second scheduled one, or one that overlaps the live drop", () => {
-    expect(publishWindowProblem([live], { startsAt: now.toISOString() }, now)).toMatch(/already have a live drop/);
-    expect(publishWindowProblem([live, next], { startsAt: "2026-12-01T09:00:00+01:00" }, now)).toMatch(/live drop and one scheduled/);
-    expect(publishWindowProblem([live, next], { startsAt: now.toISOString() }, now)).toMatch(/live drop and one scheduled/);
-    expect(publishWindowProblem([next], { startsAt: "2026-12-01T09:00:00+01:00" }, now)).toMatch(/already have a drop scheduled/);
+  it("refuses a second live offer, a second scheduled one, or one that overlaps the live offer", () => {
+    expect(publishWindowProblem([live], { startsAt: now.toISOString() }, now)).toMatch(/already have a live offer/);
+    expect(publishWindowProblem([live, next], { startsAt: "2026-12-01T09:00:00+01:00" }, now)).toMatch(/live offer and one scheduled/);
+    expect(publishWindowProblem([live, next], { startsAt: now.toISOString() }, now)).toMatch(/live offer and one scheduled/);
+    expect(publishWindowProblem([next], { startsAt: "2026-12-01T09:00:00+01:00" }, now)).toMatch(/already have an offer scheduled/);
     expect(publishWindowProblem([live], { startsAt: "2026-10-25T09:00:00+01:00" }, now)).toMatch(/Start this one on or after/);
   });
 
-  it("ignores the drop being republished", () => {
+  it("ignores the offer being republished", () => {
     expect(publishWindowProblem([next], { id: "b", startsAt: next.startsAt }, now)).toBeNull();
   });
 });
@@ -232,20 +232,20 @@ describe("the size suggestion from the audience", () => {
     expect(bandFor(null)).toBeNull();
   });
 
-  it("drives the drop check's suggested size, and the old chips still work", () => {
+  it("drives the offer check's suggested size, and the old chips still work", () => {
     expect(suggestedSize({ audienceBand: null, audienceViews: 80 })).toBe(40);
     expect(suggestedSize({ audienceBand: "under_300", audienceViews: null })).toBe(100);
     expect(suggestedSize({ audienceBand: null, audienceViews: null })).toBeNull();
   });
 });
 
-describe("the reward mix by drop size", () => {
+describe("the reward mix by offer size", () => {
   const counts = (total: number) => {
     const d = setTotal(applyMix(blankDraft(new Date("2026-11-17T10:00:00+01:00")), "balanced"), total);
     return [tierCount(d, "legendary"), tierCount(d, "rare"), tierCount(d, "thank_you")];
   };
 
-  it("gives small drops more Rare and Legendary", () => {
+  it("gives small offers more Rare and Legendary", () => {
     expect(counts(10)).toEqual([1, 2, 7]);
     expect(counts(20)).toEqual([1, 3, 16]);
     expect(counts(40)).toEqual([2, 6, 32]);
@@ -282,8 +282,8 @@ describe("the reward mix by drop size", () => {
   });
 });
 
-describe("the share kept for new customers follows the goal", () => {
-  it("keeps 70% for new customers and none for the other goals", () => {
+describe("the share kept for new clients follows the goal", () => {
+  it("keeps 70% for new clients and none for the other goals", () => {
     expect(draft().newReservedPct).toBe(70);
     expect(withGoal(draft(), "bring_back").newReservedPct).toBe(0);
     expect(withGoal(draft(), "quiet_days").newReservedPct).toBe(0);

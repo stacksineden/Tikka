@@ -23,8 +23,8 @@ const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D
 
 /** The WhatsApp status words: business first, no money, no Tikka explanation. */
 function shareText(r: YearReview, name: string, link: string): string {
-  const lines = [`${r.year} at ${name}: ${n(r.customers)} ${r.customers === 1 ? "customer" : "customers"}, ${n(r.visits)} ${r.visits === 1 ? "visit" : "visits"}.`];
-  if (r.reviews.count > 0) lines.push(`Rated ${r.reviews.average} out of 5 by our customers.`);
+  const lines = [`${r.year} at ${name}: ${n(r.customers)} ${r.customers === 1 ? "client" : "clients"}, ${n(r.visits)} ${r.visits === 1 ? "visit" : "visits"}.`];
+  if (r.reviews.count > 0) lines.push(`Rated ${r.reviews.average} out of 5 by our clients.`);
   lines.push("Thank you for choosing us. Book your next visit here:", link);
   return lines.join("\n");
 }
@@ -47,8 +47,8 @@ async function Year() {
       <Shell>
         <section className="grid gap-2 rounded-card bg-night p-5 text-on-night" data-theme="light">
           <p className="text-label text-gold">Your {year} on Tikka</p>
-          <p className="text-[22px] leading-snug font-bold">Your year on Tikka starts with your first customer.</p>
-          <p className="text-body text-on-night-muted">Share your page on your WhatsApp status, and mark customers as they come in on Today. Your year fills in here.</p>
+          <p className="text-[22px] leading-snug font-bold">Your year on Tikka starts with your first client.</p>
+          <p className="text-body text-on-night-muted">Share your page on your WhatsApp status, and mark clients as they come in on Today. Your year fills in here.</p>
         </section>
         <Link href="/app" className="btn btn-lg rounded-pill">
           Go to Today
@@ -58,7 +58,7 @@ async function Year() {
   }
 
   const tiles: { label: string; value: string; note?: string }[] = [
-    { label: "New customers", value: n(r.newCustomers), note: "came in for the first time" },
+    { label: "New clients", value: n(r.newCustomers), note: "came in for the first time" },
     { label: "Recorded in Tikka", value: naira(r.moneyKobo), note: "deposits, payments and payment links" },
     { label: "Regulars", value: n(r.regulars), note: "came in 3 times or more" },
   ];
@@ -73,7 +73,7 @@ async function Year() {
           <CalendarHeart size={16} aria-hidden="true" /> {b.name}&apos;s {year} on Tikka
         </p>
         <p className="mt-1 font-mono text-[44px] leading-none font-bold tabular-nums">{n(r.customers)}</p>
-        <p className="text-[19px] leading-snug font-bold">{r.customers === 1 ? "customer came in" : "customers came in"}</p>
+        <p className="text-[19px] leading-snug font-bold">{r.customers === 1 ? "client came in" : "clients came in"}</p>
         <p className="text-body text-on-night-muted">
           {n(r.visits)} {r.visits === 1 ? "visit" : "visits"} in all
           {r.reviews.count > 0 ? ` · rated ${r.reviews.average} out of 5 in ${n(r.reviews.count)} ${r.reviews.count === 1 ? "review" : "reviews"}` : ""}
@@ -128,10 +128,10 @@ async function Year() {
         rel="noopener noreferrer"
         className="btn btn-lg rounded-pill"
       >
-        <Share2 size={18} aria-hidden="true" /> Thank your customers on WhatsApp
+        <Share2 size={18} aria-hidden="true" /> Thank your clients on WhatsApp
       </a>
       <p className="text-caption text-ink-muted">
-        It shares how many customers you had and your link, never money. Worked out from what&apos;s recorded in Tikka; visits you added from before Tikka and bookings
+        It shares how many clients you had and your link, never money. Worked out from what&apos;s recorded in Tikka; visits you added from before Tikka and bookings
         still to come aren&apos;t counted.
       </p>
     </Shell>

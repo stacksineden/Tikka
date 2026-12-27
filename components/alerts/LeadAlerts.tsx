@@ -318,7 +318,7 @@ const REMINDERS = {
   },
   followUp: {
     title: "People to message, at 6pm",
-    text: "When someone claimed today, has a reward running out or a next-visit reward waiting, a notification with who. Tap it to open Follow up.",
+    text: "When someone claimed today, has a reward running out or a next-visit reward waiting, a notification with who. Tap it to open Who to message.",
     state: followUpNudgeStateAction,
     set: setFollowUpNudgeAction,
   },

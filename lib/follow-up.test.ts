@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Client, ClientVisit } from "./clients";
-import { cameBack, currentDropId, defaultBackOffer, dueGapDays, followUpNudgeText, followUps, markOf, offerWords, type FollowUpInput } from "./follow-up";
+import { cameBack, currentDropId, defaultBackOffer, dueGapDays, followUpNudgeText, followUps, markOf, offerWords, plainWhy, type FollowUpInput } from "./follow-up";
 
 const NOW = new Date("2026-12-13T15:00:00+01:00");
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
@@ -27,7 +27,7 @@ const base = (clients: Client[], more: Partial<FollowUpInput> = {}): FollowUpInp
 });
 
 describe("offerWords", () => {
-  it("reads like something the customer has", () => {
+  it("reads like something the client has", () => {
     expect(offerWords("₦5,000 off any makeup")).toBe("₦5,000 off any makeup");
     expect(offerWords("Free photoshoot with your makeup")).toBe("a free photoshoot with your makeup");
     expect(offerWords("Free lashes with your next makeup")).toBe("free lashes with your next makeup");
@@ -37,7 +37,7 @@ describe("offerWords", () => {
 });
 
 describe("followUps", () => {
-  it("follows up only the current drop's claimers, never a whole list from earlier drops", () => {
+  it("follows up only the current offer's claimers, never a whole list from earlier offers", () => {
     const now = client("Ada", "+2348030000001", [{ kind: "tikka", title: "Tikka: Free lashes", status: "claimed", claimId: "c1", at: daysAgo(3), expiresAt: daysAgo(-10) }]);
     const before = client("Bola", "+2348030000002", [{ kind: "tikka", title: "Tikka: Free lashes", status: "claimed", claimId: "c2", dropId: "d1", at: daysAgo(4), expiresAt: daysAgo(-10) }]);
     const today = client("Chi", "+2348030000003", [{ kind: "tikka", title: "Tikka: Free lashes", status: "claimed", claimId: "c3", dropId: "d1", at: daysAgo(0.1), expiresAt: daysAgo(-14) }]);
@@ -47,7 +47,7 @@ describe("followUps", () => {
     expect(followUps(base([now], { currentDrop: null }))).toEqual([]);
   });
 
-  it("knows the current drop: the live one, else the one that started last", () => {
+  it("knows the current offer: the live one, else the one that started last", () => {
     const d = (id: string, status: string, startsAt: string) => ({ id, status, startsAt });
     expect(currentDropId([d("a", "ended", "2026-11-01"), d("b", "live", "2026-12-01"), d("c", "scheduled", "2026-12-20")])).toBe("b");
     expect(currentDropId([d("a", "ended", "2026-11-01"), d("b", "sold_out", "2026-12-01"), d("c", "draft", "2026-12-20")])).toBe("b");
@@ -183,17 +183,27 @@ describe("followUps", () => {
 describe("followUpNudgeText", () => {
   it("names people, never numbers", () => {
     expect(followUpNudgeText({ day: "2026-12-13", names: [] })).toBeNull();
-    expect(followUpNudgeText({ day: "2026-12-13", names: ["Ada Obi"] })).toMatchObject({ title: "Follow up: 1 message to send", url: "/app/follow-up" });
+    expect(followUpNudgeText({ day: "2026-12-13", names: ["Ada Obi"] })).toMatchObject({ title: "Who to message: 1 message to send", url: "/app/follow-up" });
     expect(followUpNudgeText({ day: "2026-12-13", names: ["Ada", "Bola", "Chi", "Dee"] })!.body).toBe("Ada, Bola and 2 more are waiting to hear from you. Tap to send from your WhatsApp.");
   });
 });
 
 describe("didn't finish booking", () => {
   const start = { id: "st1", firstName: "Ada", phone: "+2348030000099", service: "Gel X nails", startsAt: "2030-01-01T10:00:00Z" };
-  it("lists someone who isn't a customer yet, first, until it's marked", () => {
+  it("lists someone who isn't a client yet, first, until it's marked", () => {
     const [row] = followUps(base([], { starts: [start] }));
     expect(row).toMatchObject({ kind: "started", ref: "st1", name: "Ada", clientKey: null });
     expect(row.message).toContain("https://usetikka.com/glow");
     expect(followUps(base([], { starts: [start], marks: [{ phone: start.phone, kind: "started", ref: "st1", skipped: false, at: NOW.toISOString() }] }))).toEqual([]);
+  });
+});
+
+describe("plainWhy", () => {
+  it("says why in one short line", () => {
+    expect(plainWhy({ kind: "due", why: "Knotless braids · 6 weeks ago" })).toBe("Due for knotless braids again");
+    expect(plainWhy({ kind: "review", why: "Gel nails · Sat 19 Dec" })).toBe("Came in Sat 19 Dec. Ask for a review");
+    expect(plainWhy({ kind: "back", why: "Last came 3 months ago · 2 visits" })).toBe("Last came 3 months ago");
+    expect(plainWhy({ kind: "started", why: "Wanted Gel nails · Sat 2 Jan, 1:00pm" })).toBe("Wanted gel nails, didn't finish booking");
+    expect(plainWhy({ kind: "birthday", why: "3 January, in 7 days · Free lashes" })).toBe("Birthday: 3 January, in 7 days");
   });
 });

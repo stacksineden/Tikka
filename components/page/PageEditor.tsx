@@ -207,8 +207,8 @@ function ModeCard({ b }: { b: Business }) {
   const s = useSave();
   const [mode, setMode] = useState<ServeMode>(b.serveMode ?? "in_store");
   return (
-    <Card title="How do customers use their Tikka?" status={MODES.find((m) => m.id === mode)!.label}>
-      <div className="grid gap-2" role="radiogroup" aria-label="How do customers use their Tikka?">
+    <Card title="How do clients use their Tikka?" status={MODES.find((m) => m.id === mode)!.label}>
+      <div className="grid gap-2" role="radiogroup" aria-label="How do clients use their Tikka?">
         {MODES.map((m) => (
           <button
             key={m.id}
@@ -246,8 +246,8 @@ function StyleCard({ b }: { b: Business }) {
   const mine = b.category === "Photography" ? "photography" : "beauty";
   const current = choice === "auto" ? (mine === "photography" ? "photography" : "beauty") : choice;
   const groups: [string, typeof PAGE_STYLES][] = [
-    [mine === "photography" ? "Made for photographers" : "Made for beauty businesses", PAGE_STYLES.filter((x) => x.for === mine)],
-    [mine === "photography" ? "Also available" : "Made for photographers", PAGE_STYLES.filter((x) => x.for !== mine)],
+    [mine === "photography" ? "Made for photographers" : "Made for beauty", PAGE_STYLES.filter((x) => x.for === mine)],
+    [mine === "photography" ? "Also available" : "Photos take over", PAGE_STYLES.filter((x) => x.for !== mine)],
   ];
   // Tapping a style opens it full screen on the owner's own page; "Use this style" applies it.
   const [trying, setTrying] = useState<PageStyle | null>(null);
@@ -576,7 +576,7 @@ function ServiceSheet({
         <div className="grid gap-1.5">
           <span className="text-label">Price</span>
           {bookingsOn && x.priceKind === "ask" && !x.options?.length && (
-            <p className="text-caption rounded-md bg-gold-soft px-3 py-2">Customers book and pay a deposit online, so they need the price first. Add one and they can book this.</p>
+            <p className="text-caption rounded-md bg-gold-soft px-3 py-2">Clients book and pay a deposit online, so they need the price first. Add one and they can book this.</p>
           )}
           {!bookingsOn && (
             <div className="grid grid-cols-2 gap-1 rounded-md bg-surface-sunken p-1" role="radiogroup" aria-label="Price">
@@ -625,7 +625,7 @@ function ServiceSheet({
         <Field label="How long it takes (optional)">
           <input className="input" value={x.duration ?? ""} maxLength={20} placeholder="e.g. 1 hr" onChange={(e) => patch({ duration: e.target.value })} />
         </Field>
-        <Field label="What's included and terms (optional)" hint={`Customers see this before they book. ${(x.description ?? "").length} of ${PAGE_LIMITS.serviceDescription}`}>
+        <Field label="What's included and terms (optional)" hint={`Clients see this before they book. ${(x.description ?? "").length} of ${PAGE_LIMITS.serviceDescription}`}>
           <textarea
             className="input min-h-24 resize-y py-2.5 leading-6"
             value={x.description ?? ""}
@@ -812,7 +812,7 @@ export function PageEditor({ business: b, plan, bookingsOn = false }: { business
       <TeamCard page={page} />
       <FaqCard page={page} />
       <TextCard page={page} />
-      <Card title="Hours and location" status={inStore ? (b.address ? "Added" : "Add your address") : "Not shown: customers don't visit you"}>
+      <Card title="Hours and location" status={inStore ? (b.address ? "Added" : "Add your address") : "Not shown: clients don't visit you"}>
         <p className="text-body text-ink-muted">
           {inStore ? "Your opening hours and address are in your profile." : "You chose online or we-come-to-you, so your page has no hours or address."}
         </p>

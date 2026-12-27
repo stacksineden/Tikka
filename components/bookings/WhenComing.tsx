@@ -26,7 +26,7 @@ export function WhenComing({ onNow, onLater }: { onNow: () => void; onLater: () 
         </span>
         <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
       </button>
-      <p className="text-caption text-ink-muted">Bookings customers make on your page come in by themselves.</p>
+      <p className="text-caption text-ink-muted">Bookings clients make on your page come in by themselves.</p>
     </div>
   );
 }

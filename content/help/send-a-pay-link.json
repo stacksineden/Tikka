@@ -12,7 +12,7 @@
   "steps": [
     {
       "title": "Make the link",
-      "body": "Start from what it's for, so the payment lands in the right place. For a booking, open it on Calendar, tap More, then \"Add a deposit or send a payment link\". For someone here today, tap Take payment on Today. For anything else, open the customer and tap \"Send a payment link\". Type the amount (from ₦100) and send it."
+      "body": "Start from what it's for, so the payment lands in the right place. For a booking, open it on Calendar, tap More, then \"Add a deposit or send a payment link\". For someone here today, tap Take payment on Today. For anything else, open the client and tap \"Send a payment link\". Type the amount (from ₦100) and send it."
     },
     {
       "title": "Send it",
@@ -31,7 +31,7 @@
     "steps": [
       {
         "title": "Make the link",
-        "body": "Start from what it's for, so the payment lands in the right place. For a booking, open it on Calendar, tap More, then \"Add a deposit or send a payment link\". For someone here today, tap Take payment on Today. For anything else, open the customer and tap \"Send a payment link\". Type the amount (from ₦100) and send it."
+        "body": "Start from what it's for, so the payment lands in the right place. For a booking, open it on Calendar, tap More, then \"Add a deposit or send a payment link\". For someone here today, tap Take payment on Today. For anything else, open the client and tap \"Send a payment link\". Type the amount (from ₦100) and send it."
       },
       {
         "title": "Send it",

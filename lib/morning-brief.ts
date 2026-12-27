@@ -37,7 +37,7 @@ export function briefDue(now: Date): boolean {
   return new Date(now.getTime() + 3_600_000).getUTCHours() === BRIEF_HOUR_WAT;
 }
 
-const who = (b: BriefBooking) => b.firstName.trim() || "A customer";
+const who = (b: BriefBooking) => b.firstName.trim() || "A client";
 const what = (b: BriefBooking) => (b.service.trim() ? `${who(b)}, ${b.service.trim()}` : who(b));
 
 /**

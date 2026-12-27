@@ -126,7 +126,7 @@ export function LiveDropPanel({ drop, business, now }: { drop: Drop; business: B
         <div className="mt-5 grid gap-2 sm:grid-cols-[1fr_auto]">
           <CopyLink url={url} />
           <Link href={`/app/drops/${drop.id}`} className="btn btn-secondary min-h-[42px]">
-            Drop dashboard
+            Offer dashboard
             <ArrowRight />
           </Link>
         </div>
@@ -151,7 +151,7 @@ export function NewLeads({ leads, businessName, now }: { leads: Lead[]; business
       <p className="text-caption px-5 text-ink-muted">Everyone who claims is yours to follow up.</p>
       {leads.length === 0 && (
         <p className="text-body border-t border-line px-5 py-6 text-ink-muted">
-          No claims yet. Everyone who claims shows up here the moment they do, so share your drop link.
+          No claims yet. Everyone who claims shows up here the moment they do, so share your offer link.
         </p>
       )}
       <ul className="mt-3 divide-y divide-line border-t border-line empty:hidden">
@@ -211,7 +211,7 @@ export function ActivityFeed({ events, now, live = true }: { events: ActivityEve
     >
       {events.length === 0 && (
         <p className="text-body px-5 pb-5 pt-2 text-ink-muted">
-          {live ? "Quiet so far. Opens, claims and redemptions appear here as they happen." : "Nothing recorded here for this drop."}
+          {live ? "Quiet so far. Opens, claims and redemptions appear here as they happen." : "Nothing recorded here for this offer."}
         </p>
       )}
       <ActivityList events={events} now={now.toISOString()} />
@@ -236,7 +236,7 @@ export function ComingUp({ drop }: { drop: Drop }) {
           </p>
           {drop.notifyWaiting ? (
             <p className="text-label mt-3 rounded-md bg-surface-sunken px-3 py-2">
-              {drop.notifyWaiting === 1 ? "1 person is" : `${count(drop.notifyWaiting)} people are`} waiting for this drop
+              {drop.notifyWaiting === 1 ? "1 person is" : `${count(drop.notifyWaiting)} people are`} waiting for this offer
             </p>
           ) : null}
         </div>
@@ -300,7 +300,7 @@ export function HomeHeader({ name, now }: { name: string; now: Date }) {
       </div>
       <Link href="/app/drops/new" className="btn">
         <Plus />
-        Create a drop
+        Create a limited offer
       </Link>
     </div>
   );
@@ -311,7 +311,7 @@ export function TopStats({ drop, newToday, leadsTotal }: { drop?: Drop; newToday
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Stat label="New leads today" value={count(newToday)} note={`${count(leadsTotal)} leads in total`} />
       <Stat
-        label="This drop brought in"
+        label="This offer brought in"
         value={drop && drop.revenue > 0 ? nairaShort(drop.revenue) : "₦0"}
         note={drop ? broughtInNote(drop) : undefined}
         tone="gold"

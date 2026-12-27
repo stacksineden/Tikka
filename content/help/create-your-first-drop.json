@@ -1,18 +1,18 @@
 {
   "slug": "create-your-first-drop",
-  "title": "Create your first drop",
+  "title": "Create your first limited offer",
   "section": "drops",
   "order": 1,
   "minutes": 5,
-  "summary": "A drop is a limited batch of offers behind one link, to bring in new customers. Drops come with Tikka Plus: as many as you like, one at a time.",
+  "summary": "A limited offer is a small number of rewards behind one link, to bring in new clients. Limited offers come with Tikka Plus: as many as you like, one at a time.",
   "steps": [
     {
-      "title": "Start a drop",
-      "body": "On a phone, tap More, then Drops. On a computer, it's Drops in the menu on the left. Tap \"Create a drop\".\n\nTap Continue to go to the next step, or the arrow at the top to go back."
+      "title": "Start an offer",
+      "body": "On a phone, tap More, then Limited offers. On a computer, it's Limited offers in the menu on the left. Tap \"Create a limited offer\".\n\nTap Continue to go to the next step, or the arrow at the top to go back."
     },
     {
       "title": "Pick a goal",
-      "body": "\"What do you want this drop to do?\" Choose Get new customers, Bring customers back, or Fill quiet days. Tikka suggests offers that work for that goal."
+      "body": "\"What do you want this offer to do?\" Choose Get new clients, Bring clients back, or Fill quiet days. Tikka suggests ideas that work for that goal."
     },
     {
       "title": "Pick an offer",
@@ -36,22 +36,22 @@
     },
     {
       "title": "Check and publish",
-      "body": "You see every card the way customers will, and what staff see at the counter. Name your drop (only you see the name), and switch on \"Give them a reason to come back\" if you want people to get a next-visit Tikka after they redeem.\n\nThe drop check suggests fixes if something looks off. Then tap Publish. Drops come with Tikka Plus, so there's nothing more to pay."
+      "body": "You see every card the way clients will, and what staff see at the counter. Name your offer (only you see the name), and switch on \"Give them a reason to come back\" if you want people to get a next-visit Tikka after they redeem.\n\nThe offer check suggests fixes if something looks off. Then tap Publish. Limited offers come with Tikka Plus, so there's nothing more to pay."
     },
     {
       "title": "Share it",
-      "body": "Your drop page opens with your link and share images. See \"Share your drop\" next."
+      "body": "Your offer page opens with your link and share images. See \"Share your offer\" next."
     }
   ],
   "tips": [
-    "Leave about two weeks between drops, so people don't just wait for the next one.",
-    "Keep conditions short and clear. A customer should understand them at a glance.",
+    "Leave about two weeks between offers, so people don't just wait for the next one.",
+    "Keep conditions short and clear. A client should understand them at a glance.",
     "Once it's published, the end date, the number of Tikkas and the rewards can't change. You can still end it early.",
-    "You can run one drop at a time, and schedule your next one while it runs."
+    "You can run one offer at a time, and schedule your next one while it runs."
   ],
   "published": true,
   "app": {
     "href": "/app/drops",
-    "label": "Open Drops"
+    "label": "Open Limited offers"
   }
 }

@@ -87,8 +87,8 @@ const HOW: Partial<Record<PayMethod, string>> = { cash: "in cash", transfer: "by
 
 /** The status line, in owners' words. */
 export function stateLine(x: DayItem): string {
-  if (x.package && x.state !== "noshow" && x.state !== "done") return `Has a package · ${x.package.left} of ${x.package.visits} left${x.package.dueKobo > 0 ? ` · ${naira(x.package.dueKobo)} to pay for extras` : ""}`;
-  if (x.packageUsed && x.state === "done") return x.paidKobo > 0 ? `Done · paid with their package, and ${naira(x.paidKobo)} for extras` : "Done · paid with their package";
+  if (x.package && x.state !== "noshow" && x.state !== "done") return `Has prepaid visits · ${x.package.left} of ${x.package.visits} left${x.package.dueKobo > 0 ? ` · ${naira(x.package.dueKobo)} to pay for extras` : ""}`;
+  if (x.packageUsed && x.state === "done") return x.paidKobo > 0 ? `Done · prepaid visit, and ${naira(x.paidKobo)} for extras` : "Done · prepaid visit";
   if (x.packageUsed && x.state === "left") return `${naira(x.leftKobo)} left to pay for extras`;
   if (x.free && x.state !== "noshow") return x.state === "done" ? "Done · free with their reward" : "Free with their reward · nothing to pay";
   if (x.earlier) return x.paidKobo ? `${naira(x.paidKobo)} paid ${x.paidNote ?? ""} · not closed`.replace("  ", " ") : "Nothing recorded as paid · not closed";
@@ -110,7 +110,7 @@ export function stateLine(x: DayItem): string {
     case "done":
       return `Done · paid ${naira(x.paidKobo)}`;
     case "noshow":
-      return x.packageUsed ? "Didn't come · counted as a package visit" : "Didn't come";
+      return x.packageUsed ? "Didn't come · counted as a prepaid visit" : "Didn't come";
   }
 }
 
@@ -278,7 +278,7 @@ export function DayRow({
       {x.state === "noshow" && x.package && (
         <div className="flex flex-wrap gap-2">
           <button type="button" className={SECOND} disabled={pending} onClick={() => countVisit(true)}>
-            {pending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />} Count it as a package visit
+            {pending && <Loader2 size={16} className="animate-spin" aria-hidden="true" />} Count it as a prepaid visit
           </button>
         </div>
       )}
@@ -293,7 +293,7 @@ export function DayRow({
         <div className="flex flex-wrap gap-2">
           {x.package && (
             <button type="button" className={MAIN} disabled={pending} onClick={() => countVisit(false)}>
-              {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} Use a package visit
+              {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} Use a prepaid visit
             </button>
           )}
           <button type="button" className={x.package ? SECOND : MAIN} onClick={onTake}>
@@ -311,7 +311,7 @@ export function DayRow({
           )}
           {x.package && (x.state === "left" || x.state === "noprice" || x.state === "paidfull") && (
             <button type="button" className={MAIN} disabled={pending} onClick={() => countVisit(false)}>
-              {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} Use a package visit
+              {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} Use a prepaid visit
             </button>
           )}
           {x.state === "left" && (
@@ -738,7 +738,7 @@ export function AddSheet({
         <div className="grid gap-2.5">
           <label className="grid gap-1.5">
             <span className="text-label">What is it?</span>
-            <input className="input" value={label} maxLength={60} placeholder="e.g. Lashes, 2 extra photos" onChange={(e) => setLabel(e.target.value)} autoComplete="off" />
+            <input className="input" value={label} maxLength={60} placeholder="e.g. Lashes, Nail art" onChange={(e) => setLabel(e.target.value)} autoComplete="off" />
           </label>
           <div className="grid gap-1.5">
             <label htmlFor="a-price" className="text-label">

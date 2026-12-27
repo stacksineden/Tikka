@@ -79,7 +79,7 @@ describe("card codes", () => {
     expect(normalizeContactCode("AC7KQ")).toBeNull();
     expect(normalizeContactCode("AC7KQ0")).toBeNull();
   });
-  it("always open the business page, never a drop", () => {
+  it("always open the business page, never an offer", () => {
     expect(contactScanPath("AC7KQM")).toBe("/c/AC7KQM");
     expect(contactTarget("glowstudio")).toBe("/glowstudio?c=card");
     expect(pageLink("glowstudio")).toBe("usetikka.com/glowstudio");

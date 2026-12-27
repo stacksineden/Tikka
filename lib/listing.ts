@@ -8,10 +8,10 @@ export const LISTING_TERMS_VERSION = "2026-11-26";
 /** What the owner agrees to, one line each (also in docs/LEGAL_ADDITIONS_DRAFT.md). */
 export const LISTING_TERMS = [
   "Listing is free for now.",
-  "If Tikka adds a fee, it applies only to new customers who find you through Tikka search. Never to your regulars, your own link or your Instagram.",
+  "If Tikka adds a fee, it applies only to new clients who find you through Tikka search. Never to your regulars, your own link or your Instagram.",
   "We'll tell you 30 days before any fee starts.",
   "You can leave Tikka's search any time. Your own page keeps working.",
-  "Your listing shows your page's details, services, prices, photos, reviews and free times. Your customers' numbers are never shown.",
+  "Your listing shows your page's details, services, prices, photos, reviews and free times. Your clients' numbers are never shown.",
 ] as const;
 
 export const EXTRA_GROUPS = [
@@ -86,7 +86,7 @@ export type ListingMissing = "space_photo" | "priced_service" | "bookings_off";
 export const MISSING_TEXT: Record<ListingMissing, string> = {
   space_photo: "Add at least one photo of your space",
   priced_service: "Add a price to at least one service on Your page",
-  bookings_off: "Switch bookings on, so customers can pick a free time",
+  bookings_off: "Switch bookings on, so clients can pick a free time",
 };
 
 /** Where the owner fixes each missing thing (space photos are fixed in the listing itself). */

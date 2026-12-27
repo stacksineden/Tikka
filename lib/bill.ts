@@ -64,7 +64,7 @@ const n = (kobo: number) => naira(kobo / 100);
 
 /** "₦16,000 · ₦10,000 paid · ₦6,000 left", "Paid in full · ₦16,000", "No price yet", in owners' words. */
 export function billLine(bill: Bill): string {
-  if (bill.package) return bill.leftKobo > 0 ? `Package visit · ${n(bill.leftKobo)} left for extras` : bill.paidKobo > 0 ? `Package visit · ${n(bill.paidKobo)} paid for extras` : "Paid with their package";
+  if (bill.package) return bill.leftKobo > 0 ? `Prepaid visit · ${n(bill.leftKobo)} left for extras` : bill.paidKobo > 0 ? `Prepaid visit · ${n(bill.paidKobo)} paid for extras` : "Prepaid visit, already paid";
   if (bill.free) return "Free with their reward · nothing to pay";
   if (bill.totalKobo === null) return bill.paidKobo ? `${n(bill.paidKobo)} paid · no price yet` : "No price yet";
   if (bill.totalKobo === 0 && bill.paidKobo === 0) return "Nothing to collect";

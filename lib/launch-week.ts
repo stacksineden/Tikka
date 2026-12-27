@@ -54,13 +54,13 @@ export function stepText(step: LaunchStep, r: LaunchRow): string {
     case "listing":
       return r.graceUntil
         ? `tap “Stay in Tikka's search” and add a photo of your space, before the end of ${lastDay(r.graceUntil)}`
-        : "tap “Get listed on Tikka” so customers searching near you find you (free for now)";
+        : "tap “Get listed on Tikka” so clients searching near you find you (free for now)";
     case "id":
       return r.kycStatus === "again"
         ? "fix your ID details in Settings → Get paid"
         : `add your ID in Settings → Get paid${r.kycGraceUntil ? ` before the end of ${lastDay(r.kycGraceUntil)}, so deposits keep working` : ""}`;
     case "bookings":
-      return "switch bookings on in Booking settings, so customers can pick a free time";
+      return "switch bookings on in Booking settings, so clients can pick a free time";
     case "deposits":
       return "switch deposits on in Booking settings, so no-shows stop costing you";
   }

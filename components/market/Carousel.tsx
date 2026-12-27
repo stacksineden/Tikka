@@ -108,7 +108,7 @@ export function Carousel({ count, label, children }: { count: number; label: str
       </ul>
       {pages > 1 && (
         <div className="mt-2 flex items-center justify-between gap-3">
-          <div className="flex items-center" role="group" aria-label="Choose a featured drop">
+          <div className="flex items-center" role="group" aria-label="Choose a featured offer">
             {Array.from({ length: pages }, (_, i) => (
               <button
                 key={i}
@@ -117,7 +117,7 @@ export function Carousel({ count, label, children }: { count: number; label: str
                   stop();
                   go(i);
                 }}
-                aria-label={perView > 1 ? `Featured drops, page ${i + 1} of ${pages}` : `Featured drop ${i + 1} of ${pages}`}
+                aria-label={perView > 1 ? `Featured offers, page ${i + 1} of ${pages}` : `Featured offer ${i + 1} of ${pages}`}
                 aria-current={i === active ? "true" : undefined}
                 className="grid h-11 w-7 place-items-center"
               >
@@ -132,7 +132,7 @@ export function Carousel({ count, label, children }: { count: number; label: str
                 stop();
                 go(active - 1);
               }}
-              aria-label="Previous featured drop"
+              aria-label="Previous featured offer"
               className="grid size-11 place-items-center rounded-pill bg-night-raised text-on-night hover:opacity-90"
             >
               <ChevronLeft size={20} aria-hidden="true" />
@@ -143,7 +143,7 @@ export function Carousel({ count, label, children }: { count: number; label: str
                 stop();
                 go(active + 1);
               }}
-              aria-label="Next featured drop"
+              aria-label="Next featured offer"
               className="grid size-11 place-items-center rounded-pill bg-night-raised text-on-night hover:opacity-90"
             >
               <ChevronRight size={20} aria-hidden="true" />

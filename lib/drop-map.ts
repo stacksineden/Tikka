@@ -103,7 +103,7 @@ export function draftTo(d: DropDraft, now: Date, slug: string) {
   if (!ends || endMs <= startMs || endMs > startMs + LIMITS.maxDays * DAY) ends = new Date(startMs + Math.min(d.durationDays, LIMITS.maxDays) * DAY).toISOString();
   return {
     slug,
-    title: (d.name.trim() || "Untitled drop").slice(0, LIMITS.name),
+    title: (d.name.trim() || "Untitled offer").slice(0, LIMITS.name),
     goal: d.goal,
     template_id: d.templateId ?? null,
     total_cards: Math.min(LIMITS.maxTotal, Math.max(LIMITS.minTotal, Math.round(d.total) || LIMITS.minTotal)),

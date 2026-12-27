@@ -4,13 +4,13 @@ import { MarketGrid } from "@/components/market/MarketGrid";
 import { getMarketplaceDrops } from "@/lib/data";
 import { gridFilters } from "@/lib/market-server";
 
-export const metadata: Metadata = { title: "Search drops", robots: { index: false } };
+export const metadata: Metadata = { title: "Search offers", robots: { index: false } };
 
 async function Results({ searchParams }: { searchParams: PageProps<"/drops/search">["searchParams"] }) {
   const [drops, sp] = await Promise.all([getMarketplaceDrops(), searchParams]);
   // Search looks across Nigeria unless a city is picked.
   const f = await gridFilters({ city: "", ...sp });
-  return <MarketGrid drops={drops} filters={f} now={new Date()} heading={f.q ? `Drops matching “${f.q}”` : "Search drops"} />;
+  return <MarketGrid drops={drops} filters={f} now={new Date()} heading={f.q ? `Limited offers matching “${f.q}”` : "Search offers"} />;
 }
 
 export default function Page(props: PageProps<"/drops/search">) {

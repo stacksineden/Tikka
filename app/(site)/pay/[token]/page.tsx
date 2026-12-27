@@ -160,7 +160,7 @@ async function Pay({ params, searchParams }: { params: PageProps<"/pay/[token]">
       </section>
       {!!link.packageToken && (
         <Link href={`/pk/${link.packageToken}`} className="biz-btn min-h-12 w-full border border-line-strong">
-          See your package
+          See your visits
         </Link>
       )}
       {"bookingToken" in link && !!link.bookingToken && (

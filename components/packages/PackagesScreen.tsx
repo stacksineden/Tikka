@@ -48,7 +48,7 @@ export function PackagesScreen({ offers, sold, choices, customers, businessName,
   return (
     <>
       <div className="grid gap-1">
-        <h1 className="text-heading">Packages</h1>
+        <h1 className="text-heading">Prepaid visits</h1>
         <p className="text-body text-ink-muted">They pay once for many visits, and keep coming back to you.</p>
       </div>
 
@@ -60,13 +60,13 @@ export function PackagesScreen({ offers, sold, choices, customers, businessName,
 
       {needsId && plus && (
         <Link href="/app/settings/get-paid" className="text-body rounded-md bg-gold-soft px-4 py-3">
-          You can sell packages once Tikka approves your ID. <b className="text-brand">Open Get paid</b>
+          You can sell prepaid visits once Tikka approves your ID. <b className="text-brand">Open Get paid</b>
         </Link>
       )}
 
       {!plus && (
         <Link href="/app/plus" className="text-body rounded-md border border-line bg-surface-raised px-4 py-3">
-          Packages you&apos;ve sold keep working. Making and selling more is part of Tikka Plus. <b className="text-brand">See Tikka Plus</b>
+          Prepaid visits you&apos;ve sold keep working. Making and selling more is part of Tikka Plus. <b className="text-brand">See Tikka Plus</b>
         </Link>
       )}
 
@@ -74,7 +74,7 @@ export function PackagesScreen({ offers, sold, choices, customers, businessName,
         <section aria-label="Visits still to give" className="rounded-card border border-line bg-surface-raised px-4 py-4">
           <b className="block text-[26px] leading-tight">{visitsWord(owed.visits)} still to give</b>
           <p className="text-body text-ink-muted">
-            Worth {naira(owed.kobo / 100)}, already paid by {owed.people === 1 ? "1 customer" : `${owed.people} customers`}.
+            Worth {naira(owed.kobo / 100)}, already paid by {owed.people === 1 ? "1 client" : `${owed.people} clients`}.
           </p>
         </section>
       )}
@@ -98,7 +98,7 @@ export function PackagesScreen({ offers, sold, choices, customers, businessName,
           )}
           {choices.length ? (
             <button type="button" className={`btn btn-lg w-full rounded-pill ${offers.length ? "btn-secondary" : ""}`} onClick={() => setForm({})}>
-              <Plus size={20} aria-hidden="true" /> Make a package
+              <Plus size={20} aria-hidden="true" /> Set up prepaid visits
             </button>
           ) : (
             <Link href="/app/page#page-services" className="btn btn-lg w-full rounded-pill">
@@ -119,7 +119,7 @@ export function PackagesScreen({ offers, sold, choices, customers, businessName,
       {has.length > 0 && (
         <section className="grid gap-2" aria-labelledby="pk-has">
           <h2 id="pk-has" className="text-[19px] font-bold">
-            Customers with a package <span className="text-ink-muted">· {has.length}</span>
+            Clients with prepaid visits <span className="text-ink-muted">· {has.length}</span>
           </h2>
           <ul className="grid gap-2">{has.map(row)}</ul>
         </section>
@@ -141,7 +141,7 @@ export function PackagesScreen({ offers, sold, choices, customers, businessName,
         </section>
       )}
 
-      {form && <PackageForm offer={form.offer} choices={choices} onClose={() => setForm(null)} onSaved={() => (setForm(null), setSaid(form.offer ? "Saved. Packages you've already sold don't change." : "Your package is ready. Customers can buy it on your page, or tap Sell it to send it to someone."))} />}
+      {form && <PackageForm offer={form.offer} choices={choices} onClose={() => setForm(null)} onSaved={() => (setForm(null), setSaid(form.offer ? "Saved. Visits you've already sold don't change." : "Your prepaid visits are ready. Clients can buy them on your page, or tap Sell it to send them to someone."))} />}
       {selling && <SellSheet offer={selling} customers={customers} businessName={businessName} onClose={() => setSelling(null)} />}
     </>
   );
@@ -306,7 +306,7 @@ function SoldRow({ s, today, businessName, site, onSaid }: { s: SoldPackage; tod
           <div className="flex flex-wrap gap-2">
             {(st === "active" || st === "ended") && send && (
               <a href={send} target="_blank" rel="noopener noreferrer" className={SMALL}>
-                <MessageCircle size={16} aria-hidden="true" /> Send {first} their package
+                <MessageCircle size={16} aria-hidden="true" /> Send {first} their prepaid visits
               </a>
             )}
             {st === "active" && (

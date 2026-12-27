@@ -581,7 +581,7 @@ function StartFlowScreens({
   // The pay screen's button says what's still missing, so it never just sits greyed out.
   const payLabel =
     transfers && payHow === null
-      ? "Pick how customers pay"
+      ? "Pick how clients pay"
       : transfers && payHow !== "later" && !payBank
         ? "Add your bank account"
         : !(transfers && payHow === "later") && !depositPicked
@@ -678,9 +678,9 @@ function StartFlowScreens({
   const workBlock = (
     <>
             <div className="grid gap-2.5">
-              <Choice on={workPlace === "shop"} onClick={() => setWorkPlace("shop")} icon={Store} title="Customers come to me" body="At my shop, salon or studio" />
-              <Choice on={workPlace === "home"} onClick={() => setWorkPlace("home")} icon={Car} title="I go to customers" body="Their home, hotel or event" />
-              <Choice on={workPlace === "both"} onClick={() => setWorkPlace("both")} icon={Repeat} title="Both" body="Customers choose when they book" />
+              <Choice on={workPlace === "shop"} onClick={() => setWorkPlace("shop")} icon={Store} title="Clients come to me" body="At my shop, salon or studio" />
+              <Choice on={workPlace === "home"} onClick={() => setWorkPlace("home")} icon={Car} title="I go to clients" body="Their home, hotel or event" />
+              <Choice on={workPlace === "both"} onClick={() => setWorkPlace("both")} icon={Repeat} title="Both" body="Clients choose when they book" />
             </div>
             {workPlace && workPlace !== "shop" && (
               <TravelZonesFields id="s-travel" city={city} state={state} cityFee={travelFee} onCityFee={setTravelFee} zones={zones} onZones={setZones} />
@@ -700,8 +700,8 @@ function StartFlowScreens({
   const both = forAppointments && forEvents;
   // One kind of service: the lead says it covers all of them. Both: one rule for each.
   const depositLead = both
-    ? "Customers pay it when they book. If they don't come, you keep it. Set one for your appointments and one for weddings and events."
-    : "Customers pay it when they book. It's the same for all your services. If they don't come, you keep it.";
+    ? "Clients pay it when they book. If they don't come, you keep it. Set one for your appointments and one for weddings and events."
+    : "Clients pay it when they book. It's the same for all your services. If they don't come, you keep it.";
   const depositBlock = (
     <>
             {both && (
@@ -780,7 +780,7 @@ function StartFlowScreens({
             {services.some((x) => x.on && x.item.quote) && <Note icon={Info}>Services you send a quote for: you set the deposit on each quote.</Note>}
             {flow9 && (depositMode === "percent" || depositMode === "fixed" || (forEvents && eventPercent !== null)) && (
               <Note icon={ShieldCheck}>
-                <b>Starts when we approve your ID.</b> You send it on the next screen: it takes 2 minutes. The moment we&apos;ve checked it{transfers ? "" : " and your bank account is in"}, customers pay {forAppointments && depositMode !== "off" && depositMode !== null ? depositWords : eventPercent! >= 100 ? "the full price" : `${eventPercent}%`} when they book.
+                <b>Starts when we approve your ID.</b> You send it on the next screen: it takes 2 minutes. The moment we&apos;ve checked it{transfers ? "" : " and your bank account is in"}, clients pay {forAppointments && depositMode !== "off" && depositMode !== null ? depositWords : eventPercent! >= 100 ? "the full price" : `${eventPercent}%`} when they book.
               </Note>
             )}
     </>
@@ -882,11 +882,11 @@ function StartFlowScreens({
             <Field id="s-name" label="Business name">
               <input id="s-name" className="input h-13 text-[17px]" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ada's Hair Studio" maxLength={40} autoComplete="organization" />
             </Field>
-            <Field id="s-wa" label="Your WhatsApp number" hint="Customers message you here from your page.">
+            <Field id="s-wa" label="Your WhatsApp number" hint="Clients message you here from your page.">
               <input id="s-wa" className="input h-13 text-[17px]" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} inputMode="tel" placeholder="0803 000 0000" autoComplete="tel-national" />
             </Field>
             <div>
-              <span className="text-label mb-1.5 block">Where customers find you (if you use them)</span>
+              <span className="text-label mb-1.5 block">Where clients find you (if you use them)</span>
               <div className="grid gap-2">
                 {SOCIALS.map(([k, label, ph]) =>
                   socials[k] !== undefined ? (
@@ -1084,7 +1084,7 @@ function StartFlowScreens({
 
         {step === "where" && (
           <>
-            <Title title="Where are you?" lead="Customers see your area, like Lekki, Lagos. Never your street address." />
+            <Title title="Where are you?" lead="Clients see your area, like Lekki, Lagos. Never your street address." />
             <Field id="s-state" label="State">
               <select
                 id="s-state"
@@ -1134,13 +1134,13 @@ function StartFlowScreens({
 
         {step === "services" && (
           <>
-            <Title title="Your services" lead="What do you offer, and what does it cost? Add them one at a time. Customers book these on your page." />
+            <Title title="Your services" lead="What do you offer, and what does it cost? Add them one at a time. Clients book these on your page." />
             <ServicesEditor services={services} onChange={setServices} work={photos} ideas={ideas} groupIdeas={trades.map((t) => TRADES.find((x) => x.id === t)?.name ?? "").filter(Boolean)} />
             {services.length > 0 && extras.length > 0 && (
               <details className="rounded-card border border-line bg-surface-raised">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-4">
                   <span>
-                    <b className="block">Extras customers can add (optional)</b>
+                    <b className="block">Extras clients can add (optional)</b>
                     <span className="text-caption text-ink-muted">{extras.some((x) => x.on) ? `${extras.filter((x) => x.on).length} on` : "Like a wash or lashes, added when they book"}</span>
                   </span>
                 </summary>
@@ -1279,9 +1279,9 @@ function StartFlowScreens({
 
         {step === "hours" && (
           <>
-            <Title title="When do you work?" lead="Customers can only book inside these times." />
+            <Title title="When do you work?" lead="Clients can only book inside these times." />
             {hasEventDays && (
-              <Note icon={Clock}>Weddings and events aren&apos;t limited to these hours: customers pick any date and a call time from 5am.</Note>
+              <Note icon={Clock}>Weddings and events aren&apos;t limited to these hours: clients pick any date and a call time from 5am.</Note>
             )}
             <div className="grid gap-2">
               {(
@@ -1338,8 +1338,8 @@ function StartFlowScreens({
               })}
             </div>
             <div className="grid gap-3 rounded-card border border-line bg-surface-raised p-4">
-              <h2 className="text-title">{teamWords ? "Do you work with a team?" : "Can you take more than one customer at once?"}</h2>
-              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="More than one customer at once">
+              <h2 className="text-title">{teamWords ? "Do you work with a team?" : "Can you take more than one client at once?"}</h2>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="More than one client at once">
                 {(
                   [
                     [false, "No, just me"],
@@ -1381,13 +1381,13 @@ function StartFlowScreens({
                   <p className="text-caption text-ink-muted">
                     {teamWords
                       ? `${capacity} clients can book the same time, like you and ${capacity - 1} more on your team.`
-                      : `${capacity} customers can book the same time, like ${capacity} chairs or ${capacity} people working.`}
+                      : `${capacity} clients can book the same time, like ${capacity} chairs or ${capacity} people working.`}
                     {hasEventDays ? " A wedding or event still takes the whole day." : ""}
                   </p>
                 </div>
               ) : (
                 <p className="text-caption text-ink-muted">
-                  {teamWords ? "One client at a time" : "One customer at a time"}
+                  {teamWords ? "One client at a time" : "One client at a time"}
                   {hasEventDays ? ", and one wedding or event a day" : ""}. You can change this later in Booking settings.
                 </p>
               )}
@@ -1398,17 +1398,17 @@ function StartFlowScreens({
         {step === "pay" && (
           <>
             <Title
-              title="How customers pay you"
+              title="How clients pay you"
               lead={
                 transfers
-                  ? "Customers pay a small deposit when they book, so they turn up. If they don't come, you keep it."
+                  ? "Clients pay a small deposit when they book, so they turn up. If they don't come, you keep it."
                   : "Pick a deposit so people who book turn up. If they don't come, you keep it."
               }
             />
             {transfers && (
               <>
-                <h2 className="text-title pt-2">How can customers pay the deposit?</h2>
-                <div className="grid gap-2.5" role="radiogroup" aria-label="How can customers pay the deposit?">
+                <h2 className="text-title pt-2">How can clients pay the deposit?</h2>
+                <div className="grid gap-2.5" role="radiogroup" aria-label="How can clients pay the deposit?">
                   <Choice
                     on={payHow === "transfer"}
                     onClick={() => setPayHow("transfer")}
@@ -1428,7 +1428,7 @@ function StartFlowScreens({
                     onClick={() => setPayHow("later")}
                     icon={Store}
                     title="Not now"
-                    body="No deposit for now: customers pay everything at your shop. You can add your bank any time in Get paid."
+                    body="No deposit for now: clients pay everything at your shop. You can add your bank any time in Get paid."
                   />
                 </div>
                 <p className="text-caption text-ink-muted">You can change this any time in Get paid.</p>
@@ -1437,7 +1437,7 @@ function StartFlowScreens({
             {transfers && (payHow === "transfer" || payHow === "both") && (
               <>
                 <h2 className="text-title pt-2">Your bank account</h2>
-                <p className="text-caption -mt-3 text-ink-muted">Customers send their deposit here. Use your business account if you have one.</p>
+                <p className="text-caption -mt-3 text-ink-muted">Clients send their deposit here. Use your business account if you have one.</p>
                 <PayBank value={payBank} onChange={setPayBank} demo={!real} />
               </>
             )}
@@ -1453,7 +1453,7 @@ function StartFlowScreens({
                 <button type="button" aria-expanded={rulesOpen} onClick={() => setRulesOpen(!rulesOpen)} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left">
                   <span>
                     <b className="block">Your booking rules</b>
-                    <span className="text-caption text-ink-muted">Customers see these before they pay. We wrote the usual ones.</span>
+                    <span className="text-caption text-ink-muted">Clients see these before they pay. We wrote the usual ones.</span>
                   </span>
                   <span className="text-label shrink-0 text-brand">
                     {rules.filter((r) => r.trim()).length} rules · {rulesOpen ? "Done" : "Change"}
@@ -1472,12 +1472,12 @@ function StartFlowScreens({
                 <Check size={36} aria-hidden="true" />
               </span>
               <h1 className="text-heading">Your page is live!</h1>
-              <p className="text-body-lg text-ink-muted">Customers can see your work and book a time.</p>
+              <p className="text-body-lg text-ink-muted">Clients can see your work and book a time.</p>
             </div>
             {/* What they have so far, and that it's a start they can change any time (28 Nov 2026). */}
             <div className="grid gap-1.5 rounded-card border border-line bg-surface-raised p-4">
               <p className="text-body">
-                <b>This is your page to start with.</b> Bookings are on, so customers can book a free time inside your hours now.
+                <b>This is your page to start with.</b> Bookings are on, so clients can book a free time inside your hours now.
               </p>
               <p className="text-caption text-ink-muted">
                 You can change anything any time on Your page: services, prices, photos and hours. To finish it, add a cover photo and a few lines about you. Your dashboard shows what&apos;s left. To stop bookings for a while, pause them in Calendar → Settings.
@@ -1508,8 +1508,8 @@ function StartFlowScreens({
                     <Note tone="gold" icon={ShieldCheck}>
                       <b>One last thing: your ID (2 minutes).</b>{" "}
                       {transfers && payBank
-                        ? "Customers will see “ID checked by Tikka” next to your account, so they're happy to send a deposit. Deposits start the moment we approve it."
-                        : "Customers will see “ID checked by Tikka” on your page, so they trust you with a deposit. Deposits start the moment we approve it."}
+                        ? "Clients will see “ID checked by Tikka” next to your account, so they're happy to send a deposit. Deposits start the moment we approve it."
+                        : "Clients will see “ID checked by Tikka” on your page, so they trust you with a deposit. Deposits start the moment we approve it."}
                     </Note>
                     <KycForm short onSent={() => setIdSent(true)} />
                   </div>
@@ -1529,7 +1529,7 @@ function StartFlowScreens({
               </>
             ) : (
               <Note tone="gold" icon={ShieldCheck}>
-                <b>One more step: stop no-shows.</b> Customers pay a small deposit when they book. If they don&apos;t come, you keep it.
+                <b>One more step: stop no-shows.</b> Clients pay a small deposit when they book. If they don&apos;t come, you keep it.
               </Note>
             )}
           </>
@@ -1641,7 +1641,7 @@ function StartFlowScreens({
 
         {step === "rules" && rules && (
           <>
-            <Title title="Your booking rules" lead="Customers see these before they pay. We wrote the usual ones. Tap any line to change it." />
+            <Title title="Your booking rules" lead="Clients see these before they pay. We wrote the usual ones. Tap any line to change it." />
             {rulesBlock}
           </>
         )}
@@ -1653,7 +1653,7 @@ function StartFlowScreens({
                 <PartyPopper size={34} aria-hidden="true" />
               </span>
               <h1 className="text-heading">You&apos;re all set, {firstName}!</h1>
-              <p className="text-body-lg text-ink-muted">{real ? "Customers can see your work and book you." : "Customers can book you and pay a deposit."}</p>
+              <p className="text-body-lg text-ink-muted">{real ? "Clients can see your work and book you." : "Clients can book you and pay a deposit."}</p>
             </div>
             <ul className="grid gap-0.5 rounded-card border border-line bg-surface-raised px-4 py-2">
               {[
@@ -1685,7 +1685,7 @@ function StartFlowScreens({
                     </>
                   ) : (
                     <>
-                      <b>Stop no-shows with deposits.</b> Add your ID and bank account. We check your ID the same day, then customers pay a deposit when they book.
+                      <b>Stop no-shows with deposits.</b> Add your ID and bank account. We check your ID the same day, then clients pay a deposit when they book.
                     </>
                   )}
                 </Note>
@@ -1698,7 +1698,7 @@ function StartFlowScreens({
               </>
             ) : (
               <>
-                <Note icon={Clock}>Until we&apos;ve checked your ID, customers can still book. Deposits switch on once it&apos;s checked.</Note>
+                <Note icon={Clock}>Until we&apos;ve checked your ID, clients can still book. Deposits switch on once it&apos;s checked.</Note>
                 <Link href="/app" className="btn btn-lg w-full rounded-pill">
                   Go to my dashboard <ArrowRight aria-hidden="true" />
                 </Link>

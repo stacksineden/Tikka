@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "Invite a business" };
 
 /** What a month of Tikka Plus gives them, spelled out (never just "Plus"). */
 const PLUS_GIVES = [
-  "A drop to bring in new customers",
+  "An offer to bring in new clients",
   "A loyalty card for your regulars, on their WhatsApp",
   "Your business first when people search",
   "Room for 60 new photos and videos",
@@ -76,7 +76,7 @@ async function Invite() {
         <ol className="grid gap-3">
           {[
             ["They sign up with your link", "Within 30 days of opening it, on the same phone. Or they type your code when they set up."],
-            ["They get going", "Their page has 3 photos and prices, bookings are on, their link is in their Instagram or WhatsApp bio, and a customer books them."],
+            ["They get going", "Their page has 3 photos and prices, bookings are on, their link is in their Instagram or WhatsApp bio, and a client books them."],
             ["You get a month free", "30 days of Tikka Plus, added by itself the next morning."],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-3">

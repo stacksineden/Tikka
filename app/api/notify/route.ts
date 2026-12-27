@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   }
   // Notify me works through Tikka's WhatsApp, which page-claim mode means isn't connected yet.
   if (claimMode() === "page") {
-    return NextResponse.json({ ok: false, error: "Notify me opens soon. Follow the business for their next drop." }, { status: 403 });
+    return NextResponse.json({ ok: false, error: "Notify me opens soon. Follow the business for their next offer." }, { status: 403 });
   }
   const r = await startNotify(body.business, body.drop || undefined, visitorId);
   const res = NextResponse.json(r, { status: r.ok ? 200 : 404 });

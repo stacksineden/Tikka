@@ -32,7 +32,7 @@ export function useOneName(customers: KnownCustomer[] | undefined, name: string,
   }
 
   const ui = clash ? (
-    <div role="group" aria-label="Same customer" className="grid gap-2.5 rounded-md bg-brand-soft p-3.5">
+    <div role="group" aria-label="Same client" className="grid gap-2.5 rounded-md bg-brand-soft p-3.5">
       <p className="text-body">
         <span className="font-mono">{formatPhone(clash.phone)}</span> is saved as <b>{clash.name}</b>.
       </p>
@@ -56,7 +56,7 @@ export function useOneName(customers: KnownCustomer[] | undefined, name: string,
         {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
         Change their name to {name.trim()}
       </button>
-      <p className="text-caption text-ink-muted">One number is one customer, so their visits and money stay together. Someone else using their phone? Keep {clash.name.split(" ")[0]}.</p>
+      <p className="text-caption text-ink-muted">One number is one client, so their visits and money stay together. Someone else using their phone? Keep {clash.name.split(" ")[0]}.</p>
       {error && (
         <p role="alert" className="text-caption text-danger">
           {error}

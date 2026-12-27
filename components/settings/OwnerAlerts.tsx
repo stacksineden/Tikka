@@ -11,7 +11,7 @@ export function OwnerAlerts({ number, dailySummary }: { number: string; dailySum
     <form action={action} className="grid gap-4 rounded-card border border-line bg-surface-raised p-4 sm:p-6">
       <div>
         <h2 className="text-title text-[17px] leading-6">Your WhatsApp alerts</h2>
-        <p className="text-caption mt-1 text-ink-muted">Tikka sends your daily summary here. It never goes to your customers.</p>
+        <p className="text-caption mt-1 text-ink-muted">Tikka sends your daily summary here. It never goes to your clients.</p>
       </div>
       <label className="grid gap-1.5">
         <span className="text-label">Your WhatsApp number</span>

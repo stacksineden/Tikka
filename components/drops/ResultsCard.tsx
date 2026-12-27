@@ -6,9 +6,9 @@ const money = (kobo: number) => naira(kobo / 100);
 /** The drop report's results (PRD B6): sales are "recorded", reward costs "estimated". */
 export function ResultsCard({ report: r, posters = [], again }: { report: DropReport; posters?: { label: string; views: number; claims: number }[]; /** Came in again on a later day (cameBackAgain()). */ again?: { came: number; of: number } }) {
   const rows: [string, string, string?][] = [
-    ["Customers who came in", count(r.customers), r.customers ? `${count(r.newCustomers)} new · ${count(r.returningCustomers)} been before` : undefined],
+    ["Clients who came in", count(r.customers), r.customers ? `${count(r.newCustomers)} new · ${count(r.returningCustomers)} been before` : undefined],
     ["Recorded sales", money(r.recordedSalesKobo), "What staff typed at the counter"],
-    ...(r.paidOnlineKobo ? ([["Paid online", money(r.paidOnlineKobo), "Payment links sent for this drop's Tikkas"]] as [string, string, string][]) : []),
+    ...(r.paidOnlineKobo ? ([["Paid online", money(r.paidOnlineKobo), "Payment links sent for this offer's Tikkas"]] as [string, string, string][]) : []),
     ...(r.bookings || r.bookingKobo
       ? ([["Booked with a Tikka", money(r.bookingKobo), `${count(r.bookings)} booking${r.bookings === 1 ? "" : "s"} · deposits and what they paid at the visit`]] as [string, string, string][])
       : []),

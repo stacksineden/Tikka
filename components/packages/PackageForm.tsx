@@ -45,7 +45,7 @@ export function PackageForm({ offer, choices, onClose, onSaved }: { offer?: Pack
   };
 
   return (
-    <Sheet title={offer ? "Change package" : "Make a package"} onClose={onClose}>
+    <Sheet title={offer ? "Change these visits" : "Set up prepaid visits"} onClose={onClose}>
       <label className="grid gap-1.5">
         <span className="text-label">Which service?</span>
         <select className="input h-13" value={pick} onChange={(e) => choose(e.target.value, visits)}>

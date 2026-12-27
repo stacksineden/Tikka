@@ -132,7 +132,7 @@ export function ReadyPosts({
         ) : (
           <li className="grid content-start gap-1 rounded-card border border-line bg-surface-raised p-4">
             <h2 className="text-[17px] font-bold">A review</h2>
-            <p className="text-caption text-ink-muted">Your first good review becomes a post here. Ask a happy customer from Customers or Calendar.</p>
+            <p className="text-caption text-ink-muted">Your first good review becomes a post here. Ask a happy client from Clients or Calendar.</p>
           </li>
         )}
         {services.length > 0 && <Post kind="before_after" title="Before and after" f={f} slug={slug} link={link} services={services} photos={photos} />}

@@ -40,7 +40,7 @@ export function SharePage({ slug, name, compact = false }: { slug: string; name:
   return (
     <section id="share" className="grid scroll-mt-20 gap-3 rounded-card border border-line bg-surface-raised p-4">
       <div>
-        <h2 className="text-title">Tell your customers</h2>
+        <h2 className="text-title">Tell your clients</h2>
         <p className="text-caption mt-1 text-ink-muted">A ready-made status and post with your photo and link. Share it so people start booking.</p>
       </div>
       <div className={`grid gap-3 ${compact ? "" : "sm:grid-cols-[140px_1fr] sm:items-start"}`}>

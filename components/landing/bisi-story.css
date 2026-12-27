@@ -1,0 +1,25 @@
+/* Bisi's story (BisiStory.tsx). Phones: one step under the other, each with the part of the screen that
+   matters. Tablets: two across. Wide screens: four across, the words lined up and the phones under them.
+   Where the browser can, each phone rises a little as it comes into view; only transform and opacity move. */
+.bs-steps { display: grid; gap: 44px; margin-top: 28px; }
+.bs-step { display: grid; align-content: start; gap: 20px; }
+.bs-phone { width: 100%; max-width: 320px; margin-inline: auto; padding: 6px; overflow: hidden; border-radius: 32px; background: var(--night-raised); box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--on-night) 24%, transparent), 0 24px 50px -18px rgb(0 0 0 / .6); }
+.bs-phone img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1.12; object-fit: cover; object-position: 50% var(--y); border-radius: 26px; background: var(--surface); }
+.bs-end { display: flex; flex-direction: column; justify-content: center; padding: 28px 24px; border-radius: 28px; background: var(--night-raised); box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--on-night) 24%, transparent); }
+@media (min-width: 640px) {
+  .bs-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 28px; }
+  .bs-step { grid-row: span 2; grid-template-rows: subgrid; }
+  .bs-phone { margin-inline: 0; align-self: end; }
+  .bs-phone img { aspect-ratio: 1 / 1.55; object-position: 50% var(--wy); }
+  .bs-end { grid-row: span 2; }
+}
+@media (min-width: 1024px) {
+  .bs-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+  .bs-phone { max-width: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .bs-phone { animation: bs-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+}
+@keyframes bs-rise { from { opacity: .35; transform: translateY(36px) scale(.96); } }

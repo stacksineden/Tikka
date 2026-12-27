@@ -35,7 +35,7 @@ export function dropCheck(d: DropDraft): DropWarning[] {
   }
   const suggest = suggestedSize(d);
   if (suggest && d.total > suggest * 2) {
-    w.push({ id: "too_big", text: "You may not fill this drop.", fix: `Use ${count(suggest)} Tikkas` });
+    w.push({ id: "too_big", text: "You may not fill this offer.", fix: `Use ${count(suggest)} Tikkas` });
   }
   if (!d.bounceBack.on) {
     w.push({ id: "no_bounce_back", text: "Give people a reason to come back.", fix: "Turn on the next-visit Tikka" });

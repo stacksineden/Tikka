@@ -26,7 +26,7 @@ export function DemoPayButton({ token, label }: { token: string; label: string }
       >
         {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />} {label}
       </button>
-      <p className="text-caption text-ink-muted">Demo: no money moves. Tapping pretends the customer paid.</p>
+      <p className="text-caption text-ink-muted">Demo: no money moves. Tapping pretends the client paid.</p>
       {error && (
         <p role="alert" className="text-caption text-danger">
           {error}

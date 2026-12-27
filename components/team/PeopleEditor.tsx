@@ -111,7 +111,7 @@ export function PeopleEditor({
         <div className="grid gap-2 border-t border-line pt-3">
           <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3">
             <span>
-              <span className="text-body block font-semibold">Let customers choose who they want</span>
+              <span className="text-body block font-semibold">Let clients choose who they want</span>
               <span className="text-caption block text-ink-muted">They see these names when they pick a time. You&apos;re picked first. If they tap Anyone, it&apos;s yours when you&apos;re free.</span>
             </span>
             <input
@@ -125,7 +125,7 @@ export function PeopleEditor({
                   setError("");
                   setNote("");
                   const r = await setChooseAction(on).catch(() => "error");
-                  if (r !== "saved") setError(r === "needs_plus" ? "Letting customers choose is part of Tikka Plus." : say(r));
+                  if (r !== "saved") setError(r === "needs_plus" ? "Letting clients choose is part of Tikka Plus." : say(r));
                 });
               }}
               className="peer sr-only"
@@ -135,10 +135,10 @@ export function PeopleEditor({
               aria-hidden="true"
             />
           </label>
-          {choosing && <p className="text-caption text-ink-muted">Tap Change next to a name to say what they do. Customers only choose when two or more people do the service.</p>}
+          {choosing && <p className="text-caption text-ink-muted">Tap Change next to a name to say what they do. Clients only choose when two or more people do the service.</p>}
           {choosing && choose.capacity < people.length && (
             <p className="text-caption rounded-md bg-gold-soft px-3 py-2.5 text-gold-text">
-              You take {choose.capacity === 1 ? "1 customer" : `${choose.capacity} customers`} at a time, but {people.length} people do the work. When {choose.capacity === 1 ? "one of them is" : `${choose.capacity} of them are`} busy, customers can&apos;t book the others.{" "}
+              You take {choose.capacity === 1 ? "1 client" : `${choose.capacity} clients`} at a time, but {people.length} people do the work. When {choose.capacity === 1 ? "one of them is" : `${choose.capacity} of them are`} busy, clients can&apos;t book the others.{" "}
               <Link href="/app/bookings?edit=1" className="inline-block py-1 font-semibold underline underline-offset-4">
                 Change it
               </Link>
@@ -159,7 +159,7 @@ export function PeopleEditor({
       {invite && (
         <Sheet open onClose={() => setInvite(null)} title={`Invite ${invite.p.name}`}>
           <div className="mt-4 grid gap-4">
-            <p className="text-body text-ink-muted">Send {invite.p.name} this link. Once they join, they see their own bookings, get told about new ones, and can add their days off. They never see customers&apos; numbers or your money.</p>
+            <p className="text-body text-ink-muted">Send {invite.p.name} this link. Once they join, they see their own bookings, get told about new ones, and can add their days off. They never see clients&apos; numbers or your money.</p>
             {error ? (
               <p role="alert" className="text-body text-danger">
                 {error}
@@ -219,7 +219,7 @@ function EditPerson({ alone, p, services, signIns, locked, pending, error, onSav
       {(!locked || p.owner) && (
         <>
           <label className="grid gap-1">
-            <span className="text-label">{p.owner ? "Your name, as customers know you" : "Name"}</span>
+            <span className="text-label">{p.owner ? "Your name, as clients know you" : "Name"}</span>
             <input className="input" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} autoComplete="off" />
           </label>
           {!p.owner && <div className="grid gap-2">
@@ -238,7 +238,7 @@ function EditPerson({ alone, p, services, signIns, locked, pending, error, onSav
           </div>}
           {services.length > 0 && (
             <div className="grid gap-2">
-              <span className="text-label">What can customers book {p.name} for?</span>
+              <span className="text-label">What can clients book {p.name} for?</span>
               <div className="flex flex-wrap gap-2" role="group" aria-label={`What ${p.name} does`}>
                 <Chip on={!does} onClick={() => setDoes(null)}>
                   Everything

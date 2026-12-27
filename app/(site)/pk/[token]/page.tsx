@@ -24,8 +24,8 @@ import { siteUrl } from "@/lib/supabase/env";
 export async function generateMetadata({ params }: PageProps<"/pk/[token]">): Promise<Metadata> {
   const { token } = await params;
   const p = await getPackagePage(token);
-  if (!p) return { title: "Your package", robots: { index: false, follow: false } };
-  const title = `Your package at ${p.business.name}`;
+  if (!p) return { title: "Your prepaid visits", robots: { index: false, follow: false } };
+  const title = `Your prepaid visits at ${p.business.name}`;
   const description = `${visitsWord(p.visits)} for ${packageService(p)}.`;
   return { title: { absolute: title }, description, openGraph: { title, description, type: "website" }, robots: { index: false, follow: false } };
 }
@@ -49,8 +49,8 @@ async function Package({ params }: { params: PageProps<"/pk/[token]">["params"] 
   const url = `${siteUrl()}/pk/${token}`;
   const what = packageService(p);
   const message = good && !online && booked.length < left
-    ? `Hi ${b.name}, it's ${p.name}. I'd like to book a visit from my package (${what}). ${url}`
-    : `Hi ${b.name}, it's ${p.name}. I have a question about my package (${what}). ${url}`;
+    ? `Hi ${b.name}, it's ${p.name}. I'd like to book one of my prepaid visits (${what}). ${url}`
+    : `Hi ${b.name}, it's ${p.name}. I have a question about my prepaid visits (${what}). ${url}`;
 
   return (
     <div className={`${bizSerif.variable} mx-auto grid max-w-md gap-5 px-4 pb-16 pt-8`} style={style}>
@@ -60,7 +60,7 @@ async function Package({ params }: { params: PageProps<"/pk/[token]">["params"] 
       <section className="overflow-hidden rounded-card border border-line bg-surface-raised shadow-raised">
         <div className="px-5 pb-5 pt-5" style={{ background: "var(--biz)", color: "var(--on-biz)" }}>
           <p className="text-label opacity-90">
-            {p.name}, your package at {b.name}
+            {p.name}, your prepaid visits at {b.name}
           </p>
           <p className="biz-serif mt-1 text-[40px] leading-none tracking-[-0.01em]">
             {p.status !== "paid" ? visitsWord(p.visits) : left > 0 ? `${left} of ${p.visits} left` : "All used"}
@@ -110,11 +110,11 @@ async function Package({ params }: { params: PageProps<"/pk/[token]">["params"] 
               )}
               <p className="text-body">Keep this link. It&apos;s where you see your visits and book them.</p>
               <p className="text-caption text-ink-muted">
-                The money goes to {b.name}: Tikka doesn&apos;t hold it, and can&apos;t refund it. Your visits are for you and this service, and stop after the last day. For anything about your package, message {b.name}.
+                The money goes to {b.name}: Tikka doesn&apos;t hold it, and can&apos;t refund it. Your visits are for you and this service, and stop after the last day. For anything about them, message {b.name}.
               </p>
             </>
           )}
-          {p.status === "cancelled" && <p className="text-body">{b.name} cancelled this package. Message them if you still want it.</p>}
+          {p.status === "cancelled" && <p className="text-body">{b.name} cancelled these visits. Message them if you still want them.</p>}
           {p.status === "paid" && (
             <>
               <p className="text-body flex items-start gap-2">

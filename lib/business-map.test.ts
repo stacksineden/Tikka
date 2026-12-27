@@ -157,7 +157,7 @@ describe("the new direction's fields (docs/DB_MOVE.md step 1)", () => {
     expect(cardTo(business)).toMatchObject({ trades: null, work_place: null, travel_fee_kobo: null, booking_rules: null, gap_minutes: null });
   });
 
-  it("drop the travel fee for a shop and blank booking rules (the database insists)", () => {
+  it("offer the travel fee for a shop and blank booking rules (the database insists)", () => {
     const c = cardTo({ ...business, workPlace: "shop", travelFee: 5000, travelReach: "city", bookingRules: [" ", "Be on time "] });
     expect(c).toMatchObject({ work_place: "shop", travel_fee_kobo: null, travel_reach: null, booking_rules: ["Be on time"] });
   });

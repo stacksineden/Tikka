@@ -42,7 +42,7 @@ function book() {
   });
 }
 
-describe("customer stages", () => {
+describe("client stages", () => {
   it("puts everyone in one stage, the most pressing first", () => {
     const clients = book();
     const stage = (n: string) => clientStage(clients.find((c) => c.name === n)!, now);

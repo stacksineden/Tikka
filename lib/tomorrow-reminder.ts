@@ -28,7 +28,7 @@ export function reminderUrl(day: string): string {
   return `/app/bookings#day-${day}`;
 }
 
-const who = (b: TomorrowBooking) => b.firstName.trim() || "A customer";
+const who = (b: TomorrowBooking) => b.firstName.trim() || "A client";
 const what = (b: TomorrowBooking) => (b.service.trim() ? `${who(b)}, ${b.service.trim()}` : who(b));
 
 /**

@@ -40,7 +40,7 @@ describe("Bring a friend", () => {
     expect(welcomeFor({ phone: "+2348000000002", welcome, uses: [], referrals, now: new Date("2027-03-02T10:00:00Z") })).toHaveLength(0);
   });
 
-  it("writes business-first messages with the customer's own link", () => {
+  it("writes business-first messages with the client's own link", () => {
     const url = friendUrl("https://usetikka.com", "glow", "abcDEF123456");
     expect(url).toBe("https://usetikka.com/glow?ref=abcDEF123456");
     const m = linkMessage({ name: "Ada Obi", business: "Glow Studio", welcome: { kind: "amount", kobo: 200_000 }, thanks: { kind: "own", text: "Free lash fill" }, url });

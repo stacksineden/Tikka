@@ -58,7 +58,7 @@ async function Loyalty() {
             <span className="text-caption inline-flex w-fit items-center gap-1 rounded-pill bg-gold-soft px-2.5 py-0.5 font-bold text-gold-text">
               <Sparkles size={14} aria-hidden="true" /> Tikka Plus
             </span>
-            <p className="text-title">{regulars ? `${regulars} of your customers have come 3 or more times` : "Give your customers a reason to come back"}</p>
+            <p className="text-title">{regulars ? `${regulars} of your clients have come 3 or more times` : "Give your clients a reason to come back"}</p>
             <p className="text-body text-ink-muted">
               A loyalty card on their phone: every visit fills it, and they get something free halfway and when it&apos;s full.              {close ? ` Their visits so far count, so ${close} of them would start close to a reward.` : ""}
             </p>
@@ -71,7 +71,7 @@ async function Loyalty() {
       );
     }
     return (
-      <Shell intro="Pick the card's size and the rewards. Everyone in your customers list gets a card, with the visits they've made.">
+      <Shell intro="Pick the card's size and the rewards. Everyone in your clients list gets a card, with the visits they've made.">
         <LoyaltySetup look={look} services={pricedServices(b)} initial={null} />
       </Shell>
     );
@@ -117,18 +117,18 @@ async function Loyalty() {
             <div className="grid grid-cols-2 gap-3">
               <Stat n={String(visitsThisMonth)} label="visits on cards" />
               <Stat n={String(usedThisMonth)} label="rewards used" />
-              <Stat n={String(friendsIn.length)} label="new customers brought by friends" />
+              <Stat n={String(friendsIn.length)} label="new clients brought by friends" />
               <Stat n={naira(friendsSpent)} label={friendsIn.length === 1 ? "they spent" : "those friends spent"} />
             </div>
           </div>
 
           <section className="grid gap-2" aria-labelledby="close-h">
             <h2 id="close-h" className="text-title">
-              {live ? "Close to a reward" : "Your customers"}
+              {live ? "Close to a reward" : "Your clients"}
             </h2>
             <p className="text-caption text-ink-muted">Send each one their card from your WhatsApp. Closest to a reward first.</p>
             {close.length === 0 ? (
-              <p className="text-body rounded-card border border-line bg-surface-raised px-4 py-3 text-ink-muted">Nobody is close to a reward yet. Cards fill as customers come in and pay.</p>
+              <p className="text-body rounded-card border border-line bg-surface-raised px-4 py-3 text-ink-muted">Nobody is close to a reward yet. Cards fill as clients come in and pay.</p>
             ) : (
               <ul className="grid rounded-card border border-line bg-surface-raised px-4">
                 {close.map(({ client, state }) => (
@@ -158,8 +158,8 @@ async function Loyalty() {
               </h2>
               <p className="text-caption text-ink-muted">
                 {notSent.length === 0
-                  ? `All ${withCards.length} customers with stamps have had their card.`
-                  : `${sentRows.length} of ${withCards.length} customers with stamps have had their card. ${notSent.length} ${notSent.length === 1 ? "hasn't" : "haven't"} yet.`}
+                  ? `All ${withCards.length} clients with stamps have had their card.`
+                  : `${sentRows.length} of ${withCards.length} clients with stamps have had their card. ${notSent.length} ${notSent.length === 1 ? "hasn't" : "haven't"} yet.`}
               </p>
               {[
                 { title: "Not sent yet", list: notSent, open: true },
@@ -216,7 +216,7 @@ function Stat({ n, label }: { n: string; label: string }) {
 function Preview({ look }: { look: { name: string; brandColor: string; onBrandColor: string; logoUrl?: string } }) {
   return (
     <div className="grid gap-2">
-      <span className="text-label text-ink-muted">What your customers would see</span>
+      <span className="text-label text-ink-muted">What your clients would see</span>
       <LoyaltyCard
         look={look}
         program={{ size: 6, half: { kind: "amount", kobo: 200_000 }, full: { kind: "percent", percent: 50 } }}

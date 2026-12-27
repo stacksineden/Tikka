@@ -15,7 +15,7 @@ import { plusUnlocked } from "@/lib/plus";
 // Follow up (the second visit, phase 2): everyone worth a message today, one row per person, each
 // sent from the owner's own WhatsApp. Owners only (rule 4). Today's card and the 6pm push open it.
 
-export const metadata: Metadata = { title: "Follow up" };
+export const metadata: Metadata = { title: "Who to message" };
 
 async function FollowUp() {
   await connection();
@@ -30,14 +30,10 @@ async function FollowUp() {
     const n = page.items.length;
     return (
       <div className="mx-auto grid max-w-2xl gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
-        <h1 className="text-title">Follow up</h1>
+        <h1 className="text-title">Who to message</h1>
         <PlusGate
           title={n === 0 ? "Everyone worth a message, every day" : n === 1 ? "1 person is worth a message today" : `${n} people are worth a message today`}
-          lines={[
-            "Who's due back, who hasn't been in for a while, and who to ask for a review",
-            "Each with the reason and a message written in your words",
-            "Send them one tap at a time from your own WhatsApp",
-          ]}
+          lines={["Who's due back, and who hasn't come in a while", "The message already written for each one", "You tap Send, from your own WhatsApp"]}
         />
         <p className="text-caption text-ink-muted">Today shows your 3 most pressing jobs for free.</p>
       </div>

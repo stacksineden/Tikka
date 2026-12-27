@@ -41,7 +41,7 @@ export function FriendSetup({
     start(async () => {
       setError("");
       if (!w) return setError("Say what the friend gets.");
-      if (!t) return setError("Say what your customer gets.");
+      if (!t) return setError("Say what your client gets.");
       const r = await saveFriendAction({ welcome: w, thanks: t, on: turnOn ? true : on });
       if (!r.ok) return setError(r.error);
       onSaved?.();
@@ -51,10 +51,10 @@ export function FriendSetup({
   return (
     <div className="grid gap-5">
       <RewardField id="fr-welcome" title="The friend gets, on their first visit" hint="For sure, so they book. Only for people new to you." value={welcome} onChange={setWelcome} services={services} />
-      <RewardField id="fr-thanks" title="Your customer gets, when the friend comes in and pays" hint="On their next visit. Up to 3 can wait at a time." value={thanks} onChange={setThanks} services={services} />
+      <RewardField id="fr-thanks" title="Your client gets, when the friend comes in and pays" hint="On their next visit. Up to 3 can wait at a time." value={thanks} onChange={setThanks} services={services} />
       {w && t && (
         <p className="text-body rounded-md bg-surface-sunken px-4 py-3">
-          A friend gets <b>{welcomeWords(w, "their")}</b>. When they come in and pay, your customer gets <b>{rewardWords(t)}</b>.
+          A friend gets <b>{welcomeWords(w, "their")}</b>. When they come in and pay, your client gets <b>{rewardWords(t)}</b>.
         </p>
       )}
       {error && (
@@ -86,7 +86,7 @@ export function FriendOnSwitch({ on }: { on: boolean }) {
     <label className="flex min-h-14 items-center justify-between gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
       <span className="grid gap-0.5">
         <b>{value ? "Bring a friend is on" : "Bring a friend is paused"}</b>
-        <span className="text-caption text-ink-muted">{value ? "Customers' links work, and friends get their reward." : "Links show your page without the reward. Rewards already earned still work."}</span>
+        <span className="text-caption text-ink-muted">{value ? "Clients' links work, and friends get their reward." : "Links show your page without the reward. Rewards already earned still work."}</span>
       </span>
       <input type="checkbox" role="switch" className="size-6 accent-brand" checked={value} disabled={pending} onChange={flip} aria-label="Bring a friend on" />
     </label>

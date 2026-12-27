@@ -19,8 +19,8 @@ export function MonthReportView({ r, first, last, spark }: { r: MonthReport; fir
   const empty = r.money.inKobo === 0 && r.money.spentKobo === 0 && r.people.customers === 0 && r.booked === 0;
   const points = [
     r.bestDay ? `${r.bestDay.name}s were your best day, with ${times(r.bestDay.visits, "visit")}.` : null,
-    r.people.returning > 0 ? `${times(r.people.returning, "customer")} came back.` : null,
-    r.people.newCustomers > 0 ? `${times(r.people.newCustomers, "customer")} came for the first time.` : null,
+    r.people.returning > 0 ? `${times(r.people.returning, "client")} came back.` : null,
+    r.people.newCustomers > 0 ? `${times(r.people.newCustomers, "client")} came for the first time.` : null,
   ].filter((x): x is string => !!x);
   const most = Math.max(1, ...r.weekdays);
   const top = Math.max(1, ...r.months.map((m) => m.inKobo));
@@ -32,7 +32,7 @@ export function MonthReportView({ r, first, last, spark }: { r: MonthReport; fir
       {empty ? (
         <section className="grid gap-3 rounded-card border border-line bg-surface-raised p-5">
           <p className="text-[19px] leading-snug font-bold">Nothing recorded {r.range.phrase}.</p>
-          <p className="text-body text-ink-muted">Your report fills in by itself as you mark customers and payments on Today.</p>
+          <p className="text-body text-ink-muted">Your report fills in by itself as you mark clients and payments on Today.</p>
           <Link href="/app" className="btn btn-lg rounded-pill">
             Go to Today
           </Link>
@@ -81,7 +81,7 @@ export function MonthReportView({ r, first, last, spark }: { r: MonthReport; fir
                 <AskButton ask={next.ask} label={next.action} />
               ) : (
                 <Link href={next.href ?? "/app/follow-up"} className="btn min-h-12 rounded-pill">
-                  {next.ask ? "Follow up" : next.action} <ChevronRight size={18} aria-hidden="true" />
+                  {next.ask ? "Who to message" : next.action} <ChevronRight size={18} aria-hidden="true" />
                 </Link>
               )}
             </section>
@@ -107,8 +107,8 @@ export function MonthReportView({ r, first, last, spark }: { r: MonthReport; fir
             )}
           </Card>
 
-          <Card title="Bookings and customers" icon={<Users size={18} aria-hidden="true" />}>
-            <Row label="Customers who came in" value={String(r.people.customers)} strong />
+          <Card title="Bookings and clients" icon={<Users size={18} aria-hidden="true" />}>
+            <Row label="Clients who came in" value={String(r.people.customers)} strong />
             <Row label="New" value={String(r.people.newCustomers)} />
             <Row label="Came back" value={String(r.people.returning)} />
             <Row label={r.range.running ? "Appointments so far" : "Appointments booked"} value={String(r.booked)} />

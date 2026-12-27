@@ -40,7 +40,7 @@ describe("claim helpers", () => {
     expect(publicStatus({ ...drop, endsAt: "2026-10-19T21:00:00+01:00" }, 5, now)).toBe("ended");
   });
 
-  it("shapes the public drop without the deck", () => {
+  it("shapes the public offer without the deck", () => {
     const p = toPublicDrop(drop, 3, false, now);
     expect(p.left).toBe(57);
     expect(p.contents).toEqual({ legendary: 2, rare: 8, thankYou: 90 });

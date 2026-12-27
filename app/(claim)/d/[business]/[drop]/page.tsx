@@ -21,7 +21,7 @@ import { getSessionUser } from "@/lib/session";
 export async function generateMetadata({ params }: PageProps<"/d/[business]/[drop]">): Promise<Metadata> {
   const { business, drop } = await params;
   const found = await getPublicDrop(business, drop);
-  if (!found) return { title: "Drop not found" };
+  if (!found) return { title: "Offer not found" };
   const { business: b, drop: d } = found;
   // Plain words for people who've never heard of Tikka: this is what WhatsApp and the browser tab
   // show when the link is shared, so it matches the page's own headline ("Get a reward from …").

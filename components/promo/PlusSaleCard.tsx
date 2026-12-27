@@ -32,7 +32,7 @@ export function PlusSaleCard({ price, was, lastDay, endsAt }: { price: string; w
           {was && <span className="text-[15px] font-normal text-on-night-muted"> (usually {was})</span>}
         </h2>
         <p className="text-body mt-1 text-on-night-muted">
-          Your first month, once. A drop for new customers, your loyalty card, Bring them back, the top of search and 60 new photos a month.
+          Your first month, once. An offer for new clients, your loyalty card, Bring them back, the top of search and 60 new photos a month.
         </p>
       </div>
       <div className="flex gap-2">

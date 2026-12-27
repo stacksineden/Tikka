@@ -87,7 +87,7 @@ export function DepositSettings({
     <section className="grid gap-4 rounded-card border border-line bg-surface-raised p-4 sm:p-5">
       <div>
         <h2 className="text-title">Deposits</h2>
-        <p className="text-body mt-1 text-ink-muted">A deposit holds the time, so no-shows don&apos;t cost you. Customers see it before they pay. It isn&apos;t refundable through Tikka.</p>
+        <p className="text-body mt-1 text-ink-muted">A deposit holds the time, so no-shows don&apos;t cost you. Clients see it before they pay. It isn&apos;t refundable through Tikka.</p>
       </div>
       <label className="flex min-h-11 items-center gap-3">
         <input type="checkbox" className="size-5 shrink-0" checked={on} onChange={(e) => setOn(e.target.checked)} />
@@ -179,7 +179,7 @@ export function DepositSettings({
       <p role="alert" className="text-caption min-h-5 text-danger">
         {error}
       </p>
-      {saved && <p className="text-caption text-success">Saved. Customers see it on your page now.</p>}
+      {saved && <p className="text-caption text-success">Saved. Clients see it on your page now.</p>}
     </section>
   );
 }

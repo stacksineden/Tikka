@@ -4,7 +4,7 @@ import { Flag } from "lucide-react";
 import { useState, useTransition } from "react";
 import { reportReviewAction } from "@/app/app/actions";
 
-const REASONS = ["Not a real customer", "Offensive or abusive", "Shares private details", "Something else"];
+const REASONS = ["Not a real client", "Offensive or abusive", "Shares private details", "Something else"];
 
 /** Report goes to Tikka's admin queue. The review stays up until Tikka decides (PRD B9). */
 export function ReportButton({ id, reported }: { id: string; reported: boolean }) {

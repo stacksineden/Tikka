@@ -18,7 +18,7 @@ const MESSAGES: Record<string, string> = {
   same_day: "There's already a past visit on that day. Pick another day, or change that one.",
   bad_day: "Pick a day that's already happened.",
   bad: "Say what they had (at least 2 letters).",
-  too_many: "That's as many past visits as one customer can have.",
+  too_many: "That's as many past visits as one client can have.",
   not_found: "That visit isn't there any more.",
 };
 

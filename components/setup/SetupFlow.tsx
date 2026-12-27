@@ -15,7 +15,7 @@ import { ServicesField } from "./ExtrasFields";
 import { ActionsField, BackgroundField, CategorySelect, ColorField, LocationFields, LogoField, PrefixField, SlugField, TextInput } from "./Fields";
 
 const STEPS = [
-  { title: "Your business", body: "The name and words customers see first on your card.", keys: ["name", "tagline", "category", "state", "city"] },
+  { title: "Your business", body: "The name and words clients see first on your card.", keys: ["name", "tagline", "category", "state", "city"] },
   { title: "Your look", body: "Make it unmistakably yours.", keys: ["logo", "brandColor", "background"] },
   { title: "How people reach you", body: "The buttons on your card, your free page address, and your code letters.", keys: ["actions", "action-", "services", "service-", "slug", "codePrefix"] },
 ];
@@ -156,7 +156,7 @@ export function SetupFlow({ initial }: { initial: CardDraft }) {
               <p className="text-label text-brand">Your card</p>
               <p className="text-title mt-1 text-[17px] leading-6">Think of it as your digital business card.</p>
               <p className="text-body mt-1">
-                It&apos;s the front of every Tikka your customers open: your name, logo, colours and how to reach you. Set it once and every drop uses it.
+                It&apos;s the front of every Tikka your clients open: your name, logo, colours and how to reach you. Set it once and every offer uses it.
               </p>
             </div>
           )}

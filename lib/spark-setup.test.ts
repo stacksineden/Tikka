@@ -18,7 +18,7 @@ const input = (over: Partial<SetupInput> = {}, services = [svc("Short Gel X nail
 const kinds = (i: SetupInput) => setupJobs(i).map((j) => j.kind);
 
 describe("setupJobs", () => {
-  it("puts the page first, then what brings customers back", () => {
+  it("puts the page first, then what brings clients back", () => {
     const k = kinds(input());
     expect(k.slice(0, 5)).toEqual(["photo", "photo", "photo", "photo", "about"]);
     expect(k.at(-1)).toBe("offer");
@@ -29,7 +29,7 @@ describe("setupJobs", () => {
     expect(kinds(i)[0]).toBe("photos");
     expect(kinds(i)).not.toContain("photo");
   });
-  it("asks once for services that share an answer, and never when bridal customers are due back", () => {
+  it("asks once for services that share an answer, and never when bridal clients are due back", () => {
     const rebook = setupJobs(input()).filter((j) => j.kind === "rebook");
     expect(rebook.map((j) => j.services)).toEqual([["Short Gel X nails", "Long Gel X nails"], ["Knotless braids"]]);
     expect(rebook.map((j) => j.days)).toEqual([21, 42]);

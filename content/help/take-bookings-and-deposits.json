@@ -4,7 +4,7 @@
   "section": "money",
   "order": 2,
   "minutes": 3,
-  "summary": "Customers pay a small deposit to hold their time, so no-shows don't cost you. It goes straight to your bank.",
+  "summary": "Clients pay a small deposit to hold their time, so no-shows don't cost you. It goes straight to your bank.",
   "app": {
     "href": "/app/bookings",
     "label": "Open Calendar"
@@ -19,7 +19,7 @@
       "body": "In Booking settings, under Deposit, pick a percentage of the price (30% works well) or a fixed amount. It's never less than ₦1,000. Choose whether it counts towards the bill. A service can have its own rule: no deposit, a fixed amount, or the full price."
     },
     {
-      "title": "What your customer sees",
+      "title": "What your client sees",
       "body": "Each service shows \"₦X deposit to book\". Before paying they see the deposit, what's left to pay at your shop and your booking rules. The time is held for 10 minutes while they pay, then it's booked."
     },
     {
@@ -28,12 +28,12 @@
     }
   ],
   "tips": [
-    "Tikka's fee is 3% of each deposit, at least ₦200, never more than ₦2,500, and Paystack's fee comes out of it. You choose who pays it: your customer on top, or it comes out of the deposit. Nothing monthly.",
-    "Tikka doesn't refund deposits. If you agree a refund with a customer, send it from your bank.",
+    "Tikka's fee is 3% of each deposit, at least ₦200, never more than ₦2,500, and Paystack's fee comes out of it. You choose who pays it: your client on top, or it comes out of the deposit. Nothing monthly.",
+    "Tikka doesn't refund deposits. If you agree a refund with a client, send it from your bank.",
     "Bookings you add yourself never ask for a deposit."
   ],
   "transfers": {
-    "summary": "Customers pay a small deposit by transfer to hold their time, so no-shows don't cost you. It goes straight to your account.",
+    "summary": "Clients pay a small deposit by transfer to hold their time, so no-shows don't cost you. It goes straight to your account.",
     "steps": [
       {
         "title": "Get paid first",
@@ -44,7 +44,7 @@
         "body": "In Booking settings, under Deposit, pick a percentage of the price (30% works well) or a fixed amount. It's never less than ₦1,000. Choose whether it counts towards the bill. A service can have its own rule: no deposit, a fixed amount, or the full price."
       },
       {
-        "title": "What your customer sees",
+        "title": "What your client sees",
         "body": "Each service shows \"₦X deposit to book\". Before booking they see the deposit, what's left to pay at your shop and your booking rules. Then they see your bank, account number and the exact amount, and their time is kept for 30 minutes while they send it. Once they tap \"I've sent it\", it's kept until you answer."
       },
       {
@@ -59,7 +59,7 @@
     "tips": [
       "Bank transfers are 0%: every naira is yours. If you take cards too, a card deposit has Tikka's fee (3%, at least ₦200, never more than ₦2,500), and you choose who pays it.",
       "Only say it came in when you can see the money in your bank app. Fake alerts and screenshots look real.",
-      "Tikka doesn't refund deposits. If you agree a refund with a customer, send it from your bank.",
+      "Tikka doesn't refund deposits. If you agree a refund with a client, send it from your bank.",
       "Bookings you add yourself never ask for a deposit."
     ]
   },

@@ -321,7 +321,7 @@ function SetupServiceSheet({
                 <Tick on={!!x.eventDay} label="Booked as a whole day" onClick={() => patch({ eventDay: !x.eventDay || undefined })} />
                 <span>
                   <b className="block text-[15px]">Booked as a whole day</b>
-                  <span className="text-caption text-ink-muted">Weddings and shoots: customers pick a date and start time.</span>
+                  <span className="text-caption text-ink-muted">Weddings and shoots: clients pick a date and start time.</span>
                 </span>
               </label>
             </div>

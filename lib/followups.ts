@@ -66,7 +66,7 @@ export function followupMessage(kind: FollowupKind, l: Pick<FollowupLead, "name"
       return `Hi ${name}, your ${reward} ends ${day}. Shall we book you in?`;
     }
     case "missed":
-      return `Hi ${name}, we missed you! Our next drop is coming soon.`;
+      return `Hi ${name}, we missed you! Our next offer is coming soon.`;
   }
 }
 

@@ -31,7 +31,7 @@ export async function statementPdf(s: Statement, b: StatementBusiness, now: Date
   if (!regular || !bold) throw new Error("The statement's font didn't load.");
   const d = new TextPdf({ regular: readFont(regular), bold: readFont(bold) });
   const years = s.from.slice(0, 4) !== s.to.slice(0, 4);
-  const who = (name: string) => (o.names ? name : "Customer");
+  const who = (name: string) => (o.names ? name : "Client");
   let y = 0;
 
   const page = () => {
@@ -83,7 +83,7 @@ export async function statementPdf(s: Statement, b: StatementBusiness, now: Date
 
   heading("Month by month");
   const cols = [M + WIDTH * 0.45, M + WIDTH * 0.65, M + WIDTH * 0.84, RIGHT];
-  row(["Month", "Money in", "Spent", "Kept", "Customers"], cols, { head: true });
+  row(["Month", "Money in", "Spent", "Kept", "Clients"], cols, { head: true });
   for (const m of s.months)
     row([monthName(m.key, true) + (m.running ? " (so far)" : ""), naira(m.inKobo), m.spentKobo === null ? "Not recorded" : naira(m.spentKobo), m.keptKobo === null ? "-" : naira(m.keptKobo), String(m.customers)], cols);
 

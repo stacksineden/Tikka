@@ -21,7 +21,7 @@ export function FeeChangedCard({ hasPayments }: { hasPayments: boolean }) {
   if (done) {
     return (
       <p role="status" className="text-body rounded-card border border-line bg-surface-raised px-4 py-3">
-        Saved. {done === "customer" ? "Your customers pay the fee on top." : "You pay the fee: it comes out of each payment."} You can change it in Get paid.
+        Saved. {done === "customer" ? "Your clients pay the fee on top." : "You pay the fee: it comes out of each payment."} You can change it in Get paid.
       </p>
     );
   }
@@ -35,7 +35,7 @@ export function FeeChangedCard({ hasPayments }: { hasPayments: boolean }) {
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
         <button type="button" disabled={pending} onClick={() => pick("customer")} className="btn min-h-12">
-          My customer pays it
+          My client pays it
         </button>
         <button type="button" disabled={pending} onClick={() => pick("business")} className="btn btn-secondary min-h-12">
           I&apos;ll pay it

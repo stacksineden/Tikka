@@ -14,7 +14,7 @@ export function MarketGrid({ drops, filters, now, heading, fixedCategory }: { dr
     <div className="grid grid-cols-1 gap-4">
       <div>
         <Link href="/drops" className="text-label text-brand">
-          ← All drops
+          ← All offers
         </Link>
         <h1 className="text-heading mt-2">{heading}</h1>
       </div>
@@ -22,8 +22,8 @@ export function MarketGrid({ drops, filters, now, heading, fixedCategory }: { dr
       <AutoSubmit className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <label className="col-span-2 flex min-h-11 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-3 sm:min-w-64 sm:flex-1">
           <Search size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
-          <span className="sr-only">Search drops</span>
-          <input name="q" defaultValue={filters.q} placeholder="Business, area or drop" enterKeyHint="search" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
+          <span className="sr-only">Search offers</span>
+          <input name="q" defaultValue={filters.q} placeholder="Business, area or offer" enterKeyHint="search" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
         </label>
         <select name="city" defaultValue={filters.city ?? "all"} aria-label="City" className="input sm:w-auto">
           {CITIES.map((c) => (
@@ -76,13 +76,13 @@ export function MarketGrid({ drops, filters, now, heading, fixedCategory }: { dr
       </AutoSubmit>
 
       <p className="text-caption text-ink-muted" aria-live="polite">
-        {results.length} {results.length === 1 ? "drop" : "drops"}
+        {results.length} {results.length === 1 ? "offer" : "offers"}
       </p>
       {results.length === 0 ? (
         <div className="rounded-card border border-dashed border-line-strong bg-surface-raised p-6">
-          <p className="text-body-lg text-ink-muted">No drops match. Try another area, or look across Nigeria.</p>
+          <p className="text-body-lg text-ink-muted">No offers match. Try another area, or look across Nigeria.</p>
           <Link href="/drops/all?city=" className="btn btn-secondary mt-4">
-            See every drop
+            See every offer
           </Link>
         </div>
       ) : (

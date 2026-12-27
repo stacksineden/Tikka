@@ -81,13 +81,13 @@ export function monthPeople(clients: Client[], key: string, now: Date): MonthPeo
   return { customers, newCustomers, returning: customers - newCustomers, visits };
 }
 
-const people = (n: number) => `${n} ${n === 1 ? "customer" : "customers"}`;
+const people = (n: number) => `${n} ${n === 1 ? "client" : "clients"}`;
 
 /** The one line Free sees: "14 customers came in, 5 of them new". Null when nobody was marked as in. */
 export function peopleLine(p: MonthPeople): string | null {
   if (!p.customers) return null;
   if (!p.newCustomers) return `${people(p.customers)} came in`;
-  if (p.newCustomers === p.customers) return p.customers === 1 ? "1 new customer came in" : `${people(p.customers)} came in, all of them new`;
+  if (p.newCustomers === p.customers) return p.customers === 1 ? "1 new client came in" : `${people(p.customers)} came in, all of them new`;
   return `${people(p.customers)} came in, ${p.newCustomers} of them new`;
 }
 
@@ -186,7 +186,7 @@ function nextStep(r: Pick<MonthReport, "quietDay" | "noShows" | "booked" | "peop
   if (r.noShows >= 3 && r.noShows * 5 >= r.booked)
     return { text: `${r.noShows} people booked and didn't come. A deposit makes people show up.`, action: "See your deposit", href: "/app/bookings?edit=1" };
   if (r.quietDay) return { text: `${r.quietDay.name}s are quiet. Shall I find people to ask for the next one?`, action: "Find people", ask: `Fill my ${r.quietDay.name}` };
-  if (r.people.customers > 0) return { text: "Customers who came before are the easiest to bring back. See who's worth a message.", action: "Follow up", href: "/app/follow-up" };
+  if (r.people.customers > 0) return { text: "Clients who came before are the easiest to bring back. See who's worth a message.", action: "Who to message", href: "/app/follow-up" };
   return null;
 }
 
@@ -242,7 +242,7 @@ export function reportAlertText(a: { businessName: string; month: string; plus: 
   const name = monthName(a.month);
   return {
     title: a.plus ? `Your ${name} report is ready · ${a.businessName}` : `Your ${name} in numbers · ${a.businessName}`,
-    body: a.plus ? "What came in, who came back and your best days. Tap to see it." : `See how many customers came in, and how many were new.`,
+    body: a.plus ? "What came in, who came back and your best days. Tap to see it." : `See how many clients came in, and how many were new.`,
     url: `/app/report?m=${a.month}`,
     tag: `report-${a.month}`,
   };

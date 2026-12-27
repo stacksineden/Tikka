@@ -20,10 +20,10 @@ import { signupVoucher, type Voucher } from "./vouchers";
 // Flat pricing (docs/REVENUE_PLAN.md item 2): one paid level for any drop up to 1,000 Tikkas.
 // Small and Large are switched off but kept, so old drops and payments still read right.
 const TIERS: DropTier[] = [
-  { id: "free", label: "First drop", maxCards: 1000, priceKobo: 0, foundingPriceKobo: 0, guaranteeMinRedemptions: null, sort: 0, active: true },
-  { id: "medium", label: "Drop", maxCards: 1000, priceKobo: 1_000_000, foundingPriceKobo: 500_000, guaranteeMinRedemptions: 10, sort: 1, active: true },
-  { id: "small", label: "Small drop", maxCards: 300, priceKobo: 500_000, foundingPriceKobo: 500_000, guaranteeMinRedemptions: 5, sort: 2, active: false },
-  { id: "large", label: "Large drop", maxCards: 3000, priceKobo: 2_000_000, foundingPriceKobo: 2_000_000, guaranteeMinRedemptions: 20, sort: 3, active: false },
+  { id: "free", label: "First offer", maxCards: 1000, priceKobo: 0, foundingPriceKobo: 0, guaranteeMinRedemptions: null, sort: 0, active: true },
+  { id: "medium", label: "Offer", maxCards: 1000, priceKobo: 1_000_000, foundingPriceKobo: 500_000, guaranteeMinRedemptions: 10, sort: 1, active: true },
+  { id: "small", label: "Small offer", maxCards: 300, priceKobo: 500_000, foundingPriceKobo: 500_000, guaranteeMinRedemptions: 5, sort: 2, active: false },
+  { id: "large", label: "Large offer", maxCards: 3000, priceKobo: 2_000_000, foundingPriceKobo: 2_000_000, guaranteeMinRedemptions: 20, sort: 3, active: false },
 ];
 const tier = (id: string) => TIERS.find((t) => t.id === id)!;
 const now = new Date("2026-11-17T12:00:00+01:00");
@@ -31,24 +31,24 @@ const fresh = { vouchers: [signupVoucher("b1", now)], founding: false, now };
 const usedUp = { vouchers: [] as Voucher[], founding: false, now };
 
 describe("quoteDrop", () => {
-  it("covers a first drop of any size up to 1,000 with the free drop", () => {
+  it("covers a first offer of any size up to 1,000 with the free offer", () => {
     for (const n of [40, 200, 900, 1000]) expect(quoteDrop(TIERS, fresh, n)).toMatchObject({ kind: "voucher", tier: { id: "free" }, voucher: { source: "signup" } });
     const q = quoteDrop(TIERS, fresh, 40);
-    expect(quoteLine(q)).toBe("Free (your first drop)");
+    expect(quoteLine(q)).toBe("Free (your first offer)");
     expect(publishLabel(q)).toBe("Publish free");
     expect(guaranteeLine(q)).toBeNull();
   });
 
-  it("asks for Tikka Plus once the free drop is used (no single drops since 3 Dec 2026)", () => {
+  it("asks for Tikka Plus once the free offer is used (no single offers since 3 Dec 2026)", () => {
     const plusCtx = { active: false, monthKobo: 1_000_000, extraKobo: 500_000 };
     for (const n of [40, 300, 900, 1000]) expect(quoteDrop(TIERS, { ...usedUp, plus: plusCtx }, n)).toMatchObject({ kind: "plus", plusKobo: 1_000_000 });
     const q = quoteDrop(TIERS, { ...usedUp, plus: plusCtx }, 600);
-    expect(quoteLine(q)).toBe("Drops run with Tikka Plus");
+    expect(quoteLine(q)).toBe("Limited offers run with Tikka Plus");
     expect(publishLabel(q)).toBe("Get Tikka Plus to publish");
     expect(guaranteeLine(q)).toBeNull();
   });
 
-  it("includes every drop for Plus members, as many as they like (22 Dec 2026)", () => {
+  it("includes every offer for Plus members, as many as they like (22 Dec 2026)", () => {
     const plusCtx = { active: true, monthKobo: 1_000_000, extraKobo: 500_000 };
     for (const n of [40, 300, 900, 1000]) expect(quoteDrop(TIERS, { ...usedUp, plus: plusCtx }, n)).toMatchObject({ kind: "included" });
     const q = quoteDrop(TIERS, { ...usedUp, plus: plusCtx }, 600);
@@ -57,7 +57,7 @@ describe("quoteDrop", () => {
     expect(guaranteeLine(q)).toBeNull();
   });
 
-  it("covers a drop with the month's Plus drop before charging", () => {
+  it("covers an offer with the month's Plus offer before charging", () => {
     const plusCtx = { active: true, monthKobo: 1_000_000, extraKobo: 500_000 };
     const vouchers = [...usedUp.vouchers, { id: "vp", businessId: "b", tierId: "medium", source: "plus" as const, createdAt: usedUp.now.toISOString(), expiresAt: new Date(usedUp.now.getTime() + 86_400_000 * 20).toISOString() }];
     const q = quoteDrop(TIERS, { ...usedUp, vouchers, plus: plusCtx }, 300);
@@ -75,7 +75,7 @@ describe("quoteDrop", () => {
     expect(quoteDrop(TIERS, { ...usedUp, founding: true }, 40)).toMatchObject({ kind: "plus" });
   });
 
-  it("uses the free first drop before a pack, then the pack", () => {
+  it("uses the free first offer before a pack, then the pack", () => {
     const pack: Voucher = { id: "p", businessId: "b1", tierId: "medium", source: "pack", createdAt: "x", expiresAt: "2027-01-01T00:00:00Z" };
     expect(quoteDrop(TIERS, { ...fresh, vouchers: [pack, ...fresh.vouchers] }, 300)).toMatchObject({ voucher: { source: "signup" } });
     const q = quoteDrop(TIERS, { ...usedUp, vouchers: [pack] }, 300);
@@ -90,7 +90,7 @@ describe("quoteDrop", () => {
 
   it("can't self-publish over 1,000", () => {
     expect(quoteDrop(TIERS, fresh, 1001)).toEqual({ kind: "contact", maxSelfServe: 1000 });
-    expect(quoteLine(quoteDrop(TIERS, usedUp, 5000))).toBe("For more than 1,000 Tikkas in one drop, talk to us");
+    expect(quoteLine(quoteDrop(TIERS, usedUp, 5000))).toBe("For more than 1,000 Tikkas in one offer, talk to us");
     expect(maxSelfServe(TIERS)).toBe(1000);
   });
 
@@ -100,13 +100,13 @@ describe("quoteDrop", () => {
 });
 
 describe("quoteAddTikkas", () => {
-  it("is free up to 1,000, whatever the drop's old size", () => {
+  it("is free up to 1,000, whatever the offer's old size", () => {
     expect(quoteAddTikkas(TIERS, tier("free"), 200, 800)).toEqual({ kind: "free" });
     expect(quoteAddTikkas(TIERS, tier("small"), 300, 500)).toEqual({ kind: "free" });
     expect(quoteAddTikkas(TIERS, undefined, 100, 900)).toEqual({ kind: "free" });
   });
 
-  it("past 1,000, talk to us (an old Large drop keeps its own size)", () => {
+  it("past 1,000, talk to us (an old Large offer keeps its own size)", () => {
     expect(quoteAddTikkas(TIERS, tier("medium"), 900, 101)).toEqual({ kind: "contact", maxSelfServe: 1000 });
     expect(addCap(TIERS, tier("large"))).toBe(3000);
     expect(quoteAddTikkas(TIERS, tier("large"), 2900, 100)).toEqual({ kind: "free" });
@@ -116,8 +116,8 @@ describe("quoteAddTikkas", () => {
 it("reads the one price and describes the pack, at founding prices for founding members", () => {
   expect(fromPrice(TIERS)).toBe("₦10,000");
   const pack: DropPack = { id: "medium3", tierId: "medium", drops: 3, priceKobo: 2_500_000, foundingPriceKobo: 1_200_000, active: true };
-  expect(packLine(pack, tier("medium"))).toEqual({ title: "3 drops", price: "₦25,000", saving: "₦8,333 each · save ₦5,000" });
-  expect(packLine(pack, tier("medium"), true)).toEqual({ title: "3 drops", price: "₦12,000", saving: "₦4,000 each · save ₦3,000" });
+  expect(packLine(pack, tier("medium"))).toEqual({ title: "3 offers", price: "₦25,000", saving: "₦8,333 each · save ₦5,000" });
+  expect(packLine(pack, tier("medium"), true)).toEqual({ title: "3 offers", price: "₦12,000", saving: "₦4,000 each · save ₦3,000" });
   expect(packPrice(pack, true)).toBe(1_200_000);
   expect(packPrice({ ...pack, foundingPriceKobo: null }, true)).toBe(2_500_000);
 });

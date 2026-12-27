@@ -46,7 +46,7 @@ export const BOOKING_ALERT_URL = "/app/bookings";
 
 /** "₦5,000 paid · Glow Studio" / "Bisi paid: Braids balance. It goes to your bank the next working day." */
 export function payAlertText(a: { businessName: string; firstName: string; amountKobo: number; note: string }): { title: string; body: string } {
-  const who = a.firstName.trim() || "A customer";
+  const who = a.firstName.trim() || "A client";
   const amount = naira(a.amountKobo / 100);
   return { title: `${amount} paid · ${a.businessName}`, body: `${who} paid: ${a.note.trim()}. It goes to your bank the next working day.` };
 }
@@ -64,7 +64,7 @@ export function depositText(d: { mode: string; percent?: number | null; fixedKob
  * shows ID checked by Tikka." Deposits only go live once the ID is approved, so the page always shows it.
  */
 export function depositsLiveText(a: { businessName: string; deposit: string }): { title: string; body: string } {
-  return { title: "You're approved. Deposits are on.", body: `Customers now pay ${a.deposit} when they book ${a.businessName}, and your page shows ID checked by Tikka.` };
+  return { title: "You're approved. Deposits are on.", body: `Clients now pay ${a.deposit} when they book ${a.businessName}, and your page shows ID checked by Tikka.` };
 }
 
 /** Where the "Deposits are on" tap goes: Today, which shows the card. */

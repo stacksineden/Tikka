@@ -6,8 +6,8 @@ export const HELP_SECTIONS = [
   { id: "start", label: "Getting started" },
   { id: "bookings", label: "Bookings and your calendar" },
   { id: "money", label: "Deposits and money" },
-  { id: "customers", label: "Your customers" },
-  { id: "drops", label: "Drops: new customers" },
+  { id: "customers", label: "Your clients" },
+  { id: "drops", label: "Limited offers: new clients" },
 ] as const;
 export type HelpSection = (typeof HELP_SECTIONS)[number]["id"];
 

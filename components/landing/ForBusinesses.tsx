@@ -1,6 +1,5 @@
-import { CalendarCheck, Car, Check, Clock3, Globe, Layers, ListChecks, MessageCircle, ReceiptText, ShieldCheck, Smartphone, Sparkles, Sunrise, Users, UserX, Wallet, type LucideIcon } from "lucide-react";
+import { Check, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { CustomerVisual, DepositVisual, TodayVisual, WebsiteVisual } from "./FeatureVisuals";
 import { HeroPhones } from "./HeroPhones";
 import { priceLabel, type DropTier } from "@/lib/pricing";
 import { PLUS_FEATURES, PLUS_GUARANTEE_SHORT, SETUP_PRICE_KOBO } from "@/lib/plus";
@@ -12,10 +11,9 @@ import { SaleOnly } from "@/components/promo/SaleOnly";
 import { ComparePlans } from "@/components/plus/ComparePlans";
 import { payWords } from "@/lib/transfers";
 
-// "For businesses" (usetikka.com/business), the wording agreed in docs/BUSINESS_PAGE_COPY.md: the
-// website people book from, deposits, Today and Money, the customer list, drops for new customers,
-// pricing (read from drop_tiers and drop_packs, so it follows /admin), FAQs. Plain and numeric
-// (design/BRAND.md), no gambling words, naira as ₦.
+// "For businesses" (usetikka.com/business): the hero, what owners struggle with, how it starts, the
+// client's story in the middle (BisiStory.tsx), what businesses say, pricing (read from drop_tiers and
+// drop_packs, so it follows /admin), FAQs. Plain and numeric (design/BRAND.md), no gambling words, naira as ₦.
 
 function Eyebrow({ children, onNight = false }: { children: React.ReactNode; onNight?: boolean }) {
   return <p className={`text-serial font-mono uppercase ${onNight ? "text-gold" : "text-brand"}`}>{children}</p>;
@@ -45,7 +43,7 @@ export function BizHero({ transfers = false }: { transfers?: boolean }) {
         <Link href="/sign-up" className="btn btn-paper btn-lg max-sm:flex-1 max-sm:px-3">
           Start free
         </Link>
-        <a href="#website" className="btn btn-lg bg-transparent whitespace-nowrap text-on-night ring-1 ring-on-night-muted/40 hover:bg-night-raised max-sm:flex-1 max-sm:px-2 max-sm:text-[15px]">
+        <a href="#story" className="btn btn-lg bg-transparent whitespace-nowrap text-on-night ring-1 ring-on-night-muted/40 hover:bg-night-raised max-sm:flex-1 max-sm:px-2 max-sm:text-[15px]">
           See how it works
         </a>
       </div>
@@ -90,63 +88,6 @@ export function BizProblem() {
   );
 }
 
-/* ---------------------------------------------------------------- Features */
-
-function Feature({
-  id,
-  eyebrow,
-  title,
-  body,
-  points,
-  small,
-  lead,
-  Icon,
-  visual,
-  flip = false,
-}: {
-  id: string;
-  eyebrow: string;
-  title: string;
-  body: string;
-  points: { text: string; Icon: LucideIcon }[];
-  small?: string;
-  /** A bold line under the points, the one to remember. */
-  lead?: string;
-  Icon: LucideIcon;
-  /** A drawn screen of the feature (FeatureVisuals.tsx). */
-  visual: React.ReactNode;
-  flip?: boolean;
-}) {
-  return (
-    <section id={id} className={`scroll-mt-6 px-5 py-14 sm:px-6 sm:py-20 ${flip ? "bg-surface-sunken" : "bg-surface"}`}>
-      <div className={`mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-16 ${flip ? "lg:[&>*:first-child]:order-2" : ""}`}>
-        <div>
-          <span className="grid size-12 place-items-center rounded-card bg-brand-soft text-brand">
-            <Icon size={24} aria-hidden="true" />
-          </span>
-          <div className="mt-5">
-            <Eyebrow>{eyebrow}</Eyebrow>
-          </div>
-          <h2 className="mt-3 text-heading sm:text-display-lg">{title}</h2>
-          <p className="text-body-lg mt-4 max-w-xl text-ink-muted">{body}</p>
-          <ul className="mt-5 sm:mt-6 grid max-w-xl gap-3">
-            {/* Phones: the first two; the picture shows the rest. */}
-            {points.map(({ text, Icon: P }, i) => (
-              <li key={text} className={`text-body items-start gap-3 ${i < 2 ? "flex" : "hidden sm:flex"}`}>
-                <P size={20} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
-                {text}
-              </li>
-            ))}
-          </ul>
-          {lead && <p className="mt-6 max-w-xl text-[22px] leading-tight font-extrabold tracking-[-0.01em] sm:text-[26px]">{lead}</p>}
-          {small && <p className={`text-caption max-w-xl text-ink-muted ${lead ? "mt-2" : "mt-5"}`}>{small}</p>}
-        </div>
-        <div className="pt-3">{visual}</div>
-      </div>
-    </section>
-  );
-}
-
 /* ---------------------------------------------------------------- How it starts */
 
 export function BizSteps() {
@@ -169,117 +110,6 @@ export function BizSteps() {
             </li>
           ))}
         </ol>
-      </div>
-    </section>
-  );
-}
-
-export function BizFeatures({ transfers = false }: { transfers?: boolean }) {
-  const pay = payWords(transfers);
-  return (
-    <>
-      <Feature
-        id="website"
-        eyebrow="Your website"
-        title="A website people book from, free"
-        body="Your page at usetikka.com/yourname: your work, your services and prices, your hours, your reviews. Clients pick a service and a free time, and it's booked. Put the link in your Instagram and WhatsApp bio."
-        Icon={Globe}
-        visual={<WebsiteVisual />}
-        points={[
-          { text: "Only your free times show, so nobody books when you're busy", Icon: CalendarCheck },
-          { text: "Choices like short, medium or long braids, each with its own price and time", Icon: Layers },
-          { text: "Home visits with your travel fee, and whole days for brides", Icon: Car },
-          { text: "Six page styles, from soft and light to dark and bold", Icon: Smartphone },
-        ]}
-      />
-      <Feature
-        id="deposits"
-        eyebrow="No-show protection"
-        title="No-shows stop costing you"
-        body={pay.depositBody}
-        lead={pay.depositLead}
-        small={pay.depositSmall}
-        Icon={Wallet}
-        visual={<DepositVisual transfers={transfers} />}
-        flip
-        points={[
-          { text: "You pick the deposit: a percentage or a fixed amount, at least ₦1,000", Icon: Wallet },
-          { text: "Your booking rules show before they pay, so everyone knows where they stand", Icon: Check },
-          { text: "They can move with 24 hours' notice and keep their deposit; cancelling doesn't refund it", Icon: Clock3 },
-          { text: "Anyone who's missed bookings with you pays in full to book again", Icon: UserX },
-          { text: "Send a payment link for a balance or a custom job, from your phone", Icon: ReceiptText },
-        ]}
-      />
-      <Feature
-        id="today"
-        eyebrow="Today and Money"
-        title="Know who's coming and what you made"
-        body="Open Tikka in the morning and see today: who's coming, who paid their deposit, what's left to collect. Tap Paid when they pay you cash or transfer. On Sunday, see what came in, what you spent and what you kept."
-        Icon={CalendarCheck}
-        visual={<TodayVisual />}
-        points={[
-          { text: "Who still owes you, with a reminder you send from your own WhatsApp", Icon: Clock3 },
-          { text: "Receipts your clients can keep", Icon: ReceiptText },
-          { text: "A note at 8pm: anything you spent today?", Icon: Smartphone },
-        ]}
-      />
-      <Feature
-        id="customers"
-        eyebrow="Your clients"
-        title="Every client, one list"
-        body="Everyone who booked, bought or claimed an offer from you, by their WhatsApp number: their visits, what they spent, your notes and their birthday. When a day is full, they can join your waitlist, and you tell them when a place opens."
-        small="Only you see your clients' numbers. Staff who check codes at the counter never do."
-        Icon={Users}
-        visual={<CustomerVisual />}
-        flip
-        points={[
-          { text: "Notes like “sensitive eyes” or “likes medium length”, kept with each client", Icon: Users },
-          { text: "A birthday (day and month), so you can send a message on the day", Icon: CalendarCheck },
-          { text: "A waitlist for full days, with their number ready when a place opens", Icon: Clock3 },
-        ]}
-      />
-    </>
-  );
-}
-
-/* ---------------------------------------------------------------- The business manager */
-
-/**
- * The business manager behind the page (docs/PLAN_2027.md, docs/PHASE_2.md positioning, 21 Dec 2026):
- * what Tikka does for the owner each day. Replaced the drops band: drops are part of Tikka Plus now.
- */
-export function BizManager({ transfers = false }: { transfers?: boolean }) {
-  const items: { t: string; d: string; I: LucideIcon }[] = [
-    { t: "Things to do, every morning", d: "Who to remind about tomorrow, who still owes you, who to message today. One button each, and the message is written for you.", I: ListChecks },
-    { t: "Your day at 7am", d: "A note on your phone: how many are coming, who's first, and what's still owed.", I: Sunrise },
-    transfers
-      ? { t: "No more fake alerts", d: "When a client says they've paid, you check your bank app balance and confirm it came in. Screenshots don't book anyone.", I: ShieldCheck }
-      : { t: "Payments you can trust", d: "Deposits and payment links are confirmed before a booking is held. Screenshots don't book anyone.", I: ShieldCheck },
-    { t: "People who owe you", d: "Every balance in one list, with a reminder you send from your own WhatsApp.", I: Wallet },
-    { t: "Follow up", d: "Who's due back, who hasn't come in for a while, who to ask for a review. Each one a tap to WhatsApp.", I: MessageCircle },
-  ];
-  return (
-    <section id="manager" className="stage scroll-mt-6 bg-night px-5 py-14 text-on-night sm:px-6 sm:py-20">
-      <div className="mx-auto max-w-6xl">
-        <Eyebrow onNight>Behind your page</Eyebrow>
-        <h2 className="mt-3 max-w-2xl text-heading text-on-night sm:text-display-lg">Run your whole beauty business in one place</h2>
-        <p className="text-body-lg mt-4 max-w-2xl text-on-night-muted">
-          Your page takes the bookings and the deposits. Tikka keeps track of the rest: who&apos;s coming, who&apos;s paid, who owes you and who to bring back. All from your phone.
-        </p>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map(({ t, d, I }) => (
-            <li key={t} className="rounded-card bg-night-raised p-5 ring-1 ring-on-night-muted/25">
-              <I size={22} className="text-gold" aria-hidden="true" />
-              <h3 className="text-title mt-3 text-on-night">{t}</h3>
-              <p className="text-body mt-1.5 text-on-night-muted">{d}</p>
-            </li>
-          ))}
-          <li className="rounded-card border border-dashed border-on-night-muted/40 p-5">
-            <Sparkles size={22} className="text-on-night-muted" aria-hidden="true" />
-            <h3 className="text-title mt-3 text-on-night">Spark, your assistant</h3>
-            <p className="text-body mt-1.5 text-on-night-muted">Ask in plain words and it finds these for you, writes the messages and fills your empty slots. Part of Tikka Plus.</p>
-          </li>
-        </ul>
       </div>
     </section>
   );
@@ -472,7 +302,7 @@ export function BizFaq({ plusKobo, quarterKobo = null, transfers = false }: { ti
     ["Can people in other cities book me?", "Yes. Tikka is for beauty businesses anywhere in Nigeria, and anyone with your link can book you."],
     [
       "What does it cost?",
-      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""}, for keeping you booked: client follow-up, limited offers, a loyalty card, prepaid packages, business reports and your whole team. It never renews by itself.` : ""}`,
+      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""}, for keeping you booked: client follow-up, limited offers, a loyalty card, prepaid visits, business reports and your whole team. It never renews by itself.` : ""}`,
     ],
     [
       "Can you set it up for me?",

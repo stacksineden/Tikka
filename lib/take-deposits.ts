@@ -37,7 +37,7 @@ export function takeDepositsText(c: TakeDeposits): { title: string; body: string
         title: "Take deposits",
         body: c.deposit
           ? `Add your ID (2 minutes). Your ${c.deposit} deposit starts once we check it.`
-          : "Customers pay a small deposit when they book, so they turn up. Add your ID to start (2 minutes).",
+          : "Clients pay a small deposit when they book, so they turn up. Add your ID to start (2 minutes).",
         action: "Add my ID",
         href: TAKE_DEPOSITS_HREF.getPaid,
       };
@@ -58,14 +58,14 @@ export function takeDepositsText(c: TakeDeposits): { title: string; body: string
     case "bank":
       return {
         title: "Add your bank account",
-        body: c.deposit ? `Your ID is approved. Your ${c.deposit} deposit starts the moment it's in.` : "Your ID is approved. Then customers can pay a deposit when they book.",
+        body: c.deposit ? `Your ID is approved. Your ${c.deposit} deposit starts the moment it's in.` : "Your ID is approved. Then clients can pay a deposit when they book.",
         action: "Add my bank",
         href: TAKE_DEPOSITS_HREF.getPaid,
       };
     case "turn_on":
       return {
         title: "Turn on deposits",
-        body: "You're approved. Customers can pay a deposit when they book, so they turn up.",
+        body: "You're approved. Clients can pay a deposit when they book, so they turn up.",
         action: "Turn on",
         href: TAKE_DEPOSITS_HREF.deposit,
       };

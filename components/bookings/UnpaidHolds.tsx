@@ -43,7 +43,7 @@ export function UnpaidHolds({ rows, business }: { rows: UnpaidRow[]; business: s
         <CircleAlert size={22} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />
         <div className="min-w-0">
           <h2 id="unpaid-h" className="text-[17px] leading-snug font-bold">
-            {list.length === 1 ? "1 customer didn't finish paying" : `${list.length} customers didn't finish paying`}
+            {list.length === 1 ? "1 client didn't finish paying" : `${list.length} clients didn't finish paying`}
           </h2>
           <p className="text-caption text-ink-muted">They picked a time and opened the payment, but it didn&apos;t go through, so they aren&apos;t booked. Message them to book them in.</p>
         </div>

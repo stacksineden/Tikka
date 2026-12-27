@@ -15,7 +15,7 @@ const WHY: Record<string, string> = {
   plus: "The loyalty card comes with Tikka Plus.",
   bad_size: "Pick how many visits are on a card.",
   bad_min: "Check the minimum spend.",
-  bad_reward: "Check the rewards: a priced service from your list, ₦100 or more off, 5% to 100% off, or your own words (like Free photoshoot).",
+  bad_reward: "Check the rewards: a priced service from your list, ₦100 or more off, 5% to 100% off, or your own words (like Free touch-up).",
   error: "That didn't save. Try again.",
 };
 

@@ -26,7 +26,7 @@ async function Cards() {
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
   const [b, cards, setup] = await Promise.all([getBusiness(user), getContactCards(user), getBookingSetup(user)]);
-  if (!b) redirect("/app/setup");
+  if (!b) redirect("/app/start");
   const bookingsOn = !!setup?.enabled;
   const qrs = await Promise.all(cards.map((c) => qrSvg(`${SITE}${contactScanPath(c.code)}`, cardQrColors(b))));
 

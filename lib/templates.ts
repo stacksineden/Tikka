@@ -18,8 +18,8 @@ export type TemplateCategory =
   | "other_services";
 
 export const GOALS: { id: Goal; label: string; note: string }[] = [
-  { id: "new_customers", label: "Get new customers", note: "Bring in people who've never been to you." },
-  { id: "bring_back", label: "Bring customers back", note: "Remind past customers you're here." },
+  { id: "new_customers", label: "Get new clients", note: "Bring in people who've never been to you." },
+  { id: "bring_back", label: "Bring clients back", note: "Remind past clients you're here." },
   { id: "quiet_days", label: "Fill quiet days", note: "Get people in on your slow days." },
 ];
 
@@ -199,7 +199,7 @@ export function templateProblems(t: DropTemplate): string[] {
       p.push(`${t.id}: ${r.tier} needs a purchase`);
   }
   if (![7, 14, 30].includes(t.validityDays)) p.push(`${t.id}: Tikka lasts must be 7, 14 or 30`);
-  if (t.goal === "quiet_days" && !t.validWeekdays?.length) p.push(`${t.id}: quiet-day drops need days`);
+  if (t.goal === "quiet_days" && !t.validWeekdays?.length) p.push(`${t.id}: quiet-day offers need days`);
   return p;
 }
 

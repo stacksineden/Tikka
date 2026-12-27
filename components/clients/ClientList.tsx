@@ -50,9 +50,9 @@ export function ClientList({ clients, now, business, link, more = [] }: { client
     <div className="grid grid-cols-1 gap-3">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-heading">Customers</h1>
+          <h1 className="text-heading">Clients</h1>
           <p className="text-caption text-ink-muted">
-            {clients.length} {clients.length === 1 ? "customer" : "customers"}, sorted for you by what to do next.
+            {clients.length} {clients.length === 1 ? "client" : "clients"}, sorted for you by what to do next.
           </p>
         </div>
         {more.length > 0 && <More links={more} />}
@@ -63,7 +63,7 @@ export function ClientList({ clients, now, business, link, more = [] }: { client
 
       <label className="flex h-12 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-3 focus-within:outline-2 focus-within:outline-brand">
         <Search size={18} className="text-ink-muted" aria-hidden="true" />
-        <input aria-label="Search customers" className="h-full min-w-0 flex-1 bg-transparent outline-none" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or number" />
+        <input aria-label="Search clients" className="h-full min-w-0 flex-1 bg-transparent outline-none" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or number" />
       </label>
 
       {routes.length > 1 && (
@@ -105,7 +105,7 @@ export function ClientList({ clients, now, business, link, more = [] }: { client
       </div>
 
       {clients.length === 0 ? (
-        <Empty>No customers yet. Everyone who books, buys or claims a Tikka shows up here. Had customers before Tikka? Tap Add a customer.</Empty>
+        <Empty>No clients yet. Everyone who books, buys or claims a Tikka shows up here. Had clients before Tikka? Tap Add a client.</Empty>
       ) : found === 0 ? (
         <Empty>Nobody matches that.</Empty>
       ) : tab !== "all" ? (

@@ -43,7 +43,7 @@ export function StatementView({ s, choices, length, business, base = "/app/state
           {s.keptKobo !== null && <li>{naira(s.keptKobo)} kept after spending</li>}
           {s.customers > 0 && (
             <li>
-              {s.customers} {s.customers === 1 ? "customer" : "customers"} came in{s.returning > 0 ? `, ${s.returning} more than once` : ""}
+              {s.customers} {s.customers === 1 ? "client" : "clients"} came in{s.returning > 0 ? `, ${s.returning} more than once` : ""}
             </li>
           )}
         </ul>
@@ -53,7 +53,7 @@ export function StatementView({ s, choices, length, business, base = "/app/state
         <Download size={18} aria-hidden="true" /> Download as PDF
       </a>
       <div className="-mt-1 grid justify-items-start">
-        <p className="text-caption text-ink-muted">Every payment and cost, day by day, for your accountant, a bank or a lender. It shows customers&apos; names, never their numbers.</p>
+        <p className="text-caption text-ink-muted">Every payment and cost, day by day, for your accountant, a bank or a lender. It shows clients&apos; names, never their numbers.</p>
         <a href={`${pdf}?m=${length}&names=no`} download className="text-body inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
           Download without names
         </a>

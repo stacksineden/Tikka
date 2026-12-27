@@ -269,8 +269,8 @@ export type DropResult = { ok: true; id: string } | { ok: false; errors: Errors 
 /** Saves the builder's draft at each step; nothing is validated until publish. */
 export async function saveDrop(draft: DropDraft): Promise<DropResult> {
   const user = await getOwnerUser();
-  if (!user || user.role !== "owner") return { ok: false, errors: { form: "Only the business owner can create drops." } };
-  if (!(await getBusiness(user))) return { ok: false, errors: { form: "Set up your card before creating a drop." } };
+  if (!user || user.role !== "owner") return { ok: false, errors: { form: "Only the business owner can create offers." } };
+  if (!(await getBusiness(user))) return { ok: false, errors: { form: "Set up your card before creating an offer." } };
   try {
     return { ok: true, id: await saveDropDraft(user, withThankYouFilled(draft)) };
   } catch (e) {
@@ -293,9 +293,9 @@ export type PublishResult =
  */
 export async function publishDrop(draft: DropDraft): Promise<PublishResult> {
   const user = await getOwnerUser();
-  if (!user || user.role !== "owner") return { ok: false, errors: { form: "Only the business owner can publish drops." } };
+  if (!user || user.role !== "owner") return { ok: false, errors: { form: "Only the business owner can publish offers." } };
   const business = await getBusiness(user);
-  if (!business) return { ok: false, errors: { form: "Set up your card before creating a drop." } };
+  if (!business) return { ok: false, errors: { form: "Set up your card before creating an offer." } };
   const now = new Date();
   const checked = withThankYouFilled(draft);
   const errors = validateDraft(checked, now);
@@ -309,7 +309,7 @@ export async function publishDrop(draft: DropDraft): Promise<PublishResult> {
   const problem = await publishProblem(user, filled, now);
   if (problem) return { ok: false, errors: { form: problem } };
   const quote = await quoteForBusiness(user, filled.total);
-  if (quote.kind === "contact") return { ok: false, errors: { total: `For drops over ${quote.maxSelfServe.toLocaleString("en-NG")} Tikkas, talk to us.` } };
+  if (quote.kind === "contact") return { ok: false, errors: { total: `For offers over ${quote.maxSelfServe.toLocaleString("en-NG")} Tikkas, talk to us.` } };
   // Real accounts: the database prices it again and publishes or opens the payment (rule 11).
   if (isDbId(user.id)) {
     try {
@@ -318,14 +318,14 @@ export async function publishDrop(draft: DropDraft): Promise<PublishResult> {
       if (r.kind === "published") return { ok: true, id: r.id, published: true };
       if (r.kind === "payment") return { ok: true, id: r.id, published: false, paymentId: r.paymentId };
       if (r.kind === "plus") return { ok: true, id: r.id, published: false, needsPlus: true };
-      if (r.kind === "contact") return { ok: false, errors: { total: `For drops over ${r.max.toLocaleString("en-NG")} Tikkas, talk to us.` } };
-      return { ok: false, errors: { form: PUBLISH_PROBLEMS[r.problem] ?? "We couldn't publish this drop. Check it and try again." } };
+      if (r.kind === "contact") return { ok: false, errors: { total: `For offers over ${r.max.toLocaleString("en-NG")} Tikkas, talk to us.` } };
+      return { ok: false, errors: { form: PUBLISH_PROBLEMS[r.problem] ?? "We couldn't publish this offer. Check it and try again." } };
     } catch (e) {
       if (e instanceof DropSaveError) return { ok: false, errors: { form: e.message } };
       throw e;
     }
   }
-  if (quote.kind === "plus") return { ok: false, errors: { form: "Drops run with Tikka Plus. Get Tikka Plus, then publish this drop." } };
+  if (quote.kind === "plus") return { ok: false, errors: { form: "Limited offers run with Tikka Plus. Get Tikka Plus, then publish this offer." } };
   if (quote.kind === "included") {
     const id = await publishIncluded(user, filled, quote.tier, now);
     revalidatePath("/app", "layout");
@@ -344,12 +344,12 @@ export async function publishDrop(draft: DropDraft): Promise<PublishResult> {
 /** What publish_drop() says when it refuses, for the rare case the checks above didn't catch it first (a second tab). */
 const PUBLISH_PROBLEMS: Record<string, string> = {
   rewards_dont_add_up: "Your Tikkas don't add up to the total. Check the numbers for each tier.",
-  already_published: "This drop is already published.",
-  live_exists: "You already have a live drop. Schedule this one to start after it ends, or end the live one first.",
-  overlaps_live: "Your live drop is still running then. Start this one on or after its last day.",
-  scheduled_exists: "You already have a drop scheduled. Publish this one after that drop starts.",
-  ended: "This drop's end date has passed. Pick new dates.",
-  too_long: "A drop can run for up to 30 days.",
+  already_published: "This offer is already published.",
+  live_exists: "You already have a live offer. Schedule this one to start after it ends, or end the live one first.",
+  overlaps_live: "Your live offer is still running then. Start this one on or after its last day.",
+  scheduled_exists: "You already have an offer scheduled. Publish this one after that offer starts.",
+  ended: "This offer's end date has passed. Pick new dates.",
+  too_long: "An offer can run for up to 30 days.",
 };
 
 /**
@@ -358,7 +358,7 @@ const PUBLISH_PROBLEMS: Record<string, string> = {
  */
 export async function completeTestPayment(paymentId: string): Promise<{ ok: boolean; next?: string; error?: string }> {
   const user = await getOwnerUser();
-  if (!user) return { ok: false, error: "Only the business owner can pay for drops." };
+  if (!user) return { ok: false, error: "Only the business owner can pay for offers." };
   const payment = await getPayment(user, paymentId);
   if (!payment) return { ok: false, error: "We couldn't find that payment." };
   if (isDbId(user.id)) {
@@ -642,7 +642,7 @@ export async function adminSavePlusPriceAction(_prev: AdminFormState, form: Form
   const price = naira(form, "price");
   const extra = naira(form, "extra");
   if (!Number.isFinite(price) || price <= 0) return { error: "Enter a price above \u20a60." };
-  if (!Number.isFinite(extra) || extra <= 0) return { error: "Enter a price above \u20a60 for another drop." };
+  if (!Number.isFinite(extra) || extra <= 0) return { error: "Enter a price above \u20a60 for another offer." };
   const quarter = naira(form, "quarter");
   if (!Number.isFinite(quarter) || quarter <= 0) return { error: "Enter a price above \u20a60 for 3 months." };
   const { createClient } = await import("@/lib/supabase/server");
@@ -821,7 +821,7 @@ export async function adminForgetPersonAction(_prev: PersonLookupState, form: Fo
 /** Starts Paystack checkout for a pending payment. The amount comes from the payment row, never the browser. */
 export async function startPaystack(paymentId: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const user = await getOwnerUser();
-  if (!user) return { ok: false, error: "Only the business owner can pay for drops." };
+  if (!user) return { ok: false, error: "Only the business owner can pay for offers." };
   const payment = await getPayment(user, paymentId);
   if (!payment || payment.status !== "pending") return { ok: false, error: "This payment isn't waiting any more. Start again." };
   try {
@@ -999,7 +999,7 @@ export async function reportReviewAction(id: string, reason: string): Promise<{ 
 
 export async function extendDropAction(dropId: string, endsAtWat: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await getOwnerUser();
-  if (!user) return { ok: false, error: "Only the owner can change a drop." };
+  if (!user) return { ok: false, error: "Only the owner can change an offer." };
   const r = await extendDrop(user, dropId, watToIso(endsAtWat));
   if (r.ok) revalidatePath("/app", "layout");
   return r;
@@ -1007,7 +1007,7 @@ export async function extendDropAction(dropId: string, endsAtWat: string): Promi
 
 export async function endDropEarlyAction(dropId: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await getOwnerUser();
-  if (!user) return { ok: false, error: "Only the owner can change a drop." };
+  if (!user) return { ok: false, error: "Only the owner can change an offer." };
   const r = await endDropEarly(user, dropId);
   if (r.ok) revalidatePath("/app", "layout");
   return r;

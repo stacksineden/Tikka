@@ -158,7 +158,7 @@ export function planMessage(plan: PortfolioPlan, used: { items: number; collecti
       plan.reason === "founding"
         ? `A founding member thank-you: ${plan.items} photos and ${plan.videos} videos, sorted into collections, each with its own link.`
         : plan.until
-          ? `${plan.items} photos and ${plan.videos} videos until ${OPEN_DAYS_AFTER} days after your drop ends. Your collections stay free either way.`
+          ? `${plan.items} photos and ${plan.videos} videos until ${OPEN_DAYS_AFTER} days after your offer ends. Your collections stay free either way.`
           : `Your season pack gives you ${plan.items} photos and ${plan.videos} videos. Your collections stay free either way.`;
     return { tone: "open", title, body };
   }

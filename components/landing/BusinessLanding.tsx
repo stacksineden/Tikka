@@ -1,4 +1,5 @@
-import { BizFaq, BizFeatures, BizFinal, BizHero, BizManager, BizPricing, BizProblem, BizSteps, BizStories } from "@/components/landing/ForBusinesses";
+import { BizFaq, BizFinal, BizHero, BizPricing, BizProblem, BizSteps, BizStories } from "@/components/landing/ForBusinesses";
+import { BisiStory } from "@/components/landing/BisiStory";
 import { HomeSeason } from "@/components/landing/HomeSeason";
 import { LiveTotals } from "@/components/landing/LiveTotals";
 import { StudioStrip } from "@/components/landing/StudioAndSpark";
@@ -44,8 +45,7 @@ export async function BusinessLanding() {
         </div>
         <BizProblem />
         <BizSteps />
-        <BizFeatures transfers={transfers} />
-        <BizManager transfers={transfers} />
+        <BisiStory transfers={transfers} />
         <BizStories />
         <BizPricing plusKobo={plusKobo} quarterKobo={quarterKobo} sale={sale} transfers={transfers} />
         <BizFaq tiers={tiers} plusKobo={plusKobo} quarterKobo={quarterKobo} transfers={transfers} />

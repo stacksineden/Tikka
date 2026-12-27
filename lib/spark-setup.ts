@@ -140,7 +140,7 @@ export function setupJobs(input: SetupInput): SetupJob[] {
     out.push({
       id: refOf("rebook", g[0].name),
       kind: "rebook",
-      title: `When are customers due back for ${namesOf(todo)}?`,
+      title: `When are clients due back for ${namesOf(todo)}?`,
       why: `I use ${daysWords(days)} now, and tell you who to message when it's time.`,
       services: todo,
       days,
@@ -163,7 +163,7 @@ export function setupJobs(input: SetupInput): SetupJob[] {
     out.push({
       id: "offer",
       kind: "offer",
-      title: "Something for customers who stopped coming",
+      title: "Something for clients who stopped coming",
       why: "It goes in your message to people who haven't been in for 2 months. This is what I use now.",
       text: defaultBackOffer(b.category),
       max: OFFER_MAX,
