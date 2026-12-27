@@ -103,11 +103,11 @@ export function payWords(transfers: boolean): PayWords {
       bannerTitle: "0% on bank transfers. Every naira is yours.",
       arrives: "Straight to your account · 0% fees",
       depositBody:
-        "Customers pay a small deposit to hold their time, by bank transfer straight into your account. Tikka takes 0%. You check your bank app and confirm it came in. If they don't come, the deposit is already yours.",
+        "Clients pay a small deposit to hold their time, by bank transfer straight into your account. Tikka takes 0%. You check your bank app and confirm it came in. If they don't come, the deposit is already yours.",
       depositLead: "0% fees. Every naira goes straight to your account.",
       depositSmall: `Cards are optional, with a fee of ${TIKKA_FEE_LINE}. We check your ID before payments switch on.`,
       faqHow:
-        "Add your ID and bank account in Get paid. Once we've checked them, customers pay deposits and payment links by bank transfer straight to your account, and you confirm when it's in. Tikka never holds your money.",
+        "Add your ID and bank account in Get paid. Once we've checked them, clients pay deposits and payment links by bank transfer straight to your account, and you confirm when it's in. Tikka never holds your money.",
       faqFee: `No. Tikka takes 0% on bank transfers: the money goes straight into your account and every naira is yours. Cards are optional; a card payment has a fee of ${TIKKA_FEE_LINE}, and you choose who pays it.`,
       pricingLine: `Bank transfers: 0%. Customers pay straight into your account. Cards are optional, with a fee of ${TIKKA_FEE_LINE}.`,
       costLine: `Tikka takes 0% on bank transfers. Cards are optional, with a fee of ${TIKKA_FEE_LINE}.`,
@@ -122,7 +122,7 @@ export function payWords(transfers: boolean): PayWords {
     heroTick: "Deposits go straight to your bank",
     bannerTitle: FEE_HEADLINE,
     arrives: "In your bank the next working day",
-    depositBody: "Customers pay a small deposit to hold their time. It goes straight to your bank the next working day. If they don't come, the deposit is already yours.",
+    depositBody: "Clients pay a small deposit to hold their time. It goes straight to your bank the next working day. If they don't come, the deposit is already yours.",
     depositLead: FEE_HEADLINE,
     depositSmall: `${FEE_HOW} We check your ID before payments switch on.`,
     faqHow:

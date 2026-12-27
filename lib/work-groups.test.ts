@@ -3,7 +3,7 @@ import { groupIdeas, groupNameProblem, MAX_GROUPS, serviceForGroup } from "./wor
 
 describe("groupIdeas", () => {
   it("starts with the first trade and never repeats", () => {
-    expect(groupIdeas(["makeup", "gele"])).toEqual(["Bridal", "Owambe", "Photoshoot", "Natural glam", "Bridal gele", "Groups"]);
+    expect(groupIdeas(["makeup", "gele"])).toEqual(["Bridal", "Owambe", "Birthdays", "Soft glam", "Photoshoot", "Bridal gele", "Groups"]);
   });
   it("stops at the collections limit", () => {
     expect(groupIdeas(["makeup", "hair", "nails", "photo"]).length).toBe(MAX_GROUPS);

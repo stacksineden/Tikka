@@ -21,7 +21,7 @@ const READY: [RegExp, string[]][] = [
   ],
   [/\b(wig|install|frontal|closure|unit)\b/i, ["Sleep with a satin scarf to keep the lace flat", "Don't scratch under the lace: tap gently instead", "Keep water and oil away from the lace for 2 days"]],
   [/\b(silk press|relaxer|retouch|blowout|blow-dry|press)\b/i, ["Wrap it at night with a satin scarf", "Keep it away from water and steam", "Use a light oil on the ends, not heavy creams"]],
-  [/\b(nail|nails|manicure|gel|acrylic|polygel|french tip)\b/i, ["Use your fingertips, not your nails, to open cans or scratch", "Wear gloves for washing up and cleaning", "Put cuticle oil on every evening"]],
+  [/\b(nail|nails|manicure|gel|acrylic|polygel|biab|french tip)\b/i, ["Use your fingertips, not your nails, to open cans or scratch", "Wear gloves for washing up and cleaning", "Put cuticle oil on every evening"]],
   [/\b(pedicure|feet|foot)\b/i, ["Moisturise your feet every night", "Wear open shoes for the rest of today if you can", "No hot baths for 24 hours"]],
   [/\b(barb|haircut|lineup|line-up|shave|fade|beard|cut)\b/i, ["No tight caps for a day or two", "A little oil on your scalp keeps it fresh", "Use a soft brush every morning to keep the shape"]],
   [/\b(facial|peel|skin|acne|glow)\b/i, ["No makeup for 24 hours if you can", "Use sunscreen every day this week, even indoors", "No scrubs or harsh products for 3 days", "Drink plenty of water"]],

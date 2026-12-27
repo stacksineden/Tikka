@@ -30,7 +30,7 @@ export function BizHero({ transfers = false }: { transfers?: boolean }) {
     <section className="hero-words relative mx-auto max-w-6xl px-5 pb-8 sm:px-6 sm:pb-12 sm:text-center lg:pb-20">
       <Eyebrow onNight>
         <span className="block max-w-[165px] sm:max-w-none">
-          <span className="max-sm:hidden">For </span>makeup, lashes, beauty and photography
+          <span className="max-sm:hidden">For </span>makeup, lashes, nails, hair and gele
         </span>
       </Eyebrow>
       <h1 className="mt-3 max-w-[270px] text-[min(35px,9vw)] leading-[1.06] font-extrabold tracking-[-0.035em] text-on-night sm:mx-auto sm:max-w-none sm:text-[60px] sm:leading-[62px] sm:text-balance lg:max-w-[11.5em] lg:text-[64px] lg:leading-[66px]">
@@ -58,12 +58,34 @@ export function BizHero({ transfers = false }: { transfers?: boolean }) {
   );
 }
 
+// What beauty owners struggle with, in their own words, and what Tikka does about each (27 Dec 2026:
+// the page speaks to beauty businesses only). `plus` marks what comes with Tikka Plus.
+const STRUGGLES: { say: string; fix: string; plus?: true }[] = [
+  { say: "“How much?” all day, then silence", fix: "Send one link. She sees your work, your prices and your free times." },
+  { say: "You replied late, so she booked someone else", fix: "She books by herself, even while you're doing someone's face." },
+  { say: "She booked and didn't come", fix: "She pays a deposit first. If she doesn't come, you keep it." },
+  { say: "“I've sent it”, but nothing came in", fix: "Nothing is booked until you check your bank app and confirm." },
+  { say: "“I'll balance you later”", fix: "See everyone who owes you, and remind them on WhatsApp in one tap." },
+  { say: "She came once and never came back", fix: "Know who's due back today, with the message already written.", plus: true },
+  { say: "Money comes in, but you can't tell what's left", fix: "See what you made, what you spent and what you kept.", plus: true },
+  { say: "Her pictures are filling up your phone", fix: "Send all her photos and videos in one link, not one by one on WhatsApp.", plus: true },
+];
+
 export function BizProblem() {
   return (
-    <section className="border-b border-line bg-surface px-5 py-10 sm:px-6 sm:py-14">
-      <p className="mx-auto max-w-3xl text-center text-[22px] leading-[30px] font-bold text-balance sm:text-heading">
-        Right now, people see your work on Instagram and WhatsApp, ask the price in your DMs, then disappear. Or they book and don&apos;t come.
-      </p>
+    <section aria-labelledby="struggles-h" className="border-b border-line bg-surface px-5 py-14 sm:px-6 sm:py-20">
+      <div className="mx-auto max-w-6xl">
+        <h2 id="struggles-h" className="text-heading sm:text-display-lg">Does this sound like your week?</h2>
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+          {STRUGGLES.map(({ say, fix, plus }) => (
+            <li key={say} className="flex flex-col rounded-card border border-line bg-surface-raised p-5">
+              <h3 className="text-title">{say}</h3>
+              <p className="text-body mt-2 text-ink-muted">{fix}</p>
+              {plus && <p className="mt-auto pt-3 text-[13px] font-semibold text-brand">With Tikka Plus</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
@@ -131,7 +153,7 @@ export function BizSteps() {
   const steps = [
     ["Pick what you do", "Your services and prices come filled in for your trade and your city. Change anything."],
     ["Share your link", "Put it in your Instagram and WhatsApp bio, and answer “How much?” with it."],
-    ["Get booked and paid", "Customers pick a free time and pay the deposit. You see it on Today."],
+    ["Get booked and paid", "Clients pick a free time and pay the deposit. You see it on Today."],
   ];
   return (
     <section className="bg-surface px-5 pt-12 pb-2 sm:px-6 sm:pt-16">
@@ -160,14 +182,14 @@ export function BizFeatures({ transfers = false }: { transfers?: boolean }) {
         id="website"
         eyebrow="Your website"
         title="A website people book from, free"
-        body="Your page at usetikka.com/yourname: your work, your services and prices, your hours, your reviews. Customers pick a service and a free time, and it's booked. Put the link in your Instagram and WhatsApp bio."
+        body="Your page at usetikka.com/yourname: your work, your services and prices, your hours, your reviews. Clients pick a service and a free time, and it's booked. Put the link in your Instagram and WhatsApp bio."
         Icon={Globe}
         visual={<WebsiteVisual />}
         points={[
           { text: "Only your free times show, so nobody books when you're busy", Icon: CalendarCheck },
-          { text: "Choices like short, medium or long, each with its own price and time", Icon: Layers },
-          { text: "Home visits with your travel fee, and whole days for weddings and shoots", Icon: Car },
-          { text: "Six page styles, from soft and light to a photographer's gallery", Icon: Smartphone },
+          { text: "Choices like short, medium or long braids, each with its own price and time", Icon: Layers },
+          { text: "Home visits with your travel fee, and whole days for brides", Icon: Car },
+          { text: "Six page styles, from soft and light to dark and bold", Icon: Smartphone },
         ]}
       />
       <Feature
@@ -197,21 +219,21 @@ export function BizFeatures({ transfers = false }: { transfers?: boolean }) {
         visual={<TodayVisual />}
         points={[
           { text: "Who still owes you, with a reminder you send from your own WhatsApp", Icon: Clock3 },
-          { text: "Receipts your customers can keep", Icon: ReceiptText },
+          { text: "Receipts your clients can keep", Icon: ReceiptText },
           { text: "A note at 8pm: anything you spent today?", Icon: Smartphone },
         ]}
       />
       <Feature
         id="customers"
-        eyebrow="Your customers"
-        title="Every customer, one list"
+        eyebrow="Your clients"
+        title="Every client, one list"
         body="Everyone who booked, bought or claimed an offer from you, by their WhatsApp number: their visits, what they spent, your notes and their birthday. When a day is full, they can join your waitlist, and you tell them when a place opens."
-        small="Only you see your customers' numbers. Staff who check codes at the counter never do."
+        small="Only you see your clients' numbers. Staff who check codes at the counter never do."
         Icon={Users}
         visual={<CustomerVisual />}
         flip
         points={[
-          { text: "Notes like “sensitive scalp” or “likes medium length”, kept with each customer", Icon: Users },
+          { text: "Notes like “sensitive eyes” or “likes medium length”, kept with each client", Icon: Users },
           { text: "A birthday (day and month), so you can send a message on the day", Icon: CalendarCheck },
           { text: "A waitlist for full days, with their number ready when a place opens", Icon: Clock3 },
         ]}
@@ -231,7 +253,7 @@ export function BizManager({ transfers = false }: { transfers?: boolean }) {
     { t: "Things to do, every morning", d: "Who to remind about tomorrow, who still owes you, who to message today. One button each, and the message is written for you.", I: ListChecks },
     { t: "Your day at 7am", d: "A note on your phone: how many are coming, who's first, and what's still owed.", I: Sunrise },
     transfers
-      ? { t: "No more fake alerts", d: "When a customer says they've paid, you check your bank app balance and confirm it came in. Screenshots don't book anyone.", I: ShieldCheck }
+      ? { t: "No more fake alerts", d: "When a client says they've paid, you check your bank app balance and confirm it came in. Screenshots don't book anyone.", I: ShieldCheck }
       : { t: "Payments you can trust", d: "Deposits and payment links are confirmed before a booking is held. Screenshots don't book anyone.", I: ShieldCheck },
     { t: "People who owe you", d: "Every balance in one list, with a reminder you send from your own WhatsApp.", I: Wallet },
     { t: "Follow up", d: "Who's due back, who hasn't come in for a while, who to ask for a review. Each one a tap to WhatsApp.", I: MessageCircle },
@@ -240,7 +262,7 @@ export function BizManager({ transfers = false }: { transfers?: boolean }) {
     <section id="manager" className="stage scroll-mt-6 bg-night px-5 py-14 text-on-night sm:px-6 sm:py-20">
       <div className="mx-auto max-w-6xl">
         <Eyebrow onNight>Behind your page</Eyebrow>
-        <h2 className="mt-3 max-w-2xl text-heading text-on-night sm:text-display-lg">A business manager that works with you every day</h2>
+        <h2 className="mt-3 max-w-2xl text-heading text-on-night sm:text-display-lg">Run your whole beauty business in one place</h2>
         <p className="text-body-lg mt-4 max-w-2xl text-on-night-muted">
           Your page takes the bookings and the deposits. Tikka keeps track of the rest: who&apos;s coming, who&apos;s paid, who owes you and who to bring back. All from your phone.
         </p>
@@ -276,8 +298,8 @@ export function BizStories() {
   const wide = stories.length % 2 === 0;
   const drop = [
     ["21", "people claimed"],
-    ["10", "new customers came in"],
-    ["₦230,000+", "spent by those customers"],
+    ["10", "new clients came in"],
+    ["₦230,000+", "spent by those clients"],
   ];
   return (
     <section id="stories" className="scroll-mt-6 bg-surface px-5 py-14 sm:px-6 sm:py-20">
@@ -303,8 +325,8 @@ export function BizStories() {
           ))}
           <div className={`flex flex-col justify-between gap-6 rounded-card bg-brand-soft p-5 sm:p-8 ${wide ? "lg:col-span-2" : ""}`}>
             <div>
-              <h3 className="text-title">One makeup artist&apos;s drop</h3>
-              <p className="text-body mt-1.5 text-ink-muted">A drop is a small batch of rewards you share to bring new customers in. It comes with Tikka Plus.</p>
+              <h3 className="text-title">One makeup artist&apos;s limited offer</h3>
+              <p className="text-body mt-1.5 text-ink-muted">It&apos;s a small batch of rewards you share to bring new clients in. It comes with Tikka Plus.</p>
             </div>
             <dl className={`grid gap-3 ${wide ? "lg:grid-cols-3 lg:gap-6" : ""}`}>
               {drop.map(([n, label]) => (
@@ -351,7 +373,7 @@ function Price({ kobo, after }: { kobo: number; after: string }) {
 // guarantee, then features in a few words. Nothing is explained here; the comparison folds under it and
 // fees, web addresses and Tikka Stores are in the questions.
 export function BizPricing({ plusKobo, quarterKobo = null, sale, transfers = false }: { plusKobo: number | null; quarterKobo?: number | null; sale?: PlusSale | null; transfers?: boolean }) {
-  const free = ["Booking website", "Online bookings", transfers ? "Deposits, 0% on bank transfers" : "Deposits", "Quotes and instalments for weddings and big jobs", "No-show protection", "Customer list", "Reviews"];
+  const free = ["Booking website", "Online bookings", transfers ? "Deposits, 0% on bank transfers" : "Deposits", "Quotes and instalments for brides and big jobs", "No-show protection", "Client list", "Reviews"];
   const onSale = plusKobo !== null && sale && sale.priceKobo < plusKobo ? sale : null;
   return (
     <section id="pricing" className="scroll-mt-6 border-t border-line bg-surface-sunken px-5 py-14 sm:px-6 sm:py-20">
@@ -439,28 +461,28 @@ export function BizPricing({ plusKobo, quarterKobo = null, sale, transfers = fal
 export function BizFaq({ plusKobo, quarterKobo = null, transfers = false }: { tiers?: DropTier[]; plusKobo: number | null; quarterKobo?: number | null; transfers?: boolean }) {
   const pay = payWords(transfers);
   const faqs: [string, React.ReactNode][] = [
-    ["Do my customers need an app?", "No. They book on your page and get a booking pass on their phone. No app, no account."],
+    ["Do my clients need an app?", "No. They book on your page and get a booking pass on their phone. No app, no account."],
     ["How do I get paid?", pay.faqHow],
-    ["Do I pay anything when customers pay me online?", pay.faqFee],
-    ["Who refunds a deposit?", "Tikka doesn't refund payments. If you agree a refund with a customer, send it from your bank. Your booking rules say what happens when someone cancels."],
+    ["Do I pay anything when clients pay me online?", pay.faqFee],
+    ["Who refunds a deposit?", "Tikka doesn't refund payments. If you agree a refund with a client, send it from your bank. Your booking rules say what happens when someone cancels."],
     ["Can I take bookings without deposits?", "Yes. Deposits are your choice, for every service or just some."],
-    ["What is no-show protection?", "No-show protection: deposits, clear rules, and anyone who's missed before pays in full. Customers can move a booking with 24 hours' notice and keep their deposit; cancelling doesn't refund it. You set it all in Booking settings."],
-    ["I work from home, or I go to customers. Does it work?", "Yes. Set where you work, your travel fee and how far you go. Customers give their address when they book."],
-    ["Can my staff use it?", "Yes. Invite them to check codes and mark who came. They never see customers' numbers or your money."],
-    ["Can people in other cities book me?", "Yes. Tikka is for businesses anywhere in Nigeria, and anyone with your link can book you."],
+    ["What is no-show protection?", "No-show protection: deposits, clear rules, and anyone who's missed before pays in full. Clients can move a booking with 24 hours' notice and keep their deposit; cancelling doesn't refund it. You set it all in Booking settings."],
+    ["I work from home, or I go to clients. Does it work?", "Yes. Set where you work, your travel fee and how far you go. Clients give their address when they book."],
+    ["Can my staff use it?", "Yes. Invite them to check codes and mark who came. They never see clients' numbers or your money."],
+    ["Can people in other cities book me?", "Yes. Tikka is for beauty businesses anywhere in Nigeria, and anyone with your link can book you."],
     [
       "What does it cost?",
-      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""}, for keeping you booked: customer follow-up, limited offers, a loyalty card, prepaid packages, business reports and your whole team. It never renews by itself.` : ""}`,
+      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""}, for keeping you booked: client follow-up, limited offers, a loyalty card, prepaid packages, business reports and your whole team. It never renews by itself.` : ""}`,
     ],
     [
       "Can you set it up for me?",
-      `Yes. Send us your price list, photos, hours, past customers' names and numbers, ID and bank details, and your page is live within 2 hours, 9am to 6pm. Send it later than that and we start the next morning. Your past customers are added the same day, and deposits start once we approve your ID. It's ${priceLabel(SETUP_PRICE_KOBO)} once, and your first month of Tikka Plus is included.`,
+      `Yes. Send us your price list, photos, hours, past clients' names and numbers, ID and bank details, and your page is live within 2 hours, 9am to 6pm. Send it later than that and we start the next morning. Your past clients are added the same day, and deposits start once we approve your ID. It's ${priceLabel(SETUP_PRICE_KOBO)} once, and your first month of Tikka Plus is included.`,
     ],
     [
       "How does the Tikka Plus guarantee work?",
       "If Tikka Plus doesn't bring in or save you \u20a625,000 in your first month, your next month is free. Message us on WhatsApp and we'll look at it with you.",
     ],
-    ["What happens if I stop Tikka Plus?", "Nothing on your page breaks. Your photos, collections, page style, bookings and customers all stay. New drops wait for Tikka Plus, the loyalty card stops adding stamps (rewards already waiting still work), Today shows your top 3 jobs, \u201cMade with Tikka\u201d comes back, and adding new photos needs Tikka Plus again. The free page comes with 20 photo uploads, once."],
+    ["What happens if I stop Tikka Plus?", "Nothing on your page breaks. Your photos, collections, page style, bookings and clients all stay. New limited offers wait for Tikka Plus, the loyalty card stops adding stamps (rewards already waiting still work), Today shows your top 3 jobs, \u201cMade with Tikka\u201d comes back, and adding new photos needs Tikka Plus again. The free page comes with 20 photo uploads, once."],
     ["Can I use my own web address?", "Yes, with 3 months of Tikka Plus. We\u2019ll set it up for you, like yourbusiness.com, with no \u201cMade with Tikka\u201d. Your usetikka.com link keeps working too."],
     [
       "I sell products, not appointments. Is there something for me?",

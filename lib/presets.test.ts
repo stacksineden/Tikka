@@ -54,7 +54,18 @@ describe("presets", () => {
     expect(setupTrades().map((t) => t.id)).not.toContain("fashion");
     expect(setupTrades(["makeup"]).map((t) => t.id)).not.toContain("fashion");
     expect(setupTrades(["fashion"]).map((t) => t.id)).toContain("fashion");
-    expect(setupTrades()).toHaveLength(TRADES.length - 1);
+    expect(setupTrades().map((t) => t.id)).toEqual(["makeup", "lashes", "gele", "hair", "nails", "barber", "spa"]);
+  });
+
+  it("offers beauty only to new businesses, and photographers keep what they have", () => {
+    expect(setupTrades(["photo"]).map((t) => t.id)).toContain("photo");
+    expect(setupTrades(["photo"]).map((t) => t.id)).not.toContain("video");
+    expect(TRADES.some((t) => t.id === "photo")).toBe(true);
+  });
+
+  it("knows the lash and nail work owners sell every day", () => {
+    const names = presetServices(["lashes", "nails"], "Oyo").services.map((s) => s.item.name);
+    expect(names).toEqual(expect.arrayContaining(["Cluster lashes", "Lash refill", "Gel X extensions", "BIAB (builder gel)"]));
   });
 
   it("gives every trade examples, at least three services and unique service names", () => {
