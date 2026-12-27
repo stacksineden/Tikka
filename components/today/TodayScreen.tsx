@@ -43,6 +43,11 @@ import { WhosDoingIt, type WhoSlot } from "@/components/bookings/WhosDoingIt";
 import type { CalendarPerson } from "@/lib/staff-calendar";
 import { WhenComing } from "@/components/bookings/WhenComing";
 import type { LoyaltyOffer } from "./DayRow";
+import { asDelivery, FilesLine } from "@/components/files/FilesLine";
+import { fileLink, SendFiles, type FilesBusiness } from "@/components/files/SendFiles";
+import { whatsappLink } from "@/lib/booking";
+import { deliveryMessage, deliveryState } from "@/lib/client-files";
+import type { StoredDelivery } from "@/lib/client-files-data";
 
 export interface TodayAppt {
   id: string;
@@ -66,6 +71,8 @@ export interface TodayAppt {
   service: string;
   detail?: string;
   homeArea?: string;
+  /** Booked it themselves (page or Tikka), not added by the owner. */
+  online?: boolean;
   /** What's left to collect at the appointment. */
   dueKobo: number;
   depositKobo: number;
@@ -129,6 +136,8 @@ export interface TodayData {
   /** Today's bills: each customer today with total, paid and left. */
   bills: { id: string; name: string; item: string; totalKobo: number | null; paidKobo: number; leftKobo: number; saleId?: string; package?: boolean; free?: boolean }[];
   demo: boolean;
+  /** Finished photos and videos sent to customers, by booking (docs/FILE_DELIVERY.md). Unset: files can't be sent. */
+  files?: { sent: Record<string, StoredDelivery>; business: FilesBusiness; now: string };
 }
 
 const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
@@ -141,6 +150,7 @@ type Open =
   | { kind: "take"; x: DayItem }
   | { kind: "add"; x: DayItem }
   | { kind: "close"; x: DayItem }
+  | { kind: "files"; appt: TodayAppt }
   | { kind: "end" }
   | { kind: "remind"; appt: TodayAppt }
   | { kind: "remindOwed"; i: number }
@@ -205,6 +215,21 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
   const whoFor = (x: DayItem) => {
     const s = slots.find((y) => y.id === x.bookingId);
     return s ? <WhosDoingIt b={s} businessName={d.businessName} people={d.people} all={slots} locked={d.peopleLocked} /> : undefined;
+  };
+  // Their finished photos and videos: "Send files" once they're done, then how the link is doing.
+  const filesFor = (x: DayItem) => {
+    const a = d.files && x.bookingId ? d.appts.find((y) => y.id === x.bookingId) : undefined;
+    if (!d.files || !a) return {};
+    const sent = d.files.sent[a.id];
+    const now = new Date(d.files.now);
+    const show = () => setOpen({ kind: "files", appt: a });
+    const waiting = !!sent && (sent.sentAt ? deliveryState({ sentAt: sent.sentAt, deletedAt: sent.deletedAt }, now) !== "gone" : sent.files.length > 0);
+    return {
+      onFiles: waiting ? undefined : show,
+      // Closed before sending it, or they lost the message: the same link again, until they've saved the files.
+      resendFiles: waiting && sent.sentAt && !sent.downloadedAt && a.phone ? whatsappLink(a.phone, deliveryMessage(asDelivery(sent, a.first, a.service), d.businessName, fileLink(sent.token))) : undefined,
+      files: sent ? <FilesLine d={sent} name={a.first} what={a.service} phone={a.phone} business={d.businessName} now={now} onOpen={show} /> : undefined,
+    };
   };
   const doneWith = (x: DayItem) => (message: string) => {
     const href = nextVisitHref(x);
@@ -329,6 +354,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
               onKeepApart={keepApart}
               nextVisit={x.state === "done" ? nextVisitHref(x) : undefined}
               who={whoFor(x)}
+              {...filesFor(x)}
             />
           ))}
           {fullDay}
@@ -434,6 +460,9 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
       {open?.kind === "close" && <CloseVisitSheet x={open.x} onClose={() => setOpen(null)} onDone={(m) => (setOpen(null), said(m))} />}
       {open?.kind === "take" && <TakeSheet x={open.x} businessName={d.businessName} payLinks={d.payLinks} rewards={open.x.phone && open.x.bookingId && !open.x.saleId ? d.rewards[open.x.phone] : undefined} onClose={() => setOpen(null)} onDone={doneWith(open.x)} />}
       {open?.kind === "add" && <AddSheet x={open.x} services={d.services.map((s) => ({ label: s.label, naira: s.naira }))} onClose={() => setOpen(null)} onDone={(m) => said(m)} onTake={open.x.state === "left" || open.x.state === "noprice" ? () => setOpen({ kind: "take", x: open.x }) : undefined} />}
+      {open?.kind === "files" && d.files && (
+        <SendFiles key={open.appt.id} booking={{ id: open.appt.id, name: open.appt.first, what: open.appt.service, phone: open.appt.phone, online: !!open.appt.online }} business={d.files.business} onClose={() => (setOpen(null), router.refresh())} />
+      )}
       {open?.kind === "end" && <EndOfDaySheet d={d} items={items} onTake={(x) => setOpen({ kind: "take", x })} onSpent={(k) => setOpen({ kind: "expense", expense: k })} onClose={() => setOpen(null)} />}
       {open?.kind === "remind" && (
         <RemindSheet

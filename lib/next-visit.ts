@@ -10,7 +10,7 @@ const BY_WORDS: [RegExp, number][] = [
   [/\b(bridal|wedding|bride|event|owambe|traditional)\b/i, 0],
   [/\b(barb|haircut|lineup|line-up|shave|fade)/i, 14],
   [/\blash(es)? (fill|refill|touch)/i, 18],
-  [/\b(nail|manicure|pedicure|gel|acrylic)/i, 21],
+  [/\b(nail|manicure|pedicure|gel|acrylic|biab)/i, 21],
   [/\b(braid|knotless|cornrow|twist|locs?|faux)/i, 42],
   [/\b(wig|install|frontal|closure)/i, 28],
   [/\b(lash|brow)/i, 21],

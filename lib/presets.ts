@@ -23,16 +23,18 @@ export interface Trade {
 // In the order of who Tikka is for (docs/TARGET_BUSINESSES.md, 19 Dec 2026): bridal makeup, lashes and
 // gele first. Examples in owners' own words, the work they sell most first.
 export const TRADES: Trade[] = [
-  { id: "makeup", name: "Makeup", icon: "sparkles", noun: "makeup", examples: "Bridal, owambe glam, photoshoots" },
-  { id: "lashes", name: "Lashes & brows", icon: "eye", noun: "lash", examples: "Extensions, lamination, brow tint" },
+  { id: "makeup", name: "Makeup", icon: "sparkles", noun: "makeup", examples: "Bridal, owambe glam, birthday shoots" },
+  { id: "lashes", name: "Lashes & brows", icon: "eye", noun: "lash", examples: "Extensions, clusters, brow lamination" },
   { id: "gele", name: "Gele", icon: "crown", noun: "gele", examples: "Bridal gele, owambe, groups" },
   { id: "hair", name: "Hair", icon: "scissors", noun: "hair", examples: "Braids, wig installs, silk press, locs" },
-  { id: "nails", name: "Nails", icon: "hand", noun: "nail", examples: "Gel, acrylics, pedicure" },
+  { id: "nails", name: "Nails", icon: "hand", noun: "nail", examples: "Gel X, acrylics, BIAB, pedicure" },
   { id: "barber", name: "Barber", icon: "user-round", noun: "barbing", examples: "Cuts, beards, kids" },
   { id: "spa", name: "Skin & spa", icon: "flower-2", noun: "spa", examples: "Facials, massage, waxing" },
-  { id: "photo", name: "Photography", icon: "camera", noun: "photography", examples: "Weddings, portraits, birthdays" },
-  { id: "video", name: "Videography", icon: "video", noun: "videography", examples: "Weddings, events, music videos" },
-  { id: "content", name: "Studio hire", icon: "clapperboard", noun: "studio", examples: "Hire my studio, product shoots, reels" },
+  // Tikka speaks to beauty businesses only (27 Dec 2026), so new businesses aren't offered these three.
+  // Businesses that already picked them keep them, with everything that comes with them.
+  { id: "photo", name: "Photography", icon: "camera", noun: "photography", examples: "Weddings, portraits, birthdays", inSetup: false },
+  { id: "video", name: "Videography", icon: "video", noun: "videography", examples: "Weddings, events, music videos", inSetup: false },
+  { id: "content", name: "Studio hire", icon: "clapperboard", noun: "studio", examples: "Hire my studio, product shoots, reels", inSetup: false },
   // Decided 18 Dec 2026: Tikka's bookings don't fit order-based fashion work (ready-by dates,
   // fittings, group orders), so new businesses can't pick it; online stores are Tikka Stores (lib/stores.ts).
   // Fashion businesses that already picked it keep it, with its services and category.
@@ -92,6 +94,10 @@ const SERVICES: Record<TradeId, Preset[]> = {
     { name: "Full glam", price: 35000, minutes: 120 },
     { name: "Bridal makeup", eventDay: true, perPerson: true, options: [["Bride", 150000, 180], ["Each bridesmaid", 25000, 60]] },
     { name: "Traditional wedding makeup", eventDay: true, perPerson: true, options: [["Bride", 120000, 180], ["Each extra person", 25000, 60]] },
+    { name: "Birthday glam", price: 35000, minutes: 120 },
+    { name: "Makeup and photoshoot", price: 54000, minutes: 180 },
+    { name: "Makeup and gele", price: 40000, minutes: 120 },
+    { name: "Court wedding makeup", price: 50000, minutes: 120 },
     { name: "Photoshoot makeup", price: 30000, minutes: 90 },
     { name: "Makeup class (one-on-one)", price: 50000, minutes: 180 },
   ],
@@ -101,7 +107,8 @@ const SERVICES: Record<TradeId, Preset[]> = {
     { name: "Pedicure", price: 10000, minutes: 60 },
     { name: "Manicure", price: 7000, minutes: 45 },
     { name: "Manicure and pedicure", price: 15000, minutes: 90 },
-    { name: "Gel extensions", options: [["Short", 15000, 90], ["Long", 20000, 120]] },
+    { name: "Gel X extensions", options: [["Short", 10500, 90], ["Medium", 13500, 105], ["Long", 16000, 120]] },
+    { name: "BIAB (builder gel)", price: 8000, minutes: 75 },
     { name: "Polygel", price: 18000, minutes: 90 },
     { name: "Acrylic refill", price: 12000, minutes: 75 },
     { name: "Toe acrylics", price: 12000, minutes: 75 },
@@ -109,7 +116,8 @@ const SERVICES: Record<TradeId, Preset[]> = {
   ],
   lashes: [
     { name: "Lash extensions", options: [["Classic", 15000, 90], ["Hybrid", 20000, 105], ["Volume", 25000, 120]] },
-    { name: "Lash fill", price: 10000, minutes: 60 },
+    { name: "Cluster lashes", options: [["Classic", 7000, 45], ["Hybrid", 8000, 60], ["Volume", 10500, 60]] },
+    { name: "Lash refill", price: 10000, minutes: 60 },
     { name: "Brow lamination", price: 12000, minutes: 45 },
     { name: "Strip lashes", price: 5000, minutes: 20 },
     { name: "Lash lift and tint", price: 15000, minutes: 60 },
@@ -193,7 +201,7 @@ const SERVICES: Record<TradeId, Preset[]> = {
 const EXTRAS: Record<TradeId, [string, number][]> = {
   hair: [["Add wash", 2000], ["Take down old braids", 3000], ["Add beads", 1500], ["Braiding hair included", 8000]],
   // Brides often need the artist at 4 or 5am: an early call is an extra they pay for (19 Dec 2026).
-  makeup: [["Gele", 10000], ["Lashes", 3000], ["Early call (before 6am)", 15000], ["Touch-up artist stays all day", 50000]],
+  makeup: [["Gele", 10000], ["Lashes", 3000], ["Phone photos and videos", 7000], ["Early call (before 6am)", 15000], ["Touch-up artist stays all day", 50000]],
   nails: [["Nail art", 3000], ["Toe nails painting", 3000], ["French tips", 3000], ["Chrome finish", 3000]],
   lashes: [["Lash removal", 3000]],
   barber: [["Hot towel", 1000], ["Hair dye", 4000], ["Beard dye", 3000]],

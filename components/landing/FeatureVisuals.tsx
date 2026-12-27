@@ -33,7 +33,7 @@ export function WebsiteVisual() {
       </div>
       <ul className="mt-4 divide-y divide-line">
         {[
-          ["Knotless braids", "Short, medium or long · from ₦12,000"],
+          ["Knotless braids", "Short, medium or long · ₦12,000 – ₦18,000"],
           ["Silk press", "1 hour 30 min · ₦9,000"],
           ["Home service", "₦3,000 travel fee in Ibadan"],
         ].map(([n, d]) => (
@@ -124,12 +124,12 @@ export function TodayVisual() {
 /** Your customers: one person, everything about them. */
 export function CustomerVisual() {
   return (
-    <Frame label="Customers">
+    <Frame label="Your clients">
       <div className="flex items-center gap-3">
         <span className="grid size-11 place-items-center rounded-pill bg-surface-sunken text-[15px] font-bold">AO</span>
         <span className="min-w-0 flex-1">
           <b className="block text-[16px] leading-tight">Aisha O.</b>
-          <span className="text-[12px] text-ink-muted">0803 ••• ••12 · customer since March</span>
+          <span className="text-[12px] text-ink-muted">0803 ••• ••12 · client since March</span>
         </span>
       </div>
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">

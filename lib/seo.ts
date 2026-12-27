@@ -54,7 +54,7 @@ export function organizationJsonLd(): Record<string, unknown> {
         alternateName: ["usetikka", "Tikka Nigeria", "usetikka.com"],
         url: SITE,
         logo: `${SITE}/brand/tikka-app-icon-1024.png`,
-        description: "Free booking pages, deposits and payment links for beauty businesses and photographers in Nigeria.",
+        description: "Free booking pages, deposits and payment links for beauty businesses in Nigeria.",
         areaServed: { "@type": "Country", name: "Nigeria" },
         ...(TIKKA_PROFILES.length ? { sameAs: TIKKA_PROFILES } : {}),
       },

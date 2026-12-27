@@ -1,7 +1,7 @@
 /* The homepage hero's phones (HeroPhones.tsx), playing one 22-second story on real Tikka screens:
    0-7s    a customer books and pays on the makeup artist's page
    7-11s   it lands on that owner's Today
-   11-18s  a customer books the photographer
+   11-18s  a customer books the nail tech
    18-22s  it lands on that owner's Today
    Phones: one screen at a time, big and in front, with a line saying what's happening; when its part is
    done it slides away and the next slides in. Closer pictures (m-*.webp, 390 x 700), so they can be read.
@@ -28,7 +28,7 @@
 .hp-c .f4 { animation: hp-f4 var(--t) calc(var(--z) + var(--o)) infinite both; }
 .hp-c .f5 { animation: hp-f5 var(--t) calc(var(--z) + var(--o)) infinite both; }
 .hp-tap { position: absolute; left: var(--mx); top: var(--my); width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgb(255 255 255 / .55); box-shadow: 0 0 0 2px rgb(0 0 0 / .28), 0 4px 14px rgb(0 0 0 / .3); opacity: 0; animation: hp-tap var(--t) calc(var(--z) + var(--o) + var(--at)) infinite both; }
-/* The owner's phone: the makeup artist's Today, then the photographer's. */
+/* The owner's phone: the makeup artist's Today, then the nail tech's. */
 .hp-m .m2 { animation: hp-m2 var(--t) var(--z) infinite both; }
 .hp-m .m3 { animation: hp-m3 var(--t) var(--z) infinite both; }
 .hp-m .m4 { animation: hp-m4 var(--t) var(--z) infinite both; }

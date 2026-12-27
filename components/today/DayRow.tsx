@@ -5,7 +5,7 @@
 // sheet ("Bisi has ₦6,000 left to pay": Cash, Transfer, Send payment link), and anything they ask for
 // on the day goes on their bill ("Add to bill"), so "Paid in full" becomes "₦5,000 left to pay".
 
-import { Banknote, CalendarPlus, Car, Check, CircleCheck, Gift, Link2, Loader2, MapPin, Plus, Send, Smartphone, Star, UserCheck } from "lucide-react";
+import { Banknote, CalendarPlus, Car, Check, CircleCheck, Gift, Images, Link2, Loader2, MapPin, Plus, Send, Smartphone, Star, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { reviewAskMessage } from "@/lib/bookings";
 import { looksLikePayment } from "@/lib/bill";
@@ -125,9 +125,18 @@ export function DayRow({
   onKeepApart,
   nextVisit,
   who,
+  onFiles,
+  resendFiles,
+  files,
 }: {
   /** "With Bisi" or "Who's doing it?" (staff calendars), on bookings. */
   who?: ReactNode;
+  /** Done: send their finished photos and videos (docs/FILE_DELIVERY.md). Unset once they have a link. */
+  onFiles?: () => void;
+  /** They have a link but haven't saved the files: opens the owner's WhatsApp with it again. */
+  resendFiles?: string;
+  /** How the files they were sent are doing (FilesLine). */
+  files?: ReactNode;
   x: DayItem;
   /** Loyalty rewards waiting for them: shown on the card, offered at Take payment. */
   rewards?: LoyaltyOffer[];
@@ -226,6 +235,7 @@ export function DayRow({
           ) : null}
         </div>
       </div>
+      {files}
       {x.stray && (
         <div className="grid gap-2 rounded-md bg-gold-soft px-3.5 py-3">
           <p className="text-body">
@@ -315,6 +325,16 @@ export function DayRow({
             // Tikka messages customers nothing: the owner asks from their own WhatsApp; the pass has the review box.
             <a className={SECOND} href={whatsappLink(x.phone, reviewAskMessage(businessName, { firstName: first(x.name), service: x.what }, x.viewToken))} target="_blank" rel="noopener noreferrer">
               <Star size={16} aria-hidden="true" /> Ask for a review
+            </a>
+          )}
+          {x.state === "done" && onFiles && (
+            <button type="button" className={SECOND} onClick={onFiles}>
+              <Images size={16} aria-hidden="true" /> Send files
+            </button>
+          )}
+          {x.state === "done" && resendFiles && (
+            <a className={SECOND} href={resendFiles} target="_blank" rel="noopener noreferrer">
+              <Images size={16} aria-hidden="true" /> Send link again
             </a>
           )}
           {x.state === "done" && nextVisit && (

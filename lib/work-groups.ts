@@ -8,11 +8,11 @@ import type { TradeId } from "./presets";
 export const MAX_GROUPS = PORTFOLIO_FREE.collections;
 
 const IDEAS: Record<TradeId, string[]> = {
-  makeup: ["Bridal", "Owambe", "Photoshoot", "Natural glam"],
-  lashes: ["Classic lashes", "Hybrid", "Volume", "Brows"],
+  makeup: ["Bridal", "Owambe", "Birthdays", "Soft glam", "Photoshoot"],
+  lashes: ["Classic lashes", "Hybrid", "Volume", "Clusters", "Brows"],
   gele: ["Bridal gele", "Owambe", "Groups"],
   hair: ["Braids", "Wigs", "Natural hair", "Bridal hair"],
-  nails: ["Gel", "Acrylics", "Nail art"],
+  nails: ["Gel X", "Acrylics", "BIAB", "Nail art"],
   barber: ["Cuts", "Beards", "Kids"],
   spa: ["Facials", "Massage", "Body"],
   photo: ["Weddings", "Portraits", "Birthdays", "Events"],

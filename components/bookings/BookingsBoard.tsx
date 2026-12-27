@@ -667,13 +667,13 @@ export function BookingsBoard({
                             {!live && (b.status === "booked" || b.status === "arrived") && (
                               <button type="button" className="btn btn-secondary min-h-12 justify-start" onClick={() => go({ kind: "files", b })}>
                                 <Images size={18} aria-hidden="true" />
-                                {d?.sentAt ? "Send their files again" : "Send their files"}
+                                {d?.sentAt ? "Send files again" : "Send files"}
                               </button>
                             )}
                             {live && b.phone && (
                               <a className="btn btn-secondary min-h-12 justify-start" href={whatsappLink(b.phone, deliveryMessage(asDelivery(live, b.firstName, b.service), businessName, fileLink(live.token)))} target="_blank" rel="noopener noreferrer" onClick={() => setTimeout(() => setSheet(null), 0)}>
                                 <Images size={18} aria-hidden="true" />
-                                Send their files link again
+                                Send the files link again
                               </a>
                             )}
                             {live && (

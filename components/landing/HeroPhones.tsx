@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import "./hero-phones.css";
 
 // The homepage hero's picture (24 Dec 2026): one story on real Tikka screens. A customer books a makeup
-// artist and it lands on the owner's Today; then someone books a photographer and it lands on theirs.
+// artist and it lands on the owner's Today; then someone books a nail tech and it lands on theirs.
 // On phones one screen is in view at a time and they swap; on wide screens all three show. Both studios
 // are made up, and so is everyone in them. CSS only. The screens come from /dev/hero/page/[who] and
 // /dev/hero/today: 390 x 844, and m-*.webp at 390 x 700 for phones.
@@ -64,20 +64,20 @@ function Push({ at, title, body }: { at: number; title: string; body: string }) 
 /** solo: one phone at a time at every size, for the panel beside the sign-in and sign-up forms. */
 export function HeroPhones({ base, solo }: { base: string; solo?: boolean }) {
   return (
-    <div className={solo ? "hp hp-solo" : "hp"} role="img" aria-label="Tikka at work: a customer picks a time and pays the deposit on a makeup artist's page and it shows on the owner's phone, then the same for a photographer.">
-      <p className="hp-cap c1">Your customer books and pays</p>
+    <div className={solo ? "hp hp-solo" : "hp"} role="img" aria-label="Tikka at work: a client picks a time and pays the deposit on a makeup artist's page and it shows on the owner's phone, then the same for a nail tech.">
+      <p className="hp-cap c1">Your client books and pays</p>
       <p className="hp-cap c2">You see it straight away</p>
       <div className="hp-stack">
         <Customer base={base} solo={solo} who="glow" className="hp-l" book={[[83, 73], [83, 84]]} time={[[18.5, 40], [19, 48]]} />
-        <Customer base={base} solo={solo} who="imole" className="hp-r" book={[[13, 53], [13, 50]]} time={[[50, 46], [50, 56]]} />
+        <Customer base={base} solo={solo} who="nails" className="hp-r" book={[[83, 70], [83, 70]]} time={[[50, 46], [50, 56]]} />
         <div className="hp-phone hp-m">
           <div className="hp-body">
             <div className="hp-scr">
-              {["glow-before", "glow-after", "imole-before", "imole-after"].map((f, i) => (
+              {["glow-before", "glow-after", "nails-before", "nails-after"].map((f, i) => (
                 <Screen key={f} base={base} solo={solo} name={f} className={`m${i + 1}`} />
               ))}
               <Push at={7.5} title="Bisi just booked" body="Creative glam, today 1:00pm. ₦10,500 deposit paid" />
-              <Push at={18.4} title="Kunle just booked" body="Birthday portraits, today 3:00pm. ₦18,000 deposit paid" />
+              <Push at={18.4} title="Zainab just booked" body="Nail art set, today 2:00pm. ₦10,500 deposit paid" />
             </div>
           </div>
         </div>

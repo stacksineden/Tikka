@@ -16,8 +16,8 @@ import { Suspense } from "react";
 // /find (docs/PLAN_DEC_2026.md, Step 2b).
 
 // Starts with the brand and says the country, so a search for "Tikka Nigeria" or "usetikka" finds it.
-export const BUSINESS_TITLE = "Tikka · Free booking page and deposits for businesses in Nigeria";
-export const BUSINESS_DESCRIPTION = "A free booking page where customers pick a time and pay the deposit straight to your account, with a business manager behind it. For makeup artists, lash techs and beauty businesses across Nigeria.";
+export const BUSINESS_TITLE = "Tikka · Booking and deposits for beauty businesses in Nigeria";
+export const BUSINESS_DESCRIPTION = "A free booking page where clients pick a time and pay the deposit straight to your account, with a business manager behind it. For makeup artists, lash and nail techs, hairstylists and gele artists across Nigeria.";
 
 export async function BusinessLanding() {
   const [tiers, prices, sale, transfers] = await Promise.all([

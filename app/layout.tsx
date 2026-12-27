@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     template: "%s · Tikka",
   },
   description:
-    "Book salons, barbers, spas, makeup artists, photographers and content studios anywhere in Nigeria. See their work, real prices and free times, and book in a minute.",
+    "Book makeup artists, lash and nail techs, hairstylists, salons, barbers and spas anywhere in Nigeria. See their work, real prices and free times, and book in a minute.",
   // Added to an iPhone's home screen, the dashboard opens full screen as "Tikka" (needed for lead alerts there).
   appleWebApp: { capable: true, title: "Tikka", statusBarStyle: "default" },
 };

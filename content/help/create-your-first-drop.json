@@ -4,7 +4,7 @@
   "section": "drops",
   "order": 1,
   "minutes": 5,
-  "summary": "A drop is a limited batch of offers behind one link, to bring in new customers. Drops come with Tikka Plus: one every month.",
+  "summary": "A drop is a limited batch of offers behind one link, to bring in new customers. Drops come with Tikka Plus: as many as you like, one at a time.",
   "steps": [
     {
       "title": "Start a drop",
@@ -36,7 +36,7 @@
     },
     {
       "title": "Check and publish",
-      "body": "You see every card the way customers will, and what staff see at the counter. Name your drop (only you see the name), and switch on \"Give them a reason to come back\" if you want people to get a next-visit Tikka after they redeem.\n\nThe drop check suggests fixes if something looks off. Then tap Publish. Drops come with Tikka Plus: with a drop left, the button says \"Publish free\"."
+      "body": "You see every card the way customers will, and what staff see at the counter. Name your drop (only you see the name), and switch on \"Give them a reason to come back\" if you want people to get a next-visit Tikka after they redeem.\n\nThe drop check suggests fixes if something looks off. Then tap Publish. Drops come with Tikka Plus, so there's nothing more to pay."
     },
     {
       "title": "Share it",

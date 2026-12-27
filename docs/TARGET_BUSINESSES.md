@@ -2,6 +2,8 @@
 
 Agreed 18 Dec 2026, from the 2027 revenue plan ("Tikka: full plan to real revenue", 17 Dec 2026) and the fashion decision the same day. Onboarding, ready-made services, setup wording and new features follow this order: priority 1 gets the depth, everyone else can sign up but isn't built or sold for.
 
+**27 Dec 2026:** the niche is beauty as a whole. The homepage and setup speak only to beauty businesses; photographers, videographers and studios are no longer offered in setup (rows 4 and 6 below), and existing ones keep working. Selling in person still starts with makeup artists.
+
 ## Highest priority first
 
 | # | Who | Why they fit | What we do |

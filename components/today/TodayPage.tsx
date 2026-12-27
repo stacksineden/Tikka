@@ -15,6 +15,7 @@ import { nameFor, namesByPhone, tikkaUseBy } from "@/lib/clients";
 import { owedList, owedOf, paidOf } from "@/lib/ledger";
 import { coveredBookings, dueAfterVisit, eachToday, packageFor, packageNudges, packageService, soldState, visitsLeft } from "@/lib/packages";
 import { getPackages } from "@/lib/packages-data";
+import { getDeliveries } from "@/lib/client-files-data";
 import { getDrops, getLeads, isDbId } from "@/lib/data";
 import { currentDropId } from "@/lib/follow-up";
 import { shortDate } from "@/lib/format";
@@ -76,7 +77,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const start = new Date(watInstant(today, 0));
   const dayAfter = new Date(start.getTime() + 2 * 86_400_000);
   // Deposits paid today can be for any day's booking, so "taken today" reads a wider window.
-  const [bookings, ledger, clients, links, limit, nearby, drops, packages] = await Promise.all([
+  const [bookings, ledger, clients, links, limit, nearby, drops, packages, deliveries] = await Promise.all([
     getBookings(user, start, dayAfter),
     getLedger(user),
     getClients(user),
@@ -85,6 +86,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     getBookings(user, new Date(start.getTime() - 60 * 86_400_000), new Date(start.getTime() + 370 * 86_400_000)),
     getDrops(user, now).catch(() => []),
     getPackages(user, business).catch(() => ({ offers: [], sold: [] })),
+    getDeliveries(user, business).catch(() => null),
   ]);
   // A prepaid package this booking can use (lib/packages.ts), while the visit isn't closed.
   const packageOn = (b: (typeof bookings)[number]) => {
@@ -163,6 +165,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       first: who(b.phone, b.firstName),
       phone: b.phone,
       service: b.service,
+      online: b.source !== "owner",
       detail: b.detail,
       homeArea: b.homeArea,
       dueKobo: due,
@@ -183,6 +186,13 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   };
 
   const data: TodayData = {
+    files: deliveries
+      ? {
+          sent: Object.fromEntries(deliveries.map((x) => [x.bookingId, x])),
+          business: { name: business.name, slug: business.slug, collections: (business.collections ?? []).map(({ id, name, serviceName }) => ({ id, name, serviceName })) },
+          now: now.toISOString(),
+        }
+      : undefined,
     people: await getBookingPeople(user),
     peopleLocked: !plusUnlocked(business, now),
     rewards: rewardsByPhone,
