@@ -120,6 +120,7 @@ export interface BookingSetup {
 
 /** Why a time couldn't be booked, in the words the customer or owner sees. */
 export const PROBLEM_TEXT: Record<string, string> = {
+  offer_ended: "That price has ended. Message them if you'd still like it.",
   off: "Bookings aren't open right now.",
   taken: "Someone just took that time. Pick another one.",
   closed: "That time isn't open. Pick another one.",

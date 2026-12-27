@@ -15,6 +15,7 @@ import { nameFor,namesByPhone,tikkaUseBy } from "@/lib/clients";
 import { owedList,owedOf,paidOf } from "@/lib/ledger";
 import { coveredBookings,dueAfterVisit,eachToday,packageFor,packageNudges,packageService,soldState,visitsLeft } from "@/lib/packages";
 import { getPackages } from "@/lib/packages-data";
+import { getLooks } from "@/lib/looks-data";
 import { getDeliveries } from "@/lib/client-files-data";
 import { getDrops,getLeads,isDbId } from "@/lib/data";
 import { currentDropId } from "@/lib/follow-up";
@@ -30,6 +31,7 @@ import { getJobMarks } from "@/lib/jobs-data";
 import { SETUP_ASK,setupJobs } from "@/lib/spark-setup";
 import { statusToday } from "@/lib/status-calendar";
 import { statusInput } from "@/lib/status-calendar-data";
+import { getPriceOffers } from "@/lib/price-offers-data";
 import { getQuoteRequests } from "@/lib/quote-requests-data";
 import { siteUrl } from "@/lib/supabase/env";
 import { TransfersOnCard } from "@/components/transfers/TransfersOnCard";
@@ -77,7 +79,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const start = new Date(watInstant(today, 0));
   const dayAfter = new Date(start.getTime() + 2 * 86_400_000);
   // Deposits paid today can be for any day's booking, so "taken today" reads a wider window.
-  const [bookings, ledger, clients, links, limit, nearby, drops, packages, deliveries] = await Promise.all([
+  const [bookings, ledger, clients, links, limit, nearby, drops, packages, deliveries, looks] = await Promise.all([
     getBookings(user, start, dayAfter),
     getLedger(user),
     getClients(user),
@@ -87,6 +89,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     getDrops(user, now).catch(() => []),
     getPackages(user, business).catch(() => ({ offers: [], sold: [] })),
     getDeliveries(user, business).catch(() => null),
+    getLooks(business.id),
   ]);
   // A prepaid package this booking can use (lib/packages.ts), while the visit isn't closed.
   const packageOn = (b: (typeof bookings)[number]) => {
@@ -186,6 +189,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   };
 
   const data: TodayData = {
+    looks,
     files: deliveries
       ? {
           sent: Object.fromEntries(deliveries.map((x) => [x.bookingId, x])),
@@ -348,6 +352,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           link: `${siteUrl()}/${business.slug}`,
           payments: transfers.length + maybePaid.length + partPaid.length,
           team: [...passJobs(await getPasses(user, business).catch(() => []), now), ...teamJobs(await getQuotes(user, business).catch(() => []), now)],
+          budgets: (await getPriceOffers(user, business).catch(() => null))?.offers.filter((o) => o.status === "waiting").map((o) => ({ name: o.name ?? "Someone", service: o.service, askedKobo: o.askedKobo, listKobo: o.listKobo })),
           quoteRequests: (await getQuoteRequests(user, business).catch(() => [])).map((r) => ({ name: r.firstName, service: r.service })),
           owed: owedList(ledger).map(({ sale, owedKobo }) => ({ saleId: sale.id, phone: sale.phone, name: who(sale.phone, sale.name), item: sale.item, owedKobo, at: sale.at, linkWaiting: linkWaiting.has(sale.id) })),
           packages: packageNudges(

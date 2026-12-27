@@ -1,4 +1,5 @@
 import { OwnWords } from "@/components/business/OwnWords";
+import { BudgetAsk } from "../BudgetAsk";
 import "./styles.css";
 import "./portfolio.css";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -201,6 +202,7 @@ export function PortfolioPage(props: StylePageProps) {
                             </span>
                           )}
                         </Tag>
+                          {s.budget && <BudgetAsk service={s.budget} />}
                       </li>
                     );
                   })}

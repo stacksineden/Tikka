@@ -240,6 +240,8 @@ export interface PresetService {
   trade: TradeId;
   on: boolean;
   item: ServiceItem;
+  /** The owner's last prices, typed in setup (lib/price-offers.ts); by option, "" for one price. */
+  last?: Record<string, number | undefined>;
 }
 
 /** The services and extras a new business starts with: the first three of each trade ticked. */

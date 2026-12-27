@@ -72,6 +72,7 @@ import { AddSheet, owedSaleItem, TakeSheet, type DayItem } from "@/components/to
 import type { ServiceItem } from "@/lib/types";
 import { useOneName, type KnownCustomer } from "@/components/clients/OneName";
 import { WhoSentThem } from "@/components/loyalty/WhoSentThem";
+import { LookPhoto } from "@/components/looks/LookPhoto";
 import { PeopleField } from "./PeopleField";
 import { WhoPicker, WhosDoingIt } from "./WhosDoingIt";
 import type { CalendarPerson } from "@/lib/staff-calendar";
@@ -144,6 +145,7 @@ export function BookingsBoard({
   people = [],
   peopleLocked = false,
   passes,
+  looks,
   birthdays,
   files,
   ownDay = false,
@@ -153,6 +155,8 @@ export function BookingsBoard({
   peopleLocked?: boolean;
   /** Jobs being passed to someone in the circle, a line each, by booking (lib/pass-job.ts). Unset: no passing. */
   passes?: Record<string, string>;
+  /** Bookings with a picture of the look (lib/looks-data.ts). */
+  looks?: string[];
   /** The birthday reward a booking falls on, by booking (lib/birthdays.ts). */
   birthdays?: Record<string, string>;
   /** Finished photos and videos sent to customers, by booking (lib/client-files.ts). Unset: files can't be sent. */
@@ -295,6 +299,7 @@ export function BookingsBoard({
                 <Cake size={12} className="shrink-0" aria-hidden="true" /> Birthday reward: {birthdays[b.id]}
               </p>
             )}
+            {!cancelled && looks?.includes(b.id) && <LookPhoto bookingId={b.id} name={b.firstName} />}
             {passes?.[b.id] && !cancelled && (
               <Link href={`/app/bookings/pass/${b.id}`} className="text-label mt-1 inline-flex min-h-11 items-center gap-1.5 text-brand underline underline-offset-4">
                 <UsersRound size={16} aria-hidden="true" /> {passes[b.id]}

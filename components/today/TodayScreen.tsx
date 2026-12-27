@@ -47,6 +47,7 @@ import type { LoyaltyOffer } from "./DayRow";
 import { asDelivery, FilesLine } from "@/components/files/FilesLine";
 import { fileLink, SendFiles, type FilesBusiness } from "@/components/files/SendFiles";
 import { whatsappLink } from "@/lib/booking";
+import { LookPhoto } from "@/components/looks/LookPhoto";
 import { deliveryMessage, deliveryState } from "@/lib/client-files";
 import type { StoredDelivery } from "@/lib/client-files-data";
 
@@ -99,6 +100,8 @@ export interface TodayAppt {
 }
 
 export interface TodayData {
+  /** Bookings with a picture of the look (lib/looks-data.ts). */
+  looks?: string[];
   /** The people who do the work (lib/staff-calendar.ts); locked once Tikka Plus is over. */
   people: CalendarPerson[];
   peopleLocked: boolean;
@@ -358,6 +361,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
               onKeepApart={keepApart}
               nextVisit={x.state === "done" ? nextVisitHref(x) : undefined}
               who={whoFor(x)}
+              look={x.bookingId && x.state !== "done" && x.state !== "noshow" && d.looks?.includes(x.bookingId) ? <LookPhoto bookingId={x.bookingId} name={x.name.split(" ")[0]} /> : undefined}
               {...filesFor(x)}
               birthday={x.phone && !x.free && x.paidKobo > 0 && (x.state === "paidfull" || x.state === "done") ? d.rewards[x.phone]?.find((r) => r.slot === "birthday" && r.reward.kind === "own") : undefined}
               onAskBirthday={x.phone && d.askBirthday?.phones.includes(x.phone) ? () => setOpen({ kind: "birthday", x }) : undefined}

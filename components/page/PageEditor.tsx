@@ -4,6 +4,8 @@ import { Check, ChevronDown, Loader2, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { savePageAction, saveServicesAction } from "@/app/app/actions";
+import { lastPricesAction, saveLastPricesAction } from "@/app/app/price-offer-actions";
+import { offerPrices } from "@/lib/price-offers";
 import { StylePreview } from "@/components/page/StylePreview";
 import { UnitFields } from "@/components/page/UnitFields";
 import { PortfolioEditor } from "@/components/setup/PortfolioEditor";
@@ -11,6 +13,7 @@ import { prepareAbout, prepareCropped, prepareHero } from "@/lib/media-client";
 import { focalPosition, heroHeadline, heroLine, needsPrice, OTHER_GROUP, QUOTE_PRICE, PAGE_LIMITS, PAGE_STYLES, priceText, validateServices } from "@/lib/page";
 import { GroupField } from "./GroupField";
 import { PhotoPick, ServicePhotoField } from "./ServicePhoto";
+import { LastPriceField, lastToSave, type LastTyped } from "./LastPriceField";
 import { QuoteSwitch } from "./QuoteSwitch";
 import type { PortfolioPlan } from "@/lib/portfolio";
 import type { Business, BusinessPage, FaqItem, PageStyle, PortfolioPhoto, ServeMode, ServiceItem, TeamMember } from "@/lib/types";
@@ -467,12 +470,17 @@ function ServicesCard({ b, bookingsOn }: { b: Business; bookingsOn: boolean }) {
           bookingsOn={bookingsOn}
           work={b.portfolio}
           onClose={() => setEditing(null)}
-          onSave={async (item) => {
+          onSave={async (item, last) => {
             const at = list.findIndex((y) => y.id === item.id);
             const next = at >= 0 ? list.map((y) => (y.id === item.id ? item : y)) : [...list, item];
             const error = await save(next, at >= 0 ? at : next.length - 1);
             if (error) return error;
             setList(next);
+            // The last price is kept apart from the page: it's the owner's only.
+            if (last) {
+              const r = await saveLastPricesAction([{ service: item.name, was: editing.item.name || undefined, prices: last }]);
+              if (!r.ok) return r.error;
+            }
             setEditing(null);
             setSaid(`${item.name.trim()} saved${item.group?.trim() ? ` in ${item.group.trim()}` : ""}. It's live on your page.`);
             setFlash(item.id!);
@@ -510,13 +518,30 @@ function ServiceSheet({
   groups: string[];
   bookingsOn: boolean;
   onClose: () => void;
-  onSave: (item: ServiceItem) => Promise<string | null>;
+  /** last: the last prices to save; undefined leaves them. */
+  onSave: (item: ServiceItem, last?: { option?: string; naira: number }[]) => Promise<string | null>;
   onRemove: () => Promise<string | null>;
 }) {
   const [x, setX] = useState<ServiceItem>(initial);
   const [error, setError] = useState("");
   const [removing, setRemoving] = useState(false);
   const [pending, start] = useTransition();
+  // Their last prices for this service: null until they've loaded, so a quick Save never clears them.
+  const [last, setLast] = useState<LastTyped | null>(isNew ? {} : null);
+  useEffect(() => {
+    if (isNew) return;
+    let gone = false;
+    lastPricesAction()
+      .then((all) => {
+        if (gone) return;
+        const mine = all.filter((l) => l.service.toLowerCase() === initial.name.trim().toLowerCase());
+        setLast(Object.fromEntries(offerPrices(initial).map((p) => [p.option ?? "", mine.find((l) => (l.option ?? "").toLowerCase() === (p.option ?? "").toLowerCase())?.kobo]).filter(([, k]) => k).map(([o, k]) => [o, Number(k) / 100])));
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [isNew, initial]);
   const nameRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -535,7 +560,9 @@ function ServiceSheet({
       const item = { ...x, name: x.name.trim(), group: x.group?.trim() || undefined };
       const problem = validateServices([item])["service-0"];
       if (problem) return setError(problem);
-      const e = await onSave(item);
+      const lp = last && lastToSave(item, last);
+      if (lp?.error) return setError(lp.error);
+      const e = await onSave(item, lp ? lp.prices : undefined);
       if (e) setError(e);
     });
   const remove = () =>
@@ -620,6 +647,7 @@ function ServiceSheet({
           )}
         </div>
         )}
+        {last && <LastPriceField service={x} value={last} onChange={(v) => (setError(""), setLast(v))} />}
         {!x.quote && x.priceKind !== "ask" && <UnitFields x={x} patch={patch} />}
         <GroupField id={`group-${x.id}`} value={x.group ?? ""} groups={groups} onChange={(v) => patch({ group: v })} />
         <Field label="How long it takes (optional)">

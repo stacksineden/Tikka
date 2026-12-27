@@ -17,6 +17,7 @@ import { PhotoStage, type StageCollection, type StagePhoto } from "./PhotoStage"
 import { blurBox } from "@/lib/blur";
 import { hasPlus } from "@/lib/plus";
 import { SeasonScene } from "@/components/business/Season";
+import { BudgetAsk } from "@/components/business/BudgetAsk";
 
 // The Photography style of the free business page (PRD A5; prototype in
 // design/page-styles/photography.html). The same content and the same booking as the beauty page;
@@ -45,6 +46,8 @@ export interface PhotoPageProps {
   deposits: Record<string, number>;
   /** Prepaid packages to buy, drawn under the services (PagePackages). */
   packages?: React.ReactNode;
+  /** Services that take a client's budget (lib/price-offers.ts). */
+  budget?: string[];
   /** A style the owner is trying on (?preview=): collection links keep it. */
   preview?: PageStyle;
 }
@@ -92,7 +95,7 @@ function Heading({ n, label, children, id }: { n: number; label: string; childre
   );
 }
 
-export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, sheet, serviceLinks, deposits, fromCard = false, packages, preview }: PhotoPageProps) {
+export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, sheet, serviceLinks, deposits, fromCard = false, packages, budget, preview }: PhotoPageProps) {
   const page = b.page ?? {};
   const work = portfolioView(b);
   const sets = work.collections.find((c) => SETS_NAME.test(c.name));
@@ -454,6 +457,7 @@ export function PhotoPage({ b, live, next, reviews, sections, book, bookProps, s
                         ) : null}
                       </p>
                     )}
+                    {budget?.includes(s.name) && <BudgetAsk service={s.name} className="col-span-full justify-self-start" />}
                     {link && (
                       <div className="go">
                         <a

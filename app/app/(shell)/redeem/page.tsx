@@ -6,6 +6,7 @@ import { RedeemScreen } from "@/components/redeem/RedeemScreen";
 import { BookingsBoard } from "@/components/bookings/BookingsBoard";
 import { todayKey,watInstant } from "@/lib/bookings";
 import { getBookings,getBookingSetup,getMyBookingPerson,getMyTimeOff } from "@/lib/bookings-data";
+import { getLooks } from "@/lib/looks-data";
 import { StaffDay } from "@/components/bookings/StaffDay";
 import { StayFresh } from "@/components/payments/StayFresh";
 import { StaffAlertsCard } from "@/components/alerts/LeadAlerts";
@@ -40,7 +41,7 @@ async function Redeem({ searchParams }: { searchParams: Promise<{ c?: string }> 
       <>
         {scanned && counter}
         <Suspense fallback={<LoadingGrid tiles={0} className="mx-auto max-w-md px-4 pt-4" />}>
-          <MyDay user={user} name={me} businessName={b.name} />
+          <MyDay user={user} name={me} businessName={b.name} businessId={b.id} />
         </Suspense>
         {!scanned && counter}
       </>
@@ -53,7 +54,7 @@ async function Redeem({ searchParams }: { searchParams: Promise<{ c?: string }> 
           does that on Today, so they don't get the list twice. */}
       {user.role !== "owner" && (
         <Suspense>
-          <TodayAtCounter user={user} businessName={b.name} />
+          <TodayAtCounter user={user} businessName={b.name} businessId={b.id} />
         </Suspense>
       )}
     </>
@@ -61,10 +62,10 @@ async function Redeem({ searchParams }: { searchParams: Promise<{ c?: string }> 
 }
 
 /** Staff on the owner's list: their own bookings today and the next 7 days, alerts on this phone, and their days off (docs/STAFF_CALENDARS.md). */
-async function MyDay({ user, name, businessName }: { user: NonNullable<Awaited<ReturnType<typeof getSessionUser>>>; name: string; businessName: string }) {
+async function MyDay({ user, name, businessName, businessId }: { businessId: string; user: NonNullable<Awaited<ReturnType<typeof getSessionUser>>>; name: string; businessName: string }) {
   await connection();
   const day = todayKey(new Date());
-  const [setup, off, list] = await Promise.all([getBookingSetup(user), getMyTimeOff(user), getBookings(user, new Date(watInstant(day, 0)), new Date(watInstant(day, 8 * 24 * 60)))]);
+  const [looks, setup, off, list] = await Promise.all([getLooks(businessId), getBookingSetup(user), getMyTimeOff(user), getBookings(user, new Date(watInstant(day, 0)), new Date(watInstant(day, 8 * 24 * 60)))]);
   const all = list.filter((x) => x.status !== "cancelled").map((x) => ({ ...x, phone: undefined }));
   const today = all.filter((x) => todayKey(new Date(x.startsAt)) === day);
   return (
@@ -72,14 +73,14 @@ async function MyDay({ user, name, businessName }: { user: NonNullable<Awaited<R
       <StayFresh waiting={false} slow={60_000} />
       <h1 className="text-heading">Hi {name}</h1>
       {isDbId(user.id) && pushConfigured() && <StaffAlertsCard vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!} />}
-      {setup?.setUp && <StaffDay bookings={all.filter((x) => x.mine || today.includes(x))} todayIds={today.map((x) => x.id)} base={{ capacity: setup.capacity, noticeMinutes: setup.noticeMinutes, aheadDays: setup.aheadDays }} businessName={businessName} />}
+      {setup?.setUp && <StaffDay bookings={all.filter((x) => x.mine || today.includes(x))} todayIds={today.map((x) => x.id)} base={{ capacity: setup.capacity, noticeMinutes: setup.noticeMinutes, aheadDays: setup.aheadDays }} businessName={businessName} looks={looks} />}
       <TimeOffCard off={off} />
     </div>
   );
 }
 
 /** Today's bookings at the counter (docs/BOOKINGS.md journey 10): Arrived and No-show, never numbers. */
-async function TodayAtCounter({ user, businessName }: { user: NonNullable<Awaited<ReturnType<typeof getSessionUser>>>; businessName: string }) {
+async function TodayAtCounter({ user, businessName, businessId }: { businessId: string; user: NonNullable<Awaited<ReturnType<typeof getSessionUser>>>; businessName: string }) {
   const setup = await getBookingSetup(user);
   if (!setup?.setUp) return null;
   await connection();
@@ -95,6 +96,7 @@ async function TodayAtCounter({ user, businessName }: { user: NonNullable<Awaite
         services={[]}
         base={{ capacity: setup.capacity, noticeMinutes: setup.noticeMinutes, aheadDays: setup.aheadDays }}
         businessName={businessName}
+        looks={await getLooks(businessId)}
         staff
         todayOnly
       />

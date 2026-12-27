@@ -377,3 +377,11 @@ export async function waitForStream(
   }
   throw new Error("That video is taking too long. Try again, or try a shorter clip.");
 }
+
+/** A client's picture of the look they want (often a small screenshot, so any size): up to 1200px. */
+export async function prepareLook(file: File): Promise<string> {
+  if (file.type && !file.type.startsWith("image/")) throw new Error("Choose a photo.");
+  const img = await loadImage(file);
+  const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+  return toWebp(img, img.naturalWidth, img.naturalHeight, 0, 0, Math.round(img.naturalWidth * scale), Math.round(img.naturalHeight * scale), 0.8);
+}

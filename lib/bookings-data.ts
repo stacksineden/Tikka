@@ -1,4 +1,5 @@
 import { zoneFee } from "./travel";
+import { atOfferPrice, type FlowOffer } from "./price-offers";
 import { dbBookingPeople, dbMyBookingPerson, dbRemoveBookingPerson, dbSaveBookingPerson, dbSetBookingPerson, dbMyTimeOff, dbAddTimeOff, dbRemoveTimeOff, dbChooseState, dbChoosers, dbPersonChangeTold, dbSetChoose, dbSetPersonServices, type PersonResult } from "./booking-people-db";
 import { clashOf, defaultPerson, doesService, offThen, type CalendarPerson, type Chooser, type TimeOff } from "./staff-calendar";
 import "server-only";
@@ -589,7 +590,7 @@ export async function saveBookingSettings(
  */
 export async function bookTimeV2(
   slug: string,
-  input: { serviceId: string; startsAt: string; choice: BookingChoice; firstName: string; phone: string; address?: string; area?: string; answers?: string; tikka?: string; covered?: boolean; personId?: string },
+  input: { serviceId: string; startsAt: string; choice: BookingChoice; firstName: string; phone: string; address?: string; area?: string; answers?: string; tikka?: string; covered?: boolean; personId?: string; offer?: Pick<FlowOffer, "naira" | "option"> },
 ): Promise<BookResult> {
   const found = await getBusinessBySlug(slug);
   if (!found || isDbId(found.ownerId) || !found.business.trades?.length) return { kind: "not_found" };
@@ -613,7 +614,7 @@ export async function bookTimeV2(
   const zone = home ? (input.choice.zone ?? "city") : undefined;
   const travel = home ? zoneFee(business, zone!) : 0;
   if (travel === null) return { kind: "not_found" };
-  const price = priceBooking(svc, { ...input.choice, home, zone }, travel, tikka || input.covered ? undefined : d.setup.deposit);
+  const price = priceBooking(input.offer ? atOfferPrice(svc, input.offer) : svc, { ...input.choice, home, zone }, travel, tikka || input.covered ? undefined : d.setup.deposit);
   // Missed bookings here before (no-show protection): the whole price now, counted towards the bill.
   const full = !tikka && !input.covered && price.totalNaira >= 1000 && demoPaysInFullFor(d, who.phone);
   if (full) Object.assign(price, { depositNaira: price.totalNaira, restNaira: 0 });
@@ -647,7 +648,7 @@ export async function bookTimeV2(
     priceKobo: price.totalNaira * 100, priceKind: "fixed", depositPaidKobo: price.depositNaira ? price.depositNaira * 100 : undefined, depositCounts: full || (d.setup.deposit?.counts ?? true),
     homeArea: home ? [input.address?.trim(), input.area?.trim()].filter(Boolean).join(", ").slice(0, 120) || business.city : undefined,
     personId: input.personId, askedId: input.personId,
-    detail: [price.detail, input.answers?.trim()].filter(Boolean).join(" · ").slice(0, 200) || undefined,
+    detail: [[price.detail, input.offer && "agreed price"].filter(Boolean).join(", "), input.answers?.trim()].filter(Boolean).join(" · ").slice(0, 200) || undefined,
   };
   demoAdd(d, b);
   return { kind: "booked", token: b.viewToken!, code: b.code, id: b.id };

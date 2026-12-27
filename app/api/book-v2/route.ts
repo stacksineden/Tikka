@@ -1,3 +1,5 @@
+import { attachLook, isLookKey } from "@/lib/looks-data";
+import { demoOfferBooked, flowOffer, isOfferToken, openOffer } from "@/lib/price-offers-data";
 import { cleanZone } from "@/lib/travel";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
@@ -55,10 +57,14 @@ export async function POST(request: Request) {
     tikka?: string;
     /** Booking from their package link: name and number come from the package. */
     package?: string;
+    /** A price the owner agreed with them (lib/price-offers.ts): the server looks the price up. */
+    offer?: string;
     /** Booked from Tikka's listing page (/book/[slug]). */
     via?: string;
     /** A friend's loyalty card link ("Bring a friend"): their card token. */
     ref?: string;
+    /** The key of the picture of the look they sent (/api/look). */
+    look?: unknown;
     /** Who they want (docs/STAFF_CALENDARS.md); absent: anyone. */
     person?: string;
   } | null;
@@ -78,12 +84,18 @@ export async function POST(request: Request) {
     if (pack.free < 1) return fail("package_booked");
     if (watParts(new Date(body.startsAt)).day > pack.lastDay) return fail("package_ended");
   }
-  const name = tikka ? "" : pack ? pack.name : firstName(String(body.name ?? ""));
+  const offerToken = !tikka && !pack && isOfferToken(body.offer) ? body.offer : null;
+  const opened = offerToken ? await openOffer(offerToken, found.ownerId, found.business) : null;
+  const offer = opened && offerToken ? flowOffer(offerToken, opened, found.business) : null;
+  if (body.offer && !tikka && !pack && offer?.serviceId !== body.serviceId) return fail("offer_ended");
+  // The owner answered a known person: her name and number come from the offer, never the browser.
+  const known = offer && opened?.phone && opened.name ? { name: opened.name, phone: opened.phone } : null;
+  const name = tikka ? "" : pack ? pack.name : known ? known.name : firstName(String(body.name ?? ""));
   if (!tikka && !name) return fail("bad_name", 400);
-  const phone = tikka ? "" : pack ? pack.phone : (typedPhone(String(body.phone ?? "")) ?? "");
+  const phone = tikka ? "" : pack ? pack.phone : known ? known.phone : (typedPhone(String(body.phone ?? "")) ?? "");
   if (!tikka && !phone) return fail("bad_phone", 400);
   const nums = (a: unknown) => (Array.isArray(a) ? a.filter((n) => Number.isInteger(n) && n >= 0 && n < 50).slice(0, 20) : undefined);
-  const choice = { option: Number.isInteger(body.option) ? body.option : undefined, people: nums(body.people), extras: nums(body.extras), home: !!body.home, zone: body.home ? cleanZone(body.zone) : undefined, qty: Number.isInteger(body.qty) && (body.qty as number) > 0 && (body.qty as number) <= 50 ? body.qty : undefined };
+  const choice = { option: Number.isInteger(body.option) ? body.option : undefined, people: nums(body.people), extras: nums(body.extras), home: !!body.home, zone: body.home ? cleanZone(body.zone) : undefined, qty: Number.isInteger(body.qty) && (body.qty as number) > 0 && (body.qty as number) <= 50 ? body.qty : undefined, ...(offer ? { offer: offer.token } : {}) };
   const startsAt = new Date(body.startsAt).toISOString();
   const address = typeof body.address === "string" ? body.address.slice(0, 120) : undefined;
   const area = typeof body.area === "string" ? body.area.slice(0, 60) : undefined;
@@ -93,10 +105,13 @@ export async function POST(request: Request) {
   if (real && personId && !isDbId(personId)) return fail("no_person", 400);
 
   const ref = !tikka && typeof body.ref === "string" && /^[\w-]{8,40}$/.test(body.ref) ? body.ref : undefined;
+  const look = isLookKey(body.look) ? body.look : null;
   if (!real) {
     const covered = !tikka && (await demoPackageCover(found.ownerId, found.business, phone, service.name, startsAt)) !== null;
-    const r = await bookTimeV2(body.slug, { serviceId: body.serviceId, startsAt, choice, firstName: name, phone, address, area, answers, tikka, covered, personId });
+    const r = await bookTimeV2(body.slug, { serviceId: body.serviceId, startsAt, choice, firstName: name, phone, address, area, answers, tikka, covered, personId, offer: offer ?? undefined });
+    if (offerToken && r.kind === "booked" && "token" in r && r.token) demoOfferBooked(found.ownerId, offerToken, r.token);
     if (r.kind === "booked" && ref) await recordReferral(ref, { phone, name });
+    if (look && r.kind === "booked" && "token" in r && r.token) await attachLook(r.token, look);
     if ((r.kind === "booked" || r.kind === "already") && "token" in r) return NextResponse.json({ ok: true, token: r.token, already: r.kind === "already" }, { headers: noStore });
     return fail(r.kind);
   }
@@ -133,6 +148,11 @@ export async function POST(request: Request) {
       personId,
       email: typeof body.email === "string" ? body.email.trim().slice(0, 120) : null,
     });
+  }
+  // The picture of the look goes on the booking, after the response: it never slows it.
+  if (look && "token" in r && r.token && (r.kind === "booked" || r.kind === "pay")) {
+    const token = r.token;
+    after(() => attachLook(token, look));
   }
   // Booked from Tikka's listing page: note that Tikka found it, after the response (never blocks).
   const bookedId = "id" in r ? r.id : undefined;

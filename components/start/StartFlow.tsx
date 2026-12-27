@@ -48,6 +48,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } fro
 import { addPhoto, savePortfolio } from "@/app/app/actions";
 import { MIN_DEPOSIT_PERCENT, PercentInput } from "@/components/today/Sheet";
 import { checkReferralCodeAction, saveStartGroups, saveStartHours, saveStartMoney, saveStartPage, type StartPage } from "@/app/app/start/actions";
+import { saveLastPricesAction } from "@/app/app/price-offer-actions";
+import { lastToSave } from "@/components/page/LastPriceField";
 import { groupIdeas, groupNameProblem, MAX_GROUPS } from "@/lib/work-groups";
 import { prepareLogo, preparePortfolio, uploadMedia, uploadPhoto } from "@/lib/media-client";
 import { PagePreview } from "./PagePreview";
@@ -445,6 +447,11 @@ function StartFlowScreens({
     start(async () => {
       const r = await saveStartPage(pageInput());
       if (!r.ok) return setProblem(r.error);
+      const last = services.filter((s) => s.on && s.last).map((s) => ({ service: s.item.name, prices: lastToSave(s.item, s.last!).prices }));
+      if (last.length) {
+        const l = await saveLastPricesAction(last);
+        if (!l.ok) return setProblem(l.error);
+      }
       setSlug(r.slug);
       go(then);
     });
