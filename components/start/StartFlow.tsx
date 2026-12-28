@@ -48,8 +48,10 @@ import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } fro
 import { addPhoto, savePortfolio } from "@/app/app/actions";
 import { MIN_DEPOSIT_PERCENT, PercentInput } from "@/components/today/Sheet";
 import { checkReferralCodeAction, saveStartGroups, saveStartHours, saveStartMoney, saveStartPage, type StartPage } from "@/app/app/start/actions";
-import { saveLastPricesAction } from "@/app/app/price-offer-actions";
+import { saveLastPricesAction, setBudgetsAction } from "@/app/app/price-offer-actions";
 import { lastToSave } from "@/components/page/LastPriceField";
+import { BudgetQuestion } from "@/components/price-offers/BudgetQuestion";
+import { offerPrices } from "@/lib/price-offers";
 import { groupIdeas, groupNameProblem, MAX_GROUPS } from "@/lib/work-groups";
 import { prepareLogo, preparePortfolio, uploadMedia, uploadPhoto } from "@/lib/media-client";
 import { PagePreview } from "./PagePreview";
@@ -170,6 +172,8 @@ interface SetupDraft {
   travelZones?: TravelZones;
   services: PresetService[];
   extras: PresetExtra[];
+  /** Clients can tell them their budget: null until they answer. */
+  budgets?: boolean | null;
   seededFor: string;
   hours: OpeningHours;
   capacity: number;
@@ -297,6 +301,7 @@ function StartFlowScreens({
   // The usual services for their trades, priced for their state: ideas in the Add a service sheet.
   const ideas = useMemo(() => (trades.length ? presetServices(trades, state).services : []), [trades, state]);
   const [extras, setExtras] = useState<PresetExtra[]>(p?.extras ?? []);
+  const [budgets, setBudgets] = useState<boolean | null>(p?.budgets ?? null);
   const [seededFor, setSeededFor] = useState(p?.seededFor ?? "");
   const [photos, setPhotos] = useState<PortfolioPhoto[]>(r?.photos ?? []);
   // Group your work (19 Dec 2026): each group becomes a collection; photos are tapped into the open one.
@@ -385,6 +390,7 @@ function StartFlowScreens({
       travelZones: zones,
       services,
       extras,
+      budgets,
       seededFor,
       hours,
       capacity,
@@ -402,7 +408,7 @@ function StartFlowScreens({
     } catch {
       // Private browsing or a full store: setup still works, it just won't remember.
     }
-  }, [draftKey, finished, step, trades, name, whatsapp, socials, refCode, refName, brandColor, logoUrl, hasLogo, colorText, tagline, state, city, area, workPlace, travelFee, reach, zones, services, extras, seededFor, hours, capacity, manyAtOnce, depositMode, depositPercent, depositFixed, counts, eventPercent, rules, payHow]);
+  }, [draftKey, finished, step, trades, name, whatsapp, socials, refCode, refName, brandColor, logoUrl, hasLogo, colorText, tagline, state, city, area, workPlace, travelFee, reach, zones, services, extras, budgets, seededFor, hours, capacity, manyAtOnce, depositMode, depositPercent, depositFixed, counts, eventPercent, rules, payHow]);
   const forgetDraft = () => {
     try {
       if (draftKey) localStorage.removeItem(draftKey);
@@ -447,7 +453,11 @@ function StartFlowScreens({
     start(async () => {
       const r = await saveStartPage(pageInput());
       if (!r.ok) return setProblem(r.error);
-      const last = services.filter((s) => s.on && s.last).map((s) => ({ service: s.item.name, prices: lastToSave(s.item, s.last!).prices }));
+      if (budgets !== null) {
+        const q = await setBudgetsAction(budgets);
+        if (!q.ok) return setProblem(q.error);
+      }
+      const last = services.filter((s) => budgets && s.on && s.last).map((s) => ({ service: s.item.name, prices: lastToSave(s.item, s.last!).prices }));
       if (last.length) {
         const l = await saveLastPricesAction(last);
         if (!l.ok) return setProblem(l.error);
@@ -1142,7 +1152,16 @@ function StartFlowScreens({
         {step === "services" && (
           <>
             <Title title="Your services" lead="What do you offer, and what does it cost? Add them one at a time. Clients book these on your page." />
-            <ServicesEditor services={services} onChange={setServices} work={photos} ideas={ideas} groupIdeas={trades.map((t) => TRADES.find((x) => x.id === t)?.name ?? "").filter(Boolean)} />
+            <ServicesEditor budgets={budgets === true} services={services} onChange={setServices} work={photos} ideas={ideas} groupIdeas={trades.map((t) => TRADES.find((x) => x.id === t)?.name ?? "").filter(Boolean)} />
+            {services.some((s) => s.on && offerPrices(s.item).length > 0) && (
+              <BudgetQuestion value={budgets} onPick={setBudgets}>
+                {budgets !== null && (
+                  <p role="status" className="text-caption text-ink-muted">
+                    {budgets ? "Tap a service to add the lowest you'd take. Only you see it, and you can skip this." : "Clients only see your prices. You can change this any time."}
+                  </p>
+                )}
+              </BudgetQuestion>
+            )}
             {services.length > 0 && extras.length > 0 && (
               <details className="rounded-card border border-line bg-surface-raised">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-4">

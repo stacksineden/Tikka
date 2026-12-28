@@ -526,14 +526,15 @@ function ServiceSheet({
   const [error, setError] = useState("");
   const [removing, setRemoving] = useState(false);
   const [pending, start] = useTransition();
-  // Their last prices for this service: null until they've loaded, so a quick Save never clears them.
-  const [last, setLast] = useState<LastTyped | null>(isNew ? {} : null);
+  // Their last prices for this service: null until they've loaded, so a quick Save never clears them, and
+  // for good when clients can't tell them a budget (Price offers).
+  const [last, setLast] = useState<LastTyped | null>(null);
   useEffect(() => {
-    if (isNew) return;
     let gone = false;
     lastPricesAction()
       .then((all) => {
-        if (gone) return;
+        if (gone || !all) return;
+        if (isNew) return setLast({});
         const mine = all.filter((l) => l.service.toLowerCase() === initial.name.trim().toLowerCase());
         setLast(Object.fromEntries(offerPrices(initial).map((p) => [p.option ?? "", mine.find((l) => (l.option ?? "").toLowerCase() === (p.option ?? "").toLowerCase())?.kobo]).filter(([, k]) => k).map(([o, k]) => [o, Number(k) / 100])));
       })

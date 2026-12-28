@@ -206,7 +206,7 @@ async function BusinessPage({ params, searchParams }: { params: PageProps<"/[slu
   const opened = offerToken ? await openOffer(offerToken, found.ownerId, b).catch(() => null) : null;
   if (opened?.booking) redirect(`/bk/${opened.booking}`);
   const offer = opened && offerToken ? flowOffer(offerToken, opened, b) : null;
-  // "Working with a budget?" under the price, on every business's page.
+  // "Working with a budget?" under the price, once the owner said yes to budgets.
   const newSheet = calendar && (!!b.trades?.length || isDbId(found.ownerId));
   const budget = newSheet && !tikka && !pack ? await budgetServices(found.ownerId, b).catch(() => []) : [];
   // Prepaid packages to buy (Tikka Plus), under the services in every style.

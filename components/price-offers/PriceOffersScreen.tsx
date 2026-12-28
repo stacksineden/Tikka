@@ -6,7 +6,8 @@
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { answerPriceOfferAction, saveLastPricesAction } from "@/app/app/price-offer-actions";
+import { answerPriceOfferAction, saveLastPricesAction, setBudgetsAction } from "@/app/app/price-offer-actions";
+import { BudgetQuestion } from "./BudgetQuestion";
 import { LastPriceInput } from "@/components/page/LastPriceField";
 import { NairaInput, Sheet } from "@/components/today/Sheet";
 import { naira } from "@/lib/format";
@@ -42,6 +43,14 @@ export function PriceOffersScreen({ business, slug, book, today, services }: { b
       router.refresh();
     });
   }
+  const choose = (on: boolean) =>
+    start(async () => {
+      setError("");
+      const r = await setBudgetsAction(on);
+      if (!r.ok) return setError(r.error);
+      setSaid(on ? "Saved. Clients can now tell you their budget." : "Saved. Clients only see your prices.");
+      router.refresh();
+    });
   const last = (o: PriceOffer) => lastPriceOf(book.last, o.service, o.option);
 
   return (
@@ -60,7 +69,20 @@ export function PriceOffersScreen({ business, slug, book, today, services }: { b
         {said}
       </p>
 
-      {waiting.length === 0 && <p className="rounded-card border border-line bg-surface-raised p-4 text-body text-ink-muted">Nobody is waiting for your answer.</p>}
+      {book.on === null && <BudgetQuestion value={null} pending={pending} onPick={choose} />}
+      {book.on === false && (
+        <section className="rounded-card border border-line bg-surface-raised grid gap-3 p-4">
+          <div>
+            <h2 className="text-title text-[17px]">Your prices are fixed</h2>
+            <p className="text-body mt-1 text-ink-muted">Clients can&apos;t send you a budget.</p>
+          </div>
+          <button type="button" className="btn btn-secondary min-h-12" disabled={pending} onClick={() => choose(true)}>
+            Let clients tell me their budget
+          </button>
+        </section>
+      )}
+
+      {book.on && waiting.length === 0 && <p className="rounded-card border border-line bg-surface-raised p-4 text-body text-ink-muted">Nobody is waiting for your answer.</p>}
       {waiting.map((o) => (
         <section key={o.id} aria-label={`${o.name}'s budget`} className="rounded-card border border-line bg-surface-raised grid gap-3 p-4">
           <div>
@@ -135,7 +157,14 @@ export function PriceOffersScreen({ business, slug, book, today, services }: { b
         </section>
       )}
 
-      <LastPrices services={services} last={book.last} />
+      {book.on && (
+        <>
+          <LastPrices services={services} last={book.last} />
+          <button type="button" className="min-h-11 justify-self-start text-body font-semibold text-ink-muted underline underline-offset-4" disabled={pending} onClick={() => choose(false)}>
+            Stop taking budgets
+          </button>
+        </>
+      )}
 
       {other && (
         <Sheet title={`Your price for ${other.name}`} onClose={() => setOther(null)}>

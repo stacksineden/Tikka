@@ -1,7 +1,7 @@
 import "server-only";
 
 // Price offers' data (lib/price-offers.ts has the rules). Real businesses: offer_price(), send_price_offer()
-// and price_offer() are server only; the owner's own go through my_price_offers(), set_last_prices()
+// and price_offer() are server only; the owner's own go through my_price_offers(), set_budgets(), set_last_prices()
 // and answer_price_offer(). The demo keeps them in memory.
 
 import { randomBytes } from "node:crypto";
@@ -20,26 +20,27 @@ type Owner = Pick<SessionUser, "id" | "role">;
 type Row = Record<string, unknown>;
 type DemoOffer = Omit<PriceOffer, "status"> & { status: PriceOffer["status"] | "new"; visitor: string; bookingToken?: string };
 interface DemoBook {
+  on: boolean | null;
   last: LastPrice[];
   offers: DemoOffer[];
 }
 const demo: Map<string, DemoBook> = ((globalThis as { __tikkaPriceOffers?: Map<string, DemoBook> }).__tikkaPriceOffers ??= new Map());
 const demoOf = (owner: string) => {
-  const d = demo.get(owner) ?? { last: [], offers: [] };
+  const d = demo.get(owner) ?? { on: null, last: [], offers: [] };
   demo.set(owner, d);
   return d;
 };
-const EMPTY: PriceOfferBook = { last: [], offers: [] };
+const EMPTY: PriceOfferBook = { on: false, last: [], offers: [] };
 const text = (v: unknown) => (v ? String(v) : undefined);
 export const isOfferToken = (t: unknown): t is string => typeof t === "string" && /^[a-f0-9]{16,40}$/.test(t);
 
 /* ------------------------------------------------------------ the client */
 
-/** The services that show "Working with a budget?" on the page: every business, no switch. */
+/** The services that show "Working with a budget?" on the page, once the owner said yes to budgets. */
 export async function budgetServices(ownerId: string, b: Business): Promise<string[]> {
   const able = b.services.filter((s) => takesBudget(s) && bookableOnline(s)).map((s) => s.name);
   if (!able.length) return [];
-  if (!isDbId(ownerId)) return demoAllowed ? able : [];
+  if (!isDbId(ownerId)) return demoAllowed && demo.get(ownerId)?.on ? able : [];
   const { data } = await adminClient().rpc("price_offers_open", { p_business: b.id });
   return data === true ? able : [];
 }
@@ -61,7 +62,7 @@ export async function offerPrice(slug: string, service: string, option: string |
   const svc = found.business.services.find((s) => s.name === service);
   const d = demoOf(found.ownerId);
   const list = svc && offerPrices(svc).find((p) => (p.option ?? "") === (option ?? ""));
-  if (!demoAllowed || !svc || !list) return { kind: "not_found" };
+  if (!demoAllowed || !d.on || !svc || !list) return { kind: "not_found" };
   const listKobo = list.naira * 100;
   const last = lastPriceOf(d.last, service, list.option);
   const v = verdict(kobo, listKobo, last);
@@ -153,13 +154,14 @@ export async function getPriceOffers(user: Owner, b: Pick<Business, "id">): Prom
       if (o.status === "new" || (!o.phone && !k)) continue;
       offers.push({ id: o.id, token: o.token, service: o.service, option: o.option, listKobo: o.listKobo, askedKobo: o.askedKobo, agreedKobo: o.agreedKobo, auto: o.auto, status: o.status, until: o.until, day: o.day, createdAt: o.createdAt, name: k?.firstName ?? o.name, phone: k?.phone ?? o.phone, bookingId: k?.id, startsAt: k?.startsAt });
     }
-    return { last: d.last, offers };
+    return { on: d.on, last: d.last, offers };
   }
   const sb = await createClient();
   const { data, error } = await sb.rpc("my_price_offers", { p_business: b.id });
   if (error || !data) return EMPTY;
-  const r = data as { last: Row[]; offers: Row[] };
+  const r = data as { on: boolean | null; last: Row[]; offers: Row[] };
   return {
+    on: r.on ?? null,
     last: r.last.map((x) => ({ service: String(x.service), option: text(x.option), kobo: Number(x.kobo) })),
     offers: r.offers.map((o) => ({
       id: String(o.id), token: String(o.token), service: String(o.service), option: text(o.option), listKobo: Number(o.list_kobo), askedKobo: Number(o.asked_kobo),
@@ -167,6 +169,16 @@ export async function getPriceOffers(user: Owner, b: Pick<Business, "id">): Prom
       name: text(o.name), phone: text(o.phone), createdAt: String(o.created_at), bookingId: text(o.booking_id), startsAt: text(o.starts_at),
     })),
   };
+}
+
+/** The owner's answer to "Do you want clients to tell you their budget?". */
+export async function setBudgets(user: Owner, b: Pick<Business, "id">, on: boolean): Promise<boolean> {
+  if (user.role !== "owner") return false;
+  if (!isDbId(b.id)) {
+    demoOf(user.id).on = on;
+    return true;
+  }
+  return !(await (await createClient()).rpc("set_budgets", { p_business: b.id, p_on: on })).error;
 }
 
 /** One service's last prices (none clears them). `was`: its name before, when it was renamed. */

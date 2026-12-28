@@ -112,7 +112,10 @@
 .sf-group + .sf-group { margin-top: 48px; }
 .sf-group-h { font-family: var(--serif); font-weight: 450; font-size: 28px; letter-spacing: -.02em; margin-bottom: 18px; }
 .sf-cards { display: grid; gap: 14px; }
-.sf-svc { display: flex; flex-direction: column; height: 100%; padding: 10px 10px 18px; border-radius: var(--r); background: var(--card); box-shadow: var(--shadow); transition: transform .6s var(--ease), box-shadow .6s var(--ease); }
+/* The card fills its place, with the budget button under it, never behind the next card. */
+.sf-cards > li { display: flex; flex-direction: column; }
+.sf-cards > li > [data-budget] { margin-bottom: 10px !important; }
+.sf-svc { display: flex; flex-direction: column; flex: 1 0 auto; padding: 10px 10px 18px; border-radius: var(--r); background: var(--card); box-shadow: var(--shadow); transition: transform .6s var(--ease), box-shadow .6s var(--ease); }
 a.sf-svc:hover { transform: translateY(-6px); box-shadow: var(--shadow-up); }
 .sf-svc-img { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 5 / 4; border-radius: 20px; background: var(--tint2); }
 .sf-svc-img img { position: absolute; inset: 0; transition: transform 1.2s var(--ease), filter .3s; }
