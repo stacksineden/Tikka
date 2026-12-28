@@ -65,9 +65,9 @@ const STRUGGLES: { say: string; fix: string; plus?: true }[] = [
   { say: "She booked and didn't come", fix: "She pays a deposit first. If she doesn't come, you keep it." },
   { say: "“I've sent it”, but nothing came in", fix: "Nothing is booked until you check your bank app and confirm." },
   { say: "“I'll balance you later”", fix: "See everyone who owes you, and remind them on WhatsApp in one tap." },
+  { say: "Her pictures are filling up your phone", fix: "Send all her photos and videos in one link, not one by one on WhatsApp.", plus: true },
   { say: "She came once and never came back", fix: "Know who's due back today, with the message already written.", plus: true },
   { say: "Money comes in, but you can't tell what's left", fix: "See what you made, what you spent and what you kept.", plus: true },
-  { say: "Her pictures are filling up your phone", fix: "Send all her photos and videos in one link, not one by one on WhatsApp.", plus: true },
 ];
 
 export function BizProblem() {
@@ -352,6 +352,7 @@ export function BizFaq({ plusKobo, proKobo = null, quarterKobo = null, transfers
       "If Tikka Plus doesn't bring in or save you \u20a625,000 in your first month, your next month is free. Message us on WhatsApp and we'll look at it with you.",
     ],
     ["What happens if I stop Tikka Plus?", `Nothing on your page breaks. Your photos, collections, page style, bookings and clients all stay. ${LIMITED_OFFERS ? "New limited offers wait for Tikka Plus. " : ""}The loyalty card stops adding stamps (rewards already waiting still work), Today shows your top 3 jobs, \u201cMade with Tikka\u201d comes back, and adding new photos to your page needs Tikka Plus again. The free page comes with 20 photo uploads, once.`],
+    ["Does my space refill every month?", "No. It's the most you can keep at one time: 50 GB on Tikka Plus, 200 GB on Tikka Pro. Your files stay from month to month while your plan is on, and deleting some makes room for more. If you move to a smaller plan, nothing is deleted, but you can't add more until you're back under its space."],
     ["What if I run out of space?", "Nothing stops working. Your bookings, deposits and links you've already sent carry on. To add more files, delete ones your clients have saved or move to a bigger plan."],
     ["What happens to my files if I stop paying?", "They stay for 30 days, and you can still open and save them. We warn you four times before anything is deleted. Renew in those 30 days and everything stays. After that, they're deleted for good."],
     ["Can I move from Tikka Plus to Tikka Pro?", "Yes, any time. Tikka Pro starts straight away, and the Tikka Plus days you've paid for wait until it ends, so you don't lose them."],

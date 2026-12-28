@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Invite a business" };
 const PLUS_GIVES = [
   "Everyone to message, with the words ready",
   "A loyalty card for your regulars, on their WhatsApp",
-  "50 GB for your clients' photos and videos",
+  "Get clients' photos and videos off your phone: 50 GB",
   "60 new photos and videos on your page",
 ];
 

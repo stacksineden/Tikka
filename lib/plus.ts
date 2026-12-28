@@ -62,7 +62,7 @@ export const PLUS_FEATURES: string[] = [
   "Bring a friend rewards",
   ...(PREPAID_VISITS ? ["Prepaid visits"] : []),
   "Booking page insights: see where your visitors come from",
-  "50 GB for your clients\u2019 photos and videos",
+  "Get clients\u2019 photos and videos off your phone: 50 GB",
   "Profit, expenses and business reports",
   ...(TEAM_PAY ? ["Staff pay"] : []),
   ...(YOUR_CIRCLE ? ["Vendor circle: team up on jobs or pass them on"] : []),
@@ -70,7 +70,7 @@ export const PLUS_FEATURES: string[] = [
 
 /** What Tikka Pro adds to Tikka Plus: the same tools, more room. */
 export const PRO_FEATURES: string[] = [
-  "200 GB for your clients\u2019 photos and videos",
+  "Get clients\u2019 photos and videos off your phone: 200 GB",
   "Your whole team, each with their own sign-in",
   "Schedules for everyone who works with you",
   "Your own web address when you pay for 3 months",
