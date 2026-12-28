@@ -18,6 +18,7 @@ describe("sending files", () => {
     expect(daysLeft(d.sentAt, new Date("2027-01-08T08:00:00Z"))).toBe(0);
     expect(deliveryState(d, new Date("2027-01-08T22:59:00Z"))).toBe("ending");
     expect(deliveryState(d, new Date("2027-01-08T23:00:00Z"))).toBe("gone");
+    expect(deliveryState({ ...d, endsAt: "2026-12-27T10:00:00Z" }, new Date("2026-12-27T10:00:01Z"))).toBe("gone");
     expect(deliveryState({ ...d, deletedAt: d.sentAt }, new Date(d.sentAt))).toBe("gone");
   });
   it("only takes photos and videos", () => {
@@ -34,8 +35,8 @@ describe("sending files", () => {
     expect(left).toBe(1);
   });
   it("tells the client the last day, link last", () => {
-    expect(deliveryMessage(d, "Imole Studio", "L")).toBe("Hi Bimpe, it's Imole Studio. Your photos and video are ready! Please save them to your phone now. The link only works until Friday 8 January, then the files are deleted. L");
-    expect(changedMessage(d, "Imole Studio", "L")).toBe("Hi Bimpe, it's Imole Studio. I've updated your link. Please open it again and save your photos and video to your phone now. It only works until Friday 8 January, then the files are deleted. L");
+    expect(deliveryMessage(d, "Imole Studio", "L")).toBe("Hi Bimpe, it's Imole Studio. Your photos and video are ready! Please save them to your phone now. The link only works until Friday 8 January. L");
+    expect(changedMessage(d, "Imole Studio", "L")).toBe("Hi Bimpe, it's Imole Studio. I've updated your link. Please open it again and save your photos and video to your phone now. It only works until Friday 8 January. L");
     expect(endingMessage({ ...d, files: [f("video")] }, "Imole Studio", "L")).toContain("lose it. L");
   });
 });

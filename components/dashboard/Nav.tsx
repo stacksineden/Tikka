@@ -66,6 +66,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: "Your page and team",
     items: [
       { href: "/app/page", label: "Your page", Icon: Globe },
+      { href: "/app/gallery", label: "Gallery", Icon: Images },
       { href: "/app/bookings?edit=1", label: "Booking settings", Icon: CalendarCog },
       { href: "/app/settings/team", label: "Team", Icon: UsersRound },
       ...(YOUR_CIRCLE ? [{ href: "/app/circle", label: "Your circle", Icon: Handshake, less: true as const }] : []),

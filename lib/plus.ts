@@ -119,8 +119,9 @@ export const PLUS_COMPARE: { title: string; rows: PlanRow[] }[] = [
     title: "Your work",
     rows: [
       row(["Photos and videos on your page", "20", "60 new a month"]),
-      row(["Send photos and videos to clients", false, true]),
+      row(["Gallery for clients\u2019 photos and videos", false, true]),
       row(["Space for clients\u2019 files", false, "50 GB", "200 GB"]),
+      row(["If your plan ends, files are kept for", false, "30 days"]),
     ],
   },
   {

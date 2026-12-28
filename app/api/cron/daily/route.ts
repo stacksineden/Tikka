@@ -12,6 +12,7 @@ import { sendFilesEnding, sendVisitDigests } from "@/lib/push";
 import { purgeDeliveries } from "@/lib/client-files-data";
 import { closeUnpaidPackages } from "@/lib/packages-data";
 import { deleteOldLooks } from "@/lib/looks-data";
+import { sendFilesWarnings } from "@/lib/files-warnings-data";
 import { sendPlusReminders } from "@/lib/plus-reminder-data";
 
 // The scheduler (Supabase pg_cron, see the scheduler migration) at 07:00 UTC (8:00 WAT): owner
@@ -39,10 +40,12 @@ export async function GET(request: Request) {
   const packagesClosed = await closeUnpaidPackages().catch(() => -1);
   // Tikka Plus ends in 3 days, or today: a reminder to the owners' phones.
   const plusReminders = await sendPlusReminders();
-  // Files sent to customers: the ones past their last day are deleted, and owners hear about the ones ending soon.
+  // The gallery: a plan that ended warns four times, then (day 30) its files are deleted with everything else
+  // storage should lose. Owners also hear about links ending soon.
+  const filesWarned = await sendFilesWarnings(now);
   const filesDeleted = await purgeDeliveries().catch(() => -1);
   const filesEnding = await sendFilesEnding(now);
   // Pictures clients sent of the look they want: gone 60 days after the visit.
   const looksDeleted = await deleteOldLooks().catch(() => -1);
-  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests, plusReminders, startsPurged, packagesClosed, filesDeleted, filesEnding, looksDeleted });
+  return NextResponse.json({ ok: true, queued, sent, demo, filesRemoved, videosRemoved, referralsRewarded, visitDigests, plusReminders, startsPurged, packagesClosed, filesWarned, filesDeleted, filesEnding, looksDeleted });
 }

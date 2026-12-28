@@ -371,29 +371,26 @@ export function startFrom(d: string, files: { id: string; name: string; kind: Fi
   });
 }
 
-export function removePicked(d: string, key: string, gone = false) {
+export function removePicked(d: string, key: string) {
   const f = get(d).files.find((x) => x.key === key);
   if (!f) return;
   set(d, { files: get(d).files.filter((x) => x.key !== key) });
   stops.get(key)?.forEach((x) => x.abort());
   marks.delete(key);
   if (f.thumb?.startsWith("blob:")) URL.revokeObjectURL(f.thumb);
-  if (f.id && !gone) void filesApi({ do: "remove", id: f.id }).catch(() => {});
+  // Only one that isn't up yet: files in the gallery are deleted from the gallery.
+  if (f.id && f.state !== "done") void filesApi({ do: "remove", id: f.id }).catch(() => {});
   run(d);
-}
-/** Takes a file out of a link that's already sent: only once the server says it's gone from their page. */
-export async function takeOut(d: string, key: string): Promise<string> {
-  const f = get(d).files.find((x) => x.key === key);
-  if (!f?.id) return "ok";
-  const r = await filesApi<{ kind: string }>({ do: "remove", id: f.id });
-  if (r.kind === "ok" || r.kind === "not_found") removePicked(d, key, true);
-  return r.kind;
 }
 export function tryAgain(d: string, key: string) {
   patch(d, key, { state: "waiting", problem: undefined });
   run(d);
 }
-/** Sent or deleted: nothing left to keep here. */
+/** Deleted from the gallery: not here any more either. */
+export function dropFiles(ids: string[]) {
+  for (const [d, s] of states) if (s.files.some((f) => f.id && ids.includes(f.id))) set(d, { files: s.files.filter((f) => !f.id || !ids.includes(f.id)) });
+}
+/** Nothing left to upload: next time starts from what the server has. */
 export function forget(d: string) {
   for (const f of get(d).files) {
     marks.delete(f.key);

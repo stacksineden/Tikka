@@ -159,6 +159,13 @@ const sections: LegalSection[] = [
           Your own web address (like yourbusiness.com) comes with 3 months of Tikka Pro. We set it up by hand; you pay for the address itself if it costs money to
           register. Your usetikka.com link keeps working.
         </li>
+        <li>
+          The gallery: Tikka Plus holds up to 50 GB and Tikka Pro up to 200 GB of the photos and videos you make for your customers. Only upload work you&apos;re
+          allowed to keep and share. A link you send works for 14 days; your copies stay in your gallery until you delete them. If your plan ends, you
+          can&apos;t add or send files, but you can open and save them for 30 days. We warn you at least four times in that time, on your phone or in Tikka. If you
+          haven&apos;t renewed after 30 days, the files are deleted for good and we can&apos;t get them back. Links sent before the gallery opened keep the old
+          rule: those files are deleted when the link ends.
+        </li>
         <li>Payments go through Paystack.</li>
         <li>Single drops and season packs aren&apos;t sold any more, including to founding members. Drops and packs already paid for still work.</li>
         <li>

@@ -16,7 +16,7 @@ describe("the Tikka Plus list", () => {
   });
   it("gives Free no space for files and no Spark", () => {
     const free = (what: string) => PLUS_COMPARE.flatMap((g) => g.rows).find((r) => r.what === what)?.cells[0];
-    expect([SPACE_BYTES.free, free("Send photos and videos to clients"), free("Space for clients\u2019 files"), free("Messages a month"), free("Smart business assistant")]).toEqual([0, false, false, false, false]);
+    expect([SPACE_BYTES.free, free("Gallery for clients\u2019 photos and videos"), free("Space for clients\u2019 files"), free("Messages a month"), free("Smart business assistant")]).toEqual([0, false, false, false, false]);
   });
   it("compares each thing once, and Tikka Pro always has it", () => {
     const rows = PLUS_COMPARE.flatMap((g) => g.rows);

@@ -37,6 +37,9 @@ function setup(): boolean {
 }
 
 /** Sends to each phone; a phone that's gone (404/410) is forgotten. Returns how many accepted it. */
+/** For jobs kept in their own file. Nothing goes without the VAPID keys. */
+export const sendToPhones = async (subs: Sub[], payload: Record<string, unknown>) => (setup() ? sendAll(subs, payload) : 0);
+
 async function sendAll(subs: Sub[], payload: Record<string, unknown>): Promise<number> {
   const body = JSON.stringify(payload);
   const results = await Promise.all(

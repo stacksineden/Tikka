@@ -17,8 +17,10 @@ import { owedList,owedOf,paidOf } from "@/lib/ledger";
 import { coveredBookings,dueAfterVisit,eachToday,packageFor,packageNudges,packageService,soldState,visitsLeft } from "@/lib/packages";
 import { getPackages } from "@/lib/packages-data";
 import { getLooks } from "@/lib/looks-data";
-import { getDeliveries } from "@/lib/client-files-data";
+import { filesEnding, getDeliveries } from "@/lib/client-files-data";
 import { getDrops,getLeads,isDbId } from "@/lib/data";
+import { daysToDeletion, deletedOn } from "@/lib/gallery";
+import { FilesEndNotice } from "@/components/gallery/FilesEndNotice";
 import { currentDropId } from "@/lib/follow-up";
 import { shortDate } from "@/lib/format";
 import { ownerPayLinks,payLinkLimit } from "@/lib/paylinks-data";
@@ -417,7 +419,9 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     !!payState.payout &&
     !payState.transfer.hasNumber &&
     !(await earlyAccessState(business.id, "payments").catch(() => ({ dismissed: [] as string[] }))).dismissed.includes("direct_transfers");
-  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || yearCard || !!liveNotice || !!depositCard || askFee || askBudgets || plusEnding || plusValueShown || !!plusSale || unpaid.length > 0 || todo.length > 0 || (ending.length > 0 && user.role !== "owner") || directNew;
+  // The plan has ended with clients' files still in the gallery: they're deleted 30 days after.
+  const filesGoing = real && user.role === "owner" && plusLeft <= 0 ? await filesEnding(business).catch(() => null) : null;
+  const prompts = !!filesGoing || !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || yearCard || !!liveNotice || !!depositCard || askFee || askBudgets || plusEnding || plusValueShown || !!plusSale || unpaid.length > 0 || todo.length > 0 || (ending.length > 0 && user.role !== "owner") || directNew;
   return (
     <>
       <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8 lg:pt-8">
@@ -426,6 +430,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       {prompts && (
         // Setup prompts above Today, inside the same side margins.
         <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-5 sm:px-6 lg:px-8">
+        {filesGoing && <FilesEndNotice on={deletedOn(filesGoing.endsOn)} days={daysToDeletion(filesGoing.endsOn, now)} link />}
         {depositCard && <TakeDepositsCard card={depositCard} />}
         {directNew && <TransfersOnCard />}
         {unpaid.length > 0 && <UnpaidHolds rows={unpaid} business={business.name} />}

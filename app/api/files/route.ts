@@ -1,6 +1,6 @@
-import { after, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { fileKind } from "@/lib/client-files";
-import { addFile, finishFile, openDelivery, ownerPreview, pieceUrls, previewDone, previewUrl, purgeDeliveries, removeFile, sendDelivery, deleteDelivery } from "@/lib/client-files-data";
+import { addFile, deleteFiles, finishFile, openDelivery, ownerFileUrl, ownerPreview, pieceUrls, previewDone, previewUrl, sendDelivery, stopDelivery } from "@/lib/client-files-data";
 import { getBusiness } from "@/lib/data";
 import { getOwnerUser } from "@/lib/session";
 
@@ -10,6 +10,8 @@ import { getOwnerUser } from "@/lib/session";
 
 const noStore = { "Cache-Control": "no-store" };
 const say = (body: object, status = 200) => NextResponse.json(body, { status, headers: noStore });
+
+const ids = (x: unknown) => (Array.isArray(x) ? x.map(String).slice(0, 500) : []);
 
 export async function POST(request: Request) {
   // Only Tikka's own pages: the session cookie is sent along, so another site mustn't be able to ask.
@@ -46,16 +48,13 @@ export async function POST(request: Request) {
       case "previewed":
         await previewDone(user, id);
         return say({ kind: "ok" });
+      // For good: out of the gallery and off any link.
       case "remove":
-        return say({ kind: await removeFile(user, id) });
+        return say({ kind: (await deleteFiles(user, ids(x.ids ?? [id]))) ? "ok" : "not_found" });
       case "send":
-        return say(await sendDelivery(user, id));
-      case "delete": {
-        const ok = await deleteDelivery(user, b, id);
-        // The link has stopped; the files go now, or with the daily job if storage doesn't answer.
-        if (ok) after(() => purgeDeliveries().catch(() => 0));
-        return say({ kind: ok ? "ok" : "not_found" });
-      }
+        return say(await sendDelivery(user, id, ids(x.files)));
+      case "stop":
+        return say({ kind: (await stopDelivery(user, id)) ? "ok" : "not_found" });
     }
     return say({ kind: "error" }, 400);
   } catch (e) {
@@ -64,9 +63,12 @@ export async function POST(request: Request) {
   }
 }
 
-/** The owner's small picture of a file already up. */
+/** The owner's small picture of a file already up, or (?how=open, ?how=save) the file itself. */
 export async function GET(request: Request) {
   const user = await getOwnerUser();
-  const url = user?.role === "owner" ? await ownerPreview(user, new URL(request.url).searchParams.get("id") ?? "") : null;
+  const q = new URL(request.url).searchParams;
+  const id = q.get("id") ?? "";
+  const how = q.get("how");
+  const url = user?.role === "owner" ? await (how === "open" || how === "save" ? ownerFileUrl(user, id, how) : ownerPreview(user, id)).catch(() => null) : null;
   return url ? NextResponse.redirect(url, { status: 302, headers: noStore }) : new NextResponse(null, { status: 404 });
 }

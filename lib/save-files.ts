@@ -16,7 +16,9 @@ export interface SaveFile {
 const BATCH = 200e6;
 const BATCH_FILES = 30;
 
-const address = (token: string, id: string, how: "open" | "save") => `/api/f/${token}/${id}?how=${how}`;
+/** In place of a link's token: the owner saving their own files from the gallery. */
+export const MINE = "mine";
+const address = (token: string, id: string, how: "open" | "save") => (token === MINE ? `/api/files?id=${id}&how=${how}` : `/api/f/${token}/${id}?how=${how}`);
 
 /** An iPhone or iPad that can put files into Photos from a page. */
 export function savesToPhotos(): boolean {

@@ -353,6 +353,7 @@ export function BizFaq({ plusKobo, proKobo = null, quarterKobo = null, transfers
     ],
     ["What happens if I stop Tikka Plus?", `Nothing on your page breaks. Your photos, collections, page style, bookings and clients all stay. ${LIMITED_OFFERS ? "New limited offers wait for Tikka Plus. " : ""}The loyalty card stops adding stamps (rewards already waiting still work), Today shows your top 3 jobs, \u201cMade with Tikka\u201d comes back, and adding new photos to your page needs Tikka Plus again. The free page comes with 20 photo uploads, once.`],
     ["What if I run out of space?", "Nothing stops working. Your bookings, deposits and links you've already sent carry on. To add more files, delete ones your clients have saved or move to a bigger plan."],
+    ["What happens to my files if I stop paying?", "They stay for 30 days, and you can still open and save them. We warn you four times before anything is deleted. Renew in those 30 days and everything stays. After that, they're deleted for good."],
     ["Can I move from Tikka Plus to Tikka Pro?", "Yes, any time. Tikka Pro starts straight away, and the Tikka Plus days you've paid for wait until it ends, so you don't lose them."],
     ["Can I use my own web address?", "Yes, with 3 months of Tikka Pro. We\u2019ll set it up for you, like yourbusiness.com, with no \u201cMade with Tikka\u201d. Your usetikka.com link keeps working too."],
     [

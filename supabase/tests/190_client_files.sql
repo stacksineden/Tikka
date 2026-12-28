@@ -125,11 +125,13 @@ begin
   r := public.delivery_page(key);
   assert not (r ->> 'live')::boolean and r -> 'files' = '[]'::jsonb, 'ended';
   assert public.delivery_file(key, f1, true) is null, 'ended';
-  assert public.deliveries_to_purge(500)::text like '%' || d || '%', 'now';
+  assert public.deliveries_to_purge(500)::text not like '%' || d || '%', 'the gallery keeps them (test 201)';
+  update public.client_deliveries set kept = false where id = d;
+  assert public.deliveries_to_purge(500)::text like '%' || d || '%', 'one sent before the gallery goes, as its client was told';
   perform public.delivery_purged(d);
   assert public.deliveries_to_purge(500)::text not like '%' || d || '%', 'once';
   -- Forgetting the customer (their bookings go) ends the link and sends the files to be deleted.
-  update public.client_deliveries set ends_at = now() + interval '5 days', purged_at = null where id = d;
+  update public.client_deliveries set ends_at = now() + interval '5 days', purged_at = null, kept = true where id = d;
   delete from public.bookings where id = (select v from t where k = 'bk');
   assert not (public.delivery_page(key) ->> 'live')::boolean and public.delivery_file(key, f1) is null, 'link ends';
   assert public.deliveries_to_purge(500)::text like '%' || d || '%', 'files go';

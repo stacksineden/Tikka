@@ -674,7 +674,7 @@ export function BookingsBoard({
                     {files &&
                       (() => {
                         const d = files.sent[b.id];
-                        const live = d?.sentAt && deliveryState({ sentAt: d.sentAt, deletedAt: d.deletedAt }, now) !== "gone" ? d : null;
+                        const live = d?.sentAt && deliveryState({ sentAt: d.sentAt, endsAt: d.endsAt, deletedAt: d.deletedAt }, now) !== "gone" ? d : null;
                         return (
                           <>
                             {!live && (b.status === "booked" || b.status === "arrived") && (
@@ -682,6 +682,12 @@ export function BookingsBoard({
                                 <Images size={18} aria-hidden="true" />
                                 {d?.sentAt ? "Send files again" : "Send files"}
                               </button>
+                            )}
+                            {d && d.kept && !d.deletedAt && d.files.length > 0 && (
+                              <Link href={`/app/gallery/${d.id}`} className="btn btn-secondary min-h-12 justify-start">
+                                <Images size={18} aria-hidden="true" />
+                                Their files in your gallery
+                              </Link>
                             )}
                             {live && b.phone && (
                               <a className="btn btn-secondary min-h-12 justify-start" href={whatsappLink(b.phone, deliveryMessage(asDelivery(live, b.firstName, b.service), businessName, fileLink(live.token)))} target="_blank" rel="noopener noreferrer" onClick={() => setTimeout(() => setSheet(null), 0)}>
@@ -701,7 +707,7 @@ export function BookingsBoard({
                                 </a>
                                 <button type="button" className="btn btn-ghost min-h-12 justify-start text-danger" onClick={() => go({ kind: "unfile", b })}>
                                   <Trash2 size={18} aria-hidden="true" />
-                                  Delete their files
+                                  Stop their link
                                 </button>
                               </>
                             )}
@@ -734,22 +740,22 @@ export function BookingsBoard({
               })()}
           </Sheet>
 
-          <Sheet open={sheet?.kind === "unfile"} onClose={() => setSheet(null)} title="Delete their files?" sub={sheet?.kind === "unfile" ? `${sheet.b.firstName} · ${sheet.b.service}` : undefined}>
+          <Sheet open={sheet?.kind === "unfile"} onClose={() => setSheet(null)} title="Stop their link?" sub={sheet?.kind === "unfile" ? `${sheet.b.firstName} · ${sheet.b.service}` : undefined}>
             {sheet?.kind === "unfile" && (
               <div className="mt-4 grid gap-3">
                 <p className="text-body">
-                  {sheet.b.firstName}&apos;s link stops working and the files are deleted for good. What you added to your page stays.
+                  {sheet.b.firstName} can&apos;t open the files any more. They stay in your gallery, and you can send them again.
                 </p>
                 <button
                   type="button"
                   className="btn btn-lg w-full"
                   disabled={pending}
-                  onClick={() => act(() => filesApi<{ kind: string }>({ do: "delete", id: files!.sent[sheet.b.id].id }).catch(() => ({ kind: "error" })), "ok", () => setSheet(null))}
+                  onClick={() => act(() => filesApi<{ kind: string }>({ do: "stop", id: files!.sent[sheet.b.id].id }).catch(() => ({ kind: "error" })), "ok", () => setSheet(null))}
                 >
-                  {pending ? "Deleting…" : "Delete them"}
+                  {pending ? "Stopping…" : "Stop the link"}
                 </button>
                 <button type="button" className="btn btn-ghost min-h-11 w-full" onClick={() => setSheet(null)}>
-                  Keep them
+                  Keep it working
                 </button>
                 <p role="alert" className="text-caption text-danger empty:hidden">
                   {error}

@@ -230,7 +230,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
     const sent = d.files.sent[a.id];
     const now = new Date(d.files.now);
     const show = () => setOpen({ kind: "files", appt: a });
-    const waiting = !!sent && (sent.sentAt ? deliveryState({ sentAt: sent.sentAt, deletedAt: sent.deletedAt }, now) !== "gone" : sent.files.length > 0);
+    const waiting = !!sent && (sent.sentAt ? deliveryState({ sentAt: sent.sentAt, endsAt: sent.endsAt, deletedAt: sent.deletedAt }, now) !== "gone" : sent.files.length > 0);
     return {
       onFiles: waiting ? undefined : show,
       // Closed before sending it, or they lost the message: the same link again, until they've saved the files.

@@ -63,20 +63,20 @@ function PlanList({ items, plan }: { items: string[]; plan: Plan }) {
 }
 
 /** Clients' photos and videos: how much of the plan's space is taken. Fuller than full can happen when a plan ends. */
-function SpaceBar({ used, limit }: { used: number; limit: number }) {
+export function SpaceBar({ used, limit, short = false }: { used: number; limit: number; short?: boolean }) {
   const share = Math.min(1, used / limit);
   const full = used >= limit;
   return (
     <div className="grid gap-1.5">
       <p className="text-body">
-        <b>{fileSize(used)}</b> of {fileSize(limit)} used for clients&apos; photos and videos
+        <b>{fileSize(used)}</b> of {fileSize(limit)} used{!short && <> for clients&apos; photos and videos</>}
       </p>
       <div className="h-2.5 overflow-hidden rounded-pill bg-surface-sunken" role="img" aria-label={`${Math.round(share * 100)}% used`}>
         <div className={`h-full rounded-pill ${share >= 0.9 ? "bg-danger" : "bg-brand"}`} style={{ width: `${used ? Math.max(2, share * 100) : 0}%` }} />
       </div>
       {share >= 0.9 && (
         <p className="text-caption text-ink-muted">
-          {full ? "It's full. " : "Nearly full. "}Links you&apos;ve sent keep working. Delete files your clients have saved, or move to a bigger plan, to add more.
+          {full ? "It's full. " : "Nearly full. "}Delete files you don&apos;t need, or move to a bigger plan, to add more.
         </p>
       )}
     </div>
