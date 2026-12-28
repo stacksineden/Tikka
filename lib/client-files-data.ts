@@ -5,6 +5,7 @@ import "server-only";
 // delivery_page() / delivery_file() (server only): supabase/migrations/20261231940000_client_files.sql and 20261231996000_gallery.sql (files are kept while the plan lasts).
 // The demo keeps the rows in memory. Both keep the files themselves in R2, in {business}/{delivery}/.
 
+import type { Look } from "./birthday-memory";
 import { randomBytes, randomUUID } from "node:crypto";
 import { connection } from "next/server";
 import { getBookings } from "./bookings-data";
@@ -88,14 +89,14 @@ export interface ClientPage {
 
 /* ------------------------------------------------------------ demo */
 
-type DemoFile = StoredFile & { uploadId?: string };
+type DemoFile = StoredFile & { uploadId?: string; face?: boolean };
 /** In the gallery: files can go in or out. */
 const demoOpen = (d: DemoDelivery) => !d.deletedAt;
 type DemoDelivery = Omit<StoredDelivery, "files"> & { owner: string; slug: string; name: string; what: string; pass?: string; phone?: string; startsAt: string; online: boolean; addedAt: string; files: DemoFile[] };
 const demo: Map<string, DemoDelivery> = ((globalThis as { __tikkaFiles?: Map<string, DemoDelivery> }).__tikkaFiles ??= new Map());
 const DEMO = "demo";
 const demoLive = (d: DemoDelivery) => !!d.sentAt && !d.deletedAt && !!d.endsAt && Date.now() < Date.parse(d.endsAt);
-const plain = (d: DemoDelivery): StoredDelivery => ({ id: d.id, bookingId: d.bookingId, token: d.token, sentAt: d.sentAt, endsAt: d.endsAt, downloadedAt: d.downloadedAt, deletedAt: d.deletedAt, changedAt: d.changedAt, kept: true, files: d.files.map(({ uploadId: _u, ...f }) => (void _u, f)) });
+const plain = (d: DemoDelivery): StoredDelivery => ({ id: d.id, bookingId: d.bookingId, token: d.token, sentAt: d.sentAt, endsAt: d.endsAt, downloadedAt: d.downloadedAt, deletedAt: d.deletedAt, changedAt: d.changedAt, kept: true, files: d.files.map(({ uploadId: _u, face: _f, ...f }) => (void _u, void _f, f)) });
 const demoUsed = (owner: string) => [...demo.values()].filter((d) => d.owner === owner && demoOpen(d)).reduce((n, d) => n + d.files.reduce((m, f) => m + f.bytes, 0), 0);
 
 /* ------------------------------------------------------------ owner */
@@ -332,6 +333,50 @@ export async function ownerFileUrl(user: Owner, id: string, how: "open" | "save"
 export async function ownerPreview(user: Owner, id: string): Promise<string | null> {
   const m = await myFile(user, id);
   return m && fileUrl(m.key + PREVIEW, { mime: "image/jpeg" });
+}
+
+/* ---- a client's picture, and their photos for a birthday (20261231997000_client_photos.sql) */
+
+const shown = (f: DemoFile) => f.kind === "photo" && f.done && f.preview;
+
+/** "Use as their picture", or take it off: one photo per WhatsApp number. */
+export async function setClientPhoto(user: Owner, id: string, on: boolean): Promise<boolean> {
+  if (user.role !== "owner") return false;
+  if (!isDbId(user.id)) {
+    const mine = [...demo.values()].filter((d) => d.owner === user.id && demoOpen(d));
+    const phone = mine.find((d) => d.files.some((f) => f.id === id && shown(f)))?.phone;
+    if (!phone) return false;
+    for (const d of mine) if (d.phone === phone) for (const f of d.files) f.face = f.id === id && on;
+    return true;
+  }
+  if (!isDbId(id)) return false;
+  const { data, error } = await (await createClient()).rpc("set_client_photo", { p_file: id, p_on: on });
+  return !error && data === true;
+}
+
+/** Each client's picture, by number: a file's id. */
+export async function getClientPhotos(user: Owner, businessId: string): Promise<Record<string, string>> {
+  if (user.role !== "owner" || !r2Configured()) return {};
+  if (!isDbId(businessId)) {
+    const out: Record<string, string> = {};
+    for (const d of demo.values()) if (d.owner === user.id && demoOpen(d) && d.phone) for (const f of d.files) if (f.face && shown(f)) out[d.phone] = f.id;
+    return out;
+  }
+  const { data, error } = await (await createClient()).rpc("client_photos", { p_business: businessId });
+  return error || !data ? {} : (data as Record<string, string>);
+}
+
+/** These clients' photos, newest visit first. */
+export async function getLooks(user: Owner, businessId: string, phones: string[]): Promise<Record<string, Look[]>> {
+  if (user.role !== "owner" || !phones.length || !r2Configured()) return {};
+  if (!isDbId(businessId)) {
+    const out: Record<string, Look[]> = {};
+    for (const d of [...demo.values()].sort((a, b) => b.startsAt.localeCompare(a.startsAt)))
+      if (d.owner === user.id && demoOpen(d) && d.phone && phones.includes(d.phone)) (out[d.phone] ??= []).push(...d.files.filter(shown).map((f) => ({ id: f.id, at: d.startsAt, service: d.what })));
+    return out;
+  }
+  const { data, error } = await (await createClient()).rpc("client_looks", { p_business: businessId, p_phones: phones.slice(0, 200) });
+  return error || !data ? {} : (data as Record<string, Look[]>);
 }
 
 /** Deletes files for good, from the gallery and from any link. Answers how many went. */

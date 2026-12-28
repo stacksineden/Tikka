@@ -28,6 +28,21 @@ Checked on 26 Dec 2026 in a computer's browser at phone and desktop sizes, with 
 
 **Not checked:** Safari, saving to Photos on a real iPhone, any Android phone, a real business on the live database.
 
+## A client's picture, and birthdays (28 Dec 2026, built, NOT live)
+
+`supabase/migrations/20261231997000_client_photos.sql`, test 202.
+
+- **Use as their picture**: the owner picks one photo per client (`client_files.face`, `set_client_photo()`).
+  It shows on Clients, their page, Today, Calendar and Birthdays (`ClientPhoto`), else their initials (Today
+  and Calendar show nothing). Tikka never picks one. `/api/client-photo` draws it small (about 5 KB). It sits on
+  the file, so deleting the file or the booking takes it along.
+- **Birthday memory** (`lib/birthday-memory.ts`, `MemorySheet`): the usual birthday reminder can go with a photo
+  at least 30 days old. It says "Remember this look?"; "your last birthday look" only when the owner ticks that
+  it was, offered for photos from around their last birthday. Tikka can't tell what a photo was for.
+- WhatsApp links can't carry a photo, so it opens the phone's share screen and the owner picks the client. The
+  words are copied too, because some phones share only the photo. **Send without the photo** is the old way.
+- To test on a real iPhone and a real Android before it goes live: do the words arrive with the photo?
+
 ## The idea
 
 "Deliver your work like a professional, and free up your phone." The owner uploads a client's finished photos and videos from the booking, adds the best ones to their own page, and sends one link in the business's colours. Tikka holds the files for a short time, then deletes them.

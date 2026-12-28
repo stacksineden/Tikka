@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fileKind } from "@/lib/client-files";
-import { addFile, deleteFiles, finishFile, openDelivery, ownerFileUrl, ownerPreview, pieceUrls, previewDone, previewUrl, sendDelivery, stopDelivery } from "@/lib/client-files-data";
+import { addFile, deleteFiles, finishFile, openDelivery, ownerFileUrl, ownerPreview, pieceUrls, previewDone, previewUrl, sendDelivery, setClientPhoto, stopDelivery } from "@/lib/client-files-data";
 import { getBusiness } from "@/lib/data";
 import { getOwnerUser } from "@/lib/session";
 
@@ -53,6 +53,9 @@ export async function POST(request: Request) {
         return say({ kind: (await deleteFiles(user, ids(x.ids ?? [id]))) ? "ok" : "not_found" });
       case "send":
         return say(await sendDelivery(user, id, ids(x.files)));
+      // "Use as their picture" (on), or take it off.
+      case "face":
+        return say({ kind: (await setClientPhoto(user, id, x.on === true)) ? "ok" : "not_found" });
       case "stop":
         return say({ kind: (await stopDelivery(user, id)) ? "ok" : "not_found" });
     }

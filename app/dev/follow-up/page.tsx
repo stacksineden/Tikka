@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { BottomBar, MobileHeader, SideNavList, type AccountSummary } from "@/components/dashboard/Nav";
 import { FollowUpScreen } from "@/components/follow-up/FollowUpScreen";
+import { birthdayMemory } from "@/lib/birthday-memory";
 import type { FollowUp, FollowUpKind } from "@/lib/follow-up";
 
 // DEV ONLY: Who to message with one made-up client for each reason.
@@ -15,7 +16,13 @@ const ROWS: [string, FollowUpKind, string, string][] = [
   ["Funke", "aftercare", "Gel nails · yesterday", "Hi Funke, thank you for coming in yesterday. Oil your cuticles every night, and wear gloves for washing up."],
   ["Chioma", "back", "Last came 4 months ago · 1 visit", "Hi Chioma, it's Glow Studio. It's been a while, how are you? Shall I book you in?"],
 ];
-const items: FollowUp[] = ROWS.map(([name, kind, why, message], i) => ({ phone: `234803000000${i}`, clientKey: name.toLowerCase(), name, kind, ref: "x", why, message, also: [] }));
+const memory = birthdayMemory(
+  [["/dev/hero/src/glow.webp", "2026-10-10"], ["/dev/hero/src/glow-service.webp", "2026-07-02"], ["/dev/hero/src/imole.webp", "2026-01-02"]].map(([id, day]) => ({ id, at: `${day}T10:00:00Z`, service: "Soft glam" })),
+  undefined,
+  { name: "Ngozi", business: "Glow Studio", days: 7, day: "2027-01-03", reward: null, link: "usetikka.com/glowstudio" },
+  new Date("2026-12-27T09:00:00Z"),
+)!;
+const items: FollowUp[] = ROWS.map(([name, kind, why, message], i) => ({ phone: `234803000000${i}`, clientKey: name.toLowerCase(), name, kind, ref: "x", why, message, also: [], ...(kind === "birthday" ? { memory } : {}) }));
 
 export default function Page() {
   if (process.env.NODE_ENV === "production") notFound();

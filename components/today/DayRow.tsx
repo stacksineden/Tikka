@@ -20,6 +20,7 @@ import { SamePayment, type PaidLink } from "@/components/payments/SamePayment";
 import { ReceiptButton } from "@/components/payments/ReceiptButton";
 import type { PayMethod } from "@/lib/ledger";
 import { rewardsOff, type LoyaltyReward, type LoyaltySlot } from "@/lib/loyalty";
+import { ClientPhoto } from "@/components/clients/ClientPhoto";
 import { Chip, NairaInput, Sheet } from "./Sheet";
 
 export type DayState = "coming" | "left" | "noprice" | "paidfull" | "done" | "noshow";
@@ -43,6 +44,8 @@ export interface DayItem {
   time: string;
   name: string;
   phone?: string;
+  /** Their picture in the gallery, when the owner picked one. */
+  photo?: string;
   what: string;
   homeArea?: string;
   bookingId?: string;
@@ -215,6 +218,7 @@ export function DayRow({
         <span className="text-code w-17 shrink-0 pt-0.5">{x.time}</span>
         <div className="grid min-w-0 flex-1 gap-0.5">
           <b className="text-[17px]">
+            {x.photo && <ClientPhoto id={x.photo} name={x.name} className="mr-2 inline-grid size-9 align-middle text-xs" />}
             {x.name}
             {x.kind === "walkin" && <span className="text-caption ml-1.5 font-normal text-ink-muted">walk-in</span>}
           </b>

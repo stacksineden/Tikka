@@ -13,6 +13,7 @@ import { aftercareMessage, tipsFor } from "./aftercare";
 import { nextVisitGapDays } from "./next-visit";
 import type { SlotAsk } from "./spark";
 import { lower, offerWords } from "./offer-words";
+import { birthdayMemory, type Look, type Memory } from "./birthday-memory";
 import { birthdayMessage, birthdayReward, dayMonth, reminderDue, birthdaySoon, type BirthdayProgram } from "./birthdays";
 import type { LoyaltyUse } from "./loyalty";
 import { templateCategory, type TemplateCategory } from "./templates";
@@ -166,7 +167,7 @@ export interface FollowUpInput {
   /** Gave their details on the page and didn't finish booking, in the last 7 days (lib/booking-starts.ts). */
   starts?: BookingStart[];
   /** Birthday reminders (Tikka Plus, lib/birthdays.ts): the reward the owner gives and which are used. Null: off. */
-  birthdays?: { program: BirthdayProgram | null; uses: LoyaltyUse[] } | null;
+  birthdays?: { program: BirthdayProgram | null; uses: LoyaltyUse[]; /** Photos in the gallery, by number: the message can go with one. */ looks?: Record<string, Look[]> } | null;
   /** Visits whose review is already in (booking or claim ids): never asked again. */
   reviewed?: Set<string>;
   now: Date;
@@ -190,6 +191,8 @@ export interface FollowUp {
   message: string;
   /** The same reason without a time, for Spark's message about one free time. */
   ask?: SlotAsk;
+  /** A birthday that can go with a photo of a look they had (lib/birthday-memory.ts). */
+  memory?: Memory;
   /** Other reasons for the same person today, after the main one. */
   also: FollowUpKind[];
 }
@@ -346,12 +349,15 @@ export function followUps(input: FollowUpInput): FollowUp[] {
       if (due && !uses.some((u) => u.slot === "birthday" && u.card === Number(due.day.slice(0, 4)))) {
         const r = birthdayReward(c.note, input.birthdays.program, today, uses);
         const reward = r?.day === due.day ? r : null;
+        const words = { name, business: biz, days: due.days, day: due.day, reward, link };
+        const memory = birthdayMemory(input.birthdays.looks?.[phone] ?? [], c.photo, words, now);
         found.push({
           kind: "birthday",
           ref: due.ref,
           why: `${dayMonth(due.day)}, ${birthdaySoon(due.days)}${reward ? ` · ${reward.label}` : ""}`,
           ask: { words: due.days === 0 ? "Happy birthday 🎉 Come and treat yourself." : `Your birthday is coming up 🎉${reward ? ` We have ${offerWords(reward.label)} saved for you.` : " Come and treat yourself."}`, until: reward?.to, ...(reward && due.days > 0 ? { from: reward.from, early: "Your birthday is coming up 🎉 Come and treat yourself." } : {}) },
-          message: birthdayMessage({ name, business: biz, days: due.days, day: due.day, reward, link }),
+          message: birthdayMessage(words),
+          ...(memory ? { memory } : {}),
         });
       }
     }

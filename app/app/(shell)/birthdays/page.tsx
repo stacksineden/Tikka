@@ -5,11 +5,13 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { BirthdayChange, BirthdayLink, BirthdaySetup, SendBirthday } from "@/components/birthdays/BirthdayOwner";
+import { ClientPhoto } from "@/components/clients/ClientPhoto";
 import { PlusGate } from "@/components/plus/PlusGate";
 import { LoadingGrid } from "@/components/ui/Loading";
-import { BIRTHDAY_WINDOWS, birthdayIdeas, birthdayMessage, birthdayReward, birthdaySoon, dayMonth, reminderDue } from "@/lib/birthdays";
-import { whatsappLink } from "@/lib/booking";
+import { BIRTHDAY_WINDOWS, birthdayIdeas, birthdayMessage, birthdayReward, birthdaySoon, dayMonth, REMIND_DAYS, reminderDue } from "@/lib/birthdays";
+import { birthdayMemory } from "@/lib/birthday-memory";
 import { watParts } from "@/lib/bookings";
+import { getLooks } from "@/lib/client-files-data";
 import { daysToBirthday } from "@/lib/clients";
 import { getClients } from "@/lib/clients-data";
 import { getBusiness } from "@/lib/data";
@@ -45,6 +47,8 @@ async function Birthdays() {
     .sort((x, y) => x.days - y.days || x.c.name.localeCompare(y.c.name));
   const plus = plusUnlocked(b, now);
   const link = `${siteUrl()}/${b.slug}`;
+  // Photos in the gallery of those whose reminder could be due: the message can go with one.
+  const looks = plus ? await getLooks(user, b.id, soon.filter((x) => x.days <= REMIND_DAYS && !x.c.next).map((x) => x.c.phone!)).catch((): Awaited<ReturnType<typeof getLooks>> => ({})) : {};
 
   const list = (
     <section className="grid gap-2" aria-labelledby="bd-soon">
@@ -68,8 +72,10 @@ async function Birthdays() {
             const r = birthdayReward(c.note, p, today, uses);
             const reward = r && due && r.day === due.day ? r : null;
             const used = due && uses.some((u) => u.slot === "birthday" && u.card === Number(due.day.slice(0, 4)));
+            const words = due && { name: c.name, business: b.name, days: due.days, day: due.day, reward, link };
             return (
               <li key={c.key} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
+                <ClientPhoto id={c.photo} name={c.name} className="size-10 text-sm font-bold" />
                 <Link href={`/app/leads/${encodeURIComponent(c.key)}`} className="grid min-w-0 flex-1 gap-0.5">
                   <b className="truncate">{c.name}</b>
                   <span className="text-caption text-ink-muted">
@@ -79,7 +85,7 @@ async function Birthdays() {
                     {c.next ? "Booked in" : c.visits ? `${c.visits} ${c.visits === 1 ? "visit" : "visits"}` : "Hasn't come in yet"}
                   </span>
                 </Link>
-                {due && !used && <SendBirthday phone={c.phone!} refId={due.ref} href={whatsappLink(c.phone!, birthdayMessage({ name: c.name, business: b.name, days: due.days, day: due.day, reward, link }))} />}
+{due && !used && <SendBirthday name={c.name} phone={c.phone!} refId={due.ref} message={birthdayMessage(words!)} memory={birthdayMemory(looks[c.phone!] ?? [], c.photo, words!, now)} />}
               </li>
             );
           })}

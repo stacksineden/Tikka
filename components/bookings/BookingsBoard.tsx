@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientPhoto } from "@/components/clients/ClientPhoto";
 import { asDelivery, FilesLine } from "@/components/files/FilesLine";
 import { fileLink, SendFiles, type FilesBusiness } from "@/components/files/SendFiles";
 import { deliveryMessage, deliveryState } from "@/lib/client-files";
@@ -147,6 +148,7 @@ export function BookingsBoard({
   passes,
   looks,
   birthdays,
+  photos = {},
   files,
   ownDay = false,
 }: {
@@ -159,6 +161,8 @@ export function BookingsBoard({
   looks?: string[];
   /** The birthday reward a booking falls on, by booking (lib/birthdays.ts). */
   birthdays?: Record<string, string>;
+  /** Owners: each client's picture, by number (photosByPhone()). */
+  photos?: Record<string, string>;
   /** Finished photos and videos sent to customers, by booking (lib/client-files.ts). Unset: files can't be sent. */
   files?: { sent: Record<string, StoredDelivery>; business: FilesBusiness };
   /** Staff looking at only their own bookings. */
@@ -264,6 +268,7 @@ export function BookingsBoard({
           <span className="w-16 shrink-0 font-mono text-[15px] font-semibold tabular-nums">{timeLabel(b.startsAt)}</span>
           <div className="min-w-0 flex-1">
             <p className="text-body font-semibold">
+              {b.phone && photos[b.phone] && <ClientPhoto id={photos[b.phone]} name={b.firstName} className="mr-2 inline-grid size-8 align-middle text-xs" />}
               {b.firstName} <span className="font-normal text-ink-muted">· {b.service}{b.detail ? `, ${b.detail}` : ""}</span>
             </p>
             <p className="text-caption flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-muted">

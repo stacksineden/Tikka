@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { markJobAction } from "@/app/app/jobs-actions";
 import type { Job } from "@/lib/jobs";
 import { waLink } from "@/lib/leads";
+import { MemorySheet } from "@/components/birthdays/MemorySheet";
 import { SparkButton } from "@/components/spark/SparkButton";
 import { openSpark } from "@/components/spark/SparkPanel";
 
@@ -121,7 +122,11 @@ function Row({ job, onSent, onDone }: { job: Job; onSent: () => void; onDone: ()
   const href = job.phone && job.message && text.trim() ? waLink(job.phone, text.trim()) : null;
   // Only jobs with something more to show open up: a message to read or change, or "Already done".
   const opens = !!job.message || !!job.mark;
-  const main = href ? (
+  const main = job.memory ? (
+    <button type="button" onClick={() => setOpen(true)} className="btn min-h-12 shrink-0 rounded-pill px-5">
+      <MessageCircle aria-hidden="true" /> {job.action}
+    </button>
+  ) : href ? (
     <a href={href} target="_blank" rel="noopener noreferrer" onClick={onSent} className="btn min-h-12 shrink-0 rounded-pill px-5">
       <MessageCircle aria-hidden="true" /> {job.action}
     </a>
@@ -139,12 +144,12 @@ function Row({ job, onSent, onDone }: { job: Job; onSent: () => void; onDone: ()
     <li className="grid gap-3 rounded-md bg-surface-sunken p-3">
       <div className="flex items-center gap-3">
         {opens ? (
-          <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left">
+          <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={job.memory ? undefined : open} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left">
             <span className="min-w-0 flex-1">
               <b className="block text-body font-semibold">{job.title}</b>
               <span className="text-caption block text-ink-muted">{job.detail}</span>
             </span>
-            <ChevronDown size={18} className={`shrink-0 text-ink-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+            <ChevronDown size={18} className={`shrink-0 text-ink-muted transition-transform ${open && !job.memory ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
         ) : (
           <span className="min-w-0 flex-1">
@@ -154,7 +159,8 @@ function Row({ job, onSent, onDone }: { job: Job; onSent: () => void; onDone: ()
         )}
         {main}
       </div>
-      {open && (
+      {open && job.memory && job.phone && <MemorySheet name={job.name ?? "Client"} phone={job.phone} memory={job.memory} plain={job.message ?? ""} skip="Already done, take it off" onSent={onSent} onSkip={onDone} onClose={() => setOpen(false)} />}
+      {open && !job.memory && (
         <div className="grid gap-2 border-t border-line pt-3">
           {job.message && (
             <>

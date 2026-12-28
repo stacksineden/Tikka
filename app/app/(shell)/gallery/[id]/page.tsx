@@ -8,7 +8,7 @@ import { ClientGallery } from "@/components/gallery/ClientGallery";
 import { FilesEndNotice } from "@/components/gallery/FilesEndNotice";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { getGallery } from "@/lib/client-files-data";
-import { nameFor, namesByPhone } from "@/lib/clients";
+import { nameFor, namesByPhone, photosByPhone } from "@/lib/clients";
 import { getClients } from "@/lib/clients-data";
 import { getBusiness } from "@/lib/data";
 import { shortDate } from "@/lib/format";
@@ -31,7 +31,8 @@ async function Client({ params }: { params: PageProps<"/app/gallery/[id]">["para
   if (!g?.folders.length) redirect("/app/gallery");
   const now = new Date();
   const first = [...g.folders].sort((x, y) => Number(y.id === id) - Number(x.id === id));
-  const name = nameFor(namesByPhone(await getClients(user)), first[0].phone, first[0].name);
+  const clients = await getClients(user);
+  const name = nameFor(namesByPhone(clients), first[0].phone, first[0].name);
   const plus = plusUnlocked(b, now);
   return (
     <>
@@ -43,6 +44,7 @@ async function Client({ params }: { params: PageProps<"/app/gallery/[id]">["para
         when={Object.fromEntries(first.map((f) => [f.id, shortDate(f.startsAt)]))}
         now={now.toISOString()}
         ended={!plus}
+        photo={first[0].phone && photosByPhone(clients)[first[0].phone]}
         business={{ name: b.name, slug: b.slug, collections: (b.collections ?? []).map(({ id, name, serviceName }) => ({ id, name, serviceName })) }}
       />
     </>

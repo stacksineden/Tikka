@@ -4,7 +4,7 @@
 // phone or delete them. A client with more than one visit switches between them at the top: one link
 // belongs to one visit.
 
-import { Download, Globe, Trash2 } from "lucide-react";
+import { CircleUserRound, Download, Globe, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FileThumb } from "@/components/files/FileThumb";
@@ -18,7 +18,7 @@ import { folderState } from "@/lib/gallery";
 import { batches, download, fetchFile, MINE, savesToPhotos } from "@/lib/save-files";
 import { putOnPage } from "@/lib/to-page";
 
-export function ClientGallery({ name, folders, when, now, business, ended, thumb = (id) => `/api/files?id=${id}` }: { name: string; folders: GalleryFolder[]; /** Each visit's day in words, by folder. */ when: Record<string, string>; now: string; business: FilesBusiness; /** The plan has ended: look, save and delete only. */ ended: boolean; thumb?: (id: string) => string }) {
+export function ClientGallery({ name, folders, when, now, business, ended, photo, thumb = (id) => `/api/files?id=${id}` }: { name: string; folders: GalleryFolder[]; /** Each visit's day in words, by folder. */ when: Record<string, string>; now: string; business: FilesBusiness; /** The plan has ended: look, save and delete only. */ ended: boolean; /** The one used as their picture. */ photo?: string; thumb?: (id: string) => string }) {
   const router = useRouter();
   const [at, setAt] = useState(folders[0].id);
   const folder = folders.find((f) => f.id === at) ?? folders[0];
@@ -53,6 +53,21 @@ export function ClientGallery({ name, folders, when, now, business, ended, thumb
     setWorking("");
     setSheet(null);
     router.refresh();
+  }
+
+  async function face(f: StoredFile, on: boolean) {
+    setNote(null);
+    setWorking("Saving…");
+    try {
+      const r = await filesApi<{ kind: string }>({ do: "face", id: f.id, on });
+      if (r.kind !== "ok") throw new Error();
+      setPicked([]);
+      setNote({ text: on ? `That's ${name}'s picture now. Only you see it.` : `${name}'s picture is off.` });
+      router.refresh();
+    } catch {
+      setNote({ bad: true, text: "That didn't work. Check your network and try again." });
+    }
+    setWorking("");
   }
 
   async function remove() {
@@ -193,6 +208,11 @@ export function ClientGallery({ name, folders, when, now, business, ended, thumb
               {!ended && (
                 <button type="button" className="btn min-h-12 w-full rounded-pill" onClick={() => (setSending(chosen.map((f) => f.id)), setSheet("send"))}>
                   <ActionIcon kind="whatsapp" /> Send {n} to {name}
+                </button>
+              )}
+              {n === 1 && photos.length === 1 && folder.phone && (
+                <button type="button" className="inline-flex min-h-11 items-center justify-center gap-2 font-semibold text-brand" onClick={() => void face(photos[0], photo !== photos[0].id)}>
+                  <CircleUserRound size={20} aria-hidden="true" /> {photo === photos[0].id ? "Stop using it as" : "Use as"} {name}&apos;s picture
                 </button>
               )}
               <div className={`grid gap-1 ${photos.length ? "grid-cols-3" : "grid-cols-2"}`}>

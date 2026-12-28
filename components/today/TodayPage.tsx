@@ -12,7 +12,7 @@ import { getBookingPeople,getBookings } from "@/lib/bookings-data";
 import { dayLabel,timeLabel,todayKey,watInstant,watParts } from "@/lib/bookings";
 import { getLedger } from "@/lib/ledger-data";
 import { getClients } from "@/lib/clients-data";
-import { nameFor,namesByPhone,tikkaUseBy } from "@/lib/clients";
+import { nameFor, namesByPhone, photosByPhone, tikkaUseBy } from "@/lib/clients";
 import { owedList,owedOf,paidOf } from "@/lib/ledger";
 import { coveredBookings,dueAfterVisit,eachToday,packageFor,packageNudges,packageService,soldState,visitsLeft } from "@/lib/packages";
 import { getPackages } from "@/lib/packages-data";
@@ -287,6 +287,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     packages: packages.sold.filter((s) => soldState(s, today) === "active").map((s) => ({ id: s.id, phone: s.phone, service: s.service, title: packageService(s), left: visitsLeft(s), visits: s.visits })),
     demo: !isDbId(user.id),
     friendThanks: user.role === "owner" ? await friendThanks(user, business).catch(() => null) : null,
+    photos: photosByPhone(clients),
     customers: clients
       .filter((c) => c.phone)
       .sort((a, b) => (b.lastVisit ?? b.next?.at ?? "").localeCompare(a.lastVisit ?? a.next?.at ?? ""))

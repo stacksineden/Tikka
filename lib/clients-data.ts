@@ -5,6 +5,7 @@ import "server-only";
 // docs/DB_MOVE.md step 5; the demo: in memory).
 
 import { toGift } from "./birthdays";
+import { getClientPhotos } from "./client-files-data";
 import { getBookings } from "./bookings-data";
 import { buildClients, phoneKey, type Client, type ClientNote, type PastVisit, type TikkaClaim } from "./clients";
 import { watParts } from "./bookings";
@@ -27,15 +28,18 @@ export async function getClients(user: Pick<SessionUser, "id" | "role" | "busine
   if (user.role !== "owner") return [];
   const now = new Date();
   const real = isDbId(user.id);
-  const [bookings, ledger, leads, realNotes, realPast] = await Promise.all([
+  const [bookings, ledger, leads, realNotes, realPast, photos] = await Promise.all([
     getBookings(user, new Date(now.getTime() - 400 * 86_400_000), new Date(now.getTime() + 370 * 86_400_000)),
     getLedger(user),
     getLeads(user).catch(() => []),
     real ? dbNotes(user) : Promise.resolve(null),
     real ? dbPastVisits(user) : Promise.resolve(null),
+    (real ? realBusiness(user) : Promise.resolve("demo")).then((biz) => (biz ? getClientPhotos(user, biz) : ({} as Record<string, string>))).catch((): Record<string, string> => ({})),
   ]);
   const claims: TikkaClaim[] = leads.map((l) => ({ id: l.id, name: l.name, phone: l.phone, reward: l.reward, claimedAt: l.claimedAt, redeemedAt: l.redeemedAt, spentKobo: l.spent ? l.spent * 100 : undefined, expiresAt: l.expiresAt, extendedAt: l.extendedAt, dropId: l.dropId }));
-  return buildClients({ bookings, sales: ledger.sales, claims, notes: realNotes ?? (notes.get(user.id) ?? {}), past: realPast ?? (pastStore.get(user.id) ?? []), now });
+  const clients = buildClients({ bookings, sales: ledger.sales, claims, notes: realNotes ?? (notes.get(user.id) ?? {}), past: realPast ?? (pastStore.get(user.id) ?? []), now });
+  for (const c of clients) if (c.phone && photos[c.phone]) c.photo = photos[c.phone];
+  return clients;
 }
 
 async function realBusiness(user: Pick<SessionUser, "id" | "role">): Promise<string | null> {
