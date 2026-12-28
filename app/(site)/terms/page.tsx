@@ -124,11 +124,20 @@ const sections: LegalSection[] = [
   },
   {
     id: "paying",
-    title: "B. Tikka Plus, setup and drops",
+    title: "B. Plans, setup and drops",
     body: (
       <ul>
         <li>
-          Drops come with Tikka Plus: ₦25,000 for 30 days, or ₦65,000 for 90 days. While Tikka Plus lasts you can run as many drops as you like, one live at a
+          Tikka has three plans: Free, Tikka Plus (₦10,000 for 30 days) and Tikka Pro (₦25,000 for 30 days, or ₦65,000 for 90 days). Tikka Plus and Tikka Pro each hold a set amount
+          of space for the photos and videos you send customers (50 GB and 200 GB), and every plan has a set number of staff, shown on the pricing page. When you reach a
+          limit you can&apos;t add more, but nothing you already have stops working.
+        </li>
+        <li>
+          Tikka Pro has everything in Tikka Plus. If you buy Tikka Pro while you have Tikka Plus, Tikka Pro starts straight away and the Tikka Plus days you have
+          left follow it. In these terms, what we say about Tikka Plus applies to Tikka Pro too.
+        </li>
+        <li>
+          Drops come with Tikka Plus. While Tikka Plus lasts you can run as many drops as you like, one live at a
           time and one scheduled to start after it. Prices are shown before you pay, in naira (₦). Tikka Plus never renews by itself. When it ends, a drop already
           live runs to its end date, and new drops wait until you have Tikka Plus again.
         </li>
@@ -137,7 +146,7 @@ const sections: LegalSection[] = [
           until the days you paid for end.
         </li>
         <li>
-          These prices apply from 21 December 2026. If you bought Tikka Plus before then, the days you paid for stay as they are; your next purchase is at the
+          These prices apply from 4 January 2027. If you had Tikka Plus on that day, you have Tikka Pro for the days you paid for; your next purchase is at the
           price shown when you buy.
         </li>
         <li>
@@ -147,8 +156,15 @@ const sections: LegalSection[] = [
           refunded.
         </li>
         <li>
-          Your own web address (like yourbusiness.com) comes with the 3-month plan. We set it up by hand; you pay for the address itself if it costs money to
+          Your own web address (like yourbusiness.com) comes with 3 months of Tikka Pro. We set it up by hand; you pay for the address itself if it costs money to
           register. Your usetikka.com link keeps working.
+        </li>
+        <li>
+          The gallery: Tikka Plus holds up to 50 GB and Tikka Pro up to 200 GB of the photos and videos you make for your customers. Only upload work you&apos;re
+          allowed to keep and share. A link you send works for 14 days; your copies stay in your gallery until you delete them. If your plan ends, you
+          can&apos;t add or send files, but you can open and save them for 30 days. We warn you at least four times in that time, on your phone or in Tikka. If you
+          haven&apos;t renewed after 30 days, the files are deleted for good and we can&apos;t get them back. Links sent before the gallery opened keep the old
+          rule: those files are deleted when the link ends.
         </li>
         <li>Payments go through Paystack.</li>
         <li>Single drops and season packs aren&apos;t sold any more, including to founding members. Drops and packs already paid for still work.</li>

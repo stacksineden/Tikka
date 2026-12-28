@@ -11,6 +11,7 @@ import { useMemo, useState } from "react";
 import { byStage, clientStage, STAGES, stageAction, stageWhy, type ClientStage, type StageAction } from "@/lib/client-stages";
 import { formatPhone, JOIN_ROUTES, joinLabel, matchesSearch, type Client, type JoinRoute } from "@/lib/clients";
 import { AddClientButton } from "./AddClient";
+import { ClientPhoto } from "./ClientPhoto";
 import { waLink } from "@/lib/ledger";
 
 const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
@@ -166,9 +167,7 @@ function Row({ c, at, business, link }: { c: Client; at: Date; business: string;
   return (
     <li className="flex items-center gap-3 py-2.5 pr-3 pl-4">
       <Link href={`/app/leads/${encodeURIComponent(c.key)}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 active:opacity-70">
-        <span className="grid size-10 shrink-0 place-items-center rounded-pill bg-brand-soft text-sm font-bold text-brand" aria-hidden="true">
-          {initials(c.name)}
-        </span>
+        <ClientPhoto id={c.photo} name={c.name} className="size-10 text-sm font-bold" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{c.name}</span>
           <span className={`text-caption line-clamp-2 block ${stage === "owes" ? "font-semibold text-danger" : "text-ink-muted"}`}>{stageWhy(c, stage, at)}</span>
@@ -218,9 +217,7 @@ function BoardColumn({ id, people, owed, at, onAll }: { id: ClientStage; people:
         people.slice(0, 8).map((c) => (
           <Link key={c.key} href={`/app/leads/${encodeURIComponent(c.key)}`} className="grid gap-0.5 rounded-md border border-line bg-surface-raised p-3 hover:border-line-strong">
             <span className="flex items-center gap-2">
-              <span className="grid size-7 shrink-0 place-items-center rounded-pill bg-brand-soft text-xs font-bold text-brand" aria-hidden="true">
-                {initials(c.name)}
-              </span>
+              <ClientPhoto id={c.photo} name={c.name} className="size-7 text-xs font-bold" />
               <b className="truncate">{c.name}</b>
             </span>
             <span className={`text-caption ${id === "owes" ? "font-semibold text-danger" : "text-ink-muted"}`}>{stageWhy(c, id, at)}</span>
@@ -290,11 +287,6 @@ function More({ links }: { links: MoreLink[] }) {
 
 function Empty({ children }: { children: React.ReactNode }) {
   return <p className="text-body rounded-card border border-dashed border-line-strong bg-surface-raised p-4 text-ink-muted">{children}</p>;
-}
-
-export function initials(name: string) {
-  const w = name.trim().split(/\s+/).filter(Boolean);
-  return ((w[0]?.[0] ?? "") + (w[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
 export function Tag({ tone, children }: { tone: "ok" | "bad" | "gold" | "plain" | "info"; children: React.ReactNode }) {

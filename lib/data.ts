@@ -1,5 +1,6 @@
 import "server-only";
 
+import { LIMITED_OFFERS } from "./features";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -989,7 +990,7 @@ export async function runDailySummaries(now: Date): Promise<number> {
     const counts = summaryCounts(mine, now);
     const drops = await getDrops({ id: ownerId }, now);
     const last = drops.find((d) => d.status === "ended" || d.status === "sold_out");
-    const nudge = seasonalNudge(now, last ? { id: last.id, name: last.name, customers: last.redeemed } : null)?.text;
+    const nudge = seasonalNudge(now, !LIMITED_OFFERS ? null : last ? { id: last.id, name: last.name, customers: last.redeemed } : null)?.text;
     if (!worthSending(counts, nudge)) continue;
     outbox.push({ token: ownerId, kind: "owner_daily", text: dailySummaryText(b.name, counts, `${SITE}/app/leads`, nudge), at: now.toISOString() });
     sent++;

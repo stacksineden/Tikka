@@ -28,6 +28,7 @@ export async function BusinessLanding() {
     dbTransfersPublic().catch(() => false),
   ]);
   const plusKobo = prices?.monthKobo ?? null;
+  const proKobo = prices?.proKobo ?? null;
   const quarterKobo = prices?.quarterKobo ?? null;
   return (
     <div className="relative isolate">
@@ -47,8 +48,8 @@ export async function BusinessLanding() {
         <BizSteps />
         <BisiStory transfers={transfers} />
         <BizStories />
-        <BizPricing plusKobo={plusKobo} quarterKobo={quarterKobo} sale={sale} transfers={transfers} />
-        <BizFaq tiers={tiers} plusKobo={plusKobo} quarterKobo={quarterKobo} transfers={transfers} />
+        <BizPricing plusKobo={plusKobo} proKobo={proKobo} quarterKobo={quarterKobo} sale={sale} transfers={transfers} />
+        <BizFaq tiers={tiers} plusKobo={plusKobo} proKobo={proKobo} quarterKobo={quarterKobo} transfers={transfers} />
         <StudioStrip />
         <BizFinal />
       </main>

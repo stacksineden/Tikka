@@ -3,6 +3,7 @@
 // JavaScript. Since 9 Dec 2026 everyone sees who hasn't been back and who never came (they're the
 // Not back and New stages on Customers too); the birthday list stays with Tikka Plus.
 
+import { LIMITED_OFFERS } from "@/lib/features";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { BRING_BACK_LISTS, bringBackMessage, type BringBackList } from "@/lib/bring-back";
@@ -77,7 +78,7 @@ function BirthdayPitch({ count, assistant }: { count: number; assistant: string 
       <h2 className="text-[19px] font-bold">Birthdays this month</h2>
       <p className="text-body">{count > 0 ? `${count} of your clients have a birthday this month.` : "Add birthdays on a client's page and Tikka reminds you each month."}</p>
       <p className="text-body text-ink-muted">
-        See who and message them in one tap with Tikka Plus: the birthday list, {assistant}&apos;s full list every day, Who to message, the loyalty card and as many offers as you like.
+        See who and message them in one tap with Tikka Plus: the birthday list, {assistant}&apos;s full list every day, Who to message{LIMITED_OFFERS ? ", the loyalty card and as many offers as you like" : " and the loyalty card"}.
       </p>
       <Link href="/app/plus" className="inline-flex min-h-12 items-center justify-center gap-2 justify-self-start rounded-pill bg-ink px-5 font-bold text-surface">
         <Sparkles size={18} aria-hidden="true" /> Get Tikka Plus

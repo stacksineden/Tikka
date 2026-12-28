@@ -51,7 +51,17 @@ begin
   assert public.delivery_file(key, f1, true) is not null, 'saved';
   update public.client_deliveries set warned_at = now() where id = d;
   assert public.client_file_done(f2, 2000), 'up';
-  assert (select downloaded_at is null and warned_at is null and changed_at is not null and ends_at = e from public.client_deliveries where id = d), 'news, same last day';
+  assert jsonb_array_length(public.delivery_page(key) -> 'files') = 1 and public.delivery_file(key, f2) is null, 'in the gallery, not on the link until it is picked';
+end $$;
+set local role authenticated;
+do $$ begin
+  assert public.send_delivery((select v from t where k = 'd'), array[(select v from t where k = 'f1'), (select v from t where k = 'f2')]) ->> 'kind' = 'sent', 'both on it';
+end $$;
+reset role;
+do $$
+declare key text := (select v from tok where k = 'd'); d uuid := (select v from t where k = 'd'); f2 uuid := (select v from t where k = 'f2');
+begin
+  assert (select downloaded_at is null and warned_at is null and changed_at is not null and ends_at = (date_trunc('day', now() at time zone 'Africa/Lagos') + interval '15 days') at time zone 'Africa/Lagos' from public.client_deliveries where id = d), 'news, same last day';
   assert jsonb_array_length(public.delivery_page(key) -> 'files') = 2, 'both now';
   assert public.delivery_file(key, f2, true) is not null, 'saves the new one';
   assert public.client_file_done(f2, 2000) and (select downloaded_at from public.client_deliveries where id = d) is not null, 'asking again changes nothing';
@@ -69,13 +79,13 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-c191-0000000
 do $$
 declare biz uuid := (select v from t where k = 'biz'); d uuid := (select v from t where k = 'd'); f1 uuid := (select v from t where k = 'f1'); r jsonb;
 begin
-  assert public.add_client_file(d, 'y.jpg', 'photo', 'image/jpeg', 10, 'm9') ->> 'kind' = 'needs_plus', 'adding needs Plus';
+  assert public.add_client_file(d, 'y.jpg', 'photo', 'image/jpeg', 10, 'm9') ->> 'kind' = 'needs_plus', 'adding needs a paid plan';
   r := public.take_out_client_file(f1);
   assert r ->> 'kind' = 'removed' and (r ->> 'delivery_id')::uuid = d and (r ->> 'business_id')::uuid = biz, 'taking out does not';
   assert public.take_out_client_file(f1) ->> 'kind' = 'not_found', 'once';
   assert public.my_client_file(f1) is null, 'gone for the owner too';
   r := public.open_delivery(biz, (select v from t where k = 'bk'));
-  assert r ->> 'kind' = 'sent' and jsonb_array_length(r #> '{delivery,files}') = 1 and (r ->> 'used')::int = 3000, 'what was sent still counts: ' || r::text;
+  assert r ->> 'kind' = 'sent' and jsonb_array_length(r #> '{delivery,files}') = 1 and (r ->> 'used')::int = 2000, 'what was taken out gives its room back: ' || r::text;
 end $$;
 reset role;
 update public.businesses set plus_until = now() + interval '20 days' where id = (select v from t where k = 'biz');

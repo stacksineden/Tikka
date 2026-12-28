@@ -1,3 +1,4 @@
+import { YOUR_CIRCLE } from "@/lib/features";
 import { zonesOf } from "@/lib/travel";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
@@ -48,7 +49,7 @@ import { getLedger } from "@/lib/ledger-data";
 import { LoadingGrid } from "@/components/ui/Loading";
 import { payLinkLimit } from "@/lib/paylinks-data";
 import { getClients } from "@/lib/clients-data";
-import { formatPhone,knownCustomers,nameFor,namesByPhone,tikkaUseBy } from "@/lib/clients";
+import { formatPhone,knownCustomers,nameFor,namesByPhone, photosByPhone,tikkaUseBy } from "@/lib/clients";
 
 /** Each day for the next two months: free times, full or closed, and how many are booked. */
 async function monthDays(ownerKey: string, b: Business, list: Booking[], now: Date): Promise<MonthDay[]> {
@@ -215,6 +216,9 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
     if (r) birthdays[x.id] = r.label;
   }
 
+  const passLines = Object.fromEntries((await getPasses(user, b).catch(() => [])).map((p) => [p.bookingId, passLine(p)]).filter(([, l]) => l)) as Record<string, string>;
+  // "Pass this job" is hidden (lib/features.ts), except for an owner already passing one.
+  const passing = YOUR_CIRCLE || Object.keys(passLines).length ? passLines : undefined;
   return (
     <>
       {/* New bookings and paid deposits show without a reload. */}
@@ -267,8 +271,9 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         peopleLocked={!plusUnlocked(b, now)}
         files={files}
         birthdays={birthdays}
+        photos={photosByPhone(clients)}
         looks={await getLooks(b.id)}
-        passes={Object.fromEntries((await getPasses(user, b).catch(() => [])).map((p) => [p.bookingId, passLine(p)]).filter(([, l]) => l)) as Record<string, string>}
+        passes={passing}
       />
     </>
   );

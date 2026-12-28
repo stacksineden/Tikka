@@ -1,13 +1,28 @@
-// Tikka Plus (decided 27 Nov 2026; supabase/migrations/20261224140000_tikka_plus.sql): paid month by
-// month or 3 months at a time, never renewing by itself. From 21 Dec 2026 ₦25,000 a month or ₦65,000
-// for 3 months (docs/PLAN_2027.md, 20261231550000_plus_2027.sql); the price is the plus_prices row.
+// The three plans (decided 28 Dec 2026; supabase/migrations/20261231995000_three_plans.sql): Free,
+// Tikka Plus and Tikka Pro, paid a month at a time (Pro also 3 months), never renewing by itself. Plus
+// and Pro have the same tools: Pro has more space and the whole team. hasPlus() is true on both, so
+// everything that asks "do they have the tools?" stays as it was. Prices are the plus_prices rows.
 // Pure helpers shared by the pages; the database decides for real.
 
+import { BEST_DAYS, LIMITED_OFFERS, PREPAID_VISITS, TEAM_PAY, YOUR_CIRCLE } from "./features";
 import type { Business } from "./types";
 
 /** Has Plus right now: no "Made with Tikka" on their page, Featured in search, 60 new photos a month, drops. */
 export function hasPlus(b: Pick<Business, "plusUntil">, now = new Date()): boolean {
   return !!b.plusUntil && new Date(b.plusUntil).getTime() > now.getTime();
+}
+
+export type Plan = "free" | "plus" | "pro";
+export const PLAN_NAMES: Record<Plan, string> = { free: "Free", plus: "Tikka Plus", pro: "Tikka Pro" };
+
+/** What each plan holds. Free has no space for clients' files and no Spark (founder, 28 Dec 2026). The database decides for real (private.space_limit(), invite_staff()). */
+export const SPACE_BYTES: Record<Plan, number> = { free: 0, plus: 50_000_000_000, pro: 200_000_000_000 };
+/** Messages a month to Spark's AI, agreed 28 Dec 2026. Not built yet: always shown with "Coming soon". */
+export const SPARK_MESSAGES: Record<Plan, number> = { free: 0, plus: 150, pro: 600 };
+
+export function planOf(b: Pick<Business, "plusUntil" | "proUntil">, now = new Date()): Plan {
+  if (!hasPlus(b, now)) return "free";
+  return b.proUntil && new Date(b.proUntil).getTime() > now.getTime() ? "pro" : "plus";
 }
 
 /** The Tikka Plus guarantee (docs/PLUS_PHASES.md, 22 Dec 2026). Tikka admin honours it by hand with a gifted month. */
@@ -38,74 +53,98 @@ export const PLUS_GUARANTEE_SHORT = "Make \u20a625,000 back in your first month,
  * partners). The founder's list, 26 Dec 2026: features in a few words, never explained; the rest is in
  * PLUS_COMPARE. The assistant is "Smart", not "AI", until real AI answers in it: people pay on this line.
  */
-export const PLUS_FEATURES = [
+/** Hidden features (lib/features.ts) leave both lists by themselves, and come back with their switch. */
+export const PLUS_FEATURES: string[] = [
   "Smart business assistant",
   "Client follow-up that brings people back",
-  "Limited offers that bring new clients",
+  ...(LIMITED_OFFERS ? ["Limited offers that bring new clients"] : []),
   "Loyalty card",
   "Bring a friend rewards",
-  "Prepaid visits",
+  ...(PREPAID_VISITS ? ["Prepaid visits"] : []),
   "Booking page insights: see where your visitors come from",
-  "Photo and video delivery to clients",
+  "50 GB for your clients\u2019 photos and videos",
   "Profit, expenses and business reports",
-  "Staff schedules and pay",
-  "Vendor circle: team up on jobs or pass them on",
-] as const;
+  ...(TEAM_PAY ? ["Staff pay"] : []),
+  ...(YOUR_CIRCLE ? ["Vendor circle: team up on jobs or pass them on"] : []),
+];
 
-/** Included, not included, or a few words saying how much. */
+/** What Tikka Pro adds to Tikka Plus: the same tools, more room. */
+export const PRO_FEATURES: string[] = [
+  "200 GB for your clients\u2019 photos and videos",
+  "Your whole team, each with their own sign-in",
+  "Schedules for everyone who works with you",
+  "Your own web address when you pay for 3 months",
+];
+
+/** "150 Spark messages a month", always next to "Coming soon". */
+export const sparkLine = (plan: Plan) => `Spark, your AI assistant: ${SPARK_MESSAGES[plan]} messages a month`;
+
+/** Included, not included, "soon", or a few words saying how much. */
 export type PlanCell = boolean | string;
 
-/** Compare Free and Tikka Plus: [what, Free, Tikka Plus]. Keep it true to docs/PLUS_PHASES.md. */
-export const PLUS_COMPARE: { title: string; rows: [string, PlanCell, PlanCell][] }[] = [
+/** Compare the plans: [what, Free, Tikka Plus, Tikka Pro]. Keep it true to the migration above. */
+type PlanRow = { what: string; cells: [PlanCell, PlanCell, PlanCell]; soon?: boolean };
+/** Most rows are the same on Plus and Pro, so the last one is only given when it differs. */
+const row = ([what, free, plus, pro = plus]: [string, PlanCell, PlanCell, PlanCell?]): PlanRow => ({ what, cells: [free, plus, pro] });
+const only = (on: boolean, r: [string, PlanCell, PlanCell, PlanCell?]): PlanRow[] => (on ? [row(r)] : []);
+export const PLUS_COMPARE: { title: string; rows: PlanRow[] }[] = [
   {
     title: "Bookings",
     rows: [
-      ["Booking website", true, true],
-      ["Online bookings and deposits", true, true],
-      ["No-show protection", true, true],
-      ["Quotes and instalments", true, true],
-      ["Instalment reminders", false, true],
-      ["Your own web address", false, "3-month plan"],
+      row(["Booking website", true, true]),
+      row(["Online bookings and deposits", true, true]),
+      row(["No-show protection", true, true]),
+      row(["Quotes and instalments", true, true]),
+      row(["Instalment reminders", false, true]),
+      row(["Your own web address", false, false, "With 3 months"]),
     ],
   },
   {
     title: "More clients",
     rows: [
-      ["Client list and reviews", true, true],
-      ["Smart business assistant", "Top 3 jobs a day", "Everything"],
-      ["Client follow\u2011up", "In your top 3", "Everyone"],
-      ["Limited offers", false, "Unlimited"],
-      ["Loyalty card", false, true],
-      ["Bring a friend rewards", false, true],
-      ["Prepaid visits", false, true],
-      ["Birthday rewards", true, true],
-      ["Birthday reminders", false, true],
-      ["Booking page insights", "This week\u2019s visits", "Visits and where from"],
+      row(["Client list and reviews", true, true]),
+      row(["Today\u2019s to\u2011do list", "Top 3 a day", "Everything"]),
+      row(["Smart business assistant", false, true]),
+      row(["Client follow\u2011up", false, true]),
+      ...only(LIMITED_OFFERS, ["Limited offers", false, "Unlimited"]),
+      row(["Loyalty card", false, true]),
+      row(["Bring a friend rewards", false, true]),
+      ...only(PREPAID_VISITS, ["Prepaid visits", false, true]),
+      row(["Birthday rewards", true, true]),
+      row(["Birthday reminders", false, true]),
+      row(["Booking page insights", "This week\u2019s visits", "Visits and where from"]),
     ],
   },
   {
     title: "Your work",
     rows: [
-      ["Photos and videos on your page", "20", "60 new a month"],
-      ["Photo and video delivery", false, true],
+      row(["Photos and videos on your page", "20", "60 new a month"]),
+      row(["Gallery for clients\u2019 photos and videos", false, true]),
+      row(["Space for clients\u2019 files", false, "50 GB", "200 GB"]),
+      row(["If your plan ends, files are kept for", false, "30 days"]),
     ],
   },
   {
     title: "Money",
     rows: [
-      ["Money in, spent and owed", true, true],
-      ["Profit and monthly reports", false, true],
-      ["Statement for your accountant", false, true],
-      ["Best days and services", false, true],
+      row(["Money in, spent and owed", true, true]),
+      row(["Profit and monthly reports", false, true]),
+      row(["Statement for your accountant", false, true]),
+      ...only(BEST_DAYS, ["Best days and services", false, true]),
     ],
   },
   {
     title: "Team",
     rows: [
-      ["Staff members", "1", "Unlimited"],
-      ["Staff schedules and pay", false, true],
-      ["Vendor circle", false, true],
+      row(["Staff who can sign in", "1", "1", "No limit"]),
+      row(["Staff schedules", false, "You + 1", "Everyone"]),
+      ...only(TEAM_PAY, ["Staff pay", false, true]),
+      ...only(YOUR_CIRCLE, ["Vendor circle", false, true]),
     ],
+  },
+  {
+    title: "Spark, your AI assistant",
+    rows: [{ what: "Messages a month", cells: [false, String(SPARK_MESSAGES.plus), String(SPARK_MESSAGES.pro)], soon: true }],
   },
 ];
 

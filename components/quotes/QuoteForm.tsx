@@ -5,6 +5,7 @@
 // on WhatsApp; the note and how long the price lasts sit under More options. Saving goes back to
 // Quotes with the Send button ready (phones only open WhatsApp from a tap).
 
+import { YOUR_CIRCLE } from "@/lib/features";
 import { ChevronDown, Loader2, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -262,19 +263,22 @@ export function QuoteForm({
         )}
       </fieldset>
 
-      <TeamFields
-        picks={picks}
-        onChange={(p) => (setPicks(p), setError(""))}
-        people={people}
-        plus={plus}
-        open={teamOpen}
-        onOpen={() => setTeamOpen(true)}
-        showTeam={showTeam}
-        onShowTeam={setShowTeam}
-        customer={name}
-        totalKobo={total}
-        teamKobo={teamKobo}
-      />
+      {/* Hidden (lib/features.ts), except for an owner already using it. */}
+      {(YOUR_CIRCLE || picks.length > 0 || people.length > 0) && (
+        <TeamFields
+          picks={picks}
+          onChange={(p) => (setPicks(p), setError(""))}
+          people={people}
+          plus={plus}
+          open={teamOpen}
+          onOpen={() => setTeamOpen(true)}
+          showTeam={showTeam}
+          onShowTeam={setShowTeam}
+          customer={name}
+          totalKobo={total}
+          teamKobo={teamKobo}
+        />
+      )}
 
       <fieldset className="grid gap-2">
         <legend className="text-[19px] mb-1 font-bold">Deposit to hold the date</legend>

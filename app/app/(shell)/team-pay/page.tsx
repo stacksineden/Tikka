@@ -1,3 +1,4 @@
+import { TEAM_PAY } from "@/lib/features";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -23,6 +24,8 @@ async function Screen() {
   if (!b) redirect("/app");
   const locked = !plusUnlocked(b);
   const { people, payouts } = await getTeamPay(user, b);
+  // Hidden (lib/features.ts), except for an owner who has already paid someone with it.
+  if (!TEAM_PAY && !payouts.length) redirect("/app");
   return (
     <>
       {locked && (

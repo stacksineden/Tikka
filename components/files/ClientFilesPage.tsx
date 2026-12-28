@@ -183,7 +183,7 @@ export function ClientFilesPage({ token, page: d, from, now: at }: { token: stri
         <section className="grid gap-4 px-5 pt-16 text-center lg:pt-0 lg:text-left">
           <h1 className="biz-serif text-[36px] leading-[1.05] lg:text-[60px]">This link has ended</h1>
           <p className="text-body-lg text-ink-muted">
-            {from.name} sent you files here, and they have now been deleted. If you didn&apos;t save them, message {from.name} and ask them to send them again.
+            {from.name} sent you files here, and this link has now ended. If you didn&apos;t save them, message {from.name} and ask them to send them again.
           </p>
         </section>
         <After from={from} pass={d.pass} />
@@ -224,7 +224,7 @@ export function ClientFilesPage({ token, page: d, from, now: at }: { token: stri
         <p className={`text-body flex items-start gap-2 rounded-md px-4 py-3 ${state === "ending" ? "bg-gold-soft" : "bg-surface-sunken"}`}>
           <Clock size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>
-            <b>{leftWords(daysLeft(d.sentAt, now))}.</b> Save {files.length === 1 ? "it" : "them"} now. This link only works until {lastDay(d.sentAt)}, then the files are deleted.
+            <b>{leftWords(daysLeft(d.sentAt, now))}.</b> Save {files.length === 1 ? "it" : "them"} now. This link only works until {lastDay(d.sentAt)}.
           </span>
         </p>
       </section>

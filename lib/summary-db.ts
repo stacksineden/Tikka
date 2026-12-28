@@ -1,3 +1,4 @@
+import { LIMITED_OFFERS } from "./features";
 import "server-only";
 
 import { seasonalNudge } from "./nudges";
@@ -30,7 +31,7 @@ export async function dbQueueDailySummaries(now: Date): Promise<number> {
   for (const r of (data ?? []) as Row[]) {
     const counts: ReturnType<typeof summaryCounts> = { newClaims: r.new_claims, planningTomorrow: r.planning_tomorrow, expiringSoon: r.expiring_soon };
     const last = r.last_drop_id ? { id: r.last_drop_id, name: r.last_drop_title ?? "", customers: r.last_drop_customers ?? 0 } : null;
-    const nudge = seasonalNudge(now, last)?.text ?? null;
+    const nudge = seasonalNudge(now, !LIMITED_OFFERS ? null : last)?.text ?? null;
     if (!worthSending(counts, nudge)) continue;
     const { data: id } = await admin.rpc("enqueue_message", {
       p_phone: r.phone,

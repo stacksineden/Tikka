@@ -7,6 +7,7 @@ import { AddContactCard } from "@/components/contact-cards/AddContactCard";
 import { CardFace } from "@/components/contact-cards/CardFace";
 import { FitCard } from "@/components/contact-cards/FitCard";
 import { PostersTabs } from "@/components/contact-cards/PostersTabs";
+import { LIMITED_OFFERS } from "@/lib/features";
 import { RemoveCard } from "@/components/contact-cards/RemoveCard";
 import { getBookingSetup } from "@/lib/bookings-data";
 import { cardQrColors, contactScanPath, MAX_CONTACT_CARDS } from "@/lib/contact-cards";
@@ -83,7 +84,7 @@ export default function BusinessCardsPage() {
     <div className="mx-auto grid max-w-5xl gap-5 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <div className="grid gap-4">
         <div>
-          <h1 className="text-heading">Cards &amp; posters</h1>
+          <h1 className="text-heading">{LIMITED_OFFERS ? "Cards & posters" : "Business cards"}</h1>
           <p className="text-body mt-1 text-ink-muted">Business cards in your own colours, free. Hand them out; the QR opens your page so people can book.</p>
         </div>
         <PostersTabs current="cards" />

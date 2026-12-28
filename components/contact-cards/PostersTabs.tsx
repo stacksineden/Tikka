@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { LIMITED_OFFERS } from "@/lib/features";
 
 /** Cards & posters: the two tabs, business cards first. Links, so each tab has its own address. */
 export function PostersTabs({ current }: { current: "posters" | "cards" }) {
+  // The posters are for limited offers, hidden for now (lib/features.ts): one tab is no choice.
+  if (!LIMITED_OFFERS) return null;
   const tabs = [
     { id: "cards", href: "/app/posters/cards", label: "Business cards" },
     { id: "posters", href: "/app/posters", label: "Offer posters" },

@@ -21,10 +21,10 @@ export const metadata: Metadata = { title: "Invite a business" };
 
 /** What a month of Tikka Plus gives them, spelled out (never just "Plus"). */
 const PLUS_GIVES = [
-  "An offer to bring in new clients",
+  "Everyone to message, with the words ready",
   "A loyalty card for your regulars, on their WhatsApp",
-  "Your business first when people search",
-  "Room for 60 new photos and videos",
+  "50 GB for your clients' photos and videos",
+  "60 new photos and videos on your page",
 ];
 
 async function Invite() {

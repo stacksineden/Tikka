@@ -1,26 +1,25 @@
 "use client";
 
-// Send their files, from a booking (docs/FILE_DELIVERY.md): add the photos and videos, tap the ones for
-// the business's own page, then send the link from the owner's WhatsApp. One decision per step. The
-// upload lives in lib/file-upload.ts, so closing this and using the rest of Tikka doesn't stop it.
-// Opened again after sending, it changes the files on the same link: one taken out is gone from their
-// page at once, and a new one shows there once it's all uploaded.
+// Send their files, from a booking or the gallery (docs/FILE_DELIVERY.md): pick from what's in the gallery
+// or add from this phone, tick what goes on the link, tap the ones for the business's own page, then send
+// it from the owner's WhatsApp. One decision per step. The upload lives in lib/file-upload.ts, so closing
+// this and using the rest of Tikka doesn't stop it. Everything uploaded stays in the gallery; the link has
+// only the ticked ones, and opened again while it works, this changes what's on it.
 
-import { Check, ImagePlus, RotateCw, WifiOff, X } from "lucide-react";
+import { Check, ImagePlus, Images, RotateCw, Smartphone, WifiOff, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { addPhoto, addVideoAction } from "@/app/app/actions";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { PlusGate } from "@/components/plus/PlusGate";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { Chip, Sheet } from "@/components/today/Sheet";
 import { whatsappLink } from "@/lib/booking";
-import { changedMessage, deliveryMessage, fileSize, filesWord, fitting, lastDay, MONTH_BYTES, totalBytes } from "@/lib/client-files";
+import { changedMessage, deliveryMessage, fileSize, filesWord, fitting, lastDay, totalBytes } from "@/lib/client-files";
 import type { OpenResult, StoredDelivery } from "@/lib/client-files-data";
 import { VIDEO_UPLOADS } from "@/lib/features";
-import { addPicked, busy, filesApi, forget, isIphone, removePicked, startFrom, takeOut, timeLeft, tryAgain, type UpFile, useUpload } from "@/lib/file-upload";
-import { capturePoster, preparePortfolio, readVideo, uploadPhoto } from "@/lib/media-client";
+import { addPicked, busy, filesApi, forget, isIphone, removePicked, startFrom, timeLeft, tryAgain, type UpFile, useUpload } from "@/lib/file-upload";
 import { PAGE_LIMITS } from "@/lib/page";
-import { sendVideo } from "@/lib/video-upload";
+import { putOnPage } from "@/lib/to-page";
 import { FileThumb } from "./FileThumb";
 
 export interface FilesBooking {
@@ -48,16 +47,18 @@ const NOTHING = () => () => {};
 /** Photos, and videos short enough for the page that are still on this phone. */
 const canShow = (f: UpFile) => !!f.thumb && (f.kind === "photo" || (!!f.file && VIDEO_UPLOADS && !!f.seconds && f.seconds <= PAGE_LIMITS.videoSeconds + 0.5 && f.bytes <= PAGE_LIMITS.videoMb * 1024 * 1024));
 
-export function SendFiles({ booking, business, onClose }: { booking: FilesBooking; business: FilesBusiness; onClose: () => void }) {
+export function SendFiles({ booking, business, onClose, pick, keep = false }: { booking: FilesBooking; business: FilesBusiness; onClose: () => void; /** From the gallery: these files (by id), straight to the link. */ pick?: string[]; /** From the gallery's Add button: they can stay there without being sent. */ keep?: boolean }) {
   const router = useRouter();
-  const [step, setStep] = useState<"add" | "page" | "send">("add");
+  const [step, setStep] = useState<"where" | "add" | "page" | "send">("add");
   const [opened, setOpened] = useState<OpenResult | { kind: "loading" | "signed_out" }>({ kind: "loading" });
   const [tries, setTries] = useState(0);
   const draft = opened.kind === "open" || opened.kind === "sent" ? opened : null;
   /** Changing a link they already have. */
   const changing = opened.kind === "sent";
-  const [changed, setChanged] = useState(false);
-  const [asking, setAsking] = useState<UpFile | null>(null);
+  /** Chose "From this phone": what went on the last link isn't on this one unless they tick it. */
+  const [fresh, setFresh] = useState(false);
+  /** Ticks the owner changed; the rest are as they start (ticked()). */
+  const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const id = draft?.delivery.id ?? "";
   const up = useUpload(id);
   const files = up.files;
@@ -77,50 +78,51 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
         if (!on) return;
         if (r.kind === "open" || r.kind === "sent") startFrom(r.delivery.id, r.delivery.files);
         setOpened(r);
+        // Something in the gallery and no link working: from there, or from this phone?
+        if (r.kind === "open" && !keep && !pick && r.delivery.files.some((f) => f.done)) setStep("where");
       })
       .catch(() => on && setOpened({ kind: "error" }));
     return () => {
       on = false;
     };
-  }, [booking.id, tries]);
+  }, [booking.id, tries, keep, pick]);
 
   const uploading = busy(up);
   const stuck = files.filter((f) => f.state === "failed" || f.state === "again");
-  const total = totalBytes(files);
-  const gone = files.reduce((n, f) => n + (f.state === "done" ? f.bytes : f.sent), 0);
+  const failed = files.filter((f) => f.state === "failed");
+  const before = new Map(draft?.delivery.files.map((f) => [f.id, f.onLink]));
+  /** On the link: what they picked in the gallery or just added, what's on it already, and everything the first time. */
+  const ticked = (f: UpFile) => f.state === "done" && (ticks[f.key] ?? (!!f.file || !!pick?.includes(f.id!) || (!!before.get(f.id!) && (changing || (!pick && !fresh))) || (!pick && !draft?.delivery.sentAt)));
+  const chosen = files.filter(ticked);
+  /** Only what's going up now: the bar isn't about what was here before. */
+  const adding = files.filter((f) => f.file || f.state !== "done");
+  const total = totalBytes(adding);
+  const gone = adding.reduce((n, f) => n + (f.state === "done" ? f.bytes : f.sent), 0);
   // What was already counted when this opened, and what's been picked since.
   const counted = new Set(draft?.delivery.files.map((f) => f.id));
   const used = (draft?.used ?? 0) + totalBytes(files.filter((f) => !f.id || !counted.has(f.id)));
-  const forPage = files.filter(canShow);
-  const today = new Date().toISOString();
+  /** Their plan's space (none on Free, Tikka Plus 50 GB, Tikka Pro 200 GB). */
+  const limit = draft?.limit ?? 0;
+  const room = Math.max(0, limit - used);
+  const [full, setFull] = useState(false);
+  const forPage = chosen.filter((f) => f.file && canShow(f));
 
   async function choose(list: FileList | null) {
     if (!list?.length) return;
     const all = [...list].map((file) => ({ file, bytes: file.size }));
     // Files already here (picked again to carry on) don't need new room.
     const known = all.filter((x) => files.some((f) => f.bytes === x.bytes && f.name === x.file.name));
-    const { fit, left } = fitting(all.filter((x) => !known.includes(x)), used);
+    const { fit, left } = fitting(all.filter((x) => !known.includes(x)), used, limit);
     setProblem("");
+    setFull(!!left);
     const { skipped } = await addPicked(id, [...known, ...fit].map((x) => x.file));
     setProblem(
       [
         skipped && `${skipped === 1 ? "1 file wasn't" : `${skipped} files weren't`} a photo or video, so we left ${skipped === 1 ? "it" : "them"} out.`,
-        left && `${left === 1 ? "1 file doesn't" : `${left} files don't`} fit in this month's ${fileSize(MONTH_BYTES)}.`,
+        left && `${left === 1 ? "1 file doesn't" : `${left} files don't`} fit in the ${fileSize(room)} you have left.`,
       ].filter(Boolean).join(" "),
     );
   }
-  /** Off a link they already have: gone for good, so it asks first. */
-  async function takeItOut(f: UpFile) {
-    setProblem("");
-    setWorking("Taking it out…");
-    const r = await takeOut(id, f.key).catch(() => "error");
-    if (r === "ok" || r === "not_found") setChanged(true);
-    else setProblem(r === "last" ? "This is the only file on the link. Add the right one first, then take this one out." : "That didn't work. Check your network and try again.");
-    setAsking(null);
-    setWorking("");
-  }
-  /** Carried on uploading while this was closed counts too: they haven't saved those yet. */
-  const news = changed || (!!draft?.delivery.changedAt && !draft.delivery.downloadedAt) || files.some((f) => !f.id || !counted.has(f.id) || !draft?.delivery.files.find((x) => x.id === f.id)?.done);
   const toggle = (k: string) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
 
   async function addToPage() {
@@ -131,20 +133,7 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
     for (const f of list) {
       setWorking(`Adding ${++n} of ${list.length} to your page…`);
       try {
-        let r: { ok: true } | { ok: false; error: string };
-        if (f.kind === "photo") {
-          // Uploaded before Tikka was closed: its 1600px copy, which is as big as the page shows.
-          const file = f.file ?? new File([await (await fetch(f.thumb!)).blob()], f.name, { type: "image/jpeg" });
-          const p = await preparePortfolio(file);
-          const [url, thumbUrl] = await Promise.all([uploadPhoto(p.url, "portfolio"), uploadPhoto(p.thumbUrl, "portfolio")]);
-          r = await addPhoto({ url, thumbUrl, collectionId, ...p.details });
-        } else {
-          const { video, duration, url: local } = await readVideo(f.file!);
-          const [url, thumbUrl] = await Promise.all([sendVideo(f.file!, "portfolio", duration), capturePoster(video, Math.min(1, duration / 2)).then((t) => uploadPhoto(t, "portfolio"))]);
-          URL.revokeObjectURL(local);
-          r = await addVideoAction({ url, thumbUrl, seconds: duration, collectionId });
-        }
-        if (!r.ok) throw new Error(r.error);
+        await putOnPage(f, collectionId);
         setAdded((a) => [...a, f.key]);
       } catch (e) {
         setWorking("");
@@ -161,27 +150,52 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
     setProblem("");
     setWorking(changing ? "One moment…" : "Making the link…");
     try {
-      const r = await filesApi<{ kind: string; delivery?: StoredDelivery }>({ do: "send", id });
+      const r = await filesApi<{ kind: string; delivery?: StoredDelivery }>({ do: "send", id, files: chosen.map((f) => f.id) });
       if (r.kind === "sent" && r.delivery) {
         setSent(r.delivery);
         setStep("send");
         router.refresh();
-      } else setProblem(r.kind === "uploading" ? "Some files are still uploading." : r.kind === "empty" ? "Add a photo or video first." : "That didn't work. Try again.");
+      } else setProblem(r.kind === "uploading" ? "Some files are still uploading." : r.kind === "empty" ? "Tick at least one photo or video." : r.kind === "needs_plus" ? "Your plan has ended. Renew it to send files." : "That didn't work. Try again.");
     } catch {
       setProblem("Your network dropped. Try again.");
     }
     setWorking("");
   }
+  // Picked in the gallery: there's nothing left to decide, so the link is made as this opens.
+  const auto = useRef(false);
+  const go = useEffectEvent(() => void makeLink());
+  const picking = !!pick && !!draft && chosen.length > 0;
+  useEffect(() => {
+    if (!picking || auto.current) return;
+    auto.current = true;
+    go();
+  }, [picking]);
+
   const copy = (what: string, text: string) => void navigator.clipboard?.writeText(text).then(() => setCopied(what)).catch(() => {});
   const close = () => {
     // Nothing left to upload: next time starts from what's on the link.
-    if (sent || (changing && files.every((f) => f.state === "done"))) forget(id);
+    if (files.every((f) => f.state === "done")) forget(id);
     router.refresh();
     onClose();
   };
 
-  const message = sent?.sentAt ? (changing ? changedMessage : deliveryMessage)({ id: sent.id, name: booking.name, what: booking.what, files: sent.files.map((f) => ({ ...f, url: "" })), sentAt: sent.sentAt }, business.name, fileLink(sent.token)) : "";
-  const title = step === "add" ? changing ? `Change ${booking.name}'s files` : `Send ${booking.name} their files` : step === "page" ? "Any of these for your page?" : changing ? `Tell ${booking.name}` : `Send it to ${booking.name}`;
+  const message = sent?.sentAt ? (changing ? changedMessage : deliveryMessage)({ id: sent.id, name: booking.name, what: booking.what, files: sent.files.filter((f) => f.onLink).map((f) => ({ ...f, url: "" })), sentAt: sent.sentAt }, business.name, fileLink(sent.token)) : "";
+  const title = step === "where" || step === "add" ? changing && !pick ? `Change ${booking.name}'s files` : keep ? `Add files for ${booking.name}` : `Send files to ${booking.name}` : step === "page" ? "Any of these for your page?" : changing ? `Tell ${booking.name}` : `Send it to ${booking.name}`;
+
+  const picker = (
+    <input
+      type="file"
+      multiple
+      accept="image/*,video/*"
+      className="sr-only"
+      onChange={(e) => {
+        const input = e.currentTarget;
+        if (step === "where" && input.files?.length) setFresh(true);
+        if (input.files?.length) setStep("add");
+        void choose(input.files).finally(() => (input.value = ""));
+      }}
+    />
+  );
 
   if (!draft)
     return (
@@ -191,7 +205,7 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
             Getting ready…
           </p>
         ) : opened.kind === "needs_plus" ? (
-          <PlusGate title="Send finished photos and videos with one link" lines={["Full quality, without filling up WhatsApp", "Your client saves them from a page in your colours", "Put your best ones on your page as you go"]} />
+          <PlusGate title="Send finished photos and videos with one link" lines={["Full quality, without filling up WhatsApp", "Kept in your own gallery, not on your phone", "Your client saves them from a page in your colours", "Put your best ones on your page as you go"]} />
         ) : (
           <>
             <p className="text-body">{NO_START[opened.kind] ?? "We couldn't get this ready. Check your network."}</p>
@@ -207,20 +221,53 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
 
   return (
     <Sheet wide title={title} onClose={close}>
-      {step === "add" ? (
+      {step === "where" ? (
         <>
-          {changing && <p className="text-body text-ink-muted">{booking.name} keeps the same link. Take out what&apos;s wrong, or add more.</p>}
+          <p className="text-body text-ink-muted">{booking.name} gets one link to save them in full quality.</p>
+          <button type="button" onClick={() => setStep("add")} className="flex min-h-16 items-center gap-3 rounded-card border border-line-strong bg-surface-raised p-4 text-left">
+            <Images size={24} className="shrink-0 text-brand" aria-hidden="true" />
+            <span>
+              <b className="block">From my gallery</b>
+              <span className="text-caption text-ink-muted">
+                {files.length} {files.length === 1 ? "file" : "files"} for {booking.name} {files.length === 1 ? "is" : "are"} already there
+              </span>
+            </span>
+          </button>
+          <label className="flex min-h-16 cursor-pointer items-center gap-3 rounded-card border border-line-strong bg-surface-raised p-4 focus-within:outline-2">
+            <Smartphone size={24} className="shrink-0 text-brand" aria-hidden="true" />
+            <span>
+              <b className="block">From this phone</b>
+              <span className="text-caption text-ink-muted">They&apos;re kept in your gallery too</span>
+            </span>
+            {picker}
+          </label>
+          {iphone && <IphoneQuality />}
+          <p className="text-caption text-ink-muted">The link works for 14 days. Your copies stay in your gallery until you delete them.</p>
+        </>
+      ) : pick && step === "add" ? (
+        <>
+          <p className="text-body py-6 text-center text-ink-muted" role="status">
+            {problem ? "" : "Making the link…"}
+          </p>
+          <p role="alert" className="text-body text-danger empty:hidden">
+            {problem}
+          </p>
+        </>
+      ) : step === "add" ? (
+        <>
+          {changing && <p className="text-body text-ink-muted">{booking.name} keeps the same link. Tick what should be on it, or add more.</p>}
           {files.length === 0 ? (
             <>
-              <p className="text-body text-ink-muted">Add the finished photos and videos. They stay in full quality, and {booking.name} gets one link to download them.</p>
+              <p className="text-body text-ink-muted">Add the finished photos and videos. They stay in full quality{keep ? ", and you can send them whenever you like" : `, and ${booking.name} gets one link to save them`}.</p>
               {iphone && <IphoneQuality />}
             </>
           ) : (
             <>
+              {adding.length > 0 && (
               <div className="grid gap-2" role="status">
                 <div className="flex items-baseline justify-between gap-3">
-                  <b>{filesWord(files)}</b>
-                  <span className="text-ink-muted tabular-nums">{uploading ? `${fileSize(gone)} of ${fileSize(total)}` : stuck.length ? `${files.length - stuck.length} of ${files.length} uploaded` : `${fileSize(total)}, all uploaded`}</span>
+                  <b>{filesWord(adding)}</b>
+                  <span className="text-ink-muted tabular-nums">{uploading ? `${fileSize(gone)} of ${fileSize(total)}` : stuck.length ? `${adding.length - stuck.length} of ${adding.length} uploaded` : `${fileSize(total)}, all uploaded`}</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-pill bg-surface-sunken" aria-hidden="true">
                   <div className="h-full origin-left bg-brand transition-transform duration-200" style={{ transform: `scaleX(${total ? Math.min(1, gone / total) : 0})` }} />
@@ -234,6 +281,8 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
                     <p className="text-caption text-ink-muted">{[timeLeft(up), "Keep Tikka open until this is done."].filter(Boolean).join(". ")}</p>
                   ))}
               </div>
+              )}
+              {!keep && !uploading && files.length > 1 && <p className="text-body text-ink-muted">Tap the ones to send. {chosen.length} of {files.length} ticked.</p>}
               {files.some((f) => f.state === "again") && (
                 <p className="text-body rounded-md bg-gold-soft px-4 py-3">
                   <b>Tikka was closed before these finished.</b> Tap Add more and pick the same {files.filter((f) => f.state === "again").length === 1 ? "file again. It carries on from where it stopped." : "files again. They carry on from where they stopped."}
@@ -242,7 +291,14 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
               <ul className="grid grid-cols-3 gap-2 lg:grid-cols-6 lg:gap-3">
                 {files.map((f) => (
                   <li key={f.key} className="relative">
-                    <FileThumb file={f} className={`rounded-md transition-opacity ${f.state === "done" ? "" : "opacity-40"}`} />
+                    {f.state === "done" && !keep ? (
+                      <button type="button" aria-pressed={ticked(f)} aria-label={f.name} disabled={!!working} onClick={() => setTicks((t) => ({ ...t, [f.key]: !ticked(f) }))} className={`relative block w-full rounded-md ${ticked(f) ? "outline-3 outline-offset-2 outline-brand" : ""}`}>
+                        <FileThumb file={f} className="rounded-md" />
+                        <Tick on={ticked(f)} />
+                      </button>
+                    ) : (
+                      <FileThumb file={f} className={`rounded-md transition-opacity ${f.state === "done" ? "" : "opacity-40"}`} />
+                    )}
                     {f.state === "sending" && f.bytes > 20e6 && <span className="text-caption absolute right-1.5 bottom-1.5 rounded-pill bg-night px-2 font-semibold text-on-night tabular-nums">{Math.floor((f.sent / f.bytes) * 100)}%</span>}
                     {f.state === "failed" && (
                       <button type="button" onClick={() => tryAgain(id, f.key)} disabled={!f.file} className="text-caption absolute inset-x-1 bottom-1 grid min-h-11 place-content-center justify-items-center rounded-md bg-danger-soft px-1 font-semibold text-danger">
@@ -251,11 +307,13 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
                         </span>
                       </button>
                     )}
-                    <button type="button" disabled={!!working} onClick={() => (changing && f.state === "done" ? (setProblem(""), setAsking(f)) : (removePicked(id, f.key), setPicked((p) => p.filter((x) => x !== f.key))))} aria-label={`Remove ${f.name}`} className="absolute top-0 right-0 grid size-11 place-items-start justify-items-end p-1.5">
+                    {f.state !== "done" && (
+                    <button type="button" disabled={!!working} onClick={() => removePicked(id, f.key)} aria-label={`Remove ${f.name}`} className="absolute top-0 right-0 grid size-11 place-items-start justify-items-end p-1.5">
                       <span className="grid size-6 place-items-center rounded-pill bg-night text-on-night">
                         <X size={14} aria-hidden="true" />
                       </span>
                     </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -267,70 +325,48 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
               {files.some((f) => f.copy) && (
                 <details className="text-body rounded-md bg-gold-soft px-4 py-1">
                   <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Is this the full video? Your iPhone may have picked a smaller copy</summary>
-                  <p className="pb-3">If you want the original, remove the video, tap Add more, and before you pick it: tap the three dots, then Options. Under Format, pick Current, then tap the tick.</p>
+                  <p className="pb-3">If you want the original, tap Add more, and before you pick it: tap the three dots, then Options. Under Format, pick Current, then tap the tick.</p>
                 </details>
               )}
             </>
           )}
-          {asking && (
-            <section className="grid gap-3 rounded-card border border-line-strong p-4" aria-label="Take this one out?">
-              <div className="flex items-center gap-3">
-                <div className="w-16 shrink-0">
-                  <FileThumb file={asking} className="rounded-md" />
-                </div>
-                <p className="text-body">
-                  <b>Take this {asking.kind} out?</b> {booking.name} won&apos;t see it on the link any more. If they already saved it, it stays on their phone.
-                </p>
-              </div>
-              <button type="button" className="btn min-h-12 w-full rounded-pill" disabled={!!working} onClick={() => void takeItOut(asking)}>
-                {working || "Take it out"}
-              </button>
-              <button type="button" className="btn btn-ghost min-h-11 w-full" disabled={!!working} onClick={() => setAsking(null)}>
-                Keep it
-              </button>
-            </section>
-          )}
           <p role="alert" className="text-body text-danger empty:hidden">
             {problem}
+            {full && (
+              <Link href="/app/plus" className="ml-1 inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">
+                See bigger plans
+              </Link>
+            )}
           </p>
-          <label hidden={!!asking} className={`btn btn-lg w-full cursor-pointer rounded-pill focus-within:outline-2 ${files.length ? "btn-secondary" : ""}`}>
+          <label className={`btn btn-lg w-full cursor-pointer rounded-pill focus-within:outline-2 ${files.length ? "btn-secondary" : ""}`}>
             <ImagePlus size={20} aria-hidden="true" />
             {files.length ? "Add more" : "Choose photos and videos"}
-            <input
-              type="file"
-              multiple
-              accept="image/*,video/*"
-              className="sr-only"
-              onChange={(e) => {
-                const input = e.currentTarget;
-                void choose(input.files).finally(() => (input.value = ""));
-              }}
-            />
+            {picker}
           </label>
-          {asking ? null : files.length > 0 ? (
-            <>
-              <p className="text-body rounded-md bg-gold-soft px-4 py-3">
-                <b>Keep your own copy.</b> Tikka deletes these after {lastDay(draft.delivery.sentAt ?? today)}.
-              </p>
-              {changing ? (
-                <button type="button" className="btn btn-lg w-full rounded-pill" disabled={uploading || !!stuck.length || !!working} onClick={() => (news ? void makeLink() : close())}>
-                  {uploading ? "Uploading…" : working || "Done"}
-                </button>
-              ) : (
-              <button type="button" className="btn btn-lg w-full rounded-pill" disabled={uploading || !!stuck.length || !!working} onClick={() => (forPage.length ? setStep("page") : void makeLink())}>
-                {uploading ? "Uploading…" : working || (forPage.length ? "Next" : "Make the link")}
+          {files.length > 0 ? (
+            keep ? (
+              <button type="button" className="btn btn-lg w-full rounded-pill" disabled={uploading} onClick={close}>
+                {uploading ? "Uploading…" : "Done, keep them in my gallery"}
               </button>
-              )}
-            </>
+            ) : (
+              <>
+                <p className="text-body rounded-md bg-surface-sunken px-4 py-3">
+                  {changing ? `Their link works until ${lastDay(draft.delivery.sentAt!)}.` : "Their link works for 14 days."} Your copies stay in your gallery until you delete them.
+                </p>
+                <button type="button" className="btn btn-lg w-full rounded-pill" disabled={uploading || !!failed.length || !chosen.length || !!working} onClick={() => (forPage.length ? setStep("page") : void makeLink())}>
+                  {uploading ? "Uploading…" : working || (changing ? "Save the change" : `Send ${chosen.length} to ${booking.name}`)}
+                </button>
+              </>
+            )
           ) : (
             <p className="text-caption text-ink-muted">
-              {fileSize(Math.max(0, MONTH_BYTES - used))} of your {fileSize(MONTH_BYTES)} left this month.
+              {fileSize(room)} of your {fileSize(limit)} left.
             </p>
           )}
         </>
       ) : step === "page" ? (
         <>
-          <p className="text-body text-ink-muted">Tap your best ones. They stay on your page after {booking.name}&apos;s link ends.</p>
+          <p className="text-body text-ink-muted">Tap your best ones. They go on your page for new clients to see.</p>
           <ul className="grid grid-cols-3 gap-2 lg:grid-cols-6 lg:gap-3">
             {forPage.map((f) => {
               const done = added.includes(f.key);
@@ -339,7 +375,7 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
                 <li key={f.key}>
                   <button type="button" aria-pressed={on} aria-label={done ? `${f.name}, on your page` : f.name} disabled={done || !!working} onClick={() => toggle(f.key)} className={`relative block w-full rounded-md ${on ? "outline-3 outline-offset-2 outline-brand" : ""}`}>
                     <FileThumb file={f} className="rounded-md" />
-                    <span className={`absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-pill border-2 ${on ? "border-brand bg-brand text-on-brand" : "border-on-night bg-night/40"}`}>{on && <Check size={16} strokeWidth={3} aria-hidden="true" />}</span>
+                    <Tick on={on} />
                   </button>
                 </li>
               );
@@ -389,7 +425,7 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
           )}
           {changing && (
             <p role="status" className="text-body rounded-md bg-success-soft px-4 py-3">
-              The link is up to date: {filesWord(sent?.files ?? [])}. It&apos;s the same link, so telling {booking.name} is up to you.
+              The link is up to date: {filesWord(sent?.files.filter((f) => f.onLink) ?? [])}. It&apos;s the same link, so telling {booking.name} is up to you.
             </p>
           )}
           <p className="text-body rounded-md bg-surface-sunken px-4 py-3 [overflow-wrap:anywhere]">{message}</p>
@@ -416,6 +452,11 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
       )}
     </Sheet>
   );
+}
+
+/** The tick on a photo that can be picked. */
+export function Tick({ on }: { on: boolean }) {
+  return <span className={`absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-pill border-2 ${on ? "border-brand bg-brand text-on-brand" : "border-on-night bg-night/40"}`}>{on && <Check size={16} strokeWidth={3} aria-hidden="true" />}</span>;
 }
 
 /** iPhones hand websites a smaller copy of videos unless the owner says otherwise in the photo window. */

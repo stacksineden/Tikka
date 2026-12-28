@@ -1,3 +1,4 @@
+import { LIMITED_OFFERS } from "@/lib/features";
 import type { Metadata } from "next";
 import { Printer, QrCode } from "lucide-react";
 import Link from "next/link";
@@ -67,6 +68,7 @@ async function Posters() {
 }
 
 export default function PostersPage() {
+  if (!LIMITED_OFFERS) redirect("/app/posters/cards");
   return (
     <div className="mx-auto grid max-w-5xl gap-5 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <div className="grid gap-4">

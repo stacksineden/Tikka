@@ -1,5 +1,25 @@
 # Sending files to clients: the plan
 
+## The gallery (28 Dec 2026, built, NOT live)
+
+Changes what's below: files are now **kept in the owner's gallery** (`/app/gallery`, `components/gallery/`, rules in `lib/gallery.ts`, `supabase/migrations/20261231996000_gallery.sql`, test 201) until the owner deletes them, up to the plan's space (Tikka Plus 50 GB, Tikka Pro 200 GB, Free none). A client's link still works 14 days after each sending, with only the files picked for it (`client_files.on_link`). Links sent before the gallery (`client_deliveries.kept = false`) keep the old rule: their files go when the link ends.
+
+- **After the plan ends:** no adding or sending; opening, saving and deleting for 30 days; then deleted for good. Four warnings (days 0, 15, 23, 29) by web push and email (`lib/files-warnings-data.ts`, the daily job) and a notice on Today. Nothing is deleted unless the last warning was recorded at least 20 hours before.
+- **Finding things:** one row per client, search, **Not sent** and **Free up space** (clients who have saved from their link, biggest first). No folders or tags: they'd be work for the owner.
+
+**Before it goes live:**
+
+1. Cloudflare R2's rule that deletes anything older than 16 days must be removed, or limited to the `demo/` folder. Left on, it deletes the galleries.
+2. Tikka's lawyer on keeping clients' photos past 14 days and the new line in the terms.
+3. `RESEND_API_KEY` (and `EMAIL_FROM` if not hello@usetikka.com) in Vercel for the emails. Without it warnings go by phone alert and on Today only.
+4. Push the migration, then the code.
+
+Not tested: a real iPhone or Android phone, the emails, a real business on the live database.
+
+---
+
+The rest of this page is the plan from 26 December.
+
 Tikka Plus. Written 26 Dec 2026. **Built; put live on 26 Dec 2026.** Steps 2 to 5 below are done: the database (`supabase/migrations/20261231940000_client_files.sql`, test 190), uploading from a booking (`components/files/SendFiles.tsx`, `lib/file-upload.ts`), the client's page (`/f/<code>`, `components/files/ClientFilesPage.tsx`, `lib/save-files.ts`), reminders and deleting (the daily job).
 
 Checked on 26 Dec 2026 in a computer's browser at phone and desktop sizes, with a demo business: 3 photos and a 26 MB video; closing the page and cutting the network halfway, then carrying on; the portfolio and its group; the client's page; deleting. What the client downloads has the same size and the same picture, sound and video as the original; only the location bytes are blanked.
@@ -7,6 +27,21 @@ Checked on 26 Dec 2026 in a computer's browser at phone and desktop sizes, with 
 **For everyone on Tikka Plus from the first day** (founder, 26 Dec 2026: only two active businesses, so no switch per business).
 
 **Not checked:** Safari, saving to Photos on a real iPhone, any Android phone, a real business on the live database.
+
+## A client's picture, and birthdays (28 Dec 2026, built, NOT live)
+
+`supabase/migrations/20261231997000_client_photos.sql`, test 202.
+
+- **Use as their picture**: the owner picks one photo per client (`client_files.face`, `set_client_photo()`).
+  It shows on Clients, their page, Today, Calendar and Birthdays (`ClientPhoto`), else their initials (Today
+  and Calendar show nothing). Tikka never picks one. `/api/client-photo` draws it small (about 5 KB). It sits on
+  the file, so deleting the file or the booking takes it along.
+- **Birthday memory** (`lib/birthday-memory.ts`, `MemorySheet`): the usual birthday reminder can go with a photo
+  at least 30 days old. It says "Remember this look?"; "your last birthday look" only when the owner ticks that
+  it was, offered for photos from around their last birthday. Tikka can't tell what a photo was for.
+- WhatsApp links can't carry a photo, so it opens the phone's share screen and the owner picks the client. The
+  words are copied too, because some phones share only the photo. **Send without the photo** is the old way.
+- To test on a real iPhone and a real Android before it goes live: do the words arrive with the photo?
 
 ## The idea
 

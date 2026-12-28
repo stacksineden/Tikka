@@ -21,7 +21,7 @@ insert into public.business_services (business_id, name, price_kobo, price_kind,
   ((select v from t where k = 'biz'), 'Gel nails', 1500000, 'fixed', 60, 0),
   ((select v from t where k = 'biz'), 'Pedicure', 1500000, 'fixed', 60, 1);
 insert into t select case name when 'Gel nails' then 'gel' else 'ped' end, id from public.business_services where business_id = (select v from t where k = 'biz');
-update public.businesses set plus_until = now() + interval '20 days', verified = true where id = (select v from t where k = 'biz');
+update public.businesses set plus_until = now() + interval '20 days', pro_until = now() + interval '20 days', verified = true where id = (select v from t where k = 'biz');
 insert into public.business_payments (business_id, enabled, max_kobo) values ((select v from t where k = 'biz'), true, 10000000);
 insert into public.business_kyc (business_id, id_type, id_name, id_photo_path, registered, status, reviewed_at)
 values ((select v from t where k = 'biz'), 'nin', 'Pack Owner', '00000000-0000-4000-c187-000000000001/kyc/id.webp', 'no', 'approved', now());

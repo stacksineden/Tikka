@@ -294,17 +294,24 @@ async function Business({ params, searchParams }: { params: Promise<{ slug: stri
           <SaveButton className="btn btn-secondary min-h-11 px-4 text-label">Give offer</SaveButton>
         </form>
 
-        <form action={adminGiftPlusAction.bind(null, b.id)} className={`${card} grid gap-2 sm:grid-cols-[auto_1fr_auto] sm:items-end`}>
+        <form action={adminGiftPlusAction.bind(null, b.id)} className={`${card} grid gap-2 sm:grid-cols-[auto_auto_1fr_auto] sm:items-end`}>
           <label className="grid gap-1">
-            <span className="text-caption text-ink-muted">Gift Tikka Plus (days)</span>
+            <span className="text-caption text-ink-muted">Gift a plan</span>
+            <select name="plan" defaultValue="plus" className={field}>
+              <option value="plus">Tikka Plus</option>
+              <option value="pro">Tikka Pro</option>
+            </select>
+          </label>
+          <label className="grid gap-1">
+            <span className="text-caption text-ink-muted">Days</span>
             <input name="days" inputMode="numeric" defaultValue="30" className={`${field} w-24`} />
           </label>
           <label className="grid gap-1">
             <span className="text-caption text-ink-muted">Why (e.g. which partner)</span>
             <input name="note" maxLength={200} className={field} />
           </label>
-          <SaveButton className="btn btn-secondary min-h-11 px-4 text-label">Gift Plus</SaveButton>
-          <p className="text-caption text-ink-muted sm:col-span-3">Adds the days and that month&apos;s offer, which ends with it.</p>
+          <SaveButton className="btn btn-secondary min-h-11 px-4 text-label">Gift it</SaveButton>
+          <p className="text-caption text-ink-muted sm:col-span-4">Adds the days to what they have. Tikka Pro starts today, and any Tikka Plus days follow it.</p>
         </form>
       </Section>
     </div>

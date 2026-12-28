@@ -102,6 +102,8 @@ export interface Client {
   key: string;
   name: string;
   phone?: string;
+  /** Their picture: a photo in the owner's gallery (its id), picked by the owner (components/clients/ClientPhoto.tsx). */
+  photo?: string;
   visits: number;
   spentKobo: number;
   owedKobo: number;
@@ -398,6 +400,11 @@ export function namesByPhone(list: { name: string; phone?: string }[]): Record<s
   const out: Record<string, string> = {};
   for (const c of list) if (c.phone) out[c.phone] = c.name;
   return out;
+}
+
+/** Every customer's picture, by number, for Today and Calendar. */
+export function photosByPhone(list: { photo?: string; phone?: string }[]): Record<string, string> {
+  return Object.fromEntries(list.flatMap((c) => (c.phone && c.photo ? [[c.phone, c.photo]] : [])));
 }
 
 /** Customers with a number and their one name: what the forms check a typed number against. */

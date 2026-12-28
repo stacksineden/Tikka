@@ -187,6 +187,8 @@ interface PaymentRow {
   from_tier: string | null;
   to_tier: string | null;
   extra_cards: number | null;
+  plus_plan?: "plus" | "pro" | null;
+  plus_days?: number | null;
   amount_kobo: number;
   paystack_reference: string;
   status: Payment["status"];
@@ -203,6 +205,8 @@ const paymentFrom = (r: PaymentRow): Payment => ({
   fromTier: r.from_tier ?? undefined,
   toTier: r.to_tier ?? undefined,
   extraCards: r.extra_cards ?? undefined,
+  plan: r.plus_plan ?? undefined,
+  planDays: r.plus_days ?? undefined,
   amountKobo: r.amount_kobo,
   reference: r.paystack_reference,
   status: r.status,

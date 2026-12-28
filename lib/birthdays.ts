@@ -149,11 +149,12 @@ export function reminderDue(birthday: string, today: string, sent: { ref: string
 }
 
 /** The reminder, from the owner's own WhatsApp: a question they can answer in a word, the link last. */
-export function birthdayMessage(a: { name: string; business: string; days: number; day: string; reward: BirthdayReward | null; link: string }): string {
+export function birthdayMessage(a: { name: string; business: string; days: number; day: string; reward: BirthdayReward | null; link: string; /** Goes with a photo (lib/birthday-memory.ts): "Remember this look?" */ remember?: string }): string {
   const name = a.name.trim().split(/\s+/)[0] || "there";
   const hi = a.days === 0 ? `Happy birthday ${name}! 🎉 It's ${a.business}.` : `Hi ${name}! It's ${a.business} 😊 Your birthday is coming up on ${dayMonth(a.day)} 🎉`;
   const good = a.reward && (a.reward.from !== a.reward.to ? `, any time from ${daysText(a.reward)}` : a.days === 0 ? " today" : " on the day itself");
   const gift = a.reward ? ` We have ${offerWords(a.reward.label)} saved for you${good}.` : a.days === 0 ? " Come and treat yourself." : " We'd love to get you ready for it.";
+  if (a.remember) return `${hi} ${a.remember}${a.reward ? gift : ""} Shall we do it again, or try something new? Pick a time here: ${a.link}`;
   return `${hi}${gift} Shall I keep a time for you? Or pick a time here: ${a.link}`;
 }
 

@@ -1,3 +1,4 @@
+import { PREPAID_VISITS } from "./features";
 import "server-only";
 
 // Prepaid packages' data (lib/packages.ts has the rules). Real businesses go through save_package(),
@@ -197,6 +198,7 @@ async function demoSell(user: Owner, b: Business, offerId: string, who: { name: 
 
 /** What customers can buy on the business page now (page_packages(), server only). */
 export async function getPagePackages(ownerId: string, b: Business): Promise<PageOffer[]> {
+  if (!PREPAID_VISITS) return [];
   if (!isDbId(b.id)) {
     const d = demo.get(ownerId);
     return (d?.offers ?? []).flatMap(({ onPage, ...o }) => {

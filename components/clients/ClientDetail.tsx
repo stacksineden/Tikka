@@ -17,7 +17,8 @@ import { AlreadyPaidSheet } from "@/components/clients/AlreadyPaidSheet";
 import { watParts } from "@/lib/bookings";
 import { PastVisitSheet, type LoyaltyRule } from "./PastVisitSheet";
 import { METHOD_LABEL, reminderText, waLink } from "@/lib/ledger";
-import { ActionButton, Dot, initials, Tag } from "./ClientList";
+import { ClientPhoto } from "./ClientPhoto";
+import { ActionButton, Dot, Tag } from "./ClientList";
 import { clientStage, STAGES, stageAction, stageWhy } from "@/lib/client-stages";
 import type { NoShowStatus } from "@/lib/no-show";
 
@@ -113,9 +114,7 @@ export function ClientDetail({
       </Link>
 
       <div className="flex items-center gap-3.5">
-        <span className="grid size-16 shrink-0 place-items-center rounded-pill bg-brand-soft text-xl font-extrabold text-brand" aria-hidden="true">
-          {initials(c.name)}
-        </span>
+        <ClientPhoto id={c.photo} name={c.name} className="size-16 text-xl font-extrabold" />
         <div className="min-w-0 flex-1">
           {/* Wraps, so a long name shows in full and never widens the page. */}
           <h1 className="text-heading break-words">{c.name}</h1>

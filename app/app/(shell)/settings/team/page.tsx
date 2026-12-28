@@ -1,3 +1,4 @@
+import { TEAM_PAY } from "@/lib/features";
 import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
@@ -9,8 +10,8 @@ import { InviteStaffForm, RemoveStaffButton } from "@/components/team/TeamForms"
 import { PeopleEditor } from "@/components/team/PeopleEditor";
 import { PlusGate } from "@/components/plus/PlusGate";
 import { getBookingPeople, getChooseState } from "@/lib/bookings-data";
-import { getBusiness, getTeam } from "@/lib/data";
-import { plusUnlocked } from "@/lib/plus";
+import { getBusiness, getTeam, isDbId } from "@/lib/data";
+import { planOf, plusUnlocked } from "@/lib/plus";
 import { shortDate } from "@/lib/format";
 import { getOwnerUser } from "@/lib/session";
 import { LoadingGrid } from "@/components/ui/Loading";
@@ -24,6 +25,8 @@ async function Team() {
   if (!team) redirect("/app/redeem");
   const [people, b, choose] = await Promise.all([getBookingPeople(user), getBusiness(user), getChooseState(user)]);
   const locked = !b || !plusUnlocked(b);
+  // Tikka Plus has room for one other person; anyone already here stays (lib/plus.ts).
+  const full = !locked && isDbId(b.id) && planOf(b) !== "pro" && (people.filter((p) => !p.owner).length >= 1 || team.staff.length >= 1);
   const myName = user.name && user.name !== "there" ? user.name.trim().split(/\s+/)[0].slice(0, 30) : "";
 
   return (
@@ -42,7 +45,7 @@ async function Team() {
             </h2>
             <p className="text-body mt-1 text-ink-muted">{people.length < 2 ? "Every booking is yours. If other people work with you, add their names and give them the ones they're doing." : "Bookings are yours unless you give them to someone else, on Today or Calendar."}</p>
             <PeopleEditor people={people} choose={choose} services={(b?.services ?? []).filter((s) => !s.eventDay && !s.quote).map((s) => s.name)} business={b?.name ?? "us"} signIns={team.staff.map((m) => ({ userId: m.userId, name: m.name }))} me={{ userId: user.id, name: myName.length >= 2 ? myName : "Me" }} locked={locked} />
-            {people.length > 1 && (
+            {TEAM_PAY && people.length > 1 && (
               <Link href="/app/team-pay" className="text-label mt-3 inline-flex min-h-11 items-center text-brand underline underline-offset-4">
                 What each person has earned
               </Link>
@@ -55,6 +58,16 @@ async function Team() {
           </div>
         )}
       </div>
+
+      {full && (
+        <PlusGate
+          part="Part of Tikka Pro"
+          title="Room for your whole team"
+          lines={["Your plan has room for one other person.", "On Tikka Pro everyone signs in and sees their own day."]}
+          cta="See Tikka Pro"
+          href="/app/plus#pro"
+        />
+      )}
 
       <section className="rounded-card border border-line bg-surface-raised p-4 sm:p-6" aria-labelledby="invite-h">
         <h2 id="invite-h" className="text-title text-[17px] leading-6">

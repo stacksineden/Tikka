@@ -26,6 +26,7 @@ import { KeptLine } from "./KeptLine";
 import { WeekRecapCard } from "./WeekRecapCard";
 import { PlusGate } from "@/components/plus/PlusGate";
 import { plusUnlocked } from "@/lib/plus";
+import { BEST_DAYS, TEAM_PAY } from "@/lib/features";
 
 // Money, kept simple for owners who aren't tech-savvy (18 Dec 2026, replacing MoneyWeek): what you
 // kept, big; one line showing it go up and down through the period (like a share price), with the
@@ -198,14 +199,16 @@ export function MoneyView({
             </span>
             <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
           </Link>
-          <Link href="/app/best-days" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
-            <CalendarRange size={20} className="shrink-0 text-brand" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <b className="block">Best days</b>
-              <span className="text-caption block text-ink-muted">Which days and services bring in the most.</span>
-            </span>
-            <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
-          </Link>
+          {BEST_DAYS && (
+            <Link href="/app/best-days" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+              <CalendarRange size={20} className="shrink-0 text-brand" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <b className="block">Best days</b>
+                <span className="text-caption block text-ink-muted">Which days and services bring in the most.</span>
+              </span>
+              <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
+            </Link>
+          )}
           <Link href="/app/statement" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
             <Landmark size={20} className="shrink-0 text-brand" aria-hidden="true" />
             <span className="min-w-0 flex-1">
@@ -214,14 +217,16 @@ export function MoneyView({
             </span>
             <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
           </Link>
-          <Link href="/app/team-pay" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
-            <HandCoins size={20} className="shrink-0 text-brand" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <b className="block">Team pay</b>
-              <span className="text-caption block text-ink-muted">What each person has earned, and who you&apos;ve paid.</span>
-            </span>
-            <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
-          </Link>
+          {TEAM_PAY && (
+            <Link href="/app/team-pay" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+              <HandCoins size={20} className="shrink-0 text-brand" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <b className="block">Team pay</b>
+                <span className="text-caption block text-ink-muted">What each person has earned, and who you&apos;ve paid.</span>
+              </span>
+              <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
+            </Link>
+          )}
         </div>
 
         <aside className="grid gap-5" aria-label="More about your money">

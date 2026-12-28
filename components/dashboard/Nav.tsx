@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect,useRef,useState } from "react";
 import { signOut } from "@/app/(auth)/actions";
-import { FRIEND_PITCH,READY_POSTS,SEARCH_PITCH } from "@/lib/features";
+import { BEST_DAYS,FRIEND_PITCH,LIMITED_OFFERS,PREPAID_VISITS,READY_POSTS,SEARCH_PITCH,TEAM_PAY,YOUR_CIRCLE } from "@/lib/features";
 
 type Item = { href: string; label: string; Icon: LucideIcon };
 
@@ -34,10 +34,11 @@ export const NAV_GROUPS: NavGroup[] = [
       ...(READY_POSTS ? [{ href: "/app/posts", label: "Ready posts", Icon: Images }] : []),
       { href: "/app/quotes", label: "Quotes", Icon: FileText },
       { href: "/app/price-offers", label: "Price offers", Icon: Tag },
-      { href: "/app/drops", label: "Limited offers", Icon: Layers },
+      ...(LIMITED_OFFERS ? [{ href: "/app/drops", label: "Limited offers", Icon: Layers }] : []),
       { href: "/app/reviews", label: "Reviews", Icon: MessageSquareText },
       ...(SEARCH_PITCH ? [{ href: "/app/settings/listing", label: "Tikka listing", Icon: MapPin }] : []),
-      { href: "/app/posters/cards", label: "Cards & posters", Icon: QrCode, less: true },
+      // The posters are for limited offers.
+      { href: "/app/posters/cards", label: LIMITED_OFFERS ? "Cards & posters" : "Business cards", Icon: QrCode, less: true },
     ],
   },
   {
@@ -48,7 +49,7 @@ export const NAV_GROUPS: NavGroup[] = [
       // Back in the menus since 24 Dec 2026 (lib/features.ts).
       ...(FRIEND_PITCH ? [{ href: "/app/friends", label: "Bring a friend", Icon: HandHeart }] : []),
       { href: "/app/birthdays", label: "Birthdays", Icon: Cake },
-      { href: "/app/packages", label: "Prepaid visits", Icon: Package },
+      ...(PREPAID_VISITS ? [{ href: "/app/packages", label: "Prepaid visits", Icon: Package }] : []),
     ],
   },
   {
@@ -56,18 +57,19 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/app/settings/get-paid", label: "Get paid", Icon: Banknote },
       { href: "/app/report", label: "Monthly report", Icon: ChartColumn },
-      { href: "/app/best-days", label: "Best days", Icon: CalendarRange, less: true },
+      ...(BEST_DAYS ? [{ href: "/app/best-days", label: "Best days", Icon: CalendarRange, less: true as const }] : []),
       { href: "/app/statement", label: "Business statement", Icon: Landmark, less: true },
-      { href: "/app/team-pay", label: "Team pay", Icon: HandCoins, less: true },
+      ...(TEAM_PAY ? [{ href: "/app/team-pay", label: "Team pay", Icon: HandCoins, less: true as const }] : []),
     ],
   },
   {
     title: "Your page and team",
     items: [
       { href: "/app/page", label: "Your page", Icon: Globe },
+      { href: "/app/gallery", label: "Gallery", Icon: Images },
       { href: "/app/bookings?edit=1", label: "Booking settings", Icon: CalendarCog },
       { href: "/app/settings/team", label: "Team", Icon: UsersRound },
-      { href: "/app/circle", label: "Your circle", Icon: Handshake, less: true },
+      ...(YOUR_CIRCLE ? [{ href: "/app/circle", label: "Your circle", Icon: Handshake, less: true as const }] : []),
       // Staff's screen; owners check codes on Today.
       { href: "/app/redeem", label: "Check a code", Icon: ScanLine, less: true },
     ],
@@ -75,7 +77,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Account",
     items: [
-      { href: "/app/plus", label: "Tikka Plus", Icon: Sparkles },
+      { href: "/app/plus", label: "Your plan", Icon: Sparkles },
       { href: "/app/settings", label: "Settings", Icon: Settings },
       { href: "/help", label: "Help", Icon: CircleHelp },
       { href: "/app/year", label: "Your year on Tikka", Icon: CalendarHeart, less: true },
@@ -103,6 +105,8 @@ export interface AccountSummary {
   admin?: boolean;
   /** On Tikka Plus until then (only while it lasts): the Plus badge by the business's name. */
   plusUntil?: string;
+  /** They're on Tikka Pro (plusUntil is then when Pro ends). */
+  pro?: boolean;
   /** Not read any more (everyone has the same menus since 27 Dec 2026); the picture pages in app/dev still pass it. */
   newDirection?: boolean;
   /** Spark (lib/features.ts SPARK_ON): owners of new-setup businesses. */
@@ -111,7 +115,7 @@ export interface AccountSummary {
   assistantName?: string;
 }
 
-/** "Plus" by the business's name while Tikka Plus lasts, like a plan badge; it opens the Plus page. */
+/** "Plus" or "Pro" by the business's name while Tikka Plus lasts, like a plan badge; it opens the Plus page. */
 export function PlusBadge({ account, until = false }: { account: AccountSummary | null; until?: boolean }) {
   if (!account?.plusUntil || account.staff) return null;
   const end = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", day: "numeric", month: "short" }).format(new Date(account.plusUntil));
@@ -119,9 +123,9 @@ export function PlusBadge({ account, until = false }: { account: AccountSummary 
     <Link
       href="/app/plus"
       className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-pill bg-brand px-2.5 text-[12px] leading-none font-semibold text-on-brand"
-      aria-label={`On Tikka Plus until ${end}`}
+      aria-label={`On Tikka ${account.pro ? "Pro" : "Plus"} until ${end}`}
     >
-      <Sparkles size={13} aria-hidden="true" /> Plus{until ? ` · until ${end}` : ""}
+      <Sparkles size={13} aria-hidden="true" /> {account.pro ? "Pro" : "Plus"}{until ? ` · until ${end}` : ""}
     </Link>
   );
 }

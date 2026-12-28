@@ -6,7 +6,10 @@ import "server-only";
 
 import { dbBookingStarts } from "./booking-starts-db";
 import { getClients } from "./clients-data";
-import type { Client } from "./clients";
+import { REMIND_DAYS } from "./birthdays";
+import { watParts } from "./bookings";
+import { getLooks } from "./client-files-data";
+import { daysToBirthday, type Client } from "./clients";
 import { getBusiness, getDrops, isDbId } from "./data";
 import { cameBack, currentDropId, followUps, type FollowUp, type FollowUpMark, type NextVisitTikka } from "./follow-up";
 import { getLoyalty, loyaltyLive, waitingRewards } from "./loyalty-data";
@@ -97,6 +100,11 @@ export async function getFollowUp(user: Owner, b: Business, now = new Date(), cl
         if (r.slot === "friend") (friends[phone] ??= []).push({ label: r.label, until: r.until, friend: r.friendName?.split(/\s+/)[0], ref: r.referralId ?? r.until.slice(0, 10) });
     loyaltyIn = { friends, sent: live ? loyalty.sent : undefined };
   }
+  const plus = plusUnlocked(b);
+  // Photos only for those whose birthday reminder could be due.
+  const today = watParts(now).day;
+  const soon = plus ? clients.filter((c) => c.phone && c.note.birthday && !c.next && daysToBirthday(c.note.birthday, today) <= REMIND_DAYS).map((c) => c.phone!) : [];
+  const looks = await getLooks(user, b.id, soon).catch(() => ({}));
   const services = b.services.filter((s) => s.id);
   const key = (name: string) => name.trim().toLowerCase();
   const rebook = x.rebook;
@@ -111,8 +119,8 @@ export async function getFollowUp(user: Owner, b: Business, now = new Date(), cl
     link: `${siteUrl()}/${b.slug}`,
     backOffer: x.backOffer,
     currentDrop: currentDropId(drops),
-    aftercare: plusUnlocked(b) ? { own: x.aftercare } : null,
-    birthdays: plusUnlocked(b) ? { program: loyalty?.birthday ?? null, uses: loyalty?.uses ?? [] } : null,
+    aftercare: plus ? { own: x.aftercare } : null,
+    birthdays: plus ? { program: loyalty?.birthday ?? null, uses: loyalty?.uses ?? [], looks } : null,
     starts,
     reviewed,
     now,

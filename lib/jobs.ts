@@ -7,6 +7,7 @@
 // Pure rules: lib/jobs-data.ts loads the marks, components/today/ThingsToDo.tsx draws it. Owners only
 // (jobs carry customers' numbers, rule 4).
 
+import type { Memory } from "./birthday-memory";
 import { timeLabel, watParts } from "./bookings";
 import type { TeamNudge } from "./circle";
 import type { FollowUp } from "./follow-up";
@@ -36,6 +37,10 @@ export interface Job {
   phone?: string;
   /** Ready to send from the owner's WhatsApp; the owner can change it. */
   message?: string;
+  /** A birthday that can go with a photo (components/birthdays/MemorySheet.tsx). */
+  memory?: Memory;
+  /** Whose it is, for that sheet's title. */
+  name?: string;
   /** A screen to open instead of a message. */
   href?: string;
   /** Opens the assistant with this question instead (setup jobs, lib/spark-setup.ts). */
@@ -288,6 +293,7 @@ export function jobs(input: JobsInput): Job[] {
       detail: f.why,
       phone: f.phone,
       message: f.message || undefined,
+      ...(f.memory ? { memory: f.memory, name: f.name } : {}),
       href: f.kind === "card" || !f.message ? "/app/follow-up" : undefined,
       action: f.kind === "card" || !f.message ? "Open" : "Send",
       mark: f.kind === "card" ? undefined : { via: "follow_up", kind: f.kind, ref: f.ref },

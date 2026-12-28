@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { markFollowUpAction, saveAftercareAction, saveBackOfferAction, saveRebookDaysAction } from "@/app/app/follow-up-actions";
 import { AFTERCARE_MAX, splitTips } from "@/lib/aftercare";
+import { MemorySheet } from "@/components/birthdays/MemorySheet";
 import { SendCard } from "@/components/loyalty/SendCard";
 import { Sheet } from "@/components/today/Sheet";
 import { plainWhy, type FollowUp } from "@/lib/follow-up";
@@ -117,7 +118,8 @@ export function FollowUpScreen({
         </div>
       )}
 
-      {open && <Message x={open} text={textOf(open)} onText={(t) => setEdits((e) => ({ ...e, [rowKey(open)]: t }))} onSent={() => mark(open, false)} onSkip={() => mark(open, true)} onClose={() => setOpen(null)} />}
+      {open?.memory && <MemorySheet name={open.name} phone={open.phone} memory={open.memory} plain={open.message} onSent={() => mark(open, false)} onSkip={() => mark(open, true)} onClose={() => setOpen(null)} />}
+      {open && !open.memory && <Message x={open} text={textOf(open)} onText={(t) => setEdits((e) => ({ ...e, [rowKey(open)]: t }))} onSent={() => mark(open, false)} onSkip={() => mark(open, true)} onClose={() => setOpen(null)} />}
     </>
   );
 }
@@ -164,6 +166,10 @@ function Row({ x, text, onOpen, onSent }: { x: FollowUp; text: string; onOpen: (
       </button>
       {x.kind === "card" ? (
         <SendCard phone={x.phone} label="Send" />
+      ) : x.memory ? (
+        <button type="button" onClick={onOpen} aria-label={`Send to ${x.name}`} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill bg-brand px-5 text-sm font-semibold text-on-brand">
+          Send
+        </button>
       ) : (
         href && (
           <a href={href} target="_blank" rel="noopener" onClick={onSent} aria-label={`Send to ${x.name}`} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill bg-brand px-5 text-sm font-semibold text-on-brand">

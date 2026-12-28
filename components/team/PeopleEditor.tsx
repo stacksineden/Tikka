@@ -19,6 +19,7 @@ const PROBLEM: Record<string, string> = {
   sign_in_taken: "That sign-in already belongs to someone on your list.",
   not_on_team: "They're not on your team any more. Refresh and try again.",
   needs_plus: "Adding people is part of Tikka Plus.",
+  needs_pro: "Tikka Plus has room for you and one other. Tikka Pro has room for everyone.",
   only_you: "You're the only one on the list, so every booking is yours.",
   too_many: "That's 30 people, the most for now.",
 };

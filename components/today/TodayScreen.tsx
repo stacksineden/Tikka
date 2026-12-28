@@ -134,6 +134,8 @@ export interface TodayData {
   services: { id?: string; label: string; naira: number; item?: ServiceItem }[];
   /** Bookings from today on (not cancelled or missed), for "already booked: add to that booking?". */
   upcoming: { bookingId: string; phone: string; name: string; when: string; item: string; billText?: string; saleId?: string; today: boolean }[];
+  /** Each client's picture, by number (photosByPhone()). */
+  photos?: Record<string, string>;
   /** Customers with a number, most recent first, for "Who is it?" on Add booking. */
   customers: { name: string; phone: string }[];
   takenTodayKobo: number;
@@ -230,7 +232,7 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
     const sent = d.files.sent[a.id];
     const now = new Date(d.files.now);
     const show = () => setOpen({ kind: "files", appt: a });
-    const waiting = !!sent && (sent.sentAt ? deliveryState({ sentAt: sent.sentAt, deletedAt: sent.deletedAt }, now) !== "gone" : sent.files.length > 0);
+    const waiting = !!sent && (sent.sentAt ? deliveryState({ sentAt: sent.sentAt, endsAt: sent.endsAt, deletedAt: sent.deletedAt }, now) !== "gone" : sent.files.length > 0);
     return {
       onFiles: waiting ? undefined : show,
       // Closed before sending it, or they lost the message: the same link again, until they've saved the files.
@@ -259,8 +261,9 @@ export function TodayScreen({ d, fullDay }: { d: TodayData; fullDay?: ReactNode 
       localStorage.setItem(APART_KEY, JSON.stringify([...apart, saleId].slice(-50)));
     } catch {}
   };
-  const items = dayItems(d, apart);
-  const earlierItems = apptItems(d.earlier ?? []);
+  const pictured = (x: DayItem): DayItem => (x.phone && d.photos?.[x.phone] ? { ...x, photo: d.photos[x.phone] } : x);
+  const items = dayItems(d, apart).map(pictured);
+  const earlierItems = apptItems(d.earlier ?? []).map(pictured);
   // A visit their package covers has only its extras to pay.
   const toPay = (x: DayItem) => (x.state === "left" || x.state === "coming" ? (x.package ? x.package.dueKobo : x.leftKobo) : 0);
   const leftToday = items.reduce((n, x) => n + toPay(x), 0);

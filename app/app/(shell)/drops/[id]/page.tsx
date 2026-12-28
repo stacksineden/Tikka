@@ -1,3 +1,4 @@
+import { LIMITED_OFFERS } from "@/lib/features";
 import type { Metadata } from "next";
 import { SPARK_TEASERS } from "@/lib/features";
 import { Bell, ChevronLeft, ExternalLink, Info, PartyPopper, RotateCcw, Sparkles, Store } from "lucide-react";
@@ -169,10 +170,12 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
       <div className="flex flex-wrap items-center gap-2">
         {drop.status !== "ended" && !fixedOnceLive(drop) && <AddTikkas dropId={drop.id} total={drop.total} tier={tier} tiers={tiers} />}
         {running && <DropActions dropId={drop.id} startsAt={drop.startsAt} endsAt={drop.endsAt} maxEndsAt={maxEndsAt} />}
-        <Link href={`/app/drops/new?from=${drop.id}`} className="btn btn-ghost">
-          <RotateCcw />
-          Run it again
-        </Link>
+        {LIMITED_OFFERS && (
+          <Link href={`/app/drops/new?from=${drop.id}`} className="btn btn-ghost">
+            <RotateCcw />
+            Run it again
+          </Link>
+        )}
         <Link href={`/d/${business.slug}/${drop.slug}`} target="_blank" className="btn btn-ghost">
           <ExternalLink />
           Claim page
@@ -336,9 +339,9 @@ async function Dashboard({ params, searchParams }: { params: PageProps<"/app/dro
 export default function DropPage(props: PageProps<"/app/drops/[id]">) {
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 pb-10 pt-4 sm:px-6 lg:px-8 lg:pt-8">
-      <Link href="/app/drops" className="text-label -ml-2 inline-flex min-h-11 items-center gap-1 justify-self-start rounded-md px-2 text-brand">
+      <Link href={LIMITED_OFFERS ? "/app/drops" : "/app"} className="text-label -ml-2 inline-flex min-h-11 items-center gap-1 justify-self-start rounded-md px-2 text-brand">
         <ChevronLeft size={18} aria-hidden="true" />
-        Limited offers
+        {LIMITED_OFFERS ? "Limited offers" : "Today"}
       </Link>
       <Suspense fallback={<LoadingGrid />}>
         <Dashboard params={props.params} searchParams={props.searchParams} />

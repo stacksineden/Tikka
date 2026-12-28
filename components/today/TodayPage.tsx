@@ -12,13 +12,15 @@ import { getBookingPeople,getBookings } from "@/lib/bookings-data";
 import { dayLabel,timeLabel,todayKey,watInstant,watParts } from "@/lib/bookings";
 import { getLedger } from "@/lib/ledger-data";
 import { getClients } from "@/lib/clients-data";
-import { nameFor,namesByPhone,tikkaUseBy } from "@/lib/clients";
+import { nameFor, namesByPhone, photosByPhone, tikkaUseBy } from "@/lib/clients";
 import { owedList,owedOf,paidOf } from "@/lib/ledger";
 import { coveredBookings,dueAfterVisit,eachToday,packageFor,packageNudges,packageService,soldState,visitsLeft } from "@/lib/packages";
 import { getPackages } from "@/lib/packages-data";
 import { getLooks } from "@/lib/looks-data";
-import { getDeliveries } from "@/lib/client-files-data";
+import { filesEnding, getDeliveries } from "@/lib/client-files-data";
 import { getDrops,getLeads,isDbId } from "@/lib/data";
+import { daysToDeletion, deletedOn } from "@/lib/gallery";
+import { FilesEndNotice } from "@/components/gallery/FilesEndNotice";
 import { currentDropId } from "@/lib/follow-up";
 import { shortDate } from "@/lib/format";
 import { ownerPayLinks,payLinkLimit } from "@/lib/paylinks-data";
@@ -48,7 +50,7 @@ import { PlusSaleCard } from "@/components/promo/PlusSaleCard";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
-import { READY_POSTS,SEARCH_PITCH,SPARK_ON } from "@/lib/features";
+import { LIMITED_OFFERS,READY_POSTS,SEARCH_PITCH,SPARK_ON } from "@/lib/features";
 import { giftOffer } from "@/lib/birthdays";
 import { monthName } from "@/lib/month-report";
 import { reportNews } from "@/lib/month-report-data";
@@ -56,7 +58,7 @@ import { assistantName } from "@/lib/assistant-name";
 import { dbPlusState } from "@/lib/plus-db";
 import { lastDayLabel } from "@/lib/promo";
 import { priceLabel } from "@/lib/pricing";
-import { plusDaysLeft,plusUnlocked } from "@/lib/plus";
+import { PLAN_NAMES, planOf, plusDaysLeft, plusUnlocked } from "@/lib/plus";
 import { dbGetFeePayer } from "@/lib/customer-fee-db";
 import { TrackOnce } from "@/components/analytics/TrackOnce";
 import { EVENTS } from "@/lib/analytics";
@@ -285,6 +287,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     packages: packages.sold.filter((s) => soldState(s, today) === "active").map((s) => ({ id: s.id, phone: s.phone, service: s.service, title: packageService(s), left: visitsLeft(s), visits: s.visits })),
     demo: !isDbId(user.id),
     friendThanks: user.role === "owner" ? await friendThanks(user, business).catch(() => null) : null,
+    photos: photosByPhone(clients),
     customers: clients
       .filter((c) => c.phone)
       .sort((a, b) => (b.lastVisit ?? b.next?.at ?? "").localeCompare(a.lastVisit ?? a.next?.at ?? ""))
@@ -318,7 +321,10 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const askFee = !!feeChoice?.live && !feeChoice.chosen && !!payState?.kyc;
   // Tikka Plus ends within 3 days: a reminder with a way to renew.
   const plusLeft = business.plusUntil && new Date(business.plusUntil).getTime() > now.getTime() ? plusDaysLeft(business.plusUntil, now) : 0;
-  const plusEnding = plusLeft > 0 && plusLeft <= 3;
+  // On Tikka Pro, Pro ending is what they're told about (Tikka Plus days may follow it).
+  const plan = planOf(business, now);
+  const planLeft = plan === "pro" ? plusDaysLeft(business.proUntil, now) : plusLeft;
+  const plusEnding = planLeft > 0 && planLeft <= 3;
   // Your year on Tikka (free, lib/year.ts): from 15 December to the end of January, owners only.
   const yearCard = user.role === "owner" && yearCardSeason(now);
   // What Tikka Plus brought in this month (lib/plus-value.ts): one line, owners of real businesses with Plus on.
@@ -414,7 +420,9 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     !!payState.payout &&
     !payState.transfer.hasNumber &&
     !(await earlyAccessState(business.id, "payments").catch(() => ({ dismissed: [] as string[] }))).dismissed.includes("direct_transfers");
-  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || yearCard || !!liveNotice || !!depositCard || askFee || askBudgets || plusEnding || plusValueShown || !!plusSale || unpaid.length > 0 || todo.length > 0 || (ending.length > 0 && user.role !== "owner") || directNew;
+  // The plan has ended with clients' files still in the gallery: they're deleted 30 days after.
+  const filesGoing = real && user.role === "owner" && plusLeft <= 0 ? await filesEnding(business).catch(() => null) : null;
+  const prompts = !!filesGoing || !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || yearCard || !!liveNotice || !!depositCard || askFee || askBudgets || plusEnding || plusValueShown || !!plusSale || unpaid.length > 0 || todo.length > 0 || (ending.length > 0 && user.role !== "owner") || directNew;
   return (
     <>
       <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8 lg:pt-8">
@@ -423,6 +431,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       {prompts && (
         // Setup prompts above Today, inside the same side margins.
         <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-5 sm:px-6 lg:px-8">
+        {filesGoing && <FilesEndNotice on={deletedOn(filesGoing.endsOn)} days={daysToDeletion(filesGoing.endsOn, now)} link />}
         {depositCard && <TakeDepositsCard card={depositCard} />}
         {directNew && <TransfersOnCard />}
         {unpaid.length > 0 && <UnpaidHolds rows={unpaid} business={business.name} />}
@@ -474,7 +483,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         {plusEnding && (
           <Link href="/app/plus" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
             <span className="text-body min-w-0 flex-1">
-              <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep {assistantName(business)}&apos;s full list, your offers and your loyalty card going.
+              <b>Your {PLAN_NAMES[plan]} ends {planLeft === 1 ? "within a day" : `in ${planLeft} days`}.</b> Renew to keep {assistantName(business)}&apos;s full list{LIMITED_OFFERS && ", your offers"} and your loyalty card going.
             </span>
             <span className="text-label shrink-0 text-brand">Renew</span>
           </Link>

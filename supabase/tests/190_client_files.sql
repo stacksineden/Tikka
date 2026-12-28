@@ -1,4 +1,4 @@
--- Files for a customer (20261231940000_client_files.sql): owner and Tikka Plus only, from a live booking;
+-- Files for a customer (20261231940000_client_files.sql): owner and a paid plan only, from a live booking;
 -- the month's room; nothing is sent half uploaded; the customer's page never has the number and stops on
 -- time; picking a file again carries on; forgetting the booking ends the link.
 begin;
@@ -25,7 +25,7 @@ set local role authenticated;
 do $$
 declare biz uuid := (select v from t where k = 'biz'); r jsonb;
 begin
-  assert public.open_delivery(biz, (select v from t where k = 'bk')) ->> 'kind' = 'needs_plus', 'Plus first';
+  assert public.open_delivery(biz, (select v from t where k = 'bk')) ->> 'kind' = 'needs_plus', 'none on Free';
   begin perform 1 from public.client_files; assert false, 'no direct reads'; exception when insufficient_privilege then null; end;
   begin perform 1 from public.client_deliveries; assert false, 'no direct reads'; exception when insufficient_privilege then null; end;
   begin perform public.client_file_done((select v from t where k = 'bk'), 1); assert false, 'server only'; exception when insufficient_privilege then null; end;
@@ -54,9 +54,9 @@ begin
   assert r ->> 'kind' = 'added' and not (r ->> 'done')::boolean, r::text;
   insert into t values ('f1', (r ->> 'id')::uuid);
   assert (public.add_client_file(d, 'IMG_1.jpg', 'photo', 'image/jpeg', 40000000000, 'f1') ->> 'id')::uuid = (r ->> 'id')::uuid, 'the same file carries on';
-  r := public.add_client_file(d, 'clip.mov', 'video', 'video/quicktime', 45000000000, 'f2');
+  r := public.add_client_file(d, 'clip.mov', 'video', 'video/quicktime', 5000000000, 'f2');
   insert into t values ('f2', (r ->> 'id')::uuid);
-  assert public.add_client_file(d, 'more.mov', 'video', 'video/quicktime', 20000000000, 'f3') ->> 'kind' = 'too_big', 'over the month';
+  assert public.add_client_file(d, 'more.mov', 'video', 'video/quicktime', 20000000000, 'f3') ->> 'kind' = 'too_big', 'more than Tikka Plus holds';
   assert public.send_delivery(d) ->> 'kind' = 'uploading', 'not before they are up';
   assert public.my_client_file((select v from t where k = 'f1')) is not null, 'the owner has it';
 end $$;
@@ -125,11 +125,13 @@ begin
   r := public.delivery_page(key);
   assert not (r ->> 'live')::boolean and r -> 'files' = '[]'::jsonb, 'ended';
   assert public.delivery_file(key, f1, true) is null, 'ended';
-  assert public.deliveries_to_purge(500)::text like '%' || d || '%', 'now';
+  assert public.deliveries_to_purge(500)::text not like '%' || d || '%', 'the gallery keeps them (test 201)';
+  update public.client_deliveries set kept = false where id = d;
+  assert public.deliveries_to_purge(500)::text like '%' || d || '%', 'one sent before the gallery goes, as its client was told';
   perform public.delivery_purged(d);
   assert public.deliveries_to_purge(500)::text not like '%' || d || '%', 'once';
   -- Forgetting the customer (their bookings go) ends the link and sends the files to be deleted.
-  update public.client_deliveries set ends_at = now() + interval '5 days', purged_at = null where id = d;
+  update public.client_deliveries set ends_at = now() + interval '5 days', purged_at = null, kept = true where id = d;
   delete from public.bookings where id = (select v from t where k = 'bk');
   assert not (public.delivery_page(key) ->> 'live')::boolean and public.delivery_file(key, f1) is null, 'link ends';
   assert public.deliveries_to_purge(500)::text like '%' || d || '%', 'files go';

@@ -25,7 +25,7 @@ async function Partner({ params }: { params: PageProps<"/p/[token]">["params"] }
   const { token } = await params;
   const [p, prices] = await Promise.all([dbPartnerPage(token), dbPlusPrices().catch(() => null)]);
   if (!p) notFound();
-  return <PartnerView p={p} monthKobo={prices?.monthKobo ?? 1_000_000} quarterKobo={prices?.quarterKobo ?? null} help={tikkaWhatsApp(p.name.split(/\s+/)[0])} />;
+  return <PartnerView p={p} monthKobo={prices?.monthKobo ?? 1_000_000} proKobo={prices?.proKobo ?? null} quarterKobo={prices?.quarterKobo ?? null} help={tikkaWhatsApp(p.name.split(/\s+/)[0])} />;
 }
 
 export default function PartnerPage(props: PageProps<"/p/[token]">) {

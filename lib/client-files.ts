@@ -1,14 +1,12 @@
-// Sending finished photos and videos to a customer (Tikka Plus): the owner uploads them, sends one
-// link in the business's own colours, and the customer downloads. Tikka only holds the files for a
-// short time, says so on every screen, then deletes them. Pure rules (docs/FILE_DELIVERY.md); the rows
+// Sending finished photos and videos to a customer (every plan, by space): the owner uploads them, sends one
+// link in the business's own colours, and the customer downloads. The link works for 14 days; the files
+// stay in the business's gallery (lib/gallery.ts) while the plan lasts. Pure rules (docs/FILE_DELIVERY.md); the rows
 // are in lib/client-files-data.ts.
 
 import { WAT } from "./format";
 
-/** How long the customer has to download before the files are deleted. */
+/** How long the customer's link works. */
 export const KEEP_DAYS = 14;
-/** What one business can send in a month with Tikka Plus. */
-export const MONTH_BYTES = 100_000_000_000;
 /** The owner is asked to remind the customer from this many days before. */
 export const REMIND_DAYS = 2;
 
@@ -31,7 +29,9 @@ export interface Delivery {
   files: ClientFile[];
   sentAt: string;
   downloadedAt?: string;
-  /** The owner deleted them early. */
+  /** When the link stops, if the owner stopped it early. */
+  endsAt?: string;
+  /** The files were deleted. */
   deletedAt?: string;
 }
 export type DeliveryState = "ready" | "ending" | "gone";
@@ -40,7 +40,7 @@ export function fileKind(type: string): FileKind | null {
   return type.startsWith("image/") ? "photo" : type.startsWith("video/") ? "video" : null;
 }
 
-/** The moment they're deleted: the end of the last day, West Africa Time, so the last day is a full one. */
+/** The moment the link stops: the end of the last day, West Africa Time, so the last day is a full one. */
 export function deletesAt(sentAt: string): Date {
   const wat = new Date(sentAt).getTime() + HOUR;
   return new Date((Math.floor(wat / DAY) + KEEP_DAYS + 1) * DAY - HOUR);
@@ -58,8 +58,8 @@ export function daysLeft(sentAt: string, now: Date): number {
   return Math.max(0, Math.ceil((deletesAt(sentAt).getTime() - now.getTime()) / DAY) - 1);
 }
 
-export function deliveryState(d: Pick<Delivery, "sentAt" | "deletedAt">, now: Date): DeliveryState {
-  if (d.deletedAt || now >= deletesAt(d.sentAt)) return "gone";
+export function deliveryState(d: Pick<Delivery, "sentAt" | "endsAt" | "deletedAt">, now: Date): DeliveryState {
+  if (d.deletedAt || now >= (d.endsAt ? new Date(d.endsAt) : deletesAt(d.sentAt))) return "gone";
   return daysLeft(d.sentAt, now) <= REMIND_DAYS ? "ending" : "ready";
 }
 
@@ -90,9 +90,9 @@ export function filesCalled(files: Pick<ClientFile, "kind">[]): string {
   return [photos && (photos === 1 ? "photo" : "photos"), videos && (videos === 1 ? "video" : "videos")].filter(Boolean).join(" and ");
 }
 
-/** The files that still fit in this month, in the order they were picked, and how many didn't. */
-export function fitting<T extends Pick<ClientFile, "bytes">>(files: T[], usedBytes: number): { fit: T[]; left: number } {
-  let room = MONTH_BYTES - usedBytes;
+/** The files that still fit in their space (planOf() in lib/plus.ts), in the order they were picked, and how many didn't. */
+export function fitting<T extends Pick<ClientFile, "bytes">>(files: T[], usedBytes: number, limitBytes: number): { fit: T[]; left: number } {
+  let room = limitBytes - usedBytes;
   const fit = files.filter((f) => {
     if (f.bytes > room) return false;
     room -= f.bytes;
@@ -107,12 +107,12 @@ const them = (files: Pick<ClientFile, "kind">[]) => (files.length === 1 ? "it" :
 
 /** From the owner's own WhatsApp, with the link last. */
 export function deliveryMessage(d: Delivery, business: string, link: string): string {
-  return `Hi ${first(d.name)}, it's ${business}. Your ${filesCalled(d.files)} ${are(d.files)} ready! Please save ${them(d.files)} to your phone now. The link only works until ${lastDay(d.sentAt)}, then the files are deleted. ${link}`;
+  return `Hi ${first(d.name)}, it's ${business}. Your ${filesCalled(d.files)} ${are(d.files)} ready! Please save ${them(d.files)} to your phone now. The link only works until ${lastDay(d.sentAt)}. ${link}`;
 }
 
 /** After changing the files on a link they already have: the same link and last day. */
 export function changedMessage(d: Delivery, business: string, link: string): string {
-  return `Hi ${first(d.name)}, it's ${business}. I've updated your link. Please open it again and save your ${filesCalled(d.files)} to your phone now. It only works until ${lastDay(d.sentAt)}, then the files are deleted. ${link}`;
+  return `Hi ${first(d.name)}, it's ${business}. I've updated your link. Please open it again and save your ${filesCalled(d.files)} to your phone now. It only works until ${lastDay(d.sentAt)}. ${link}`;
 }
 
 export function endingMessage(d: Delivery, business: string, link: string): string {
@@ -122,5 +122,5 @@ export function endingMessage(d: Delivery, business: string, link: string): stri
 /** To the owner's phone, 2 days before, when the customer hasn't saved them. First name only. */
 export function endingAlert(a: { name: string; business: string; sentAt: string; now: Date }): { title: string; body: string } {
   const days = daysLeft(a.sentAt, a.now);
-  return { title: `${first(a.name)} hasn't downloaded their files`, body: `${leftWords(days)}, then ${a.business}'s files for ${first(a.name)} are deleted. Tap to remind them.` };
+  return { title: `${first(a.name)} hasn't saved their files`, body: `${leftWords(days)}, then their link from ${a.business} stops. Tap to remind them.` };
 }

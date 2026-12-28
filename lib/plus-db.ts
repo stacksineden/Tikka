@@ -2,6 +2,7 @@ import "server-only";
 
 import { ownedBusinessId } from "./business-db";
 import { dbPayment } from "./drop-db";
+import { SPACE_BYTES, type Plan } from "./plus";
 import type { Payment } from "./payments";
 import type { PlusSale } from "./promo";
 import { cacheLife, cacheTag } from "next/cache";
@@ -17,9 +18,18 @@ type Row = Record<string, unknown>;
 export interface PlusState {
   /** Plus until (ISO), or none. */
   until?: string;
+  plan: Plan;
+  /** Tikka Pro until (ISO): any days after it are Tikka Plus. */
+  proUntil?: string;
+  /** Tikka Pro, a month (null if not on sale). */
+  proKobo: number | null;
+  /** Clients' photos and videos: held now, and the most this plan holds. */
+  spaceUsed: number;
+  spaceLimit: number;
+  /** Tikka Plus, a month. */
   priceKobo: number;
   days: number;
-  /** 3 months of Plus (null if not on sale): price, days and drops included. */
+  /** 3 months of Tikka Pro (null if not on sale): price, days and drops included. */
   quarter: { priceKobo: number; days: number; drops: number } | null;
   /** This month's drop hasn't been used yet. */
   dropLeft: boolean;
@@ -48,6 +58,11 @@ export async function dbPlusState(): Promise<PlusState | null> {
   const d = r.domain as Row | null;
   return {
     until: (r.until as string | null) ?? undefined,
+    plan: r.plan === "pro" || r.plan === "plus" ? r.plan : "free",
+    proUntil: (r.pro_until as string | null) ?? undefined,
+    proKobo: r.pro_kobo ? Number(r.pro_kobo) : null,
+    spaceUsed: Number(r.space_used ?? 0),
+    spaceLimit: Number(r.space_limit ?? SPACE_BYTES.free),
     priceKobo: Number(r.price_kobo ?? 0),
     days: Number(r.days ?? 30),
     quarter: r.quarter_kobo ? { priceKobo: Number(r.quarter_kobo), days: Number(r.quarter_days ?? 90), drops: Number(r.quarter_drops ?? 3) } : null,
@@ -65,7 +80,8 @@ export async function dbPlusFrom(businessId: string): Promise<Date | null> {
   return data ? new Date(data.paid_at) : null;
 }
 
-export type PlusPlan = "monthly" | "quarter";
+/** What can be bought: a month of Tikka Plus, a month of Tikka Pro, or 3 months of Tikka Pro. */
+export type PlusPlan = "monthly" | "pro" | "quarter";
 
 /** buy_plus(): a pending payment for a month or 3 months, at the server's price. */
 export async function dbBuyPlus(plan: PlusPlan = "monthly"): Promise<Payment | null> {
@@ -85,7 +101,7 @@ export async function dbRequestDomain(domain: string, note: string): Promise<boo
 }
 
 export interface AdminPlus {
-  businesses: { id: string; name: string; slug: string; until: string; active: boolean }[];
+  businesses: { id: string; name: string; slug: string; until: string; active: boolean; pro?: boolean }[];
   requests: { id: string; business: string; slug: string; domain?: string; note?: string; status: string; at: string }[];
 }
 
@@ -126,19 +142,20 @@ export async function dbPlusSale(): Promise<PlusSale | null> {
   return r ? { id: String(r.id), label: String(r.label), priceKobo: Number(r.price_kobo), fullKobo: r.full_kobo ? Number(r.full_kobo) : null, endsAt: String(r.ends_at) } : null;
 }
 
-/** The month's price and the price of another drop that month (Plus members), cached like dbPlusPrice(). */
-export async function dbPlusPrices(): Promise<{ monthKobo: number; extraKobo: number; quarterKobo: number | null } | null> {
+/** The plans' prices (and the price of another drop that month), cached like dbPlusPrice(). */
+export async function dbPlusPrices(): Promise<{ monthKobo: number; proKobo: number | null; extraKobo: number; quarterKobo: number | null } | null> {
   "use cache";
   cacheTag(PRICES_TAG);
   cacheLife("hours");
   const { data, error } = await adminClient()
     .from("plus_prices")
     .select("id, price_kobo, extra_drop_kobo")
-    .in("id", ["monthly", "quarter"])
+    .in("id", ["monthly", "pro", "quarter"])
     .eq("active", true)
     .returns<{ id: string; price_kobo: number; extra_drop_kobo: number }[]>();
   if (error) throw new Error("plus_prices");
   const month = data?.find((r) => r.id === "monthly");
+  const pro = data?.find((r) => r.id === "pro");
   const quarter = data?.find((r) => r.id === "quarter");
-  return month ? { monthKobo: Number(month.price_kobo), extraKobo: Number(month.extra_drop_kobo), quarterKobo: quarter ? Number(quarter.price_kobo) : null } : null;
+  return month ? { monthKobo: Number(month.price_kobo), proKobo: pro ? Number(pro.price_kobo) : null, extraKobo: Number(month.extra_drop_kobo), quarterKobo: quarter ? Number(quarter.price_kobo) : null } : null;
 }

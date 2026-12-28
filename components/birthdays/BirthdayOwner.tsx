@@ -9,6 +9,9 @@ import { saveBirthdaysAction, setBirthdaysOnAction } from "@/app/app/birthday-ac
 import { markFollowUpAction } from "@/app/app/follow-up-actions";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { Chip, NairaInput, Sheet } from "@/components/today/Sheet";
+import type { Memory } from "@/lib/birthday-memory";
+import { whatsappLink } from "@/lib/booking";
+import { MemorySheet } from "./MemorySheet";
 import { BIRTHDAY_WINDOWS, birthdayShareText, giftOffer, type BirthdayGift } from "@/lib/birthdays";
 
 export function BirthdaySetup({ initial, ideas, on, turnOn, onSaved }: { initial: BirthdayGift | null; ideas: string[]; on: boolean; turnOn?: boolean; onSaved?: () => void }) {
@@ -175,17 +178,27 @@ export function BirthdayChange({ gift, ideas, on, label, when }: { gift: Birthda
   );
 }
 
-/** The reminder that's due: opens the owner's WhatsApp and takes it off Things to do and Follow up. */
-export function SendBirthday({ phone, href, refId }: { phone: string; href: string; refId: string }) {
+/** The reminder that's due: opens the owner's WhatsApp (or the photo and message, when there's a look to
+ *  remember) and takes it off Things to do and Follow up. */
+export function SendBirthday({ name, phone, message, memory, refId }: { name: string; phone: string; message: string; memory?: Memory | null; refId: string }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const sent = () => {
+    setOpen(false);
+    void markFollowUpAction({ phone, kind: "birthday", ref: refId }).then(() => router.refresh());
+  };
+  const look = "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill border border-brand bg-brand-soft px-4 text-sm font-semibold text-brand [&_svg]:size-4";
+  if (memory)
+    return (
+      <>
+        <button type="button" className={look} onClick={() => setOpen(true)}>
+          <ActionIcon kind="whatsapp" /> Send
+        </button>
+        {open && <MemorySheet name={name} phone={phone} memory={memory} plain={message} onSent={sent} onClose={() => setOpen(false)} />}
+      </>
+    );
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill border border-brand bg-brand-soft px-4 text-sm font-semibold text-brand [&_svg]:size-4"
-      onClick={() => void markFollowUpAction({ phone, kind: "birthday", ref: refId }).then(() => router.refresh())}
-    >
+    <a href={whatsappLink(phone, message)} target="_blank" rel="noopener noreferrer" className={look} onClick={sent}>
       <ActionIcon kind="whatsapp" /> Send
     </a>
   );

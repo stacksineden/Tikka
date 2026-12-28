@@ -1,0 +1,41 @@
+{
+  "slug": "your-gallery",
+  "title": "Your gallery",
+  "section": "bookings",
+  "order": 6,
+  "minutes": 2,
+  "summary": "Every client's photos and videos in one place, in full quality, ready to send with one link. With Tikka Plus and Tikka Pro.",
+  "app": {
+    "href": "/app/gallery",
+    "label": "Open your gallery"
+  },
+  "steps": [
+    {
+      "title": "Add their files",
+      "body": "Open Gallery and tap Add photos and videos. Pick whose they are, then choose the files. They upload in full quality, and if your network drops they carry on from where they stopped."
+    },
+    {
+      "title": "Send them",
+      "body": "Open the client, tap the ones you want, then tap Send. They get one link on your own WhatsApp to save everything in full quality. The link works for 14 days. You can also send from the booking, from your gallery or straight from your phone."
+    },
+    {
+      "title": "Find what you need",
+      "body": "Search by name or WhatsApp number. Not sent shows clients who are still waiting for theirs."
+    },
+    {
+      "title": "Make room",
+      "body": "Free up space shows clients who have saved from their link, biggest first. Open one, pick what you don't need and tap Delete. Deleting is for good."
+    },
+    {
+      "title": "If your plan ends",
+      "body": "Your files stay for 30 days. You can still open them and save them to your phone, and we warn you four times. Renew in those 30 days and everything stays. After that they're deleted for good."
+    }
+  ],
+  "tips": [
+    "Your copies stay after the client's link ends.",
+    "Tap Put on my page to add a photo to your work.",
+    "Pick one photo and tap Use as their picture. It shows next to their name, and only you see it.",
+    "Tikka Plus holds 50 GB and Tikka Pro holds 200 GB."
+  ],
+  "published": true
+}

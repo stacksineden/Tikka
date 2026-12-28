@@ -1,3 +1,4 @@
+import { YOUR_CIRCLE } from "@/lib/features";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -36,6 +37,8 @@ async function Pass({ params }: { params: Promise<{ id: string }> }) {
   const b = list.find((x) => x.id === id);
   if (!b) notFound();
   const pass = passes.find((p) => p.bookingId === id) ?? null;
+  // Hidden (lib/features.ts), except for a job already being passed.
+  if (!YOUR_CIRCLE && !pass) redirect("/app/bookings");
   const open = b.status === "booked" && Date.parse(b.startsAt) > now.getTime();
   const wrap = "mx-auto grid max-w-2xl gap-5 px-4 pb-10 pt-4 sm:px-6 lg:pt-8";
   if (!open && pass?.state !== "moved") {
