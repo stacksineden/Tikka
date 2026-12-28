@@ -269,7 +269,7 @@ export function SparkPanel({ name: given = DEFAULT_ASSISTANT }: { name?: string 
               }}
             >
               <label htmlFor="spark-ask" className="sr-only">
-                {replying ? "Paste the customer's message" : `Ask ${name}`}
+                {replying ? "Paste the client's message" : `Ask ${name}`}
               </label>
               <textarea
                 id="spark-ask"
