@@ -21,17 +21,17 @@ export function DevGallery({ view, now, pics }: { view: string; now: string; pic
     f("6", "Ngozi", { sentAt: at(-20), endsAt: at(-6), count: 11, bytes: 1.7e9 }),
   ];
   const ended = view.startsWith("ended");
-  if (view === "client" || view === "ended-client")
+  if (view === "client" || view === "ended-client" || view === "sent-client")
     return (
       <>
         <h1 className="text-heading">Bisi</h1>
-        <ClientGallery name="Bisi" folders={[f("1", "Bisi", { files: Array.from({ length: 14 }, (_, n) => file(n)) }), f("9", "Bisi", { service: "Soft glam", files: [file(2), file(3)], count: 3 })]} when={{ 1: "Sat 26 Dec", 9: "Fri 6 Nov" }} now={now} ended={ended} business={business} thumb={pic} />
+        <ClientGallery name="Bisi" folders={[f("1", "Bisi", { ...(view === "sent-client" ? { sentAt: at(-2), endsAt: at(12) } : {}), files: Array.from({ length: 14 }, (_, n) => file(n, view === "sent-client" && n < 12)) }), f("9", "Bisi", { service: "Soft glam", files: [file(2), file(3)], count: 3 })]} when={{ 1: "Sat 26 Dec", 9: "Fri 6 Nov" }} now={now} ended={ended} business={business} thumb={pic} />
       </>
     );
   return (
     <>
       <h1 className="text-heading">Gallery</h1>
-      <GalleryHome clients={view === "empty" ? [] : galleryClients(folders, {}, new Date(now))} used={view === "empty" ? 0 : 12.4e9} limit={50e9} ends={ended ? { on: "Wednesday 27 January", days: view === "ended-soon" ? 1 : 15 } : undefined} bookings={folders.map((x) => ({ id: x.id, name: x.name, what: x.service, phone: x.phone, online: true, when: "Sat 26 Dec" }))} business={business} thumb={pic} />
+      <GalleryHome clients={view === "empty" ? [] : galleryClients(view === "two" ? folders.slice(1, 3) : folders, {}, new Date(now))} used={view === "empty" ? 0 : view === "full" ? 46e9 : 12.4e9} limit={50e9} ends={ended ? { on: "Wednesday 27 January", days: view === "ended-soon" ? 1 : 15 } : undefined} bookings={folders.map((x) => ({ id: x.id, name: x.name, what: x.service, phone: x.phone, online: true, when: "Sat 26 Dec" }))} business={business} thumb={pic} />
     </>
   );
 }

@@ -6,7 +6,7 @@
 // this and using the rest of Tikka doesn't stop it. Everything uploaded stays in the gallery; the link has
 // only the ticked ones, and opened again while it works, this changes what's on it.
 
-import { Check, ImagePlus, Images, RotateCw, Smartphone, WifiOff, X } from "lucide-react";
+import { Check, ImagePlus, Images, Loader2, RotateCw, Smartphone, WifiOff, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -20,6 +20,7 @@ import { VIDEO_UPLOADS } from "@/lib/features";
 import { addPicked, busy, filesApi, forget, isIphone, removePicked, startFrom, timeLeft, tryAgain, type UpFile, useUpload } from "@/lib/file-upload";
 import { PAGE_LIMITS } from "@/lib/page";
 import { putOnPage } from "@/lib/to-page";
+import { toast } from "@/lib/toast";
 import { FileThumb } from "./FileThumb";
 
 export interface FilesBooking {
@@ -154,6 +155,7 @@ export function SendFiles({ booking, business, onClose, pick, keep = false }: { 
       if (r.kind === "sent" && r.delivery) {
         setSent(r.delivery);
         setStep("send");
+        toast.done(changing ? "Their link is up to date." : "The link is ready to send.");
         router.refresh();
       } else setProblem(r.kind === "uploading" ? "Some files are still uploading." : r.kind === "empty" ? "Tick at least one photo or video." : r.kind === "needs_plus" ? "Your plan has ended. Renew it to send files." : "That didn't work. Try again.");
     } catch {
@@ -171,16 +173,18 @@ export function SendFiles({ booking, business, onClose, pick, keep = false }: { 
     go();
   }, [picking]);
 
-  const copy = (what: string, text: string) => void navigator.clipboard?.writeText(text).then(() => setCopied(what)).catch(() => {});
+  const copy = (what: string, text: string) => void navigator.clipboard?.writeText(text).then(() => (setCopied(what), toast.done("Copied."))).catch(() => toast.fail("Couldn't copy. Press and hold the words to copy them."));
   const close = () => {
     // Nothing left to upload: next time starts from what's on the link.
     if (files.every((f) => f.state === "done")) forget(id);
+    const n = files.filter((f) => f.file && f.state === "done").length;
+    if (keep && n && !uploading) toast.done(`${n === 1 ? "1 file is" : `${n} files are`} in your gallery, under ${booking.name}.`);
     router.refresh();
     onClose();
   };
 
   const message = sent?.sentAt ? (changing ? changedMessage : deliveryMessage)({ id: sent.id, name: booking.name, what: booking.what, files: sent.files.filter((f) => f.onLink).map((f) => ({ ...f, url: "" })), sentAt: sent.sentAt }, business.name, fileLink(sent.token)) : "";
-  const title = step === "where" || step === "add" ? changing && !pick ? `Change ${booking.name}'s files` : keep ? `Add files for ${booking.name}` : `Send files to ${booking.name}` : step === "page" ? "Any of these for your page?" : changing ? `Tell ${booking.name}` : `Send it to ${booking.name}`;
+  const title = step === "where" || step === "add" ? keep ? `Add photos for ${booking.name}` : changing && !pick ? `Change ${booking.name}'s files` : `Send files to ${booking.name}` : step === "page" ? "Any of these for your page?" : changing ? `Tell ${booking.name}` : `Send it to ${booking.name}`;
 
   const picker = (
     <input
@@ -201,8 +205,8 @@ export function SendFiles({ booking, business, onClose, pick, keep = false }: { 
     return (
       <Sheet title={title} onClose={onClose}>
         {opened.kind === "loading" ? (
-          <p className="text-body py-8 text-center text-ink-muted" role="status">
-            Getting ready…
+          <p className="text-body flex items-center justify-center gap-2 py-8 text-ink-muted" role="status">
+            <Loader2 size={20} className="animate-spin" aria-hidden="true" /> Getting ready…
           </p>
         ) : opened.kind === "needs_plus" ? (
           <PlusGate title="Send finished photos and videos with one link" lines={["Full quality, without filling up WhatsApp", "Kept in your own gallery, not on your phone", "Your client saves them from a page in your colours", "Put your best ones on your page as you go"]} />
@@ -246,16 +250,18 @@ export function SendFiles({ booking, business, onClose, pick, keep = false }: { 
         </>
       ) : pick && step === "add" ? (
         <>
-          <p className="text-body py-6 text-center text-ink-muted" role="status">
-            {problem ? "" : "Making the link…"}
-          </p>
+          {!problem && (
+            <p className="text-body flex items-center justify-center gap-2 py-6 text-ink-muted" role="status">
+              <Loader2 size={20} className="animate-spin" aria-hidden="true" /> Making the link…
+            </p>
+          )}
           <p role="alert" className="text-body text-danger empty:hidden">
             {problem}
           </p>
         </>
       ) : step === "add" ? (
         <>
-          {changing && <p className="text-body text-ink-muted">{booking.name} keeps the same link. Tick what should be on it, or add more.</p>}
+          {changing && !keep && <p className="text-body text-ink-muted">{booking.name} keeps the same link. Tick what should be on it, or add more.</p>}
           {files.length === 0 ? (
             <>
               <p className="text-body text-ink-muted">Add the finished photos and videos. They stay in full quality{keep ? ", and you can send them whenever you like" : `, and ${booking.name} gets one link to save them`}.</p>
@@ -346,7 +352,7 @@ export function SendFiles({ booking, business, onClose, pick, keep = false }: { 
           {files.length > 0 ? (
             keep ? (
               <button type="button" className="btn btn-lg w-full rounded-pill" disabled={uploading} onClick={close}>
-                {uploading ? "Uploading…" : "Done, keep them in my gallery"}
+                {uploading && <Loader2 size={20} className="animate-spin" aria-hidden="true" />} {uploading ? "Uploading…" : "Done, keep them in my gallery"}
               </button>
             ) : (
               <>
@@ -354,7 +360,7 @@ export function SendFiles({ booking, business, onClose, pick, keep = false }: { 
                   {changing ? `Their link works until ${lastDay(draft.delivery.sentAt!)}.` : "Their link works for 14 days."} Your copies stay in your gallery until you delete them.
                 </p>
                 <button type="button" className="btn btn-lg w-full rounded-pill" disabled={uploading || !!failed.length || !chosen.length || !!working} onClick={() => (forPage.length ? setStep("page") : void makeLink())}>
-                  {uploading ? "Uploading…" : working || (changing ? "Save the change" : `Send ${chosen.length} to ${booking.name}`)}
+                  {(uploading || !!working) && <Loader2 size={20} className="animate-spin" aria-hidden="true" />} {uploading ? "Uploading…" : working || (changing ? "Save the change" : `Send ${chosen.length} to ${booking.name}`)}
                 </button>
               </>
             )
@@ -408,7 +414,7 @@ export function SendFiles({ booking, business, onClose, pick, keep = false }: { 
             const n = picked.filter((k) => !added.includes(k)).length;
             return (
               <button type="button" disabled={!!working} className={`btn btn-lg w-full rounded-pill ${n || working ? "" : "btn-secondary"}`} onClick={() => void (n ? addToPage() : makeLink())}>
-                {working || (n ? `Add ${n} to my page` : added.length ? "Carry on" : "Skip for now")}
+                {!!working && <Loader2 size={20} className="animate-spin" aria-hidden="true" />} {working || (n ? `Add ${n} to my page` : added.length ? "Carry on" : "Skip for now")}
               </button>
             );
           })()}
@@ -430,7 +436,7 @@ export function SendFiles({ booking, business, onClose, pick, keep = false }: { 
           )}
           <p className="text-body rounded-md bg-surface-sunken px-4 py-3 [overflow-wrap:anywhere]">{message}</p>
           {booking.phone ? (
-            <a className="btn btn-lg w-full rounded-pill" href={whatsappLink(booking.phone, message)} target="_blank" rel="noopener noreferrer" onClick={() => setTimeout(close, 0)}>
+            <a className="btn btn-lg w-full rounded-pill" href={whatsappLink(booking.phone, message)} target="_blank" rel="noopener noreferrer" onClick={() => (toast.done("WhatsApp is opening. Tap send there."), setTimeout(close, 0))}>
               <ActionIcon kind="whatsapp" /> Send on WhatsApp
             </a>
           ) : (

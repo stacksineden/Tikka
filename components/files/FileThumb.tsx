@@ -7,12 +7,14 @@ import type { FileKind } from "@/lib/client-files";
 /** One photo or video as a square, from its small picture. Without one it shows the file's name. */
 export function FileThumb({ file, className = "" }: { file: { name: string; kind: FileKind; thumb?: string }; className?: string }) {
   const [broken, setBroken] = useState<string>();
+  const [loaded, setLoaded] = useState<string>();
   const show = file.thumb && broken !== file.thumb;
   return (
     <span className={`relative block aspect-square overflow-hidden bg-surface-sunken ${className}`}>
+      {show && loaded !== file.thumb && <span className="absolute inset-0 bg-line motion-safe:animate-pulse" aria-hidden="true" />}
       {show ? (
         // eslint-disable-next-line @next/next/no-img-element -- private files, straight from storage or the phone
-        <img src={file.thumb} alt="" loading="lazy" decoding="async" className="size-full object-cover" onError={() => setBroken(file.thumb)} />
+        <img src={file.thumb} alt="" loading="lazy" decoding="async" className="relative size-full object-cover" onLoad={() => setLoaded(file.thumb)} onError={() => setBroken(file.thumb)} />
       ) : (
         <span className="grid size-full place-content-center justify-items-center gap-1 p-2 text-ink-muted">
           <ImageIcon size={20} aria-hidden="true" />

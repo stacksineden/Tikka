@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/(auth)/actions";
 import { BottomBar,BottomNav,BusinessAvatar,MobileHeader,PlusBadge,SideNav,SideNavList,type AccountSummary } from "@/components/dashboard/Nav";
+import { Toasts } from "@/components/ui/Toast";
 import { hasPlus, planOf } from "@/lib/plus";
 import { Logo } from "@/components/site/Logo";
 import { getBusiness,getDrops,getVouchers } from "@/lib/data";
@@ -131,6 +132,9 @@ export default function ShellLayout({ children }: LayoutProps<"/app">) {
       <Suspense fallback={null}>
         <SparkMount />
       </Suspense>
+
+      {/* What was just tapped is happening, or happened (lib/toast.ts). */}
+      <Toasts />
 
       <div className="min-w-0 pb-[calc(88px+env(safe-area-inset-bottom))] lg:col-start-2 lg:row-start-1 lg:pb-0">{children}</div>
     </div>

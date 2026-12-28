@@ -1,54 +1,64 @@
 "use client";
 
-// One client's photos and videos. Tap to tick, then send them, put them on the page, save them to this
-// phone or delete them. A client with more than one visit switches between them at the top: one link
-// belongs to one visit.
+// One client's photos and videos, used like the photos on a phone: tap one to see it big and do something
+// with it, or Select to do it to several. One button at the bottom sends them. A client with more than one
+// visit switches between them at the top: one link belongs to one visit.
 
-import { CircleUserRound, Download, Globe, Trash2 } from "lucide-react";
+import { CircleUserRound, Download, Globe, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FileThumb } from "@/components/files/FileThumb";
 import { type FilesBusiness, SendFiles, Tick } from "@/components/files/SendFiles";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { Chip, Sheet } from "@/components/today/Sheet";
-import { fileSize, filesWord, totalBytes } from "@/lib/client-files";
+import { filesWord } from "@/lib/client-files";
 import type { GalleryFolder, StoredFile } from "@/lib/client-files-data";
 import { dropFiles, filesApi } from "@/lib/file-upload";
-import { folderState } from "@/lib/gallery";
+import { folderState, sendPlan } from "@/lib/gallery";
 import { batches, download, fetchFile, MINE, savesToPhotos } from "@/lib/save-files";
 import { putOnPage } from "@/lib/to-page";
+import { toast } from "@/lib/toast";
+import { PhotoViewer } from "./PhotoViewer";
 
 export function ClientGallery({ name, folders, when, now, business, ended, photo, thumb = (id) => `/api/files?id=${id}` }: { name: string; folders: GalleryFolder[]; /** Each visit's day in words, by folder. */ when: Record<string, string>; now: string; business: FilesBusiness; /** The plan has ended: look, save and delete only. */ ended: boolean; /** The one used as their picture. */ photo?: string; thumb?: (id: string) => string }) {
   const router = useRouter();
   const [at, setAt] = useState(folders[0].id);
   const folder = folders.find((f) => f.id === at) ?? folders[0];
-  const files = (folder.files ?? []).filter((f) => f.done);
+  /** Deleted just now: gone from the screen at once, before the page has caught up. */
+  const [gone, setGone] = useState<string[]>([]);
+  const files = (folder.files ?? []).filter((f) => f.done && !gone.includes(f.id));
   const [picked, setPicked] = useState<string[]>([]);
-  const chosen = files.filter((f) => picked.includes(f.id));
+  const [selecting, setSelecting] = useState(false);
+  /** The one open at full size: what's tapped there is about that one only. */
+  const [big, setBig] = useState<string | null>(null);
+  const viewing = !!big && files.some((f) => f.id === big);
+  const chosen = files.filter((f) => (viewing ? f.id === big : picked.includes(f.id)));
   const photos = chosen.filter((f) => f.kind === "photo" && f.preview);
-  const [sheet, setSheet] = useState<"send" | "page" | "delete" | null>(null);
+  const [sheet, setSheet] = useState<"send" | "add" | "page" | "delete" | null>(null);
   const [sending, setSending] = useState<string[]>([]);
   const [group, setGroup] = useState("");
+  /** Something is on its way: the buttons wait. The message at the top says what (a sheet's own button does while it's open). */
   const [working, setWorking] = useState("");
-  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  const say = (text: string) => (setWorking(text), toast.working(text));
   /** iPhones: fetched, and one more tap opens "Save to Photos". */
   const [ready, setReady] = useState<{ files: File[]; later: StoredFile[] } | null>(null);
-  const toggle = (id: string) => (setNote(null), setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])));
+  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const n = chosen.length;
+  /** Back to just looking. */
+  const rest = () => (setPicked([]), setSelecting(false), setBig(null));
 
   async function toPage() {
-    setNote(null);
     let done = 0;
     try {
       for (const f of photos) {
-        setWorking(`Adding ${done + 1} of ${photos.length}…`);
+        say(photos.length > 1 ? `Adding ${done + 1} of ${photos.length} to your page…` : "Adding to your page…");
         await putOnPage({ name: f.name, kind: "photo", thumb: thumb(f.id) }, group || undefined);
         done++;
       }
-      setNote({ text: `${done === 1 ? "1 photo is" : `${done} photos are`} on your page.` });
-      setPicked([]);
+      toast.done(`${done === 1 ? "1 photo is" : `${done} photos are`} on your page now.`);
+      rest();
     } catch (e) {
-      setNote({ bad: true, text: `${e instanceof Error ? e.message : "That didn't work."}${done ? ` ${done} went on your page.` : ""}` });
+      toast.fail(`${e instanceof Error ? e.message : "That didn't work."}${done ? ` ${done} went on your page.` : ""}`);
     }
     setWorking("");
     setSheet(null);
@@ -56,67 +66,66 @@ export function ClientGallery({ name, folders, when, now, business, ended, photo
   }
 
   async function face(f: StoredFile, on: boolean) {
-    setNote(null);
-    setWorking("Saving…");
+    say("Saving…");
     try {
       const r = await filesApi<{ kind: string }>({ do: "face", id: f.id, on });
       if (r.kind !== "ok") throw new Error();
-      setPicked([]);
-      setNote({ text: on ? `That's ${name}'s picture now. Only you see it.` : `${name}'s picture is off.` });
+      rest();
+      toast.done(on ? `That's ${name}'s picture now. Only you see it.` : `${name}'s picture is off.`);
       router.refresh();
     } catch {
-      setNote({ bad: true, text: "That didn't work. Check your network and try again." });
+      toast.fail("That didn't work. Check your network and try again.");
     }
     setWorking("");
   }
 
   async function remove() {
-    setNote(null);
-    setWorking("Deleting…");
     const ids = chosen.map((f) => f.id);
+    say(ids.length === 1 ? "Deleting…" : `Deleting ${ids.length} files…`);
     try {
       const r = await filesApi<{ kind: string }>({ do: "remove", ids });
       if (r.kind !== "ok") throw new Error();
       dropFiles(ids);
-      setPicked([]);
+      setGone((g) => [...g, ...ids]);
+      rest();
       setSheet(null);
-      setNote({ text: `${ids.length === 1 ? "1 file" : `${ids.length} files`} deleted.` });
+      toast.done(`${ids.length === 1 ? "1 file" : `${ids.length} files`} deleted.`);
       if (ids.length === files.length && folders.length === 1 && files.length === folder.count) router.replace("/app/gallery");
       router.refresh();
     } catch {
       setSheet(null);
-      setNote({ bad: true, text: "That didn't work. Check your network and try again." });
+      toast.fail("That didn't work. Check your network and try again.");
     }
     setWorking("");
   }
 
   async function save(list: StoredFile[]) {
-    setNote(null);
     setReady(null);
     if (!savesToPhotos()) {
       // One after another, so the phone keeps up.
       for (const [i, f] of list.entries()) {
-        setWorking(list.length > 1 ? `Saving ${i + 1} of ${list.length}…` : "Saving…");
+        say(list.length > 1 ? `Saving ${i + 1} of ${list.length}…` : "Saving…");
         download(MINE, f.id);
         if (i < list.length - 1) await new Promise((r) => setTimeout(r, 1200));
       }
       setWorking("");
-      return setNote({ text: `Your browser is saving ${list.length === 1 ? "it" : "them"} now, in your Downloads. If it asks to download more than one file, tap Allow.` });
+      return toast.done(list.length === 1 ? "Your browser is saving it to your Downloads." : "Your browser is saving them to your Downloads. If it asks, tap Allow.");
     }
-    const { now: lot, later, big } = batches(list);
-    for (const f of big) download(MINE, f.id);
-    if (big.length) setNote({ text: `${big.length === 1 ? "The big video goes" : "The big videos go"} to your Files app, under Downloads.` });
+    const { now: lot, later, big: files } = batches(list);
+    for (const f of files) download(MINE, f.id);
+    if (files.length) toast.done(`${files.length === 1 ? "The big video goes" : "The big videos go"} to your Files app, under Downloads.`);
     if (!lot.length) return;
     const out: File[] = [];
     try {
       for (const f of lot) {
-        const part = (b: number) => setWorking(`Getting ${out.length + 1} of ${lot.length}, ${Math.floor((b / f.bytes) * 100)}%`);
+        const part = (b: number) => say(`Getting ${out.length + 1} of ${lot.length}, ${Math.floor((b / f.bytes) * 100)}%`);
         part(0);
         out.push(await fetchFile(MINE, f, part, new AbortController().signal));
       }
       setReady({ files: out, later });
+      toast.done(`Ready. Tap Save ${out.length} to Photos.`);
     } catch {
-      setNote({ bad: true, text: "That didn't finish. Check your network and try again." });
+      toast.fail("That didn't finish. Check your network and try again.");
     }
     setWorking("");
   }
@@ -130,17 +139,53 @@ export function ClientGallery({ name, folders, when, now, business, ended, photo
     const { later } = ready;
     setReady(null);
     if (later.length) void save(later);
-    else setNote({ text: "Done. They're on your phone." });
+    else toast.done("Saved to your phone.");
   }
 
   const live = !!folder.endsAt && new Date(now) < new Date(folder.endsAt);
   const onLink = live && chosen.some((f) => f.onLink);
+  const plan = sendPlan(folder, files);
+  const send = (ids: string[]) => (setSending(ids), setSheet("send"));
+  function sendAll() {
+    if (plan.kind !== "choose") return send(plan.ids);
+    setPicked(plan.ids);
+    setSelecting(true);
+  }
+
+  /** iPhones: what was fetched waits here for one more tap. */
+  const toSave = ready && (
+    <button type="button" className="btn min-h-12 w-full rounded-pill" onClick={() => void toPhotos()}>
+      <Download size={18} aria-hidden="true" /> Save {ready.files.length} to Photos
+    </button>
+  );
+  const wait = !!working;
+  const deeds = (dark = false) => (
+    <div className="grid auto-cols-fr grid-flow-col gap-1">
+      <Small dark={dark} off={!n || wait} icon={<Download size={22} aria-hidden="true" />} onClick={() => void save(chosen)}>
+        Save to phone
+      </Small>
+      {(photos.length > 0 || !viewing) && (
+        <Small dark={dark} off={!photos.length || wait} icon={<Globe size={22} aria-hidden="true" />} onClick={() => setSheet("page")}>
+          Put on my page
+        </Small>
+      )}
+      {viewing && photos.length === 1 && folder.phone && (
+        <Small dark={dark} off={wait} icon={<CircleUserRound size={22} aria-hidden="true" />} onClick={() => void face(photos[0], photo !== photos[0].id)}>
+          {photo === photos[0].id ? "Remove as their picture" : "Use as their picture"}
+        </Small>
+      )}
+      <Small dark={dark} danger off={!n || wait} icon={<Trash2 size={22} aria-hidden="true" />} onClick={() => setSheet("delete")}>
+        Delete
+      </Small>
+    </div>
+  );
+
   return (
     <>
       {folders.length > 1 && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Visits">
           {folders.map((f) => (
-            <Chip key={f.id} on={f.id === folder.id} onClick={() => (setAt(f.id), setPicked([]), setNote(null))}>
+            <Chip key={f.id} on={f.id === folder.id} onClick={() => (setAt(f.id), rest())}>
               {f.service}, {when[f.id]}
             </Chip>
           ))}
@@ -156,81 +201,71 @@ export function ClientGallery({ name, folders, when, now, business, ended, photo
           )}
           {filesWord(files)} · {folderState(folder, new Date(now))}
         </p>
-        {files.length > 1 && (
-          <button type="button" className="min-h-11 shrink-0 px-2 font-semibold text-brand" disabled={!!working} onClick={() => (setNote(null), setPicked(n === files.length ? [] : files.map((f) => f.id)))}>
-            {n === files.length ? "Clear" : "Pick all"}
+        {files.length > 0 && (
+          <button type="button" className="btn btn-secondary min-h-11 shrink-0 rounded-pill px-5" disabled={!!working} onClick={() => (selecting ? rest() : setSelecting(true))}>
+            {selecting ? "Cancel" : "Select"}
           </button>
         )}
       </div>
       {!folder.kept && <p className="text-body rounded-md bg-gold-soft px-4 py-3">You sent these before the gallery, so they&apos;re deleted when the link ends.</p>}
-      {files.length < folder.count && <p className="text-body rounded-md bg-gold-soft px-4 py-3">{folder.count - files.length} more didn&apos;t finish uploading. Add the same files again and they carry on from where they stopped.</p>}
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6 lg:gap-3">
-        {files.map((f) => {
-          const on = picked.includes(f.id);
+      {files.length < folder.count && <p className="text-body rounded-md bg-gold-soft px-4 py-3">{folder.count - files.length} more didn&apos;t finish uploading. Tap Add more and pick the same files, and they carry on from where they stopped.</p>}
+      <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5">
+        {files.map((f, i) => {
+          const on = selecting && picked.includes(f.id);
           return (
             <li key={f.id}>
-              <button type="button" aria-pressed={on} aria-label={f.name} disabled={!!working} onClick={() => toggle(f.id)} className={`relative block w-full rounded-md ${on ? "outline-3 outline-offset-2 outline-brand" : ""}`}>
+              <button
+                type="button"
+                aria-pressed={selecting ? on : undefined}
+                aria-label={selecting ? f.name : `Open ${f.kind} ${i + 1}`}
+                disabled={!!working}
+                onClick={() => (selecting ? toggle(f.id) : setBig(f.id))}
+                className={`relative block w-full rounded-md ${on ? "outline-3 outline-offset-2 outline-brand" : ""}`}
+              >
                 <FileThumb file={{ name: f.name, kind: f.kind, thumb: f.preview ? thumb(f.id) : undefined }} className="rounded-md" />
-                <Tick on={on} />
+                {selecting && <Tick on={on} />}
               </button>
             </li>
           );
         })}
-      </ul>
-      {n === 0 && !note && !working && !ready && <p className="text-body text-ink-muted">Tap the ones you want{ended ? " to save to your phone" : ", then send them, put them on your page or delete them"}.</p>}
-      {(n > 0 || note || working || ready) && (
-        <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-10 grid gap-2 rounded-card border border-line bg-surface-raised p-3 shadow-raised lg:bottom-4 lg:mx-auto lg:w-full lg:max-w-xl">
-          {note && (
-            <p role={note.bad ? "alert" : "status"} className={`text-body ${note.bad ? "text-danger" : ""}`}>
-              {note.text}
-            </p>
-          )}
-          {ready ? (
-            <button type="button" className="btn min-h-12 w-full rounded-pill" onClick={() => void toPhotos()}>
-              <Download size={18} aria-hidden="true" /> Save {ready.files.length} to Photos
+        {!ended && !selecting && (
+          <li>
+            <button type="button" disabled={!!working} onClick={() => setSheet("add")} className="text-caption grid aspect-square w-full place-content-center justify-items-center gap-1 rounded-md border border-dashed border-line-strong font-semibold text-brand">
+              <ImagePlus size={24} aria-hidden="true" />
+              Add more
             </button>
-          ) : working && !sheet ? (
-            <p className="text-body py-2 text-center" role="status">
-              {working}
-            </p>
-          ) : n > 0 ? (
+          </li>
+        )}
+      </ul>
+      {!viewing && (selecting || (!ended && files.length > 0) || ready) && (
+        <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-10 grid gap-2 rounded-card border border-line bg-surface-raised p-3 shadow-raised lg:bottom-4 lg:mx-auto lg:w-full lg:max-w-xl">
+          {toSave}
+          {ready ? null : selecting ? (
             <>
-              <p className="text-body flex items-center justify-between gap-2">
-                <span>
-                  <b>{n} picked</b> · {fileSize(totalBytes(chosen))}
-                </span>
-                {n === 1 && (
-                  <a href={`/api/files?id=${chosen[0].id}&how=open`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-brand">
-                    See it in full
-                  </a>
-                )}
+              <p className="flex items-center justify-between gap-2">
+                <span>{plan.kind === "choose" ? `Tick everything ${name} should get` : n ? <b>{n} selected</b> : "Tap the ones you want"}</span>
+                <button type="button" className="min-h-11 px-2 font-semibold text-brand" onClick={() => setPicked(n === files.length ? [] : files.map((f) => f.id))}>
+                  {n === files.length ? "Clear" : "Select all"}
+                </button>
               </p>
               {!ended && (
-                <button type="button" className="btn min-h-12 w-full rounded-pill" onClick={() => (setSending(chosen.map((f) => f.id)), setSheet("send"))}>
-                  <ActionIcon kind="whatsapp" /> Send {n} to {name}
+                <button type="button" className="btn btn-lg w-full rounded-pill" disabled={!n || wait} onClick={() => send(chosen.map((f) => f.id))}>
+                  <ActionIcon kind="whatsapp" /> Send {n || ""} to {name}
                 </button>
               )}
-              {n === 1 && photos.length === 1 && folder.phone && (
-                <button type="button" className="inline-flex min-h-11 items-center justify-center gap-2 font-semibold text-brand" onClick={() => void face(photos[0], photo !== photos[0].id)}>
-                  <CircleUserRound size={20} aria-hidden="true" /> {photo === photos[0].id ? "Stop using it as" : "Use as"} {name}&apos;s picture
-                </button>
-              )}
-              <div className={`grid gap-1 ${photos.length ? "grid-cols-3" : "grid-cols-2"}`}>
-                <Small icon={<Download size={20} aria-hidden="true" />} onClick={() => void save(chosen)}>
-                  Save to phone
-                </Small>
-                {photos.length > 0 && (
-                  <Small icon={<Globe size={20} aria-hidden="true" />} onClick={() => setSheet("page")}>
-                    Put on my page
-                  </Small>
-                )}
-                <Small danger icon={<Trash2 size={20} aria-hidden="true" />} onClick={() => setSheet("delete")}>
-                  Delete
-                </Small>
-              </div>
+              {deeds()}
             </>
+          ) : !ended && files.length > 0 ? (
+            <button type="button" className="btn btn-lg w-full rounded-pill" disabled={wait} onClick={sendAll}>
+              <ActionIcon kind="whatsapp" /> {plan.kind === "all" ? `Send to ${name}` : `Send to ${name} again`}
+            </button>
           ) : null}
         </div>
+      )}
+      {viewing && (
+        <PhotoViewer files={files} at={big} thumb={thumb} onMove={(id) => (setReady(null), setBig(id))} onClose={() => setBig(null)}>
+          {toSave ?? deeds(true)}
+        </PhotoViewer>
       )}
 
       {sheet === "send" && (
@@ -240,11 +275,12 @@ export function ClientGallery({ name, folders, when, now, business, ended, photo
           pick={sending}
           onClose={() => {
             setSheet(null);
-            setPicked([]);
+            rest();
             router.refresh();
           }}
         />
       )}
+      {sheet === "add" && <SendFiles keep booking={{ id: folder.bookingId, name, what: folder.service, phone: folder.phone, online: folder.online }} business={business} onClose={() => (setSheet(null), router.refresh())} />}
       {sheet === "page" && (
         <Sheet title={`Put ${photos.length} on your page`} onClose={() => !working && setSheet(null)}>
           <p className="text-body text-ink-muted">
@@ -267,7 +303,7 @@ export function ClientGallery({ name, folders, when, now, business, ended, photo
             </fieldset>
           )}
           <button type="button" className="btn btn-lg w-full rounded-pill" disabled={!!working} onClick={() => void toPage()}>
-            {working || "Add to my page"}
+            {wait && <Loader2 size={20} className="animate-spin" aria-hidden="true" />} {working || "Add to my page"}
           </button>
         </Sheet>
       )}
@@ -278,7 +314,7 @@ export function ClientGallery({ name, folders, when, now, business, ended, photo
             {onLink && ` ${name} can't open ${n === 1 ? "it" : "them"} from the link any more either.`} What&apos;s on your page stays.
           </p>
           <button type="button" className="btn btn-lg w-full rounded-pill" disabled={!!working} onClick={() => void remove()}>
-            {working || "Delete for good"}
+            {wait && <Loader2 size={20} className="animate-spin" aria-hidden="true" />} {working || "Delete for good"}
           </button>
           <button type="button" className="btn btn-ghost min-h-11 w-full" disabled={!!working} onClick={() => setSheet(null)}>
             Keep {n === 1 ? "it" : "them"}
@@ -289,9 +325,9 @@ export function ClientGallery({ name, folders, when, now, business, ended, photo
   );
 }
 
-function Small({ icon, danger = false, onClick, children }: { icon: React.ReactNode; danger?: boolean; onClick: () => void; children: React.ReactNode }) {
+function Small({ icon, danger = false, dark = false, off = false, onClick, children }: { icon: React.ReactNode; danger?: boolean; /** Under the big photo. */ dark?: boolean; off?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className={`text-caption grid min-h-14 content-center justify-items-center gap-1 rounded-md px-1 font-semibold ${danger ? "text-danger" : "text-brand"}`}>
+    <button type="button" onClick={onClick} disabled={off} className={`text-caption grid min-h-16 content-start justify-items-center gap-1 rounded-md px-1 pt-2 font-semibold disabled:opacity-40 ${dark ? "text-on-night" : danger ? "text-danger" : "text-brand"}`}>
       {icon}
       {children}
     </button>

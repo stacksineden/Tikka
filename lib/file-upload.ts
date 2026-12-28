@@ -58,6 +58,20 @@ export function useUpload(delivery: string): State {
   );
 }
 export const busy = (s: State) => s.files.some((f) => f.state === "waiting" || f.state === "sending");
+/** Everything going up right now, for the bar that stays when the sheet is closed. As text, so React only
+ *  hears about it when something it shows has changed. */
+function uploading(): string {
+  const going = [...states.values()].filter(busy);
+  const files = going.flatMap((s) => s.files.filter((f) => f.file));
+  const total = files.reduce((n, f) => n + f.bytes, 0);
+  const sent = files.reduce((n, f) => n + (f.state === "done" ? f.bytes : f.sent), 0);
+  const failed = [...states.values()].some((s) => s.files.some((f) => f.state === "failed"));
+  return [files.filter((f) => f.state === "waiting" || f.state === "sending").length, total ? Math.min(99, Math.floor((sent / total) * 100)) : 0, going.some((s) => s.offline) ? 1 : 0, failed ? 1 : 0].join();
+}
+export function useUploading(): { left: number; percent: number; offline: boolean; failed: boolean } {
+  const [left, percent, offline, failed] = useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), uploading, () => "0,0,0,0").split(",").map(Number);
+  return { left, percent, offline: !!offline, failed: !!failed };
+}
 /** Any upload still going on this page. */
 const anyBusy = () => [...states.values()].some(busy);
 

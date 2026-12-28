@@ -30,14 +30,15 @@ export function folderState(f: Pick<GalleryFolder, "sentAt" | "endsAt" | "downlo
   return f.downloadedAt ? "Sent · they saved them" : `Sent · ${leftWords(daysLeft(f.sentAt, now)).toLowerCase()}`;
 }
 
-/** One row per client (by WhatsApp number), newest first; a working link says more than an old folder. */
+/** One card per client (by WhatsApp number): whoever is still waiting for theirs first, then the newest. A
+ *  working link says more than an old folder. */
 export function galleryClients(folders: GalleryFolder[], names: Record<string, string>, now: Date): GalleryClient[] {
   const by = new Map<string, GalleryFolder[]>();
   for (const f of folders) {
     const key = f.phone ?? f.id;
     by.set(key, [...(by.get(key) ?? []), f]);
   }
-  return [...by.values()].map((all) => {
+  const cards = [...by.values()].map((all) => {
     const newest = all[0];
     const tell = all.find((f) => live(f, now)) ?? newest;
     const saved = all.filter((f) => f.sentAt && f.downloadedAt).sort((a, b) => b.bytes - a.bytes);
@@ -53,14 +54,20 @@ export function galleryClients(folders: GalleryFolder[], names: Record<string, s
       saved: saved.length ? { id: saved[0].id, bytes: saved.reduce((n, f) => n + f.bytes, 0) } : undefined,
     };
   });
+  return [...cards.filter((c) => c.unsent), ...cards.filter((c) => !c.unsent)];
 }
 
-export type GalleryView = "all" | "unsent" | "space";
-/** Not sent yet, so nobody is forgotten; or what clients have saved, biggest first, to make room. */
-export function galleryView(clients: GalleryClient[], view: GalleryView): GalleryClient[] {
-  if (view === "unsent") return clients.filter((c) => c.unsent);
-  if (view === "space") return clients.filter((c) => c.saved).sort((a, b) => b.saved!.bytes - a.saved!.bytes);
-  return clients;
+/** Making room is only offered once the space is nearly gone: before that it's a button about nothing. */
+export const nearlyFull = (used: number, limit: number) => used >= limit * 0.8;
+/** What clients have already saved from their link, biggest first: the safest to delete. */
+export const safeToDelete = (clients: GalleryClient[]) => clients.filter((c) => c.saved).sort((a, b) => b.saved!.bytes - a.saved!.bytes);
+
+/** What the client's one button does. Never sent: everything. Sent before: the same ones again, unless
+ *  something here isn't on their link, and then the owner says which (we can't tell new from left out). */
+export function sendPlan(folder: Pick<GalleryFolder, "sentAt">, files: { id: string; onLink?: boolean }[]): { kind: "all" | "again" | "choose"; ids: string[] } {
+  const on = files.filter((f) => f.onLink).map((f) => f.id);
+  if (!folder.sentAt || !on.length) return { kind: "all", ids: files.map((f) => f.id) };
+  return { kind: on.length === files.length ? "again" : "choose", ids: on };
 }
 
 /* ------------------------------------------------------------ after the plan ends */

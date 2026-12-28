@@ -12,19 +12,19 @@
   "steps": [
     {
       "title": "Add their files",
-      "body": "Open Gallery and tap Add photos and videos. Pick whose they are, then choose the files. They upload in full quality, and if your network drops they carry on from where they stopped."
+      "body": "Open Gallery and tap Add photos. Pick whose they are, then choose the files. They upload in full quality, and if your network drops they carry on from where they stopped."
     },
     {
       "title": "Send them",
-      "body": "Open the client, tap the ones you want, then tap Send. They get one link on your own WhatsApp to save everything in full quality. The link works for 14 days. You can also send from the booking, from your gallery or straight from your phone."
+      "body": "Open the client and tap Send at the bottom. To send only some, tap Select first and tick the ones you want. They get one link on your own WhatsApp to save everything in full quality. The link works for 14 days. You can also send from the booking, from your gallery or straight from your phone."
     },
     {
       "title": "Find what you need",
-      "body": "Search by name or WhatsApp number. Not sent shows clients who are still waiting for theirs."
+      "body": "Clients still waiting for theirs come first, marked Not sent. Tap any photo to see it big, then swipe to the next."
     },
     {
       "title": "Make room",
-      "body": "Free up space shows clients who have saved from their link, biggest first. Open one, pick what you don't need and tap Delete. Deleting is for good."
+      "body": "When your space is almost full, Gallery shows which clients have already saved their photos, so you know what's safe to delete. Deleting is for good."
     },
     {
       "title": "If your plan ends",
@@ -33,8 +33,8 @@
   ],
   "tips": [
     "Your copies stay after the client's link ends.",
-    "Tap Put on my page to add a photo to your work.",
-    "Pick one photo and tap Use as their picture. It shows next to their name, and only you see it.",
+    "Open a photo and tap Put on my page to add it to your work.",
+    "Open a photo and tap Use as their picture. It shows next to their name, and only you see it.",
     "Tikka Plus holds 50 GB and Tikka Pro holds 200 GB."
   ],
   "published": true

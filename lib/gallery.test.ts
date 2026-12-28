@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GalleryFolder } from "./client-files-data";
-import { daysToDeletion, deletedOn, filesWarning, folderState, galleryClients, galleryView } from "./gallery";
+import { daysToDeletion, deletedOn, filesWarning, folderState, galleryClients, nearlyFull, safeToDelete, sendPlan } from "./gallery";
 
 const now = new Date("2027-01-04T10:00:00Z");
 const f = (x: Partial<GalleryFolder>): GalleryFolder => ({ id: "a", bookingId: "b", name: "Bisi", service: "Glam", startsAt: "2027-01-02T10:00:00Z", online: true, kept: true, count: 3, bytes: 100, ...x });
@@ -20,12 +20,20 @@ describe("the gallery", () => {
       ["x", "Bisi", 3, 100, undefined, "Not sent yet"],
     ]);
   });
-  it("finds who hasn't been sent theirs, and what clients saved, biggest first", () => {
+  it("puts who's still waiting first, and what clients saved biggest first", () => {
     const got = { ...sent, downloadedAt: "2027-01-03T10:00:00Z" };
-    const rows = galleryClients([f({ id: "a1", phone: "+1" }), f({ id: "b1", phone: "+2", ...got, bytes: 50 }), f({ id: "a2", phone: "+1", ...got, bytes: 80 }), f({ id: "a3", phone: "+1", ...got, bytes: 90 }), f({ id: "c1", phone: "+3", ...sent })], {}, now);
-    expect(galleryView(rows, "unsent").map((r) => r.unsent)).toEqual(["a1"]);
-    expect(galleryView(rows, "space").map((r) => r.saved)).toEqual([{ id: "a3", bytes: 170 }, { id: "b1", bytes: 50 }]);
-    expect(galleryView(rows, "all")).toHaveLength(3);
+    const rows = galleryClients([f({ id: "b1", phone: "+2", ...got, bytes: 50 }), f({ id: "a1", phone: "+1" }), f({ id: "a2", phone: "+1", ...got, bytes: 80 }), f({ id: "a3", phone: "+1", ...got, bytes: 90 }), f({ id: "c1", phone: "+3", ...sent })], {}, now);
+    expect(rows.map((r) => [r.id, r.unsent])).toEqual([["a1", "a1"], ["b1", undefined], ["c1", undefined]]);
+    expect(safeToDelete(rows).map((r) => r.saved)).toEqual([{ id: "a3", bytes: 170 }, { id: "b1", bytes: 50 }]);
+  });
+  it("offers to make room only when the space is nearly gone", () => {
+    expect([nearlyFull(59e6, 200e9), nearlyFull(159e9, 200e9), nearlyFull(160e9, 200e9)]).toEqual([false, false, true]);
+  });
+  it("knows what the send button should send", () => {
+    const files = [{ id: "1", onLink: true }, { id: "2", onLink: false }];
+    expect(sendPlan({}, files)).toEqual({ kind: "all", ids: ["1", "2"] });
+    expect(sendPlan(sent, files)).toEqual({ kind: "choose", ids: ["1"] });
+    expect(sendPlan(sent, files.slice(0, 1))).toEqual({ kind: "again", ids: ["1"] });
   });
   it("counts down to the day the files go, Nigerian time", () => {
     expect(deletedOn("2027-01-27")).toBe("Wednesday 27 January");
