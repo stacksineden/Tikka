@@ -12,7 +12,7 @@ import { PortfolioEditor } from "@/components/setup/PortfolioEditor";
 import { prepareAbout, prepareCropped, prepareHero } from "@/lib/media-client";
 import { focalPosition, heroHeadline, heroLine, needsPrice, OTHER_GROUP, QUOTE_PRICE, PAGE_LIMITS, PAGE_STYLES, priceText, validateServices } from "@/lib/page";
 import { renameBeforeAction } from "@/app/app/before-visit-actions";
-import type { BeforeRow } from "@/lib/before-visit";
+import type { beforeNotes } from "@/lib/before-visit";
 import { BeforeYouCome } from "./BeforeYouCome";
 import { GroupField } from "./GroupField";
 import { PhotoPick, ServicePhotoField } from "./ServicePhoto";
@@ -822,7 +822,7 @@ function TextCard({ page }: { page: BusinessPage }) {
 
 /* ---------------------------------------------------------------- page */
 
-export function PageEditor({ business: b, plan, bookingsOn = false, before = null }: { business: Business; plan: PortfolioPlan; bookingsOn?: boolean; before?: BeforeRow[] | null }) {
+export function PageEditor({ business: b, plan, bookingsOn = false, before = null }: { business: Business; plan: PortfolioPlan; bookingsOn?: boolean; before?: ReturnType<typeof beforeNotes> | null }) {
   const page = b.page ?? {};
   const inStore = (b.serveMode ?? "in_store") === "in_store";
   return (
@@ -832,9 +832,9 @@ export function PageEditor({ business: b, plan, bookingsOn = false, before = nul
       <ModeCard b={b} />
       <AboutCard b={b} />
       <ServicesCard b={b} bookingsOn={bookingsOn} />
-      {!!before?.length && (
-        <Card id="page-before" title="Before you come" status={before.some((r) => r.own) ? "Clients see your notes on their booking pass" : "Ready to use: we wrote them for you"}>
-          <BeforeYouCome rows={before} />
+      {before && before.notes.length + before.without.length > 0 && (
+        <Card id="page-before" title="Before you come" status={before.notes.length ? "Clients see your notes on their booking pass" : "Tell clients what to do or bring"}>
+          <BeforeYouCome notes={before.notes} without={before.without} />
         </Card>
       )}
       <Card

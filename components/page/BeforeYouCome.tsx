@@ -1,113 +1,134 @@
 "use client";
 
-// "Before you come" on Your page (lib/before-visit.ts): one tap uses Tikka's ready-made notes for every
-// service that has one; each can be changed, or left out. Clients see them on their booking pass.
+// "Before you come" on Your page (lib/before-visit.ts): the owner writes what clients should do before
+// they come, once, and taps the services it's for. Tikka suggests nothing. Clients see it on their pass.
 
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, Plus } from "lucide-react";
 import { useState, useTransition } from "react";
 import { saveBeforeAction } from "@/app/app/before-visit-actions";
 import { splitTips } from "@/lib/aftercare";
-import { BEFORE_MAX, type BeforeRow } from "@/lib/before-visit";
+import { BEFORE_MAX, type BeforeNote } from "@/lib/before-visit";
 
-const FIRST = 5;
-
-export function BeforeYouCome({ rows }: { rows: BeforeRow[] }) {
-  const [editing, setEditing] = useState<string | null>(null);
+export function BeforeYouCome({ notes, without }: { notes: BeforeNote[]; without: string[] }) {
+  // The note being written: `was` is the services it had, `choices` those it can be for.
+  const [form, setForm] = useState<{ key: string; was: string[]; choices: string[] } | null>(null);
   const [text, setText] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
   const [said, setSaid] = useState("");
   const [error, setError] = useState("");
-  const [all, setAll] = useState(false);
   const [pending, start] = useTransition();
-  const waiting = rows.filter((r) => r.own === null && r.ready.length);
-  const shown = all ? rows : rows.slice(0, FIRST);
 
+  const open = (n: BeforeNote | null) => {
+    const was = n?.services ?? [];
+    const choices = [...was, ...without];
+    setForm({ key: n?.notes ?? "", was, choices });
+    setText(n?.notes ?? "");
+    setPicked(n ? was : choices.length === 1 ? choices : []);
+    setSaid("");
+    setError("");
+  };
   const save = (list: { service: string; notes: string }[], done: string) =>
     start(async () => {
       setError("");
-      setSaid("");
       const r = await saveBeforeAction(list).catch(() => ({ ok: false as const, error: "That didn't save. Try again." }));
       if (!r.ok) return setError(r.error);
-      setEditing(null);
+      setForm(null);
       setSaid(done);
     });
+  const submit = () => {
+    if (!text.trim()) return setError("Write the note first.");
+    if (!picked.length) return setError("Tap the services it's for.");
+    save(
+      form!.choices.filter((s) => picked.includes(s) || form!.was.includes(s)).map((service) => ({ service, notes: picked.includes(service) ? text : "" })),
+      "Saved. Clients see it on their booking pass.",
+    );
+  };
 
-  return (
-    <div className="grid gap-3">
-      <p className="text-body text-ink-muted">Tell clients how to get ready. They see it on their booking pass.</p>
-      {said && (
-        <p role="status" className="text-label flex items-center gap-1.5 rounded-md bg-success-soft px-3 py-2.5 text-success">
-          <Check size={16} aria-hidden="true" /> {said}
-        </p>
-      )}
-      {waiting.length > 0 && editing === null && (
-        <div className="grid gap-1.5">
-          <button type="button" className="btn min-h-12 w-full rounded-pill" disabled={pending} onClick={() => save(waiting.map((r) => ({ service: r.service, notes: r.ready.join("\n") })), "Saved. Clients see them on their booking pass.")}>
-            {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Use these notes
-          </button>
-          <p className="text-caption text-center text-ink-muted">We wrote them for you. Change any you like. Clients don&apos;t see them until you tap this.</p>
+  const editor = form && (
+    <div className="grid gap-4 rounded-md border border-line p-3">
+      <label className="grid gap-1.5">
+        <span className="text-label">What should they do before they come?</span>
+        <textarea className="input min-h-28 resize-y py-2.5 leading-6" value={text} maxLength={BEFORE_MAX} onChange={(e) => (setText(e.target.value), setError(""))} />
+        <span className="text-caption text-ink-muted">Write it the way you&apos;d tell a client. One thing on each line.</span>
+      </label>
+      <fieldset className="grid gap-2">
+        <legend className="text-label mb-2">Which services is it for?</legend>
+        <div className="flex flex-wrap gap-2">
+          {form.choices.length > 1 && (
+            <Chip on={picked.length === form.choices.length} onClick={() => (setPicked(picked.length === form.choices.length ? [] : form.choices), setError(""))}>
+              {notes.some((n) => n.notes !== form.key) ? "All the rest" : "All of them"}
+            </Chip>
+          )}
+          {form.choices.map((s) => (
+            <Chip key={s} on={picked.includes(s)} onClick={() => (setPicked(picked.includes(s) ? picked.filter((x) => x !== s) : [...picked, s]), setError(""))}>
+              {s}
+            </Chip>
+          ))}
         </div>
-      )}
-      <ul className="grid gap-2">
-        {shown.map((r) => {
-          const lines = r.own === null ? r.ready : splitTips(r.own);
-          const open = editing === r.service;
-          return (
-            <li key={r.service} className="grid gap-2 rounded-md border border-line p-3">
-              <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="text-body font-semibold">{r.service}</p>
-                  {!open &&
-                    (lines.length ? (
-                      <ul className="text-caption mt-1 grid gap-0.5 text-ink-muted">
-                        {lines.map((l) => (
-                          <li key={l}>• {l}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-caption text-ink-muted">No note</p>
-                    ))}
-                </div>
-                {!open && (
-                  <button type="button" className="text-label min-h-11 shrink-0 px-2 text-brand" aria-label={`${lines.length ? "Change" : "Add"} the note for ${r.service}`} onClick={() => (setEditing(r.service), setText(lines.join("\n")), setError(""), setSaid(""))}>
-                    {lines.length ? "Change" : "Add"}
-                  </button>
-                )}
-              </div>
-              {open && (
-                <div className="grid gap-2">
-                  <textarea
-                    className="input min-h-32 resize-y py-2.5 leading-6"
-                    aria-label={`What clients should do before ${r.service}`}
-                    value={text}
-                    maxLength={BEFORE_MAX}
-                    placeholder="e.g. Come with a bare face"
-                    onChange={(e) => setText(e.target.value)}
-                  />
-                  <p className="text-caption text-ink-muted">One thing on each line, the way you&apos;d say it. Leave it empty for no note.</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button type="button" className="btn btn-secondary min-h-12 rounded-pill" disabled={pending} onClick={() => setEditing(null)}>
-                      Cancel
-                    </button>
-                    <button type="button" className="btn min-h-12 rounded-pill" disabled={pending} onClick={() => save([{ service: r.service, notes: text }], text.trim() ? "Saved. Clients see it on their booking pass." : `Saved. No note for ${r.service}.`)}>
-                      {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Save
-                    </button>
-                  </div>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      </fieldset>
       {error && (
         <p role="alert" className="text-caption font-semibold text-danger">
           {error}
         </p>
       )}
-      {rows.length > FIRST && (
-        <button type="button" className="text-label min-h-11 justify-self-start text-brand underline underline-offset-4" onClick={() => setAll(!all)}>
-          {all ? "Show fewer" : `See ${rows.length - FIRST} more`}
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className="btn btn-secondary min-h-12 rounded-pill" disabled={pending} onClick={() => setForm(null)}>
+          Cancel
+        </button>
+        <button type="button" className="btn min-h-12 rounded-pill" disabled={pending} onClick={submit}>
+          {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Save
+        </button>
+      </div>
+      {form.was.length > 0 && (
+        <button type="button" className="btn btn-ghost min-h-11 text-label text-danger" disabled={pending} onClick={() => save(form.was.map((service) => ({ service, notes: "" })), "Removed.")}>
+          Remove this note
         </button>
       )}
     </div>
+  );
+
+  return (
+    <div className="grid gap-3">
+      <p className="text-body text-ink-muted">Anything clients should do or bring before they come. They see it on their booking pass.</p>
+      {said && (
+        <p role="status" className="text-label flex items-center gap-1.5 rounded-md bg-success-soft px-3 py-2.5 text-success">
+          <Check size={16} aria-hidden="true" /> {said}
+        </p>
+      )}
+      {notes.map((n) =>
+        form?.key === n.notes ? (
+          <div key={n.notes}>{editor}</div>
+        ) : (
+          <div key={n.notes} className="flex items-start gap-2 rounded-md border border-line p-3">
+            <div className="min-w-0 flex-1">
+              <ul className="text-body grid gap-0.5">
+                {splitTips(n.notes).map((l, i) => (
+                  <li key={i} className="break-words">{l}</li>
+                ))}
+              </ul>
+              <p className="text-caption mt-1.5 text-ink-muted">For {n.services.length > 3 ? `${n.services.slice(0, 2).join(", ")} and ${n.services.length - 2} more` : n.services.join(", ")}</p>
+            </div>
+            <button type="button" className="text-label -my-1 min-h-11 shrink-0 px-2 text-brand" onClick={() => open(n)}>
+              Change
+            </button>
+          </div>
+        ),
+      )}
+      {form?.key === "" && editor}
+      {!form && without.length > 0 && (
+        <button type="button" className="btn btn-secondary min-h-12 w-full rounded-pill" onClick={() => open(null)}>
+          <Plus aria-hidden="true" /> {notes.length ? "Add another note" : "Write a note"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick} className={`text-label inline-flex min-h-11 items-center gap-1.5 rounded-pill border px-4 text-left ${on ? "border-brand bg-brand-soft text-brand" : "border-line-strong"}`}>
+      {on && <Check size={15} aria-hidden="true" />}
+      {children}
+    </button>
   );
 }
