@@ -25,6 +25,9 @@ import { nextStep, planSteps, todayWat } from "@/lib/quote-parts";
 import { getBookingPackage } from "@/lib/packages-data";
 import { PassBirthday } from "@/components/birthdays/BirthdayForm";
 import { giftWords } from "@/lib/birthdays";
+import { PassBefore } from "@/components/bookings/PassBefore";
+import { beforeLines } from "@/lib/before-visit";
+import { passBefore } from "@/lib/before-visit-data";
 import { PassOffers } from "@/components/bookings/PassOffers";
 import { passOffersAsk } from "@/lib/booking-offers";
 import { passBirthdayAsk } from "@/lib/birthdays-data";
@@ -89,6 +92,9 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
   // The business said their free reward covers the whole visit.
   const free = !!pass.tikka && freeWithTikka({ claimId: pass.tikka.token, priceKobo: pass.priceKobo, paidInFull: pass.paidInFull });
   const b = pass.business;
+  // How to get ready, in the business's words, and their rule about coming late.
+  const home = !!(pass.homeArea || pass.home);
+  const before = pass.status === "booked" && !passedOn && offer?.state !== "ask" ? beforeLines(await passBefore(token).catch(() => null), b.bookingRules ?? [], home) : null;
   const number = bookingNumber(b);
   const cancelled = pass.status === "cancelled" && !passedOn;
   const message = cancelled ? `Hi ${b.name}, about my ${pass.service} booking (Ref ${pass.code}).` : bookedMessage(b.name, pass);
@@ -223,6 +229,8 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
           )}
         </dl>
       </section>
+
+      {before && <PassBefore {...before} home={home} business={b.name} />}
 
       {/* Booked with a Tikka: its code and QR are on the card, which is what the counter needs. */}
       {pass.tikka && (

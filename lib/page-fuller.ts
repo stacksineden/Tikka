@@ -5,7 +5,7 @@ import type { TradeId } from "./presets";
 import { groupIdeas } from "./work-groups";
 
 export interface FullerStep {
-  id: "photos" | "groups" | "services" | "about" | "hero" | "faqs" | "review";
+  id: "photos" | "groups" | "services" | "before" | "about" | "hero" | "faqs" | "review";
   title: string;
   why: string;
   href: string;
@@ -26,7 +26,8 @@ export function servicesWithoutPhoto(b: Pick<PageFacts, "services" | "collection
   return (b.services ?? []).filter((s) => !s.imageUrl && !tied.has(s.name));
 }
 
-export function pageFuller(b: PageFacts): FullerStep[] {
+/** `beforeSaid`: whether the owner has saved any "Before you come" note; left out, there's no step for it. */
+export function pageFuller(b: PageFacts, beforeSaid?: boolean): FullerStep[] {
   const ideas = groupIdeas((b.trades ?? []) as TradeId[]);
   const like = ideas.length >= 2 ? `Like ${ideas[0]} and ${ideas[1]}. ` : "";
   const grouped = (b.collections ?? []).some((c) => b.portfolio.some((p) => p.collectionId === c.id));
@@ -44,6 +45,9 @@ export function pageFuller(b: PageFacts): FullerStep[] {
       action: "Add a photo",
       done: bare.length === 0,
     },
+    ...(beforeSaid === undefined || !b.services?.length
+      ? []
+      : [{ id: "before" as const, title: "Tell clients how to get ready", why: "Like a bare face or washed hair. We've written it for you.", href: "#page-before", action: "See notes", done: beforeSaid }]),
     { id: "about", title: "Write a few lines about you", why: "Who you are and what you're known for.", href: "#page-about", action: "Write it", done: (b.about?.trim().length ?? 0) >= 40 },
     { id: "hero", title: "Add a cover photo", why: "The first thing people see on your page.", href: "#page-hero", action: "Add a photo", done: !!b.page?.heroImageUrl },
     { id: "faqs", title: "Answer common questions", why: "Like do you travel, and how early you can start.", href: "#page-faqs", action: "Add answers", done: !!b.page?.showFaqs && (b.page.faqs?.length ?? 0) > 0 },

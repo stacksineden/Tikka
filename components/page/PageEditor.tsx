@@ -11,6 +11,9 @@ import { UnitFields } from "@/components/page/UnitFields";
 import { PortfolioEditor } from "@/components/setup/PortfolioEditor";
 import { prepareAbout, prepareCropped, prepareHero } from "@/lib/media-client";
 import { focalPosition, heroHeadline, heroLine, needsPrice, OTHER_GROUP, QUOTE_PRICE, PAGE_LIMITS, PAGE_STYLES, priceText, validateServices } from "@/lib/page";
+import { renameBeforeAction } from "@/app/app/before-visit-actions";
+import type { BeforeRow } from "@/lib/before-visit";
+import { BeforeYouCome } from "./BeforeYouCome";
 import { GroupField } from "./GroupField";
 import { PhotoPick, ServicePhotoField } from "./ServicePhoto";
 import { LastPriceField, lastToSave, type LastTyped } from "./LastPriceField";
@@ -476,6 +479,8 @@ function ServicesCard({ b, bookingsOn }: { b: Business; bookingsOn: boolean }) {
             const error = await save(next, at >= 0 ? at : next.length - 1);
             if (error) return error;
             setList(next);
+            const was = editing.item.name.trim();
+            if (!editing.isNew && was && was.toLowerCase() !== item.name.trim().toLowerCase()) await renameBeforeAction(was, item.name);
             // The last price is kept apart from the page: it's the owner's only.
             if (last) {
               const r = await saveLastPricesAction([{ service: item.name, was: editing.item.name || undefined, prices: last }]);
@@ -817,7 +822,7 @@ function TextCard({ page }: { page: BusinessPage }) {
 
 /* ---------------------------------------------------------------- page */
 
-export function PageEditor({ business: b, plan, bookingsOn = false }: { business: Business; plan: PortfolioPlan; bookingsOn?: boolean }) {
+export function PageEditor({ business: b, plan, bookingsOn = false, before = null }: { business: Business; plan: PortfolioPlan; bookingsOn?: boolean; before?: BeforeRow[] | null }) {
   const page = b.page ?? {};
   const inStore = (b.serveMode ?? "in_store") === "in_store";
   return (
@@ -827,6 +832,11 @@ export function PageEditor({ business: b, plan, bookingsOn = false }: { business
       <ModeCard b={b} />
       <AboutCard b={b} />
       <ServicesCard b={b} bookingsOn={bookingsOn} />
+      {!!before?.length && (
+        <Card id="page-before" title="Before you come" status={before.some((r) => r.own) ? "Clients see your notes on their booking pass" : "Ready to use: we wrote them for you"}>
+          <BeforeYouCome rows={before} />
+        </Card>
+      )}
       <Card
         id="page-work"
         title="Portfolio"

@@ -14,6 +14,8 @@ import { LoadingGrid } from "@/components/ui/Loading";
 import { SharePage } from "@/components/page/SharePage";
 import { PageVisits } from "@/components/page/PageVisits";
 import { IdCheckedNote } from "@/components/payments/IdCheckedNote";
+import { beforeRows } from "@/lib/before-visit";
+import { getBefore } from "@/lib/before-visit-data";
 import { getPageVisitStats } from "@/lib/page-visits-data";
 
 export const metadata: Metadata = { title: "Your page" };
@@ -23,7 +25,7 @@ async function Editor() {
   if (!user) redirect("/app/redeem");
   const b = await getBusiness(user);
   if (!b) redirect("/app/start");
-  const [plan, setup, visits] = await Promise.all([getPortfolioPlan(user), getBookingSetup(user), getPageVisitStats(user)]);
+  const [plan, setup, visits, before] = await Promise.all([getPortfolioPlan(user), getBookingSetup(user), getPageVisitStats(user), getBefore(user, b)]);
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -40,9 +42,9 @@ async function Editor() {
       </div>
       {b.idChecked && <IdCheckedNote slug={b.slug} link={false} />}
       {visits && <PageVisits stats={visits} slug={b.slug} plus={plusUnlocked(b)} />}
-      <PageFuller steps={pageFuller(b)} />
+      <PageFuller steps={pageFuller(b, before ? Object.keys(before).length > 0 : undefined)} />
       <SharePage slug={b.slug} name={b.name} />
-      <PageEditor key={b.slug} business={b} plan={plan} bookingsOn={!!setup?.enabled} />
+      <PageEditor key={b.slug} business={b} plan={plan} bookingsOn={!!setup?.enabled} before={before ? beforeRows(b.services, before) : null} />
     </>
   );
 }

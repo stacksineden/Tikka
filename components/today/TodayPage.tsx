@@ -2,6 +2,7 @@ import { CalendarHeart,ChevronRight,Globe,MapPin,Sparkles,Ticket } from "lucide-
 import Link from "next/link";
 import { connection } from "next/server";
 import { finishSetupMissing } from "@/lib/experience";
+import { getBefore } from "@/lib/before-visit-data";
 import { pageFuller } from "@/lib/page-fuller";
 import { fullDaysAhead } from "@/lib/full-days";
 import { FullDayCard } from "./FullDayCard";
@@ -290,8 +291,9 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       .map((c) => ({ name: c.name, phone: c.phone! })),
   };
   const missing = finishSetupMissing(business);
+  const before = user.role === "owner" ? await getBefore(user, business).catch(() => null) : null;
   // The same steps as Your page's "Make your page fuller" (pageFuller()), most useful first; the row goes once they're done.
-  const pageSteps = pageFuller(business);
+  const pageSteps = pageFuller(business, before ? Object.keys(before).length > 0 : undefined);
   const pageTodo = pageSteps.filter((x) => !x.done);
   // The next full day (a wedding, an event, a day's studio hire), under Your day when one is booked.
   // Owners only: it has the customer's number and money.
