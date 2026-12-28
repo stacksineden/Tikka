@@ -180,7 +180,7 @@ export function SendFiles({ booking, business, onClose, pick, keep = false }: { 
   };
 
   const message = sent?.sentAt ? (changing ? changedMessage : deliveryMessage)({ id: sent.id, name: booking.name, what: booking.what, files: sent.files.filter((f) => f.onLink).map((f) => ({ ...f, url: "" })), sentAt: sent.sentAt }, business.name, fileLink(sent.token)) : "";
-  const title = step === "where" || step === "add" ? changing && !pick ? `Change ${booking.name}'s files` : keep ? `Add files for ${booking.name}` : `Send files to ${booking.name}` : step === "page" ? "Any of these for your page?" : changing ? `Tell ${booking.name}` : `Send it to ${booking.name}`;
+  const title = step === "where" || step === "add" ? keep ? `Add photos for ${booking.name}` : changing && !pick ? `Change ${booking.name}'s files` : `Send files to ${booking.name}` : step === "page" ? "Any of these for your page?" : changing ? `Tell ${booking.name}` : `Send it to ${booking.name}`;
 
   const picker = (
     <input
@@ -255,7 +255,7 @@ export function SendFiles({ booking, business, onClose, pick, keep = false }: { 
         </>
       ) : step === "add" ? (
         <>
-          {changing && <p className="text-body text-ink-muted">{booking.name} keeps the same link. Tick what should be on it, or add more.</p>}
+          {changing && !keep && <p className="text-body text-ink-muted">{booking.name} keeps the same link. Tick what should be on it, or add more.</p>}
           {files.length === 0 ? (
             <>
               <p className="text-body text-ink-muted">Add the finished photos and videos. They stay in full quality{keep ? ", and you can send them whenever you like" : `, and ${booking.name} gets one link to save them`}.</p>

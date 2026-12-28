@@ -1,7 +1,7 @@
 "use client";
 
-// The gallery: how much space is used, one button to add, and a row per client. Tapping a client opens
-// their photos and videos (ClientGallery).
+// The gallery, like the albums on a phone: one button to add, and a photo card per client. Tapping a client
+// opens their photos and videos (ClientGallery). Making room only comes up when the space is nearly gone.
 
 import { ChevronRight, ImagePlus, Images, Search } from "lucide-react";
 import Link from "next/link";
@@ -9,38 +9,67 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FileThumb } from "@/components/files/FileThumb";
 import { type FilesBooking, type FilesBusiness, SendFiles } from "@/components/files/SendFiles";
-import { SpaceBar } from "@/components/plus/PlanCards";
-import { Chip, Sheet } from "@/components/today/Sheet";
+import { Sheet } from "@/components/today/Sheet";
 import { fileSize } from "@/lib/client-files";
-import { type GalleryClient, type GalleryView, galleryView } from "@/lib/gallery";
+import { type GalleryClient, nearlyFull, safeToDelete } from "@/lib/gallery";
 import { matchesSearch } from "@/lib/clients";
 import { FilesEndNotice } from "./FilesEndNotice";
 
 export type AddTo = FilesBooking & { when: string };
 
-export function GalleryHome({ clients, used, limit, ends, bookings, business, thumb = (id) => `/api/files?id=${id}` }: { clients: GalleryClient[]; used: number; limit: number; ends?: { on: string; days: number }; bookings: AddTo[]; business: FilesBusiness; thumb?: (id: string) => string }) {
+type Thumb = (id: string) => string;
+
+export function GalleryHome({ clients, used, limit, ends, bookings, business, thumb = (id) => `/api/files?id=${id}` }: { clients: GalleryClient[]; used: number; limit: number; ends?: { on: string; days: number }; bookings: AddTo[]; business: FilesBusiness; thumb?: Thumb }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<"pick" | AddTo | null>(null);
-  const [view, setView] = useState<GalleryView>("all");
-  const unsent = galleryView(clients, "unsent").length;
-  const saved = galleryView(clients, "space").length;
-  // A filter that has emptied itself (the last one was sent) goes back to everyone.
-  const at = (view === "unsent" && !unsent) || (view === "space" && !saved) ? "all" : view;
-  const shown = galleryView(clients, at).filter((c) => matchesSearch(c, q));
+  const [room, setRoom] = useState(false);
+  const tight = !ends && nearlyFull(used, limit);
+  const saved = safeToDelete(clients);
+  const making = room && tight && saved.length > 0;
+  const shown = (making ? saved : clients).filter((c) => matchesSearch(c, q));
   return (
     <>
-      {ends ? <FilesEndNotice on={ends.on} days={ends.days} /> : <SpaceBar used={used} limit={limit} short />}
-      {!ends && (
-        <button type="button" className="btn btn-lg w-full rounded-pill sm:w-fit sm:px-8" onClick={() => setOpen("pick")}>
-          <ImagePlus size={20} aria-hidden="true" /> Add photos and videos
-        </button>
+      {ends ? (
+        <FilesEndNotice on={ends.on} days={ends.days} />
+      ) : (
+        <div className="grid gap-3 sm:flex sm:items-center sm:justify-between">
+          <p className="text-body text-ink-muted">
+            {fileSize(used)} of {fileSize(limit)} used
+          </p>
+          <button type="button" className={`btn btn-lg w-full rounded-pill sm:w-fit sm:px-8 ${clients.length ? "" : "sm:hidden"}`} onClick={() => setOpen("pick")}>
+            <ImagePlus size={20} aria-hidden="true" /> Add photos
+          </button>
+        </div>
+      )}
+      {tight && (
+        <div className="grid gap-3 rounded-card bg-gold-soft p-4 sm:flex sm:items-center sm:justify-between">
+          <p className="text-body">
+            <b>{used >= limit ? "Your gallery is full." : "Your gallery is almost full."}</b>{" "}
+            {making ? "These clients have saved their photos already, so they're the safest to delete. Biggest first." : saved.length ? "Delete photos your clients have already saved, or get more space." : "Get more space, or delete photos you don't need."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {saved.length > 0 && (
+              <button type="button" className="btn btn-secondary min-h-12 rounded-pill" onClick={() => setRoom(!making)}>
+                {making ? "Show everyone" : "Choose what to delete"}
+              </button>
+            )}
+            <Link href="/app/plus" className="inline-flex min-h-12 items-center px-2 font-semibold text-brand">
+              Get more space
+            </Link>
+          </div>
+        </div>
       )}
       {clients.length === 0 ? (
-        <div className="grid justify-items-center gap-2 rounded-card border border-dashed border-line-strong bg-surface-raised px-4 py-8 text-center">
-          <Images size={28} className="text-ink-muted" aria-hidden="true" />
-          <b>Nothing here yet</b>
-          <p className="text-body max-w-sm text-ink-muted">Add a client&apos;s finished photos and videos. They stay here in full quality, off your phone, ready to send with one link.</p>
+        <div className="grid justify-items-center gap-3 rounded-card border border-dashed border-line-strong bg-surface-raised px-4 py-10 text-center">
+          <Images size={32} className="text-ink-muted" aria-hidden="true" />
+          <b className="text-title">No photos yet</b>
+          <p className="text-body max-w-sm text-ink-muted">Add a client&apos;s finished photos and videos. They stay here in full quality, off your phone, and you send them with one tap.</p>
+          {!ends && (
+            <button type="button" className="btn btn-lg hidden rounded-pill px-8 sm:inline-flex" onClick={() => setOpen("pick")}>
+              <ImagePlus size={20} aria-hidden="true" /> Add photos
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -51,40 +80,10 @@ export function GalleryHome({ clients, used, limit, ends, bookings, business, th
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a client" className="input h-12 w-full pl-10" />
             </label>
           )}
-          {(unsent > 0 || saved > 0) && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
-              <Chip on={at === "all"} onClick={() => setView("all")}>
-                All
-              </Chip>
-              {unsent > 0 && (
-                <Chip on={at === "unsent"} onClick={() => setView("unsent")}>
-                  Not sent · {unsent}
-                </Chip>
-              )}
-              {saved > 0 && (
-                <Chip on={at === "space"} onClick={() => setView("space")}>
-                  Free up space
-                </Chip>
-              )}
-            </div>
-          )}
-          {at === "space" && <p className="text-body text-ink-muted">These clients have saved from their link, biggest first. Open one to delete what you don&apos;t need any more.</p>}
-          <ul className="grid rounded-card border border-line bg-surface-raised px-4 lg:grid-cols-2 lg:gap-x-8">
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
             {shown.map((c) => (
-              <li key={c.id} className="border-b border-line last:border-b-0">
-                <Link href={`/app/gallery/${(at === "unsent" ? c.unsent : at === "space" ? c.saved?.id : undefined) ?? c.id}`} className="flex min-h-16 items-center gap-3 py-3">
-                  <span className="w-14 shrink-0">
-                    <FileThumb file={{ name: "", kind: "photo", thumb: c.cover && thumb(c.cover) }} className="rounded-md" />
-                  </span>
-                  <span className="grid min-w-0 flex-1 gap-0.5">
-                    <b className="truncate">{c.name}</b>
-                    <span className="text-caption text-ink-muted">
-                      {at === "space" ? `${fileSize(c.saved!.bytes)} on their link` : `${c.count} ${c.count === 1 ? "file" : "files"} · ${fileSize(c.bytes)}`}
-                    </span>
-                    <span className="text-caption text-ink-muted">{at === "unsent" ? "Not sent yet" : c.state}</span>
-                  </span>
-                  <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
-                </Link>
+              <li key={c.id}>
+                <ClientCard c={c} making={making} thumb={thumb} />
               </li>
             ))}
           </ul>
@@ -94,6 +93,23 @@ export function GalleryHome({ clients, used, limit, ends, bookings, business, th
       {open === "pick" && <WhoseSheet bookings={bookings} onPick={setOpen} onClose={() => setOpen(null)} />}
       {open && open !== "pick" && <SendFiles key={open.id} keep booking={open} business={business} onClose={() => (setOpen(null), router.refresh())} />}
     </>
+  );
+}
+
+/** A client, like an album on a phone: their photo, their name, and where things stand. */
+function ClientCard({ c, making, thumb }: { c: GalleryClient; making: boolean; thumb: Thumb }) {
+  return (
+    <Link href={`/app/gallery/${(making ? c.saved!.id : c.unsent) ?? c.id}`} className="group grid gap-2">
+      <span className="relative block overflow-hidden rounded-card">
+        <FileThumb file={{ name: "", kind: "photo", thumb: c.cover && thumb(c.cover) }} className="transition-transform duration-200 group-hover:scale-[1.03]" />
+        {c.unsent && !making && <span className="text-caption absolute top-2 left-2 rounded-pill bg-night px-2.5 py-1 font-semibold text-on-night">Not sent</span>}
+      </span>
+      <span className="grid min-w-0">
+        <b className="truncate text-[17px]">{c.name}</b>
+        <span className="text-caption text-ink-muted">{making ? `${fileSize(c.saved!.bytes)} to free up` : `${c.count} ${c.count === 1 ? "file" : "files"}`}</span>
+        {!c.unsent && !making && <span className="text-caption text-ink-muted">{c.state}</span>}
+      </span>
+    </Link>
   );
 }
 

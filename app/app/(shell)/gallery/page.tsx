@@ -58,7 +58,7 @@ async function Gallery() {
 
 export default function GalleryPage() {
   return (
-    <div className="mx-auto grid max-w-4xl grid-cols-1 gap-5 px-4 pt-4 pb-10 sm:px-6 lg:pt-8">
+    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-5 px-4 pt-4 pb-10 sm:px-6 lg:pt-8">
       <h1 className="text-heading inline-flex items-center gap-2">
         <Images size={26} aria-hidden="true" /> Gallery
       </h1>

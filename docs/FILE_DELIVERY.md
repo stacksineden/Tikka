@@ -28,6 +28,15 @@ Checked on 26 Dec 2026 in a computer's browser at phone and desktop sizes, with 
 
 **Not checked:** Safari, saving to Photos on a real iPhone, any Android phone, a real business on the live database.
 
+### Made simpler (28 Dec 2026, after Samuel tried it)
+
+Works like the albums on a phone. The list is a photo card per client (2, 3 or 4 across), whoever is still
+waiting first with a "Not sent" tag. The All / Not sent / Free up space buttons and the space bar are gone:
+one line says how much is used, and making room comes up only from 80% (`nearlyFull()`, `safeToDelete()`).
+On a client's page, tapping a photo opens it big (`PhotoViewer`: swipe, save, put on my page, use as their
+picture, delete), **Select** is for several, **Add more** is in the grid, and one button at the bottom sends
+everything (`sendPlan()`; if something isn't on the last link, it asks which ones to send).
+
 ## A client's picture, and birthdays (live 28 Dec 2026)
 
 `supabase/migrations/20261231997000_client_photos.sql`, test 202.

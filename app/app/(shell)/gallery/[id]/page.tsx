@@ -53,7 +53,7 @@ async function Client({ params }: { params: PageProps<"/app/gallery/[id]">["para
 
 export default function ClientGalleryPage(props: PageProps<"/app/gallery/[id]">) {
   return (
-    <div className="mx-auto grid max-w-4xl grid-cols-1 gap-4 px-4 pt-2 pb-10 sm:px-6 lg:pt-8">
+    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 px-4 pt-2 pb-10 sm:px-6 lg:pt-8">
       <Link href="/app/gallery" className="inline-flex min-h-11 w-fit items-center gap-1 font-semibold text-brand">
         <ChevronLeft size={18} aria-hidden="true" /> Gallery
       </Link>
