@@ -133,7 +133,7 @@ function HeroCard({ b }: { b: Business }) {
   };
 
   return (
-    <Card id="page-hero" title="Hero" status={img ? "Photo added" : "Add a photo of your space or your work"} open={!img}>
+    <Card id="page-hero" title="Cover photo" status={img ? "Photo added" : "Add a photo of your space or your work"} open={!img}>
       <form
         className="grid gap-4"
         onSubmit={(e) => {
@@ -186,10 +186,10 @@ function HeroCard({ b }: { b: Business }) {
         ) : (
           <div className="grid gap-2">
             <p className="text-body text-ink-muted">A wide, bright photo of your space or your best work. Your brand colour shows until you add one.</p>
-            <PhotoPick label="Add a hero photo" kind="hero" prepare={prepareHero} onPick={(u) => setHero(u)} />
+            <PhotoPick label="Add a cover photo" kind="hero" prepare={prepareHero} onPick={(u) => setHero(u)} />
           </div>
         )}
-        <Field label="Headline" hint={`Leave empty to use: "${suggested.headline}"`} error={s.errors.headline}>
+        <Field label="Big words at the top" hint={`Leave empty to use: "${suggested.headline}"`} error={s.errors.headline}>
           <input className="input" value={headline} maxLength={PAGE_LIMITS.headline} placeholder={suggested.headline} onChange={(e) => (setHeadline(e.target.value), s.dirty())} />
         </Field>
         <Field label="Short line under it" hint={`Leave empty to use: "${suggested.line}"`} error={s.errors.subline}>
@@ -839,7 +839,7 @@ export function PageEditor({ business: b, plan, bookingsOn = false, before = nul
       )}
       <Card
         id="page-work"
-        title="Portfolio"
+        title="Your work"
         status={
           b.portfolio.length
             ? `${b.portfolio.length} of ${Math.max(plan.items, b.portfolio.length)}${b.collections?.length ? ` · ${b.collections.length} collection${b.collections.length === 1 ? "" : "s"}` : ""}`

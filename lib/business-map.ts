@@ -4,7 +4,7 @@
 // mapping is pinned by tests.
 
 import { reachFromZones, zonesFromRow, zonesToRow } from "./travel";
-import { unitRange } from "./units";
+import { cleanUnitLabel, unitRange } from "./units";
 import { fromStored, toStored } from "./media-path";
 import { initialsFrom } from "./setup";
 import type { Business, BusinessPage, CardBackground, PageStyle, PatternId, PhotoCamera, PortfolioCollection, PortfolioPhoto, ServiceItem, TeamMember, FaqItem, TravelReach, WorkPlace } from "./types";
@@ -247,7 +247,7 @@ function unitTo(s: ServiceItem) {
   if (!s.unit || s.perPerson || s.eventDay || !r || (s.unit === "item" && !s.unitLabel?.trim())) return { unit: null };
   return {
     unit: s.unit,
-    unit_label: s.unit === "item" ? s.unitLabel!.trim().slice(0, 20) : null,
+    unit_label: s.unit === "item" ? cleanUnitLabel(s.unitLabel!).slice(0, 20) : null,
     unit_min: r.min,
     unit_max: r.max,
     unit_minutes: s.unit === "item" && s.unitMinutes ? Math.max(5, Math.min(600, Math.round(s.unitMinutes))) : null,

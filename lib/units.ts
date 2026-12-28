@@ -7,9 +7,14 @@ import type { ServiceItem } from "./types";
 export const MAX_HOURS = 10;
 export const MAX_ITEMS = 50;
 
+/** What one is, in the owner's words. "per photo" and "a photo" are just "photo": the "per" is Tikka's. */
+export function cleanUnitLabel(label: string): string {
+  return label.trim().replace(/^(?:(?:per|each|a|an|one)\s+)+(?=\S)/i, "");
+}
+
 /** "photo" → "photos", "dress" → "dresses"; one stays one. Lower case, like the database. */
 export function unitWord(label: string, n: number): string {
-  const w = label.trim().toLowerCase();
+  const w = cleanUnitLabel(label).toLowerCase();
   if (n === 1) return w;
   return /(s|x|z|ch|sh)$/.test(w) ? `${w}es` : `${w}s`;
 }
@@ -21,7 +26,7 @@ export function countText(s: Pick<ServiceItem, "unit" | "unitLabel">, n: number)
 
 /** "per hour", "per photo". */
 export function perText(s: Pick<ServiceItem, "unit" | "unitLabel">): string {
-  return s.unit === "hour" ? "per hour" : `per ${(s.unitLabel || "item").trim().toLowerCase()}`;
+  return s.unit === "hour" ? "per hour" : `per ${cleanUnitLabel(s.unitLabel || "item").toLowerCase()}`;
 }
 
 /** The least and most a customer can pick (defaults 1 to 8 hours, 1 to 20 items), or null for no unit. */

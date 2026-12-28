@@ -307,7 +307,7 @@ export function ProfileEditor({ business }: { business: Business }) {
 
       <Section id="services" title="Services, about and photos">
         {/* One place to edit them: Your page (PRD A5). */}
-        <p className="text-body text-ink-muted">Your services and prices, your about, and your portfolio are edited in Your page, where you can see them as people will.</p>
+        <p className="text-body text-ink-muted">Your services and prices, your about, and your work are edited in Your page, where you can see them as people will.</p>
         <Link href="/app/page" className="btn btn-secondary justify-self-start">
           Open Your page
         </Link>

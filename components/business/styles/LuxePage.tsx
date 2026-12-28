@@ -271,7 +271,7 @@ export function LuxePage(props: StylePageProps) {
                       <span className="lx-coll-name">{c.name}</span>
                       <span className="lx-coll-line">{c.line}</span>
                       <span className="lx-coll-go">
-                        View the collection <ArrowRight size={15} aria-hidden="true" />
+                        See more <ArrowRight size={15} aria-hidden="true" />
                       </span>
                     </span>
                   </Link>

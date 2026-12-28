@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { priceBooking } from "./booking-price";
 import { priceText } from "./page";
 import type { ServiceItem } from "./types";
-import { clampQty, countText, unitRange, unitWord } from "./units";
+import { clampQty, cleanUnitLabel, countText, perText, unitRange, unitWord } from "./units";
 
 const shoot: ServiceItem = {
   name: "Studio shoot",
@@ -27,6 +27,17 @@ describe("units", () => {
     expect(countText(shoot, 1)).toBe("1 hour");
     expect(countText(shoot, 3)).toBe("3 hours");
     expect(countText(photos, 5)).toBe("5 photos");
+  });
+
+  it("never says per twice when the owner typed it", () => {
+    expect(perText({ unit: "item", unitLabel: "per photo" })).toBe("per photo");
+    expect(perText({ unit: "item", unitLabel: "Per Photo" })).toBe("per photo");
+    expect(perText(photos)).toBe("per photo");
+    expect(countText({ unit: "item", unitLabel: "per photo" }, 5)).toBe("5 photos");
+    expect(cleanUnitLabel("a look")).toBe("look");
+    expect(cleanUnitLabel("person")).toBe("person");
+    expect(cleanUnitLabel("apron")).toBe("apron");
+    expect(cleanUnitLabel("per")).toBe("per");
   });
 
   it("keeps how many within the owner's range, hours at most 10", () => {
