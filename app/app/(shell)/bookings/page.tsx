@@ -1,3 +1,4 @@
+import { YOUR_CIRCLE } from "@/lib/features";
 import { zonesOf } from "@/lib/travel";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { CheckPaymentsCard } from "@/components/transfers/CheckPaymentsCard";
@@ -215,6 +216,9 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
     if (r) birthdays[x.id] = r.label;
   }
 
+  const passLines = Object.fromEntries((await getPasses(user, b).catch(() => [])).map((p) => [p.bookingId, passLine(p)]).filter(([, l]) => l)) as Record<string, string>;
+  // "Pass this job" is hidden (lib/features.ts), except for an owner already passing one.
+  const passing = YOUR_CIRCLE || Object.keys(passLines).length ? passLines : undefined;
   return (
     <>
       {/* New bookings and paid deposits show without a reload. */}
@@ -268,7 +272,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
         files={files}
         birthdays={birthdays}
         looks={await getLooks(b.id)}
-        passes={Object.fromEntries((await getPasses(user, b).catch(() => [])).map((p) => [p.bookingId, passLine(p)]).filter(([, l]) => l)) as Record<string, string>}
+        passes={passing}
       />
     </>
   );

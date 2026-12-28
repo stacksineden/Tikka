@@ -1,3 +1,4 @@
+import { PREPAID_VISITS } from "@/lib/features";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -29,6 +30,8 @@ async function Packages() {
   if (!b) redirect("/app");
   const plus = plusUnlocked(b);
   const [book, clients, pay] = await Promise.all([getPackages(user, b), getClients(user), isDbId(b.id) ? dbPayoutState(b.id).catch(() => null) : null]);
+  // Hidden (lib/features.ts), except for an owner who has already sold some.
+  if (!PREPAID_VISITS && !book.sold.length) redirect("/app");
   const names = namesByPhone(clients);
   // An approved ID first (sell_package() checks it again); the demo has none.
   const needsId = !!pay && pay.kyc?.status !== "approved";

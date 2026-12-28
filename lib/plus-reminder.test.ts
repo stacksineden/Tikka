@@ -1,3 +1,4 @@
+import { LIMITED_OFFERS } from "./features";
 import { describe, expect, it } from "vitest";
 import { plusReminderText } from "./plus-reminder";
 
@@ -7,7 +8,8 @@ describe("plusReminderText", () => {
     expect(plusReminderText("last_day", 0).title).toBe("Your Tikka Plus ends today");
   });
 
-  it("mentions offers not used yet", () => {
+  // Only while limited offers are shown (lib/features.ts); lib/hidden-features.test.ts checks both ways.
+  it.runIf(LIMITED_OFFERS)("mentions offers not used yet", () => {
     expect(plusReminderText("three_days", 1).body).toContain("You still have a limited offer to use");
     expect(plusReminderText("last_day", 2).body).toContain("You still have 2 offers to use");
     expect(plusReminderText("last_day", 0).body).not.toContain("still have");

@@ -48,7 +48,7 @@ import { PlusSaleCard } from "@/components/promo/PlusSaleCard";
 import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
-import { READY_POSTS,SEARCH_PITCH,SPARK_ON } from "@/lib/features";
+import { LIMITED_OFFERS,READY_POSTS,SEARCH_PITCH,SPARK_ON } from "@/lib/features";
 import { giftOffer } from "@/lib/birthdays";
 import { monthName } from "@/lib/month-report";
 import { reportNews } from "@/lib/month-report-data";
@@ -474,7 +474,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         {plusEnding && (
           <Link href="/app/plus" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
             <span className="text-body min-w-0 flex-1">
-              <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep {assistantName(business)}&apos;s full list, your offers and your loyalty card going.
+              <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep {assistantName(business)}&apos;s full list{LIMITED_OFFERS && ", your offers"} and your loyalty card going.
             </span>
             <span className="text-label shrink-0 text-brand">Renew</span>
           </Link>

@@ -4,6 +4,7 @@
 // quote (Send, Check payments, See booking), and the rest behind More: change, they paid me
 // directly, cancel. Sending opens the owner's own WhatsApp with the message and the link ready.
 
+import { YOUR_CIRCLE } from "@/lib/features";
 import { CalendarDays, Check, ChevronDown, ChevronRight, Loader2, MessageCircle, Pencil, Plus, UsersRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -39,14 +40,16 @@ export function QuoteList({ quotes, requests = [], circle = 0, businessName, fre
         <Plus aria-hidden="true" /> Send a quote
       </Link>
 
-      <Link href="/app/circle" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
-        <UsersRound size={20} className="shrink-0 text-brand" aria-hidden="true" />
-        <span className="min-w-0 flex-1">
-          <b className="block">Your circle{circle > 0 && <span className="text-ink-muted"> · {circle}</span>}</b>
-          <span className="text-caption block text-ink-muted">People you bring on jobs, like your gele artist or photographer.</span>
-        </span>
-        <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
-      </Link>
+      {(YOUR_CIRCLE || circle > 0) && (
+        <Link href="/app/circle" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
+          <UsersRound size={20} className="shrink-0 text-brand" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <b className="block">Your circle{circle > 0 && <span className="text-ink-muted"> · {circle}</span>}</b>
+            <span className="text-caption block text-ink-muted">People you bring on jobs, like your gele artist or photographer.</span>
+          </span>
+          <ChevronRight size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
+        </Link>
+      )}
 
       {justSaved && <SendNow q={justSaved} businessName={businessName} />}
 

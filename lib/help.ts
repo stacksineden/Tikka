@@ -1,3 +1,4 @@
+import { LIMITED_OFFERS } from "./features";
 import "server-only";
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -16,7 +17,8 @@ export function helpGuides(): HelpGuide[] {
     .map((f) => JSON.parse(readFileSync(join(ROOT, f), "utf8")) as Record<string, unknown>)
     .filter((g) => guideProblems(g).length === 0)
     .map((g) => g as unknown as HelpGuide)
-    .filter((g) => g.published);
+    // Limited offers' guides are hidden with them (lib/features.ts).
+    .filter((g) => g.published && (LIMITED_OFFERS || g.section !== "drops"));
 }
 
 export function helpGuide(slug: string): HelpGuide | null {

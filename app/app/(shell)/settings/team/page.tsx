@@ -1,3 +1,4 @@
+import { TEAM_PAY } from "@/lib/features";
 import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
@@ -42,7 +43,7 @@ async function Team() {
             </h2>
             <p className="text-body mt-1 text-ink-muted">{people.length < 2 ? "Every booking is yours. If other people work with you, add their names and give them the ones they're doing." : "Bookings are yours unless you give them to someone else, on Today or Calendar."}</p>
             <PeopleEditor people={people} choose={choose} services={(b?.services ?? []).filter((s) => !s.eventDay && !s.quote).map((s) => s.name)} business={b?.name ?? "us"} signIns={team.staff.map((m) => ({ userId: m.userId, name: m.name }))} me={{ userId: user.id, name: myName.length >= 2 ? myName : "Me" }} locked={locked} />
-            {people.length > 1 && (
+            {TEAM_PAY && people.length > 1 && (
               <Link href="/app/team-pay" className="text-label mt-3 inline-flex min-h-11 items-center text-brand underline underline-offset-4">
                 What each person has earned
               </Link>

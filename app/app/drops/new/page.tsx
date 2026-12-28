@@ -1,3 +1,4 @@
+import { LIMITED_OFFERS } from "@/lib/features";
 import type { Metadata } from "next";
 import { SPARK_TEASERS } from "@/lib/features";
 import { claimMode } from "@/lib/claim-mode";
@@ -16,6 +17,7 @@ import { LoadingGrid } from "@/components/ui/Loading";
 export const metadata: Metadata = { title: "Create a limited offer" };
 
 async function Builder({ searchParams }: { searchParams: PageProps<"/app/drops/new">["searchParams"] }) {
+  if (!LIMITED_OFFERS) redirect("/app");
   const user = await getSessionUser();
   if (!user) redirect("/sign-in?next=/app/drops/new");
   if (user.role !== "owner") redirect("/app/redeem");

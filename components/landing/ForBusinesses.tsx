@@ -1,3 +1,4 @@
+import { LIMITED_OFFERS, PREPAID_VISITS } from "@/lib/features";
 import { Check, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { HeroPhones } from "./HeroPhones";
@@ -153,21 +154,23 @@ export function BizStories() {
               </figcaption>
             </figure>
           ))}
-          <div className={`flex flex-col justify-between gap-6 rounded-card bg-brand-soft p-5 sm:p-8 ${wide ? "lg:col-span-2" : ""}`}>
-            <div>
-              <h3 className="text-title">One makeup artist&apos;s limited offer</h3>
-              <p className="text-body mt-1.5 text-ink-muted">It&apos;s a small batch of rewards you share to bring new clients in. It comes with Tikka Plus.</p>
+          {LIMITED_OFFERS && (
+            <div className={`flex flex-col justify-between gap-6 rounded-card bg-brand-soft p-5 sm:p-8 ${wide ? "lg:col-span-2" : ""}`}>
+              <div>
+                <h3 className="text-title">One makeup artist&apos;s limited offer</h3>
+                <p className="text-body mt-1.5 text-ink-muted">It&apos;s a small batch of rewards you share to bring new clients in. It comes with Tikka Plus.</p>
+              </div>
+              <dl className={`grid gap-3 ${wide ? "lg:grid-cols-3 lg:gap-6" : ""}`}>
+                {drop.map(([n, label]) => (
+                  <div key={label} className={`flex flex-row-reverse items-baseline justify-between gap-4 border-t border-line pt-3 ${wide ? "lg:justify-end lg:gap-3" : ""}`}>
+                    <dt className={`text-body text-right ${wide ? "lg:text-left" : ""}`}>{label}</dt>
+                    <dd className="text-[26px] leading-none font-extrabold tracking-[-0.01em]">{n}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="text-caption text-ink-muted">The gifts cost about ₦45,000. Results differ from business to business.</p>
             </div>
-            <dl className={`grid gap-3 ${wide ? "lg:grid-cols-3 lg:gap-6" : ""}`}>
-              {drop.map(([n, label]) => (
-                <div key={label} className={`flex flex-row-reverse items-baseline justify-between gap-4 border-t border-line pt-3 ${wide ? "lg:justify-end lg:gap-3" : ""}`}>
-                  <dt className={`text-body text-right ${wide ? "lg:text-left" : ""}`}>{label}</dt>
-                  <dd className="text-[26px] leading-none font-extrabold tracking-[-0.01em]">{n}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="text-caption text-ink-muted">The gifts cost about ₦45,000. Results differ from business to business.</p>
-          </div>
+          )}
         </div>
       </div>
     </section>
@@ -302,7 +305,7 @@ export function BizFaq({ plusKobo, quarterKobo = null, transfers = false }: { ti
     ["Can people in other cities book me?", "Yes. Tikka is for beauty businesses anywhere in Nigeria, and anyone with your link can book you."],
     [
       "What does it cost?",
-      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""}, for keeping you booked: client follow-up, limited offers, a loyalty card, prepaid visits, business reports and your whole team. It never renews by itself.` : ""}`,
+      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""}, for keeping you booked: client follow-up, ${LIMITED_OFFERS ? "limited offers, " : ""}a loyalty card, ${PREPAID_VISITS ? "prepaid visits, " : ""}sending photos and videos, business reports and your whole team. It never renews by itself.` : ""}`,
     ],
     [
       "Can you set it up for me?",
@@ -312,7 +315,7 @@ export function BizFaq({ plusKobo, quarterKobo = null, transfers = false }: { ti
       "How does the Tikka Plus guarantee work?",
       "If Tikka Plus doesn't bring in or save you \u20a625,000 in your first month, your next month is free. Message us on WhatsApp and we'll look at it with you.",
     ],
-    ["What happens if I stop Tikka Plus?", "Nothing on your page breaks. Your photos, collections, page style, bookings and clients all stay. New limited offers wait for Tikka Plus, the loyalty card stops adding stamps (rewards already waiting still work), Today shows your top 3 jobs, \u201cMade with Tikka\u201d comes back, and adding new photos needs Tikka Plus again. The free page comes with 20 photo uploads, once."],
+    ["What happens if I stop Tikka Plus?", `Nothing on your page breaks. Your photos, collections, page style, bookings and clients all stay. ${LIMITED_OFFERS ? "New limited offers wait for Tikka Plus. " : ""}The loyalty card stops adding stamps (rewards already waiting still work), Today shows your top 3 jobs, \u201cMade with Tikka\u201d comes back, and adding new photos needs Tikka Plus again. The free page comes with 20 photo uploads, once.`],
     ["Can I use my own web address?", "Yes, with 3 months of Tikka Plus. We\u2019ll set it up for you, like yourbusiness.com, with no \u201cMade with Tikka\u201d. Your usetikka.com link keeps working too."],
     [
       "I sell products, not appointments. Is there something for me?",

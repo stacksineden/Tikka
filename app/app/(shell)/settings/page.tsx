@@ -10,7 +10,7 @@ import { dropsReady } from "@/lib/vouchers";
 import { place } from "@/lib/format";
 import { getSessionUser } from "@/lib/session";
 import { inListingGrace } from "@/lib/listing";
-import { FRIEND_PITCH,SEARCH_PITCH } from "@/lib/features";
+import { FRIEND_PITCH,LIMITED_OFFERS,SEARCH_PITCH } from "@/lib/features";
 import { LoadingGrid } from "@/components/ui/Loading";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -58,14 +58,14 @@ async function Hub() {
   ];
   const you: Row[] = [
     { href: "/app/settings/team", label: "Team", meta: "Staff who check codes", Icon: UsersRound },
-    { href: "/app/settings/payments", label: "Paid to Tikka", meta: ((n) => (n ? `${n} offer${n === 1 ? "" : "s"} ready to publish` : "Tikka Plus, offers and your receipts"))(dropsReady(vouchers, new Date())), Icon: Wallet },
+    { href: "/app/settings/payments", label: "Paid to Tikka", meta: ((n) => (LIMITED_OFFERS && n ? `${n} offer${n === 1 ? "" : "s"} ready to publish` : LIMITED_OFFERS ? "Tikka Plus, offers and your receipts" : "Tikka Plus and your receipts"))(dropsReady(vouchers, new Date())), Icon: Wallet },
     { href: "/app/settings/account", label: "Account", meta: "Alerts, daily summary, sign-in", Icon: UserRound },
   ];
   return (
     <div className="mx-auto grid max-w-3xl gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <h1 className="text-heading">Settings</h1>
       {group("Your business", business)}
-      {group("Limited offers", drops)}
+      {LIMITED_OFFERS && group("Limited offers", drops)}
       {group("Your account", you)}
       {group("Help", [{ href: "/help", label: "Help", meta: "Guides for every screen, and how to reach us", Icon: CircleHelp }])}
     </div>

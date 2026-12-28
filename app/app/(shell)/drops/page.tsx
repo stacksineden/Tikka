@@ -1,3 +1,4 @@
+import { LIMITED_OFFERS } from "@/lib/features";
 import type { Metadata } from "next";
 import { CalendarClock, ChevronRight, Pencil, Plus, RotateCcw, Share2, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -219,6 +220,7 @@ async function CreateButton() {
 }
 
 export default function DropsPage() {
+  if (!LIMITED_OFFERS) redirect("/app");
   return (
     <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">

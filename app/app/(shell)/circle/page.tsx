@@ -1,3 +1,4 @@
+import { YOUR_CIRCLE } from "@/lib/features";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -27,6 +28,8 @@ async function Circle() {
   const b = await getBusiness(user);
   if (!b) redirect("/app");
   const [people, passes] = await Promise.all([getCircle(user, b), getPasses(user, b)]);
+  // Hidden (lib/features.ts), except for an owner who already has people in it or passed a job.
+  if (!YOUR_CIRCLE && !people.length && !passes.length) redirect("/app");
   const passed = passes.filter((p) => p.state === "moved").reverse();
   const plus = plusUnlocked(b);
   const token = plus ? await getCircleLink(user, b) : null;

@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { AskDomain, BuyPlus, InviteLink } from "@/components/plus/PlusActions";
 import { dbMyReferral } from "@/lib/pilot-db";
 import { MonthCard as SparkMonthCard } from "@/components/spark/SparkPanel";
-import { SPARK_PREVIEW } from "@/lib/features";
+import { LIMITED_OFFERS, SPARK_PREVIEW } from "@/lib/features";
 
 /**
  * "Get Plus free: invite a business": off 4 Dec 2026, back on 11 Dec 2026 next to the partner programme.
@@ -40,7 +40,7 @@ export const metadata: Metadata = { title: "Tikka Plus" };
 /** Tikka's WhatsApp for Plus members' help (NEXT_PUBLIC_TIKKA_WHATSAPP), or none. */
 function founderWhatsApp(): string | null {
   const n = (process.env.NEXT_PUBLIC_TIKKA_WHATSAPP ?? "").replace(/\D/g, "");
-  return n ? `https://wa.me/${n}?text=${encodeURIComponent("Hi Samuel, I'd like help with my offer on Tikka.")}` : null;
+  return n ? `https://wa.me/${n}?text=${encodeURIComponent("Hi Samuel, I'd like help with Tikka Plus.")}` : null;
 }
 
 async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["searchParams"] }) {
@@ -62,7 +62,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
   const [business, loyalty] = showValue || sp.paid === "1" ? await Promise.all([getBusiness(user), getLoyalty(user).catch(() => null)]) : [null, null];
   const value = showValue && business ? await getPlusValue(user, business, { loyalty }).catch(() => null) : null;
   const next = business
-    ? { drop: !!state?.dropLeft, loyalty: !loyaltyLive(business, loyalty?.program ?? null).live, friend: false }
+    ? { drop: LIMITED_OFFERS && !!state?.dropLeft, loyalty: !loyaltyLive(business, loyalty?.program ?? null).live, friend: false }
     : undefined;
 
   return (
@@ -76,7 +76,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
       {/* Spark, the PREVIEW (lib/features.ts): what it did this month, with example numbers. */}
       {SPARK_PREVIEW && <SparkMonthCard />}
 
-      {typeof sp.drop === "string" && /^[0-9a-f-]{36}$/.test(sp.drop) && (
+      {LIMITED_OFFERS && typeof sp.drop === "string" && /^[0-9a-f-]{36}$/.test(sp.drop) && (
         <p role="status" className="text-body grid gap-2 rounded-md bg-gold-soft px-4 py-3">
           <span>
             <b>Your offer is saved.</b> Limited offers run with Tikka Plus: as many as you like, one at a time.{" "}
@@ -146,7 +146,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
               label={sale ? `${on ? "Add a month" : "1 month"} · ${sale.price} (Christmas price)` : `${on ? "Add a month" : "1 month"} · ${price}`}
             />
             <p className="text-caption -mt-2 text-ink-muted">
-              Pay by card or bank transfer.{on ? " It adds on from when your Plus ends." : ""} Run as many offers as you like while Plus lasts. Nothing is charged again unless you pay again.
+              Pay by card or bank transfer.{on ? " It adds on from when your Plus ends." : ""}{LIMITED_OFFERS ? " Run as many offers as you like while Plus lasts." : ""} Nothing is charged again unless you pay again.
             </p>
           </>
         ) : (
@@ -156,7 +156,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
 
       <ComparePlans />
 
-      {on && (
+      {LIMITED_OFFERS && on && (
         <Link href="/app/drops/new" className="flex items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3.5">
           <Layers size={20} className="shrink-0 text-brand" aria-hidden="true" />
           <span className="min-w-0 flex-1">
@@ -183,8 +183,12 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
 
       {/* What a drop did for a real makeup artist, and the promise (docs/PLAN_DEC_2026.md, Step 8); under the plan since 21 Dec 2026. */}
       <section className="grid gap-3 rounded-card bg-night p-5 text-on-night" data-theme="light">
-        <p className="text-label text-gold">One makeup artist&apos;s offer</p>
-        <p className="text-[20px] leading-snug font-bold">21 people claimed, 10 new clients came in, and they spent over ₦230,000. The gifts cost about ₦45,000.</p>
+        {LIMITED_OFFERS && (
+          <>
+            <p className="text-label text-gold">One makeup artist&apos;s offer</p>
+            <p className="text-[20px] leading-snug font-bold">21 people claimed, 10 new clients came in, and they spent over ₦230,000. The gifts cost about ₦45,000.</p>
+          </>
+        )}
         <p className="text-body text-on-night-muted">{PLUS_GUARANTEE}</p>
       </section>
 
@@ -200,7 +204,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/app/plus">["se
       <section className="grid gap-2 rounded-card border border-line bg-surface-raised p-5">
         <h2 className="text-title">If you stop</h2>
         <p className="text-body text-ink-muted">
-          Nothing on your page breaks. Your photos, collections, page style, bookings and clients all stay. New offers wait for Tikka Plus, the loyalty card stops adding
+          Nothing on your page breaks. Your photos, collections, page style, bookings and clients all stay. {LIMITED_OFFERS && "New offers wait for Tikka Plus. "}The loyalty card stops adding
           stamps (rewards already waiting still work), Today shows your top 3 jobs, &ldquo;Made with Tikka&rdquo; comes back, and adding new photos needs Tikka Plus again.
         </p>
       </section>

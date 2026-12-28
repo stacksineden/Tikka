@@ -40,6 +40,28 @@ export const MIXED_DROPS = false;
 export const READY_POSTS = false;
 
 /**
+ * Hidden 28 Dec 2026 (the founder: fewer features, one clear pain; hardly anyone used them). The code,
+ * the database and the tests all stay. TO BRING ONE BACK: change its false to true and deploy. That one
+ * word brings back its menu item, its cards and buttons, its page, its lines on the pricing lists and its
+ * help guides. Nothing else to change.
+ *
+ * While false, nothing points to it and its page opens Today. What someone already has keeps working:
+ * a claimed Tikka can still be used at the counter, an offer that's running still shows on Today with
+ * its results, prepaid visits already sold can still be used, and people already asked on a job, or
+ * paid through Team pay, still show to that owner.
+ * - LIMITED_OFFERS: limited offers (drops), their posters and Card look.
+ * - PREPAID_VISITS: prepaid visits (packages), on the dashboard and on business pages.
+ * - YOUR_CIRCLE: Your circle, bringing it on a quote, and Pass this job.
+ * - TEAM_PAY: Team pay. Staff calendars (who's doing each booking) stay on.
+ * - BEST_DAYS: the Best days screen. The assistant still answers "Which are my best days?".
+ */
+export const LIMITED_OFFERS = false;
+export const PREPAID_VISITS = false;
+export const YOUR_CIRCLE = false;
+export const TEAM_PAY = false;
+export const BEST_DAYS = false;
+
+/**
  * Spark, the PREVIEW (20 Dec 2026; lib/spark.ts, components/spark/): the owner's assistant as it will
  * look, with answers worked out from the business's own data and no AI behind them yet. On only in
  * development, never in production, until the AI provider, the database work and the lawyer's

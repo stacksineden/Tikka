@@ -1,5 +1,6 @@
 import { ChevronDown, HandHeart, Layers, MessageCircle, Stamp, TicketCheck, TrendingUp } from "lucide-react";
 import Link from "next/link";
+import { LIMITED_OFFERS, PREPAID_VISITS } from "@/lib/features";
 import { shortDate } from "@/lib/format";
 import { groupLine, headline, timesLine, type PlusValue, type PlusValueKind, type PlusValueRow } from "@/lib/plus-value";
 import { priceLabel } from "@/lib/pricing";
@@ -75,7 +76,7 @@ export function PlusValueCard({ value, priceKobo, preview = false, next }: { val
       <PlusValueRows rows={value.rows} />
       {value.visits === 0 && (
         <div className="grid gap-2">
-          <p className="text-body text-ink-muted">Clients who come in with a Tikka from your offer, for their loyalty card reward, through a friend or after you message them show here, and prepaid visits you sell.</p>
+          <p className="text-body text-ink-muted">Clients who come in {LIMITED_OFFERS && "with a Tikka from your offer, "}for their loyalty card reward, through a friend or after you message them show here{PREPAID_VISITS && ", and prepaid visits you sell"}.</p>
           {steps.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {steps.map((s) => (
@@ -88,7 +89,7 @@ export function PlusValueCard({ value, priceKobo, preview = false, next }: { val
         </div>
       )}
       <p className="text-caption text-ink-muted">
-        Counts the money you recorded when they paid, each visit once, and prepaid visits on the day they&apos;re paid for. A message counts when they come in and pay within 30 days of your message. Regular visits aren&apos;t counted.
+        Counts the money you recorded when they paid, each visit once{(PREPAID_VISITS || value.groups.some((g) => g.kind === "package")) && ", and prepaid visits on the day they\u2019re paid for"}. A message counts when they come in and pay within 30 days of your message. Regular visits aren&apos;t counted.
       </p>
     </section>
   );

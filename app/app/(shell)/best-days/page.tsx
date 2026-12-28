@@ -11,7 +11,7 @@ import { getClients } from "@/lib/clients-data";
 import { getBusiness } from "@/lib/data";
 import { plusUnlocked } from "@/lib/plus";
 import { getOwnerUser } from "@/lib/session";
-import { SPARK_ON } from "@/lib/features";
+import { BEST_DAYS, SPARK_ON } from "@/lib/features";
 
 // Best days (23 Dec 2026, docs/PLUS_PHASES.md phase 4): which days and services bring in the most, and
 // one thing to do about the quiet day. Tikka Plus, owners only; no customer's name leaves the server.
@@ -19,6 +19,7 @@ import { SPARK_ON } from "@/lib/features";
 export const metadata: Metadata = { title: "Best days" };
 
 async function Screen() {
+  if (!BEST_DAYS) redirect("/app");
   await connection();
   const user = await getOwnerUser();
   if (!user) redirect("/app/redeem");
