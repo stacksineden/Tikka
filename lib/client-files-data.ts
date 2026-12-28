@@ -8,7 +8,8 @@ import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { connection } from "next/server";
 import { getBookings } from "./bookings-data";
-import { deletesAt, MONTH_BYTES, type FileKind } from "./client-files";
+import { deletesAt, type FileKind } from "./client-files";
+import { SPACE_BYTES } from "./plus";
 import { getBusiness, isDbId } from "./data";
 import { deleteFile, deleteFolder, fileUrl, finishUpload, partBytesFor, partUrl, PART_BYTES, putUrl, r2Configured, startUpload, storedBytes, uploadedParts } from "./r2";
 import { demoAllowed, getOwnerUser } from "./session";
@@ -92,7 +93,7 @@ export async function getDeliveries(user: Owner, b: Biz): Promise<StoredDelivery
   return error || !Array.isArray(data) ? null : (data as Row[]).map(from);
 }
 
-export type OpenResult = { kind: "open"; delivery: StoredDelivery; used: number } | { kind: "sent"; delivery: StoredDelivery; used: number } | { kind: "needs_plus" | "not_found" | "cancelled" | "error" };
+export type OpenResult = { kind: "open"; delivery: StoredDelivery; used: number; limit: number } | { kind: "sent"; delivery: StoredDelivery; used: number; limit: number } | { kind: "not_found" | "cancelled" | "error" };
 
 export async function openDelivery(user: Owner, b: Biz, bookingId: string): Promise<OpenResult> {
   if (user.role !== "owner" || !r2Configured()) return { kind: "error" };
@@ -102,22 +103,22 @@ export async function openDelivery(user: Owner, b: Biz, bookingId: string): Prom
     if (!k) return { kind: "not_found" };
     const all = [...demo.values()].filter((d) => d.owner === user.id && d.bookingId === bookingId);
     const sent = all.find(demoLive);
-    if (sent) return { kind: "sent", delivery: plain(sent), used: demoUsed(user.id) };
+    if (sent) return { kind: "sent", delivery: plain(sent), used: demoUsed(user.id), limit: SPACE_BYTES.pro };
     if (k.status !== "booked" && k.status !== "arrived") return { kind: "cancelled" };
     let d = all.find((x) => !x.sentAt && !x.deletedAt);
     if (!d) {
       d = { id: randomUUID(), owner: user.id, slug: b.slug, bookingId, token: randomBytes(12).toString("hex"), name: k.firstName, what: k.service, pass: k.viewToken, files: [] };
       demo.set(d.id, d);
     }
-    return { kind: "open", delivery: plain(d), used: demoUsed(user.id) };
+    return { kind: "open", delivery: plain(d), used: demoUsed(user.id), limit: SPACE_BYTES.pro };
   }
   if (!isDbId(bookingId)) return { kind: "not_found" };
   const { data, error } = await (await createClient()).rpc("open_delivery", { p_business: b.id, p_booking: bookingId });
   if (error || !data) return { kind: "error" };
-  const r = data as { kind: "open" | "sent" | "needs_plus" | "not_found" | "cancelled"; delivery?: Row; used?: number };
-  if (r.kind === "open" && r.delivery) return { kind: "open", delivery: from(r.delivery), used: Number(r.used ?? 0) };
-  if (r.kind === "sent" && r.delivery) return { kind: "sent", delivery: from(r.delivery), used: Number(r.used ?? 0) };
-  return { kind: r.kind as "needs_plus" };
+  const r = data as { kind: "open" | "sent" | "not_found" | "cancelled"; delivery?: Row; used?: number; limit?: number };
+  if (r.kind === "open" && r.delivery) return { kind: "open", delivery: from(r.delivery), used: Number(r.used ?? 0), limit: Number(r.limit ?? SPACE_BYTES.free) };
+  if (r.kind === "sent" && r.delivery) return { kind: "sent", delivery: from(r.delivery), used: Number(r.used ?? 0), limit: Number(r.limit ?? SPACE_BYTES.free) };
+  return { kind: r.kind as "not_found" };
 }
 
 const PREVIEW = "-p";
@@ -133,7 +134,7 @@ export interface NewFile {
 }
 /** Where to send it. `have`: the pieces already there. One piece only: a single address. */
 export type UploadPlan = { kind: "ready"; id: string; done: boolean; partBytes: number; have: number[] };
-export type AddResult = UploadPlan | { kind: "too_big" | "too_many" | "bad" | "not_found" | "needs_plus" | "error" };
+export type AddResult = UploadPlan | { kind: "too_big" | "too_many" | "bad" | "not_found" | "error" };
 
 interface Mine {
   id: string;
@@ -175,7 +176,7 @@ export async function addFile(user: Owner, b: Biz, deliveryId: string, f: NewFil
     const d = demo.get(deliveryId);
     if (!d || d.owner !== user.id || !demoOpen(d)) return { kind: "not_found" };
     const had = d.files.find((x) => x.fingerprint === f.fingerprint && !x.removed);
-    if (!had && demoUsed(user.id) + f.bytes > MONTH_BYTES) return { kind: "too_big" };
+    if (!had && demoUsed(user.id) + f.bytes > SPACE_BYTES.pro) return { kind: "too_big" };
     id = had?.id ?? randomUUID();
     if (!had) d.files.push({ ...f, id, preview: false, done: false });
   } else {

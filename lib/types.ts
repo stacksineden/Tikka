@@ -93,6 +93,8 @@ export interface Business {
   listingGraceUntil?: string;
   /** Tikka Plus until (supabase/migrations/20261224140000_tikka_plus.sql); see hasPlus() in lib/plus.ts. */
   plusUntil?: string;
+  /** Tikka Pro until, never later than plusUntil; see planOf() in lib/plus.ts. */
+  proUntil?: string;
   /** The assistant's own name (lib/assistant-name.ts); absent: Spark. */
   assistantName?: string;
   languages?: string[];

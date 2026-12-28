@@ -8,9 +8,9 @@ import { getOwnerUser } from "@/lib/session";
 // Tikka Plus from the dashboard (supabase/migrations/20261224140000_tikka_plus.sql). Owners only;
 // the database checks again and prices it (the browser never sends an amount).
 
-/** A month or 3 months of Plus: opens a pending payment; the page sends the owner to pay it. */
+/** A month of Tikka Plus or Tikka Pro, or 3 months of Pro: opens a pending payment; the page sends the owner to pay it. */
 export async function buyPlusAction(plan: PlusPlan = "monthly"): Promise<{ ok: true; paymentId: string } | { ok: false; error: string }> {
-  if (plan !== "monthly" && plan !== "quarter") return { ok: false, error: "Pick a plan." };
+  if (plan !== "monthly" && plan !== "pro" && plan !== "quarter") return { ok: false, error: "Pick a plan." };
   const user = await getOwnerUser();
   if (!user) return { ok: false, error: "Only the owner can get Tikka Plus." };
   if (!isDbId(user.id)) return { ok: false, error: "Tikka Plus isn't in the demo." };

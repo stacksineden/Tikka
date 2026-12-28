@@ -10,7 +10,7 @@ import { PLUS_FEATURES } from "@/lib/plus";
 const k = (kobo: number) => naira(kobo / 100);
 const monthYear = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
 
-export function PartnerView({ p, monthKobo, quarterKobo, help }: { p: PartnerPage; monthKobo: number; quarterKobo: number | null; help: string | null }) {
+export function PartnerView({ p, monthKobo, proKobo, quarterKobo, help }: { p: PartnerPage; monthKobo: number; proKobo: number | null; quarterKobo: number | null; help: string | null }) {
   const first = p.name.split(/\s+/)[0];
   const t = partnerTotals(p);
   const month = monthKobo;
@@ -59,16 +59,17 @@ export function PartnerView({ p, monthKobo, quarterKobo, help }: { p: PartnerPag
         <h2 className="text-title">What you earn</h2>
         <ul className="grid gap-3">
           <li className="text-body">
-            <b className="block">{Math.round(PARTNER_SHARE * 100)}% of their Tikka Plus, for a year</b>
+            <b className="block">{Math.round(PARTNER_SHARE * 100)}% of what they pay Tikka, for a year</b>
             <span className="text-ink-muted">
-              Every Tikka Plus payment they make in their first 12 months: {share(month)} of each {k(month)} month
-              {quarter ? `, ${share(quarter)} of each ${k(quarter)} for 3 months` : ""}.
+              Every payment for a plan in their first 12 months: {share(month)} of each {k(month)} month of Tikka Plus
+              {proKobo ? `, ${share(proKobo)} of each ${k(proKobo)} month of Tikka Pro` : ""}
+              {quarter ? `, ${share(quarter)} of each ${k(quarter)} for 3 months of Pro` : ""}.
             </span>
           </li>
         </ul>
         <div className="rounded-md bg-brand-soft px-4 py-3">
           <p className="text-body">
-            <b>Your money grows with every business you bring.</b> 10 businesses on Tikka Plus every month is {share(month * 10)} a month for you, every month, for a year.
+            <b>Your money grows with every business you bring.</b> 10 businesses on Tikka Plus every month is {share(month * 10)} a month for you, every month, for a year{proKobo ? `. On Tikka Pro it's ${share(proKobo * 10)}` : ""}.
           </p>
         </div>
         <p className="text-caption text-ink-muted">The full terms are in your partner agreement.</p>

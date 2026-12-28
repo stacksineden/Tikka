@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PLAN_NAMES } from "@/lib/plus";
 import { ChevronLeft, Landmark, Wallet } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -30,16 +31,19 @@ async function Pay({ searchParams }: { searchParams: PageProps<"/app/pay">["sear
   const amount = priceLabel(payment.amountKobo);
   const live = paystackConfigured();
 
+  const planName = PLAN_NAMES[payment.plan ?? "plus"];
+  const planDays = payment.planDays ?? 30;
+
   const head = {
     drop: ["Pay and publish", "Your offer stays a draft until the payment goes through."],
     upgrade: ["Pay and add Tikkas", "The extra Tikkas join your offer as soon as the payment goes through."],
     pack: ["Buy a season pack", `Your offers are ready to publish as soon as the payment goes through. Use them within ${PACK_MONTHS} months.`],
-    plus: ["Get Tikka Plus", "Plus starts as soon as the payment goes through, for 30 days. Nothing is charged again unless you pay for another month."],
+    plus: [`Get ${planName}`, `Your ${planDays} days are added as soon as the payment goes through. Nothing is charged again unless you pay again.`],
   }[payment.kind];
 
   const rows: [string, string][] =
     payment.kind === "plus"
-      ? [["Tikka Plus", "30 days"]]
+      ? [[planName, `${planDays} days`]]
       : payment.kind === "pack"
       ? [["Season pack", pack && tier ? packLine(pack, tier).title : "Season pack"]]
       : payment.kind === "upgrade"

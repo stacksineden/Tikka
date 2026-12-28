@@ -4,7 +4,7 @@
 // functions must match.
 
 export type PaymentStatus = "pending" | "paid" | "failed" | "abandoned";
-/** "plus": a month of Tikka Plus (supabase/migrations/20261224140000_tikka_plus.sql). */
+/** "plus": Tikka Plus or Tikka Pro (Payment.plan; supabase/migrations/20261231995000_three_plans.sql). */
 export type PaymentKind = "drop" | "upgrade" | "pack" | "plus";
 
 export interface Payment {
@@ -17,6 +17,9 @@ export interface Payment {
   toTier?: string;
   /** Upgrade payments: how many Tikkas to add once it's paid. */
   extraCards?: number;
+  /** Plan payments: which plan and for how long. Payments from before the plans have no plan: Tikka Plus. */
+  plan?: "plus" | "pro";
+  planDays?: number;
   amountKobo: number;
   reference: string;
   status: PaymentStatus;
@@ -68,7 +71,7 @@ export function abandonStale(payments: Payment[], now: Date): Payment[] {
 /** Where the owner lands once a payment is paid, and the way back if it isn't. */
 export function paymentPlace(p: Payment): { done: string; back: { href: string; label: string } } {
   if (p.kind === "pack") return { done: "/app/settings/payments?pack=1", back: { href: "/app/settings/payments", label: "Back to Paid to Tikka" } };
-  if (p.kind === "plus") return { done: "/app/plus?paid=1", back: { href: "/app/plus", label: "Back to Tikka Plus" } };
+  if (p.kind === "plus") return { done: "/app/plus?paid=1", back: { href: "/app/plus", label: "Back to your plan" } };
   if (p.kind === "upgrade") return { done: `/app/drops/${p.dropId}?added=${p.extraCards ?? 0}`, back: { href: `/app/drops/${p.dropId}`, label: "Back to the offer" } };
   return { done: `/app/drops/${p.dropId}?published=1`, back: { href: `/app/drops/${p.dropId}`, label: "Back to the offer" } };
 }

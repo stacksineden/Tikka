@@ -7,7 +7,7 @@ import { buyPlusAction, requestDomainAction } from "@/app/app/plus-actions";
 import { EVENTS, track } from "@/lib/analytics";
 
 /** "Get Plus" / "Add another month": opens the payment, then the pay page (card or transfer). */
-export function BuyPlus({ label, disabled, plan = "monthly", secondary = false }: { label: string; disabled?: boolean; plan?: "monthly" | "quarter"; secondary?: boolean }) {
+export function BuyPlus({ label, disabled, plan = "monthly", secondary = false }: { label: string; disabled?: boolean; plan?: "monthly" | "pro" | "quarter"; secondary?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");

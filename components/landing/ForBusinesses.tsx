@@ -1,15 +1,15 @@
 import { LIMITED_OFFERS, PREPAID_VISITS } from "@/lib/features";
-import { Check, ShieldCheck } from "lucide-react";
+import { Check, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { HeroPhones } from "./HeroPhones";
 import { priceLabel, type DropTier } from "@/lib/pricing";
-import { PLUS_FEATURES, PLUS_GUARANTEE_SHORT, SETUP_PRICE_KOBO } from "@/lib/plus";
+import { PLUS_FEATURES, PLUS_GUARANTEE_SHORT, PRO_FEATURES, SETUP_PRICE_KOBO, sparkLine, type Plan } from "@/lib/plus";
 import { setupWhatsApp } from "@/lib/studio-shared";
 import { storesLink } from "@/lib/stores";
 import { storiesToShow } from "@/lib/stories";
 import { lastDayLabel, type PlusSale } from "@/lib/promo";
 import { SaleOnly } from "@/components/promo/SaleOnly";
-import { ComparePlans } from "@/components/plus/ComparePlans";
+import { ComingSoon, ComparePlans } from "@/components/plus/ComparePlans";
 import { payWords } from "@/lib/transfers";
 
 // "For businesses" (usetikka.com/business): the hero, what owners struggle with, how it starts, the
@@ -180,15 +180,27 @@ export function BizStories() {
 /* ---------------------------------------------------------------- Pricing */
 
 /**
- * Two choices, in owners' words (agreed 27 Nov 2026): Free, and Tikka Plus. What fees and single
- * drops cost is small print under both, not a third plan. Prices come from the database
- * (drop_tiers, plus_prices), so a change in /admin changes this page.
+ * Three plans (agreed 28 Dec 2026): Free, Tikka Plus and Tikka Pro, told apart by what an owner can
+ * see running out: space, staff and (once it's built) messages to Spark. Prices come from the
+ * database (plus_prices), so a change in /admin changes this page.
  */
 function Line({ children }: { children: React.ReactNode }) {
   return (
     <li className="text-body flex items-start gap-2.5">
       <Check size={20} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
       {children}
+    </li>
+  );
+}
+
+/** Spark's AI isn't built yet, so its line never reads as something they get today. */
+function SparkSoon({ plan }: { plan: Plan }) {
+  return (
+    <li className="text-body flex items-start gap-2.5 text-ink-muted">
+      <Sparkles size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
+      <span>
+        {sparkLine(plan)} <ComingSoon className="ml-1 inline-block align-middle" />
+      </span>
     </li>
   );
 }
@@ -205,8 +217,8 @@ function Price({ kobo, after }: { kobo: number; after: string }) {
 // Pricing (26 Dec 2026, after reading how other booking apps do theirs): the price, a button, the
 // guarantee, then features in a few words. Nothing is explained here; the comparison folds under it and
 // fees, web addresses and Tikka Stores are in the questions.
-export function BizPricing({ plusKobo, quarterKobo = null, sale, transfers = false }: { plusKobo: number | null; quarterKobo?: number | null; sale?: PlusSale | null; transfers?: boolean }) {
-  const free = ["Booking website", "Online bookings", transfers ? "Deposits, 0% on bank transfers" : "Deposits", "Quotes and instalments for brides and big jobs", "No-show protection", "Client list", "Reviews"];
+export function BizPricing({ plusKobo, proKobo = null, quarterKobo = null, sale, transfers = false }: { plusKobo: number | null; proKobo?: number | null; quarterKobo?: number | null; sale?: PlusSale | null; transfers?: boolean }) {
+  const free = ["Booking website", "Online bookings", transfers ? "Deposits, 0% on bank transfers" : "Deposits", "Quotes and instalments for brides and big jobs", "No-show protection", "Client list", "Reviews", "1 GB to send clients their photos and videos"];
   const onSale = plusKobo !== null && sale && sale.priceKobo < plusKobo ? sale : null;
   return (
     <section id="pricing" className="scroll-mt-6 border-t border-line bg-surface-sunken px-5 py-14 sm:px-6 sm:py-20">
@@ -216,7 +228,7 @@ export function BizPricing({ plusKobo, quarterKobo = null, sale, transfers = fal
           Free gets you booked. <br className="max-sm:hidden" />
           Tikka Plus keeps you booked.
         </h2>
-        <div className="mt-8 grid items-start gap-4 md:grid-cols-2">
+        <div className="mt-8 grid items-start gap-4 lg:grid-cols-3">
           <div className="rounded-card border border-line bg-surface-raised p-6">
             <h3 className="text-title">Free</h3>
             <p className="text-body mt-1 text-ink-muted">For getting your bookings online</p>
@@ -230,13 +242,14 @@ export function BizPricing({ plusKobo, quarterKobo = null, sale, transfers = fal
               {free.map((f) => (
                 <Line key={f}>{f}</Line>
               ))}
+              <SparkSoon plan="free" />
             </ul>
           </div>
           {plusKobo !== null && (
             <div className="rounded-card border-2 border-brand bg-surface-raised p-6">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-title">Tikka Plus</h3>
-                <span className="rounded-pill bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand">Grow your business</span>
+                <span className="rounded-pill bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand">For working alone</span>
               </div>
               <p className="text-body mt-1 text-ink-muted">For staying fully booked</p>
               <div className="mt-5 grid gap-1.5">
@@ -249,11 +262,6 @@ export function BizPricing({ plusKobo, quarterKobo = null, sale, transfers = fal
                   </SaleOnly>
                 ) : (
                   <Price kobo={plusKobo} after="a month" />
-                )}
-                {quarterKobo !== null && (
-                  <p className="text-body text-ink-muted">
-                    or <b className="text-ink">{priceLabel(quarterKobo)}</b> for 3 months, with your own web address
-                  </p>
                 )}
               </div>
               <Link href="/app/plus" className="btn btn-lg mt-5 w-full rounded-pill">
@@ -268,6 +276,35 @@ export function BizPricing({ plusKobo, quarterKobo = null, sale, transfers = fal
                 {PLUS_FEATURES.map((f) => (
                   <Line key={f}>{f}</Line>
                 ))}
+                <SparkSoon plan="plus" />
+              </ul>
+              <p className="text-caption mt-5 text-ink-muted">It never renews by itself.</p>
+            </div>
+          )}
+          {proKobo !== null && (
+            <div className="rounded-card border border-line bg-surface-raised p-6">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-title">Tikka Pro</h3>
+                <span className="rounded-pill bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand">For teams</span>
+              </div>
+              <p className="text-body mt-1 text-ink-muted">For more space and your whole team</p>
+              <div className="mt-5 grid gap-1.5">
+                <Price kobo={proKobo} after="a month" />
+                {quarterKobo !== null && (
+                  <p className="text-body text-ink-muted">
+                    or <b className="text-ink">{priceLabel(quarterKobo)}</b> for 3 months
+                  </p>
+                )}
+              </div>
+              <Link href="/app/plus#pro" className="btn btn-secondary btn-lg mt-5 w-full rounded-pill">
+                Get Tikka Pro
+              </Link>
+              <p className="text-body mt-6 font-semibold">Everything in Tikka Plus, with more:</p>
+              <ul className="mt-3 grid gap-3">
+                {PRO_FEATURES.map((f) => (
+                  <Line key={f}>{f}</Line>
+                ))}
+                <SparkSoon plan="pro" />
               </ul>
               <p className="text-caption mt-5 text-ink-muted">It never renews by itself.</p>
             </div>
@@ -291,7 +328,7 @@ export function BizPricing({ plusKobo, quarterKobo = null, sale, transfers = fal
 
 /* ---------------------------------------------------------------- FAQs and final call */
 
-export function BizFaq({ plusKobo, quarterKobo = null, transfers = false }: { tiers?: DropTier[]; plusKobo: number | null; quarterKobo?: number | null; transfers?: boolean }) {
+export function BizFaq({ plusKobo, proKobo = null, quarterKobo = null, transfers = false }: { tiers?: DropTier[]; plusKobo: number | null; proKobo?: number | null; quarterKobo?: number | null; transfers?: boolean }) {
   const pay = payWords(transfers);
   const faqs: [string, React.ReactNode][] = [
     ["Do my clients need an app?", "No. They book on your page and get a booking pass on their phone. No app, no account."],
@@ -305,7 +342,7 @@ export function BizFaq({ plusKobo, quarterKobo = null, transfers = false }: { ti
     ["Can people in other cities book me?", "Yes. Tikka is for beauty businesses anywhere in Nigeria, and anyone with your link can book you."],
     [
       "What does it cost?",
-      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month${quarterKobo ? ` or ${priceLabel(quarterKobo)} for 3 months` : ""}, for keeping you booked: client follow-up, ${LIMITED_OFFERS ? "limited offers, " : ""}a loyalty card, ${PREPAID_VISITS ? "prepaid visits, " : ""}sending photos and videos, business reports and your whole team. It never renews by itself.` : ""}`,
+      `Your website, bookings, deposits and daily tools are free. ${pay.costLine}${plusKobo ? ` Tikka Plus is ${priceLabel(plusKobo)} a month, for keeping you booked: client follow-up, ${LIMITED_OFFERS ? "limited offers, " : ""}a loyalty card, ${PREPAID_VISITS ? "prepaid visits, " : ""}50 GB for clients' photos and videos, and business reports.${proKobo ? ` Tikka Pro is ${priceLabel(proKobo)} a month${quarterKobo ? `, or ${priceLabel(quarterKobo)} for 3 months` : ""}: the same tools with 200 GB and your whole team.` : ""} Neither renews by itself.` : ""}`,
     ],
     [
       "Can you set it up for me?",
@@ -315,8 +352,10 @@ export function BizFaq({ plusKobo, quarterKobo = null, transfers = false }: { ti
       "How does the Tikka Plus guarantee work?",
       "If Tikka Plus doesn't bring in or save you \u20a625,000 in your first month, your next month is free. Message us on WhatsApp and we'll look at it with you.",
     ],
-    ["What happens if I stop Tikka Plus?", `Nothing on your page breaks. Your photos, collections, page style, bookings and clients all stay. ${LIMITED_OFFERS ? "New limited offers wait for Tikka Plus. " : ""}The loyalty card stops adding stamps (rewards already waiting still work), Today shows your top 3 jobs, \u201cMade with Tikka\u201d comes back, and adding new photos needs Tikka Plus again. The free page comes with 20 photo uploads, once.`],
-    ["Can I use my own web address?", "Yes, with 3 months of Tikka Plus. We\u2019ll set it up for you, like yourbusiness.com, with no \u201cMade with Tikka\u201d. Your usetikka.com link keeps working too."],
+    ["What happens if I stop Tikka Plus?", `Nothing on your page breaks. Your photos, collections, page style, bookings and clients all stay. ${LIMITED_OFFERS ? "New limited offers wait for Tikka Plus. " : ""}The loyalty card stops adding stamps (rewards already waiting still work), Today shows your top 3 jobs, \u201cMade with Tikka\u201d comes back, and adding new photos to your page needs Tikka Plus again. The free page comes with 20 photo uploads, once.`],
+    ["What if I run out of space?", "Nothing stops working. Your bookings, deposits and links you've already sent carry on. To add more files, delete ones your clients have saved or move to a bigger plan."],
+    ["Can I move from Tikka Plus to Tikka Pro?", "Yes, any time. Tikka Pro starts straight away, and the Tikka Plus days you've paid for wait until it ends, so you don't lose them."],
+    ["Can I use my own web address?", "Yes, with 3 months of Tikka Pro. We\u2019ll set it up for you, like yourbusiness.com, with no \u201cMade with Tikka\u201d. Your usetikka.com link keeps working too."],
     [
       "I sell products, not appointments. Is there something for me?",
       <>

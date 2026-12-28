@@ -214,7 +214,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           {limit > 0 && <span className="text-caption text-ink-muted">{Math.floor(share * 100)}% of the Starter limit</span>}
         </Link>
         <Link href="/admin?tab=money" className={card}>
-          <dt className="text-caption text-ink-muted">Tikka Plus now</dt>
+          <dt className="text-caption text-ink-muted">On a paid plan</dt>
           <dd className="text-title tabular-nums">{count(plusNow.length)}</dd>
         </Link>
       </dl>
@@ -481,18 +481,18 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
           {plusPrice !== null && (
             <li className={card}>
               <ActionForm action={adminSavePlusPriceAction} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
-                <p className="text-body font-semibold sm:col-span-4">Tikka Plus · a month (30 days, 1 offer) and 3 months (90 days, 3 offers)</p>
+                <p className="text-body font-semibold sm:col-span-4">Plans · a month is 30 days, 3 months is 90 days</p>
                 <label className="grid gap-1">
-                  <span className="text-caption text-ink-muted">Price (₦)</span>
+                  <span className="text-caption text-ink-muted">Tikka Plus, a month (₦)</span>
                   <input name="price" inputMode="numeric" defaultValue={koboToNaira(plusPrice.monthKobo)} className={field} />
                 </label>
                 <label className="grid gap-1">
-                  <span className="text-caption text-ink-muted">Another offer that month (₦)</span>
-                  <input name="extra" inputMode="numeric" defaultValue={koboToNaira(plusPrice.extraKobo)} className={field} />
+                  <span className="text-caption text-ink-muted">Tikka Pro, a month (₦)</span>
+                  <input name="pro" inputMode="numeric" defaultValue={plusPrice.proKobo ? koboToNaira(plusPrice.proKobo) : "25000"} className={field} />
                 </label>
                 <label className="grid gap-1">
-                  <span className="text-caption text-ink-muted">3 months (₦)</span>
-                  <input name="quarter" inputMode="numeric" defaultValue={plusPrice.quarterKobo ? koboToNaira(plusPrice.quarterKobo) : "25000"} className={field} />
+                  <span className="text-caption text-ink-muted">Tikka Pro, 3 months (₦)</span>
+                  <input name="quarter" inputMode="numeric" defaultValue={plusPrice.quarterKobo ? koboToNaira(plusPrice.quarterKobo) : "65000"} className={field} />
                 </label>
               </ActionForm>
             </li>
@@ -521,11 +521,11 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
 
       <Section
         id="plus-h"
-        title={`Tikka Plus · ${count(plusNow.length)} now`}
-        note="Businesses with Plus (and anyone whose month ended in the last 30 days), and owners asking for their own web address. Message them on WhatsApp, then move each request along."
+        title={`Paid plans · ${count(plusNow.length)} now, ${count(plusNow.filter((x) => x.pro).length)} on Pro`}
+        note="Businesses on Tikka Plus or Pro (and anyone whose month ended in the last 30 days), and owners asking for their own web address. Message them on WhatsApp, then move each request along."
       >
         {plus.businesses.length === 0 ? (
-          <p className="text-body text-ink-muted">No one has Plus yet.</p>
+          <p className="text-body text-ink-muted">No one is on a paid plan yet.</p>
         ) : (
           <ul className="grid gap-2">
             {plus.businesses.map((x) => (
@@ -534,7 +534,7 @@ async function Admin({ searchParams }: { searchParams: Promise<Record<string, st
                   {x.name}
                 </Link>
                 <span className="text-caption text-ink-muted">
-                  {x.active ? "Until" : "Ended"} {shortDate(x.until)}
+                  {x.active ? `${x.pro ? "Pro" : "Plus"} · until` : "Ended"} {shortDate(x.until)}
                 </span>
               </li>
             ))}

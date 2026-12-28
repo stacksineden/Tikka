@@ -10,11 +10,11 @@ import { Check, ImagePlus, RotateCw, WifiOff, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { addPhoto, addVideoAction } from "@/app/app/actions";
-import { PlusGate } from "@/components/plus/PlusGate";
+import Link from "next/link";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { Chip, Sheet } from "@/components/today/Sheet";
 import { whatsappLink } from "@/lib/booking";
-import { changedMessage, deliveryMessage, fileSize, filesWord, fitting, lastDay, MONTH_BYTES, totalBytes } from "@/lib/client-files";
+import { changedMessage, deliveryMessage, fileSize, filesWord, fitting, lastDay, totalBytes } from "@/lib/client-files";
 import type { OpenResult, StoredDelivery } from "@/lib/client-files-data";
 import { VIDEO_UPLOADS } from "@/lib/features";
 import { addPicked, busy, filesApi, forget, isIphone, removePicked, startFrom, takeOut, timeLeft, tryAgain, type UpFile, useUpload } from "@/lib/file-upload";
@@ -91,6 +91,10 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
   // What was already counted when this opened, and what's been picked since.
   const counted = new Set(draft?.delivery.files.map((f) => f.id));
   const used = (draft?.used ?? 0) + totalBytes(files.filter((f) => !f.id || !counted.has(f.id)));
+  /** Their plan's space (Free 1 GB, Tikka Plus 50 GB, Tikka Pro 200 GB). */
+  const limit = draft?.limit ?? 0;
+  const room = Math.max(0, limit - used);
+  const [full, setFull] = useState(false);
   const forPage = files.filter(canShow);
   const today = new Date().toISOString();
 
@@ -99,13 +103,14 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
     const all = [...list].map((file) => ({ file, bytes: file.size }));
     // Files already here (picked again to carry on) don't need new room.
     const known = all.filter((x) => files.some((f) => f.bytes === x.bytes && f.name === x.file.name));
-    const { fit, left } = fitting(all.filter((x) => !known.includes(x)), used);
+    const { fit, left } = fitting(all.filter((x) => !known.includes(x)), used, limit);
     setProblem("");
+    setFull(!!left);
     const { skipped } = await addPicked(id, [...known, ...fit].map((x) => x.file));
     setProblem(
       [
         skipped && `${skipped === 1 ? "1 file wasn't" : `${skipped} files weren't`} a photo or video, so we left ${skipped === 1 ? "it" : "them"} out.`,
-        left && `${left === 1 ? "1 file doesn't" : `${left} files don't`} fit in this month's ${fileSize(MONTH_BYTES)}.`,
+        left && `${left === 1 ? "1 file doesn't" : `${left} files don't`} fit in the ${fileSize(room)} you have left.`,
       ].filter(Boolean).join(" "),
     );
   }
@@ -190,8 +195,6 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
           <p className="text-body py-8 text-center text-ink-muted" role="status">
             Getting ready…
           </p>
-        ) : opened.kind === "needs_plus" ? (
-          <PlusGate title="Send finished photos and videos with one link" lines={["Full quality, without filling up WhatsApp", "Your client saves them from a page in your colours", "Put your best ones on your page as you go"]} />
         ) : (
           <>
             <p className="text-body">{NO_START[opened.kind] ?? "We couldn't get this ready. Check your network."}</p>
@@ -292,6 +295,11 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
           )}
           <p role="alert" className="text-body text-danger empty:hidden">
             {problem}
+            {full && (
+              <Link href="/app/plus" className="ml-1 inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4">
+                See bigger plans
+              </Link>
+            )}
           </p>
           <label hidden={!!asking} className={`btn btn-lg w-full cursor-pointer rounded-pill focus-within:outline-2 ${files.length ? "btn-secondary" : ""}`}>
             <ImagePlus size={20} aria-hidden="true" />
@@ -324,7 +332,7 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
             </>
           ) : (
             <p className="text-caption text-ink-muted">
-              {fileSize(Math.max(0, MONTH_BYTES - used))} of your {fileSize(MONTH_BYTES)} left this month.
+              {fileSize(room)} of your {fileSize(limit)} left. Deleting files you&apos;ve sent gives you the space back.
             </p>
           )}
         </>

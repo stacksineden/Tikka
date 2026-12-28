@@ -56,7 +56,7 @@ import { assistantName } from "@/lib/assistant-name";
 import { dbPlusState } from "@/lib/plus-db";
 import { lastDayLabel } from "@/lib/promo";
 import { priceLabel } from "@/lib/pricing";
-import { plusDaysLeft,plusUnlocked } from "@/lib/plus";
+import { PLAN_NAMES, planOf, plusDaysLeft, plusUnlocked } from "@/lib/plus";
 import { dbGetFeePayer } from "@/lib/customer-fee-db";
 import { TrackOnce } from "@/components/analytics/TrackOnce";
 import { EVENTS } from "@/lib/analytics";
@@ -318,7 +318,10 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   const askFee = !!feeChoice?.live && !feeChoice.chosen && !!payState?.kyc;
   // Tikka Plus ends within 3 days: a reminder with a way to renew.
   const plusLeft = business.plusUntil && new Date(business.plusUntil).getTime() > now.getTime() ? plusDaysLeft(business.plusUntil, now) : 0;
-  const plusEnding = plusLeft > 0 && plusLeft <= 3;
+  // On Tikka Pro, Pro ending is what they're told about (Tikka Plus days may follow it).
+  const plan = planOf(business, now);
+  const planLeft = plan === "pro" ? plusDaysLeft(business.proUntil, now) : plusLeft;
+  const plusEnding = planLeft > 0 && planLeft <= 3;
   // Your year on Tikka (free, lib/year.ts): from 15 December to the end of January, owners only.
   const yearCard = user.role === "owner" && yearCardSeason(now);
   // What Tikka Plus brought in this month (lib/plus-value.ts): one line, owners of real businesses with Plus on.
@@ -474,7 +477,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
         {plusEnding && (
           <Link href="/app/plus" className="flex min-h-14 items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-3">
             <span className="text-body min-w-0 flex-1">
-              <b>Your Tikka Plus ends {plusLeft === 1 ? "within a day" : `in ${plusLeft} days`}.</b> Renew to keep {assistantName(business)}&apos;s full list{LIMITED_OFFERS && ", your offers"} and your loyalty card going.
+              <b>Your {PLAN_NAMES[plan]} ends {planLeft === 1 ? "within a day" : `in ${planLeft} days`}.</b> Renew to keep {assistantName(business)}&apos;s full list{LIMITED_OFFERS && ", your offers"} and your loyalty card going.
             </span>
             <span className="text-label shrink-0 text-brand">Renew</span>
           </Link>

@@ -124,11 +124,20 @@ const sections: LegalSection[] = [
   },
   {
     id: "paying",
-    title: "B. Tikka Plus, setup and drops",
+    title: "B. Plans, setup and drops",
     body: (
       <ul>
         <li>
-          Drops come with Tikka Plus: ₦25,000 for 30 days, or ₦65,000 for 90 days. While Tikka Plus lasts you can run as many drops as you like, one live at a
+          Tikka has three plans: Free, Tikka Plus (₦10,000 for 30 days) and Tikka Pro (₦25,000 for 30 days, or ₦65,000 for 90 days). Each holds a set amount
+          of space for the photos and videos you send customers (1 GB, 50 GB and 200 GB) and a set number of staff, shown on the pricing page. When you reach a
+          limit you can&apos;t add more, but nothing you already have stops working.
+        </li>
+        <li>
+          Tikka Pro has everything in Tikka Plus. If you buy Tikka Pro while you have Tikka Plus, Tikka Pro starts straight away and the Tikka Plus days you have
+          left follow it. In these terms, what we say about Tikka Plus applies to Tikka Pro too.
+        </li>
+        <li>
+          Drops come with Tikka Plus. While Tikka Plus lasts you can run as many drops as you like, one live at a
           time and one scheduled to start after it. Prices are shown before you pay, in naira (₦). Tikka Plus never renews by itself. When it ends, a drop already
           live runs to its end date, and new drops wait until you have Tikka Plus again.
         </li>
@@ -137,7 +146,7 @@ const sections: LegalSection[] = [
           until the days you paid for end.
         </li>
         <li>
-          These prices apply from 21 December 2026. If you bought Tikka Plus before then, the days you paid for stay as they are; your next purchase is at the
+          These prices apply from 4 January 2027. If you had Tikka Plus on that day, you have Tikka Pro for the days you paid for; your next purchase is at the
           price shown when you buy.
         </li>
         <li>
@@ -147,7 +156,7 @@ const sections: LegalSection[] = [
           refunded.
         </li>
         <li>
-          Your own web address (like yourbusiness.com) comes with the 3-month plan. We set it up by hand; you pay for the address itself if it costs money to
+          Your own web address (like yourbusiness.com) comes with 3 months of Tikka Pro. We set it up by hand; you pay for the address itself if it costs money to
           register. Your usetikka.com link keeps working.
         </li>
         <li>Payments go through Paystack.</li>

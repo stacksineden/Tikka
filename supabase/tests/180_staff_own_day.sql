@@ -13,7 +13,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-c180-0000000
 insert into t select 'biz', public.create_business('Braids 180', 'braids180', 'BR', 'Beauty', 'Lagos', 'Lagos', 'Lekki', '#9C3B5C', '#FFFFFF');
 select public.save_booking_settings((select v from t where k = 'biz'), true, 3, 0, 30, '{}');
 reset role;
-update public.businesses set plus_until = now() + interval '20 days' where id = (select v from t where k = 'biz');
+update public.businesses set plus_until = now() + interval '20 days', pro_until = now() + interval '20 days' where id = (select v from t where k = 'biz');
 set local role authenticated;
 do $$
 declare

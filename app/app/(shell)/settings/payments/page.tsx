@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PLAN_NAMES } from "@/lib/plus";
 import { CheckCircle2, Gift, Package } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -30,7 +31,7 @@ function what(p: Payment, tiers: DropTier[], dropName: Map<string, string>): { t
   const tier = tiers.find((t) => t.id === p.toTier);
   const size = tier?.label ?? "Offer";
   if (p.kind === "pack") return { title: "Season pack", detail: "3 offers" };
-  if (p.kind === "plus") return { title: "Tikka Plus", detail: "A month" };
+  if (p.kind === "plus") return { title: PLAN_NAMES[p.plan ?? "plus"], detail: (p.planDays ?? 30) > 30 ? "3 months" : "A month" };
   const title = (p.dropId && dropName.get(p.dropId)) || "Offer";
   return { title, detail: p.kind === "upgrade" ? `More Tikkas · ${size}` : size };
 }

@@ -30,7 +30,7 @@ begin
   insert into t values ('kemi', (r ->> 'id')::uuid);
 end $$;
 reset role;
-update public.businesses set plus_until = now() + interval '20 days' where id = (select v from t where k = 'biz');
+update public.businesses set plus_until = now() + interval '20 days', pro_until = now() + interval '20 days' where id = (select v from t where k = 'biz');
 insert into public.business_members (business_id, user_id, role) values ((select v from t where k = 'biz'), '00000000-0000-4000-c178-000000000002', 'staff');
 
 set local role authenticated;

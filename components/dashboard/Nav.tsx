@@ -76,7 +76,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Account",
     items: [
-      { href: "/app/plus", label: "Tikka Plus", Icon: Sparkles },
+      { href: "/app/plus", label: "Your plan", Icon: Sparkles },
       { href: "/app/settings", label: "Settings", Icon: Settings },
       { href: "/help", label: "Help", Icon: CircleHelp },
       { href: "/app/year", label: "Your year on Tikka", Icon: CalendarHeart, less: true },
@@ -104,6 +104,8 @@ export interface AccountSummary {
   admin?: boolean;
   /** On Tikka Plus until then (only while it lasts): the Plus badge by the business's name. */
   plusUntil?: string;
+  /** They're on Tikka Pro (plusUntil is then when Pro ends). */
+  pro?: boolean;
   /** Not read any more (everyone has the same menus since 27 Dec 2026); the picture pages in app/dev still pass it. */
   newDirection?: boolean;
   /** Spark (lib/features.ts SPARK_ON): owners of new-setup businesses. */
@@ -112,7 +114,7 @@ export interface AccountSummary {
   assistantName?: string;
 }
 
-/** "Plus" by the business's name while Tikka Plus lasts, like a plan badge; it opens the Plus page. */
+/** "Plus" or "Pro" by the business's name while Tikka Plus lasts, like a plan badge; it opens the Plus page. */
 export function PlusBadge({ account, until = false }: { account: AccountSummary | null; until?: boolean }) {
   if (!account?.plusUntil || account.staff) return null;
   const end = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", day: "numeric", month: "short" }).format(new Date(account.plusUntil));
@@ -120,9 +122,9 @@ export function PlusBadge({ account, until = false }: { account: AccountSummary 
     <Link
       href="/app/plus"
       className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-pill bg-brand px-2.5 text-[12px] leading-none font-semibold text-on-brand"
-      aria-label={`On Tikka Plus until ${end}`}
+      aria-label={`On Tikka ${account.pro ? "Pro" : "Plus"} until ${end}`}
     >
-      <Sparkles size={13} aria-hidden="true" /> Plus{until ? ` · until ${end}` : ""}
+      <Sparkles size={13} aria-hidden="true" /> {account.pro ? "Pro" : "Plus"}{until ? ` · until ${end}` : ""}
     </Link>
   );
 }

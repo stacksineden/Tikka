@@ -41,9 +41,9 @@ export function PlusValueRows({ rows }: { rows: PlusValueRow[] }) {
   );
 }
 
-export function PlusValueCard({ value, priceKobo, preview = false, next }: { value: PlusValue; priceKobo?: number; preview?: boolean; next?: PlusNext }) {
+export function PlusValueCard({ value, priceKobo, planName, preview = false, next }: { value: PlusValue; priceKobo?: number; planName?: string; preview?: boolean; next?: PlusNext }) {
   const h = headline(value);
-  const times = timesLine(value, priceKobo);
+  const times = timesLine(value, priceKobo, planName);
   const steps = next ? ([next.drop && { href: "/app/drops/new", label: "Run your offer" }, next.loyalty && { href: "/app/loyalty", label: "Turn on your loyalty card" }, next.friend && { href: "/app/friends", label: "Turn on Bring a friend" }].filter(Boolean) as { href: string; label: string }[]) : [];
   return (
     <section className="grid gap-3 rounded-card border-2 border-success bg-surface-raised p-5" aria-labelledby="plus-value-title">

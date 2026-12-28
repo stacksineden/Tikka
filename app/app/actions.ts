@@ -532,7 +532,7 @@ export async function adminGiftPlusAction(id: string, form: FormData): Promise<v
   const note = String(form.get("note") ?? "").slice(0, 200);
   const { createClient } = await import("@/lib/supabase/server");
   const sb = await createClient();
-  await sb.rpc("admin_gift_plus", { p_business: id, p_days: Number.isFinite(days) && days > 0 ? days : 30, p_note: note || null });
+  await sb.rpc("admin_gift_plus", { p_business: id, p_days: Number.isFinite(days) && days > 0 ? days : 30, p_note: note || null, p_plan: form.get("plan") === "pro" ? "pro" : "plus" });
   revalidatePath("/admin", "layout");
 }
 
@@ -635,19 +635,19 @@ export async function adminDomainStatusAction(id: string, form: FormData): Promi
   revalidatePath("/admin", "layout");
 }
 
-/** The Plus price (a month). Payments already made keep theirs. */
+/** The plans' prices. Payments already made keep theirs. */
 export async function adminSavePlusPriceAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
   const admin = await getAdmin();
   if (!admin || !isDbId(admin.id)) return { error: "Only Tikka admins can change prices." };
   const price = naira(form, "price");
-  const extra = naira(form, "extra");
+  const pro = naira(form, "pro");
   if (!Number.isFinite(price) || price <= 0) return { error: "Enter a price above \u20a60." };
-  if (!Number.isFinite(extra) || extra <= 0) return { error: "Enter a price above \u20a60 for another offer." };
+  if (!Number.isFinite(pro) || pro <= 0) return { error: "Enter a price above \u20a60 for Tikka Pro." };
   const quarter = naira(form, "quarter");
   if (!Number.isFinite(quarter) || quarter <= 0) return { error: "Enter a price above \u20a60 for 3 months." };
   const { createClient } = await import("@/lib/supabase/server");
   const sb = await createClient();
-  const { error } = await sb.rpc("admin_save_plus_prices", { p_price_kobo: Math.round(price * 100), p_extra_drop_kobo: Math.round(extra * 100), p_quarter_kobo: Math.round(quarter * 100) });
+  const { error } = await sb.rpc("admin_save_plan_prices", { p_plus_kobo: Math.round(price * 100), p_pro_kobo: Math.round(pro * 100), p_pro_quarter_kobo: Math.round(quarter * 100) });
   if (error) return { error: "Couldn't save. Try again." };
   updateTag(PRICES_TAG);
   revalidatePath("/admin", "layout");

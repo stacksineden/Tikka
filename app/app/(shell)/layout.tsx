@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/(auth)/actions";
 import { BottomBar,BottomNav,BusinessAvatar,MobileHeader,PlusBadge,SideNav,SideNavList,type AccountSummary } from "@/components/dashboard/Nav";
-import { hasPlus } from "@/lib/plus";
+import { hasPlus, planOf } from "@/lib/plus";
 import { Logo } from "@/components/site/Logo";
 import { getBusiness,getDrops,getVouchers } from "@/lib/data";
 import { dropsReady } from "@/lib/vouchers";
@@ -32,7 +32,8 @@ async function getAccount(): Promise<AccountSummary | null> {
     dropLive: drops.some((x) => x.status === "live"),
     admin: !!user.isAdmin,
     staff,
-    plusUntil: hasPlus(b) ? b.plusUntil : undefined,
+    plusUntil: planOf(b) === "pro" ? b.proUntil : hasPlus(b) ? b.plusUntil : undefined,
+    pro: planOf(b) === "pro",
     spark: SPARK_ON && owner,
     assistantName: assistantName(b),
   };

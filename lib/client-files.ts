@@ -1,4 +1,4 @@
-// Sending finished photos and videos to a customer (Tikka Plus): the owner uploads them, sends one
+// Sending finished photos and videos to a customer (every plan, by space): the owner uploads them, sends one
 // link in the business's own colours, and the customer downloads. Tikka only holds the files for a
 // short time, says so on every screen, then deletes them. Pure rules (docs/FILE_DELIVERY.md); the rows
 // are in lib/client-files-data.ts.
@@ -7,8 +7,6 @@ import { WAT } from "./format";
 
 /** How long the customer has to download before the files are deleted. */
 export const KEEP_DAYS = 14;
-/** What one business can send in a month with Tikka Plus. */
-export const MONTH_BYTES = 100_000_000_000;
 /** The owner is asked to remind the customer from this many days before. */
 export const REMIND_DAYS = 2;
 
@@ -90,9 +88,9 @@ export function filesCalled(files: Pick<ClientFile, "kind">[]): string {
   return [photos && (photos === 1 ? "photo" : "photos"), videos && (videos === 1 ? "video" : "videos")].filter(Boolean).join(" and ");
 }
 
-/** The files that still fit in this month, in the order they were picked, and how many didn't. */
-export function fitting<T extends Pick<ClientFile, "bytes">>(files: T[], usedBytes: number): { fit: T[]; left: number } {
-  let room = MONTH_BYTES - usedBytes;
+/** The files that still fit in their space (planOf() in lib/plus.ts), in the order they were picked, and how many didn't. */
+export function fitting<T extends Pick<ClientFile, "bytes">>(files: T[], usedBytes: number, limitBytes: number): { fit: T[]; left: number } {
+  let room = limitBytes - usedBytes;
   const fit = files.filter((f) => {
     if (f.bytes > room) return false;
     room -= f.bytes;

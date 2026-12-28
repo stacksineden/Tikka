@@ -10,7 +10,7 @@ import { pushConfigured } from "./push";
 import { plusReminderText, type PlusReminderKind } from "./plus-reminder";
 import { adminClient } from "./supabase/admin";
 
-type Row = { business_id: string; kind: PlusReminderKind; plus_until: string; drops_left: number; subscriptions: { endpoint: string; p256dh: string; auth: string }[] | null };
+type Row = { business_id: string; kind: PlusReminderKind; plus_until: string; drops_left: number; plan?: "plus" | "pro"; subscriptions: { endpoint: string; p256dh: string; auth: string }[] | null };
 
 export async function sendPlusReminders(): Promise<number> {
   if (!pushConfigured()) return 0;
@@ -24,7 +24,7 @@ export async function sendPlusReminders(): Promise<number> {
       const { data: fresh } = await admin.rpc("plus_reminder_sent", { p_business: r.business_id, p_kind: r.kind, p_until: r.plus_until });
       if (fresh !== true) continue;
       const { data: biz } = await admin.from("businesses").select("assistant_name").eq("id", r.business_id).maybeSingle();
-      const alert = plusReminderText(r.kind, Number(r.drops_left ?? 0), assistantName({ assistantName: biz?.assistant_name ?? undefined }));
+      const alert = plusReminderText(r.kind, Number(r.drops_left ?? 0), assistantName({ assistantName: biz?.assistant_name ?? undefined }), r.plan ?? "plus");
       let got = 0;
       for (const s of r.subscriptions) {
         try {

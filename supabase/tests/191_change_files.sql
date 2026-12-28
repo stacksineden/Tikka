@@ -69,13 +69,13 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-c191-0000000
 do $$
 declare biz uuid := (select v from t where k = 'biz'); d uuid := (select v from t where k = 'd'); f1 uuid := (select v from t where k = 'f1'); r jsonb;
 begin
-  assert public.add_client_file(d, 'y.jpg', 'photo', 'image/jpeg', 10, 'm9') ->> 'kind' = 'needs_plus', 'adding needs Plus';
+  assert public.add_client_file(d, 'y.jpg', 'photo', 'image/jpeg', 10, 'm9') ->> 'kind' = 'added', 'adding on Free, within its room';
   r := public.take_out_client_file(f1);
   assert r ->> 'kind' = 'removed' and (r ->> 'delivery_id')::uuid = d and (r ->> 'business_id')::uuid = biz, 'taking out does not';
   assert public.take_out_client_file(f1) ->> 'kind' = 'not_found', 'once';
   assert public.my_client_file(f1) is null, 'gone for the owner too';
   r := public.open_delivery(biz, (select v from t where k = 'bk'));
-  assert r ->> 'kind' = 'sent' and jsonb_array_length(r #> '{delivery,files}') = 1 and (r ->> 'used')::int = 3000, 'what was sent still counts: ' || r::text;
+  assert r ->> 'kind' = 'sent' and jsonb_array_length(r #> '{delivery,files}') = 2 and (r ->> 'used')::int = 2010, 'what was taken out gives its room back: ' || r::text;
 end $$;
 reset role;
 update public.businesses set plus_until = now() + interval '20 days' where id = (select v from t where k = 'biz');

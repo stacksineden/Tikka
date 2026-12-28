@@ -207,8 +207,8 @@ export function headline(v: PlusValue): { big: string; small: string } {
 }
 
 /** "That's 4 times what Tikka Plus costs." Only when it's at least twice the price. */
-export function timesLine(v: PlusValue, priceKobo: number | undefined): string | null {
+export function timesLine(v: PlusValue, priceKobo: number | undefined, planName = "Tikka Plus"): string | null {
   if (!priceKobo || v.spentKobo < 2 * priceKobo) return null;
   const x = Math.floor(v.spentKobo / priceKobo);
-  return `That's ${x} times what a month of Tikka Plus costs.`;
+  return `That's ${x} times what a month of ${planName} costs.`;
 }

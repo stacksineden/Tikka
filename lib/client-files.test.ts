@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedMessage, daysLeft, deletesAt, deliveryMessage, deliveryState, endingMessage, fileKind, fileSize, filesWord, fitting, lastDay, MONTH_BYTES, type Delivery } from "./client-files";
+import { changedMessage, daysLeft, deletesAt, deliveryMessage, deliveryState, endingMessage, fileKind, fileSize, filesWord, fitting, lastDay, type Delivery } from "./client-files";
 
 const f = (kind: "photo" | "video", bytes = 1e6) => ({ id: "x", name: "x", kind, bytes, url: "" });
 const d: Delivery = { id: "1", name: "Bimpe Ade", what: "Birthday shoot", files: [f("photo"), f("photo"), f("video")], sentAt: "2026-12-25T14:00:00Z" };
@@ -29,7 +29,7 @@ describe("sending files", () => {
     expect(filesWord([f("photo")])).toBe("1 photo");
   });
   it("stops at the month's room", () => {
-    const { fit, left } = fitting([f("video", 3e9), f("video", 9e9), f("photo", 1e6)], MONTH_BYTES - 4e9);
+    const { fit, left } = fitting([f("video", 3e9), f("video", 9e9), f("photo", 1e6)], 96e9, 100e9);
     expect(fit.map((x) => x.bytes)).toEqual([3e9, 1e6]);
     expect(left).toBe(1);
   });
