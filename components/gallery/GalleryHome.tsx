@@ -3,8 +3,8 @@
 // The gallery, like the albums on a phone: one button to add, and a photo card per client. Tapping a client
 // opens their photos and videos (ClientGallery). Making room only comes up when the space is nearly gone.
 
-import { ChevronRight, ImagePlus, Images, Search } from "lucide-react";
-import Link from "next/link";
+import { ChevronRight, ImagePlus, Images, Loader2, Search } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FileThumb } from "@/components/files/FileThumb";
@@ -102,6 +102,7 @@ function ClientCard({ c, making, thumb }: { c: GalleryClient; making: boolean; t
     <Link href={`/app/gallery/${(making ? c.saved!.id : c.unsent) ?? c.id}`} className="group grid gap-2">
       <span className="relative block overflow-hidden rounded-card">
         <FileThumb file={{ name: "", kind: "photo", thumb: c.cover && thumb(c.cover) }} className="transition-transform duration-200 group-hover:scale-[1.03]" />
+        <Opening />
         {c.unsent && !making && <span className="text-caption absolute top-2 left-2 rounded-pill bg-night px-2.5 py-1 font-semibold text-on-night">Not sent</span>}
       </span>
       <span className="grid min-w-0">
@@ -111,6 +112,16 @@ function ClientCard({ c, making, thumb }: { c: GalleryClient; making: boolean; t
       </span>
     </Link>
   );
+}
+
+/** On the card that was tapped, until the client's page is there. */
+function Opening() {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <span className="absolute inset-0 grid place-items-center bg-night/50 text-on-night" role="status" aria-label="Opening">
+      <Loader2 size={32} className="animate-spin" aria-hidden="true" />
+    </span>
+  ) : null;
 }
 
 /** Files always belong to a visit, so they can be sent, and go when the client asks to be forgotten. */

@@ -37,6 +37,8 @@ On a client's page, tapping a photo opens it big (`PhotoViewer`: swipe, save, pu
 picture, delete), **Select** is for several, **Add more** is in the grid, and one button at the bottom sends
 everything (`sendPlan()`; if something isn't on the last link, it asks which ones to send).
 
+Nothing happens silently (Samuel, 28 Dec 2026): each action shows a message at the top (`lib/toast.ts`), working, done or failed.
+
 ## A client's picture, and birthdays (live 28 Dec 2026)
 
 `supabase/migrations/20261231997000_client_photos.sql`, test 202.

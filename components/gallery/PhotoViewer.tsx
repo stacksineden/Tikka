@@ -3,8 +3,8 @@
 // One photo or video at full size, like the phone's own photos: swipe (or the arrows) to the next one,
 // with what can be done to it underneath. A real dialog, so a sheet opened from it sits on top.
 
-import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { ChevronLeft, ChevronRight, Loader2, Play, X } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { StoredFile } from "@/lib/client-files-data";
 
 export function PhotoViewer({ files, at, onMove, onClose, thumb, children }: { files: StoredFile[]; at: string; onMove: (id: string) => void; onClose: () => void; thumb: (id: string) => string; children: React.ReactNode }) {
@@ -76,8 +76,7 @@ export function PhotoViewer({ files, at, onMove, onClose, thumb, children }: { f
           {f.kind === "video" ? (
             <video key={f.id} src={full} poster={f.preview ? thumb(f.id) : undefined} controls playsInline preload="none" className="size-full object-contain" />
           ) : f.preview ? (
-            // eslint-disable-next-line @next/next/no-img-element -- private files, straight from storage
-            <img key={f.id} src={thumb(f.id)} alt="" className="absolute inset-0 size-full object-contain sm:inset-x-20 sm:w-[calc(100%-160px)]" />
+            <BigPhoto key={f.id} src={thumb(f.id)} />
           ) : (
             <a href={full} target="_blank" rel="noopener noreferrer" className="btn btn-secondary min-h-12 rounded-pill">
               <Play size={18} aria-hidden="true" /> Open this one
@@ -89,6 +88,24 @@ export function PhotoViewer({ files, at, onMove, onClose, thumb, children }: { f
         <div className="mx-auto grid w-full max-w-xl gap-2 px-3 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))]">{children}</div>
       </div>
     </dialog>
+  );
+}
+
+/** The photo, with a spinner until it's there. */
+function BigPhoto({ src }: { src: string }) {
+  const [state, setState] = useState<"loading" | "here" | "failed">("loading");
+  return (
+    <>
+      {state === "loading" && <Loader2 size={36} className="animate-spin" role="status" aria-label="Loading" />}
+      {state === "failed" ? (
+        <p role="alert" className="px-6 text-center">
+          This photo didn&apos;t load. Check your network, then open it again.
+        </p>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- private files, straight from storage
+        <img src={src} alt="" onLoad={() => setState("here")} onError={() => setState("failed")} className="absolute inset-0 size-full object-contain sm:inset-x-20 sm:w-[calc(100%-160px)]" />
+      )}
+    </>
   );
 }
 
