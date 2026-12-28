@@ -24,7 +24,7 @@ import { PlanSteps } from "@/components/bookings/PlanSteps";
 import { nextStep, planSteps, todayWat } from "@/lib/quote-parts";
 import { getBookingPackage } from "@/lib/packages-data";
 import { PassBirthday } from "@/components/birthdays/BirthdayForm";
-import { giftWords } from "@/lib/birthdays";
+import { giftOffer } from "@/lib/birthdays";
 import { PassBefore } from "@/components/bookings/PassBefore";
 import { beforeLines } from "@/lib/before-visit";
 import { passBefore } from "@/lib/before-visit-data";
@@ -305,7 +305,7 @@ async function Pass({ params, searchParams }: { params: PageProps<"/bk/[token]">
 
       {review && <PassReview token={token} businessName={b.name} shownAs={review.shownAs} state={review.state} review={review.review} />}
       {comeBack && <ComeBackCard c={comeBack} />}
-      {birthday && !passedOn && offer?.state !== "ask" && <PassBirthday token={token} business={b.name} words={giftWords(birthday.reward)} />}
+      {birthday && !passedOn && offer?.state !== "ask" && <PassBirthday token={token} business={b.name} words={giftOffer(birthday)} />}
       {offers && !passedOn && offer?.state !== "ask" && <PassOffers token={token} business={b.name} />}
 
       {number && (

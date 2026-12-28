@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { birthdayMessage, birthdayOk, birthdayReward, birthdayRewardOn, birthdayShareText, daysText, reminderDue, type BirthdayProgram } from "./birthdays";
+import { birthdayMessage, birthdayOk, birthdayReward, birthdayRewardOn, birthdayShareText, daysText, giftOffer, reminderDue, toGift, whenText, type BirthdayProgram } from "./birthdays";
 import { followUps } from "./follow-up";
 import { buildClients } from "./clients";
 import type { LoyaltyUse } from "./loyalty";
@@ -13,6 +13,28 @@ describe("the birthday reward", () => {
     expect(birthdayRewardOn({ birthday: "03-14" }, lashes, "2027-03-07")).toMatchObject({ year: 2027, day: "2027-03-14", from: "2027-03-07", to: "2027-03-21" });
     expect(birthdayRewardOn({ birthday: "03-14" }, lashes, "2027-03-21")?.year).toBe(2027);
     expect(birthdayRewardOn({ birthday: "03-14" }, lashes, "2027-03-22")).toBeNull();
+  });
+  it("is good on the birthday alone when the owner picks the day only", () => {
+    const day = { ...lashes, days: 0 };
+    expect(birthdayRewardOn({ birthday: "03-14" }, day, "2027-03-13")).toBeNull();
+    expect(birthdayRewardOn({ birthday: "03-14" }, day, "2027-03-14")).toMatchObject({ year: 2027, from: "2027-03-14", to: "2027-03-14" });
+    expect(birthdayRewardOn({ birthday: "03-14" }, day, "2027-03-15")).toBeNull();
+    expect(birthdayReward({ birthday: "03-14" }, day, "2027-03-15")?.year).toBe(2028);
+    expect(toGift({ reward: day.reward, days: 0 })).toEqual({ reward: day.reward, days: 0 });
+    // Joined on a week: this year stays a week, the next birthday is the day only.
+    const note = { birthday: "03-14", birthdayPromise: { reward: lashes.reward, days: 7 }, birthdayJoinedAt: "2026-12-27T09:00:00Z" };
+    expect(birthdayRewardOn(note, day, "2027-03-20")?.year).toBe(2027);
+    expect(birthdayRewardOn(note, day, "2028-03-13")).toBeNull();
+  });
+  it("says when it's good", () => {
+    const day = { ...lashes, days: 0 };
+    expect(whenText({ from: "2027-03-14", to: "2027-03-14" })).toBe("Only on 14 March");
+    expect(whenText({ from: "2027-03-07", to: "2027-03-21" })).toBe("Any time from 7 to 21 March");
+    expect(giftOffer(day)).toBe("free lashes with your birthday glam, on the day itself");
+    const reward = birthdayReward({ birthday: "03-14" }, day, "2027-02-21");
+    const m = { name: "Ada", business: "Glow", day: "2027-03-14", reward, link: "l" };
+    expect(birthdayMessage({ ...m, days: 21 })).toContain("We have free lashes with your birthday glam saved for you on the day itself.");
+    expect(birthdayMessage({ ...m, days: 0 })).toContain("saved for you today.");
   });
   it("crosses the new year and keeps the birthday's own year", () => {
     expect(birthdayRewardOn({ birthday: "01-02" }, lashes, "2026-12-28")).toMatchObject({ year: 2027, from: "2026-12-26" });

@@ -5,6 +5,8 @@
 const naira = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
 
 export const MONEY_ALERT_URL = "/app/money";
+/** Sunday's alert opens the week it's about (lib/week-recap.ts), however late it's tapped. */
+export const WEEK_ALERT_URL = "/app/money#your-week";
 export const TODAY_ALERT_URL = "/app";
 
 export function eveningAlertText(a: { businessName: string; inKobo: number; unpaid: number }): { title: string; body: string; url: string } {
@@ -20,7 +22,7 @@ export function weeklyAlertText(a: { businessName: string; inKobo: number; spent
   return {
     title: `Your week · ${a.businessName}`,
     body: `${naira(a.inKobo)} in, ${naira(a.spentKobo)} spent, you kept ${naira(a.keptKobo)}.${a.best ? ` Best seller: ${a.best}.` : ""}`,
-    url: MONEY_ALERT_URL,
+    url: WEEK_ALERT_URL,
   };
 }
 

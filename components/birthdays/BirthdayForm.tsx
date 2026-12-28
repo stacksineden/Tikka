@@ -34,7 +34,7 @@ function Saved({ done, business }: { done: Done; business: string }) {
       <Cake size={28} className="mx-auto" style={{ color: "var(--biz)" }} aria-hidden="true" />
       <span className="text-caption text-ink-muted">Saved for you at {business}</span>
       <b className="biz-serif text-[24px] leading-snug">{done.label}</b>
-      <span className="text-body">Any time from {done.when}</span>
+      <span className="text-body">{done.when}</span>
     </div>
   );
 }

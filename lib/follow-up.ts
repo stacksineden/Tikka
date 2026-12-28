@@ -350,7 +350,7 @@ export function followUps(input: FollowUpInput): FollowUp[] {
           kind: "birthday",
           ref: due.ref,
           why: `${dayMonth(due.day)}, ${birthdaySoon(due.days)}${reward ? ` · ${reward.label}` : ""}`,
-          ask: { words: due.days === 0 ? "Happy birthday 🎉 Come and treat yourself." : `Your birthday is coming up 🎉${reward ? ` We have ${offerWords(reward.label)} saved for you.` : " Come and treat yourself."}`, until: reward?.to },
+          ask: { words: due.days === 0 ? "Happy birthday 🎉 Come and treat yourself." : `Your birthday is coming up 🎉${reward ? ` We have ${offerWords(reward.label)} saved for you.` : " Come and treat yourself."}`, until: reward?.to, ...(reward && due.days > 0 ? { from: reward.from, early: "Your birthday is coming up 🎉 Come and treat yourself." } : {}) },
           message: birthdayMessage({ name, business: biz, days: due.days, day: due.day, reward, link }),
         });
       }

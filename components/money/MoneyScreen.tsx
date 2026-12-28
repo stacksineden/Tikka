@@ -10,7 +10,7 @@ import { PayLinkList, waitingFirst } from "@/components/today/PayLinkList";
 import { SpentList } from "@/components/today/SpentList";
 import { todayKey, watInstant } from "@/lib/bookings";
 import { getBusiness, isDbId } from "@/lib/data";
-import { owedList, type Ledger } from "@/lib/ledger";
+import { depositsOf, owedList, type Ledger } from "@/lib/ledger";
 import { loadMoney } from "@/lib/money-data";
 import { compareLine, type Earner, type MoneyReport, type Period } from "@/lib/money-report";
 import { ownerPayLinks, payLinkLimit } from "@/lib/paylinks-data";
@@ -21,7 +21,9 @@ import { teamOwed } from "@/lib/circle";
 import { passOwed } from "@/lib/pass-job";
 import { getPasses } from "@/lib/pass-job-data";
 import { getQuotes } from "@/lib/quotes-data";
+import { weekRecap, type WeekRecap } from "@/lib/week-recap";
 import { KeptLine } from "./KeptLine";
+import { WeekRecapCard } from "./WeekRecapCard";
 import { PlusGate } from "@/components/plus/PlusGate";
 import { plusUnlocked } from "@/lib/plus";
 
@@ -57,6 +59,7 @@ export async function MoneyScreen({ user, period, top }: { user: SessionUser; pe
       unpaid={unpaid}
       real={isDbId(user.id)}
       plus={!b || plusUnlocked(b)}
+      week={weekRecap(ledger, depositsOf(bookings), now)}
       team={team}
       passed={passed}
       visits={packages ? visitsOwed(packages.sold, today) : undefined}
@@ -66,8 +69,10 @@ export async function MoneyScreen({ user, period, top }: { user: SessionUser; pe
 
 /** The screen itself, from data already loaded (also drawn with sample data in development). */
 export function MoneyView({
-  r, period, today, top, owed, regular, links, limit, businessName, unpaid, real, href = "/app/money", plus = true, visits, team, passed,
+  r, period, today, top, owed, regular, links, limit, businessName, unpaid, real, href = "/app/money", plus = true, visits, team, passed, week,
 }: {
+  /** The last finished week, as in Sunday's alert (lib/week-recap.ts); Tikka Plus only. */
+  week?: WeekRecap | null;
   /** Money in to send to whoever took a job the owner passed (lib/pass-job.ts). */
   passed?: ReturnType<typeof passOwed>;
   /** Money in that belongs to people the owner brought on a job (lib/circle.ts). */
@@ -144,6 +149,7 @@ export function MoneyView({
               </div>
             </section>
           )}
+          {plus && week && <WeekRecapCard w={week} />}
           {unpaid > 0 && period !== "last-month" && (
             <Link href="/app" className="flex items-start gap-3 rounded-md bg-gold-soft px-4 py-3.5">
               <CircleAlert size={22} className="shrink-0 text-gold-text" aria-hidden="true" />

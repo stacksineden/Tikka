@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { birthdayReward, daysText } from "@/lib/birthdays";
+import { birthdayReward, whenText } from "@/lib/birthdays";
 import { birthdayPage, joinBirthday, joinFromPass, type JoinResult } from "@/lib/birthdays-data";
 import { VISITOR_COOKIE } from "@/lib/claim";
 import { isDbId } from "@/lib/data";
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   if (r.kind !== "saved") return fail(r.kind);
   const now = new Date();
   const reward = birthdayReward({ birthday, birthdayPromise: r.gift, birthdayJoinedAt: now.toISOString() }, null, watParts(now).day);
-  const res = NextResponse.json({ ok: true, label: reward?.label ?? "", when: reward ? daysText(reward) : "" }, { headers: noStore });
+  const res = NextResponse.json({ ok: true, label: reward?.label ?? "", when: reward ? whenText(reward) : "" }, { headers: noStore });
   if (fresh) res.cookies.set(VISITOR_COOKIE, visitorId, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
   return res;
 }

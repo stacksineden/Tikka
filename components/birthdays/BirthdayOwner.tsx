@@ -9,7 +9,7 @@ import { saveBirthdaysAction, setBirthdaysOnAction } from "@/app/app/birthday-ac
 import { markFollowUpAction } from "@/app/app/follow-up-actions";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { Chip, NairaInput, Sheet } from "@/components/today/Sheet";
-import { BIRTHDAY_WINDOWS, birthdayShareText, giftWords, type BirthdayGift } from "@/lib/birthdays";
+import { BIRTHDAY_WINDOWS, birthdayShareText, giftOffer, type BirthdayGift } from "@/lib/birthdays";
 
 export function BirthdaySetup({ initial, ideas, on, turnOn, onSaved }: { initial: BirthdayGift | null; ideas: string[]; on: boolean; turnOn?: boolean; onSaved?: () => void }) {
   const router = useRouter();
@@ -58,6 +58,7 @@ export function BirthdaySetup({ initial, ideas, on, turnOn, onSaved }: { initial
             </option>
           ))}
         </select>
+        {days === 0 && <span className="text-caption text-ink-muted">If you&apos;re closed or fully booked on their birthday, they miss it that year.</span>}
       </label>
       {!turnOn && <p className="text-caption text-ink-muted">People who already added their birthday from your link keep what they were promised this year.</p>}
       {error && (
@@ -95,7 +96,7 @@ export function BirthdayLink({ link, gift }: { link: string; gift: BirthdayGift 
         <h2 id="bd-link" className="text-title">
           Share your birthday link
         </h2>
-        <p className="text-body text-ink-muted">Post it on your WhatsApp status or send it to your regulars. They add their birthday and get {giftWords(gift.reward)}.</p>
+        <p className="text-body text-ink-muted">Post it on your WhatsApp status or send it to your regulars. They add their birthday and get {giftOffer(gift)}.</p>
       </div>
       <a href={`https://wa.me/?text=${encodeURIComponent(birthdayShareText(gift, link))}`} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-lg w-full">
         <ActionIcon kind="whatsapp" /> Share on WhatsApp

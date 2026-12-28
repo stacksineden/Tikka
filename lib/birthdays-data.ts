@@ -4,7 +4,7 @@ import "server-only";
 // The owner's reward is read with the other rewards (getLoyalty().birthday); each person's birthday is
 // on their client note. Real businesses go through the database's functions; the demo is in memory.
 
-import { birthdayOk, toGift, type BirthdayGift, type BirthdayProgram } from "./birthdays";
+import { BIRTHDAY_WINDOWS, birthdayOk, toGift, type BirthdayGift, type BirthdayProgram } from "./birthdays";
 import { passPhone } from "./bookings-data";
 import { demoNotes, getClients } from "./clients-data";
 import { getBusinessBySlug, isDbId } from "./data";
@@ -26,7 +26,7 @@ function clean(r: LoyaltyReward): LoyaltyReward | null {
 
 export async function saveBirthdayProgram(user: Owner, b: Business, gift: BirthdayGift, on: boolean): Promise<"saved" | "bad_reward" | "error"> {
   const reward = clean(gift.reward);
-  if (user.role !== "owner" || ![3, 7, 14].includes(gift.days)) return "error";
+  if (user.role !== "owner" || !BIRTHDAY_WINDOWS.some((w) => w.days === gift.days)) return "error";
   if (!reward) return "bad_reward";
   if (!isDbId(b.id)) {
     const s = demoOf(user.id);
