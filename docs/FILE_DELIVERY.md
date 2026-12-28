@@ -1,6 +1,6 @@
 # Sending files to clients: the plan
 
-## The gallery (28 Dec 2026, built, NOT live)
+## The gallery (live 28 Dec 2026)
 
 Changes what's below: files are now **kept in the owner's gallery** (`/app/gallery`, `components/gallery/`, rules in `lib/gallery.ts`, `supabase/migrations/20261231996000_gallery.sql`, test 201) until the owner deletes them, up to the plan's space (Tikka Plus 50 GB, Tikka Pro 200 GB, Free none). A client's link still works 14 days after each sending, with only the files picked for it (`client_files.on_link`). Links sent before the gallery (`client_deliveries.kept = false`) keep the old rule: their files go when the link ends.
 
@@ -28,7 +28,7 @@ Checked on 26 Dec 2026 in a computer's browser at phone and desktop sizes, with 
 
 **Not checked:** Safari, saving to Photos on a real iPhone, any Android phone, a real business on the live database.
 
-## A client's picture, and birthdays (28 Dec 2026, built, NOT live)
+## A client's picture, and birthdays (live 28 Dec 2026)
 
 `supabase/migrations/20261231997000_client_photos.sql`, test 202.
 
@@ -41,7 +41,7 @@ Checked on 26 Dec 2026 in a computer's browser at phone and desktop sizes, with 
   it was, offered for photos from around their last birthday. Tikka can't tell what a photo was for.
 - WhatsApp links can't carry a photo, so it opens the phone's share screen and the owner picks the client. The
   words are copied too, because some phones share only the photo. **Send without the photo** is the old way.
-- To test on a real iPhone and a real Android before it goes live: do the words arrive with the photo?
+- Still to test on a real iPhone and a real Android: do the words arrive with the photo?
 
 ## The idea
 
