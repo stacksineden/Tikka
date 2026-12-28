@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { BirthdayForm } from "@/components/birthdays/BirthdayForm";
 import { bizSerif } from "@/components/business/fonts";
 import { LoadingGrid } from "@/components/ui/Loading";
-import { giftWords } from "@/lib/birthdays";
+import { giftOffer } from "@/lib/birthdays";
 import { birthdayPage } from "@/lib/birthdays-data";
 import { redirectIfMoved } from "@/lib/moved";
 
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/[slug]/birthday">
   const robots = { index: false, follow: false };
   if (!x?.gift) return { title: "Birthdays", robots };
   const title = `When's your birthday? · ${x.business.name}`;
-  const description = `Add your birthday and get ${giftWords(x.gift.reward)}.`;
+  const description = `Add your birthday and get ${giftOffer(x.gift)}.`;
   return { title: { absolute: title }, description, openGraph: { title, description, type: "website" }, robots };
 }
 
@@ -38,7 +38,7 @@ async function Birthday({ params }: { params: PageProps<"/[slug]/birthday">["par
       <section className="overflow-hidden rounded-card border border-line bg-surface-raised shadow-raised">
         <div className="px-5 pb-6 pt-6" style={{ background: "var(--biz)", color: "var(--on-biz)" }}>
           <h1 className="biz-serif text-[32px] leading-tight tracking-[-0.01em]">When&apos;s your birthday?</h1>
-          {gift && <p className="mt-2 text-[18px] leading-snug">Add it and get {giftWords(gift.reward)}.</p>}
+          {gift && <p className="mt-2 text-[18px] leading-snug">Add it and get {giftOffer(gift)}.</p>}
         </div>
         <div className="px-5 py-5">
           {gift ? (

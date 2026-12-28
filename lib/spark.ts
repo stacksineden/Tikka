@@ -55,6 +55,9 @@ export interface SlotAsk {
   words: string;
   /** Its last day (YYYY-MM-DD), when it runs out: never said for a time after it. */
   until?: string;
+  /** Its first day, when it isn't good yet (a birthday reward), and what to say for a time before it. */
+  from?: string;
+  early?: string;
   /** The card's link token, so booking from the message uses the reward. */
   tikka?: string;
 }
@@ -286,7 +289,8 @@ export function slotMessage(
   const when = `${dayName(g.day, dayKey(f.now))} at ${shortTime(g.from)}`;
   // A reward that runs out before the free time isn't promised for it.
   const ask = p.ask && !(p.ask.until && p.ask.until < g.day) ? p.ask : undefined;
-  const lead = ask ? `${ask.words} ` : "";
+  const words = ask?.from && ask.early && g.day < ask.from ? ask.early : ask?.words;
+  const lead = words ? `${words} ` : "";
   return `Hi ${first(p.name)}, it's ${f.business}. ${lead}I have ${when} free. Shall I book you in?\nOr pick a time here: ${f.link}${ask?.tikka ? `?tikka=${encodeURIComponent(ask.tikka)}` : ""}`;
 }
 

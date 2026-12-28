@@ -13,6 +13,7 @@ describe("money alerts", () => {
   it("sums up the week on Sunday", () => {
     const a = weeklyAlertText({ businessName: "Kemi Hair", inKobo: 18_400_000, spentKobo: 5_200_000, keptKobo: 13_200_000, best: "Knotless braids" });
     expect(a.body).toBe("₦184,000 in, ₦52,000 spent, you kept ₦132,000. Best seller: Knotless braids.");
+    expect(a.url).toBe("/app/money#your-week");
   });
 
   it("knows when each is due, in WAT", () => {

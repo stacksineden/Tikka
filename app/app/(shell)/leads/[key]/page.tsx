@@ -76,7 +76,7 @@ async function Customer({ params, searchParams }: { params: PageProps<"/app/lead
               date={dayMonth(note.birthday)}
               soon={birthdaySoon(daysToBirthday(note.birthday, today))}
               reward={reward?.label}
-              when={reward ? (reward.from <= today ? `ready now, until ${dayMonth(reward.to)}` : `from ${daysText(reward)}`) : undefined}
+              when={reward ? (reward.from === reward.to ? (reward.to === today ? "today only" : `only on ${dayMonth(reward.to)}`) : reward.from <= today ? `ready now, until ${dayMonth(reward.to)}` : `from ${daysText(reward)}`) : undefined}
               off={!!note.birthdayOff}
               usedThisYear={uses.some((u) => u.slot === "birthday" && new Date().getTime() - new Date(u.at).getTime() < 180 * 86_400_000)}
             />

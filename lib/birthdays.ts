@@ -1,6 +1,6 @@
 // Birthdays (27 Dec 2026): the owner sets one birthday reward and shares one link. Whoever opens it
-// adds their name, WhatsApp number and birthday, and the reward is theirs with a paid visit a few days
-// either side of the day, once a year. Birthdays also come from the counter and the booking pass. Tikka
+// adds their name, WhatsApp number and birthday, and the reward is theirs with a paid visit on the day,
+// or a few days either side of it if the owner allows, once a year. Birthdays also come from the counter and the booking pass. Tikka
 // Plus reminds the owner about three weeks before, and once more in the last week. Pure: the link's
 // page, the owner's screens, Take payment and the tests agree. The database keeps what was promised
 // (20261231980000_birthdays.sql). Business-first words: no "Tikka".
@@ -13,7 +13,7 @@ import { templateCategory } from "./templates";
 /** The owner's reward: something in their own words, or money off. Never a free visit on its own. */
 export interface BirthdayGift {
   reward: LoyaltyReward;
-  /** Good for this many days before the birthday, and as many after. */
+  /** Good for this many days before the birthday, and as many after; 0 is the birthday itself only. */
   days: number;
 }
 export interface BirthdayProgram extends BirthdayGift {
@@ -22,6 +22,7 @@ export interface BirthdayProgram extends BirthdayGift {
 }
 
 export const BIRTHDAY_WINDOWS = [
+  { days: 0, label: "On their birthday only" },
   { days: 3, label: "3 days before to 3 days after" },
   { days: 7, label: "A week before to a week after" },
   { days: 14, label: "2 weeks before to 2 weeks after" },
@@ -121,6 +122,11 @@ export function daysText(r: Pick<BirthdayReward, "from" | "to">): string {
   return r.from.slice(5, 7) === r.to.slice(5, 7) ? `${Number(r.from.slice(8))} to ${dayMonth(r.to)}` : `${dayMonth(r.from)} to ${dayMonth(r.to)}`;
 }
 
+/** When it's good, for the client: "Only on 14 March", "Any time from 7 to 21 March". */
+export function whenText(r: Pick<BirthdayReward, "from" | "to">): string {
+  return r.from === r.to ? `Only on ${dayMonth(r.to)}` : `Any time from ${daysText(r)}`;
+}
+
 /** "today", "tomorrow", "in 12 days", "in 3 weeks". */
 export function birthdaySoon(days: number): string {
   return days === 0 ? "today" : days === 1 ? "tomorrow" : days < 14 ? `in ${days} days` : `in ${Math.round(days / 7)} weeks`;
@@ -146,23 +152,27 @@ export function reminderDue(birthday: string, today: string, sent: { ref: string
 export function birthdayMessage(a: { name: string; business: string; days: number; day: string; reward: BirthdayReward | null; link: string }): string {
   const name = a.name.trim().split(/\s+/)[0] || "there";
   const hi = a.days === 0 ? `Happy birthday ${name}! 🎉 It's ${a.business}.` : `Hi ${name}! It's ${a.business} 😊 Your birthday is coming up on ${dayMonth(a.day)} 🎉`;
-  const gift = a.reward ? ` We have ${offerWords(a.reward.label)} saved for you, any time from ${daysText(a.reward)}.` : a.days === 0 ? " Come and treat yourself." : " We'd love to get you ready for it.";
+  const good = a.reward && (a.reward.from !== a.reward.to ? `, any time from ${daysText(a.reward)}` : a.days === 0 ? " today" : " on the day itself");
+  const gift = a.reward ? ` We have ${offerWords(a.reward.label)} saved for you${good}.` : a.days === 0 ? " Come and treat yourself." : " We'd love to get you ready for it.";
   return `${hi}${gift} Shall I keep a time for you? Or pick a time here: ${a.link}`;
 }
 
 /** What the owner posts on their status or sends to customers. */
 export function birthdayShareText(gift: BirthdayGift, link: string): string {
-  return `When's your birthday? 🎉 Add it here and get ${offerWords(rewardLabel(gift.reward))}: ${link}`;
+  return `When's your birthday? 🎉 Add it here and get ${giftOffer(gift)}: ${link}`;
 }
 
 /** For the middle of a sentence: "free lashes with your birthday glam". */
 export const giftWords = (r: LoyaltyReward) => offerWords(rewardLabel(r));
 
 
+/** The same before anyone joins, so a reward for the day only says so: "free lashes, on the day itself". */
+export const giftOffer = (g: BirthdayGift) => `${giftWords(g.reward)}${g.days === 0 ? ", on the day itself" : ""}`;
+
 /** birthday_reward as the database keeps it. */
 export function toGift(x: unknown): BirthdayGift | undefined {
   const g = x as { reward?: { kind?: string; text?: string; kobo?: number }; days?: number } | null;
-  if (!g?.reward || !g.days) return undefined;
+  if (!g?.reward || typeof g.days !== "number") return undefined;
   if (g.reward.kind === "own" && g.reward.text) return { reward: { kind: "own", text: g.reward.text }, days: g.days };
   if (g.reward.kind === "amount" && g.reward.kobo) return { reward: { kind: "amount", kobo: g.reward.kobo }, days: g.days };
   return undefined;

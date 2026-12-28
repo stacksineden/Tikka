@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { MoneyView } from "@/components/money/MoneyScreen";
 import { depositsOf, owedList, type Ledger } from "@/lib/ledger";
+import { weekRecap } from "@/lib/week-recap";
 import { isPeriod, moneyReport, periodRange } from "@/lib/money-report";
 
 // DEV ONLY: the Money screen with a sample week (Maril kay's, 14–18 Dec 2026, made-up names for the
@@ -62,6 +63,7 @@ async function Sample({ searchParams }: { searchParams: Promise<{ p?: string }> 
       today="2026-12-18"
       owed={owedList(ledger)}
       regular={ledger.regular}
+      week={weekRecap(ledger, deposits, now)}
       links={[]}
       limit={{ ready: true, maxKobo: 50_000_000 }}
       businessName="Maril kay"

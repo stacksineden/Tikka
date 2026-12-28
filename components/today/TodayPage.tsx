@@ -49,7 +49,7 @@ import { UnpaidHolds } from "@/components/bookings/UnpaidHolds";
 import { dbUnpaidHolds } from "@/lib/payment-tries";
 import { friendThanks } from "@/lib/loyalty-data";
 import { READY_POSTS,SEARCH_PITCH,SPARK_ON } from "@/lib/features";
-import { giftWords } from "@/lib/birthdays";
+import { giftOffer } from "@/lib/birthdays";
 import { monthName } from "@/lib/month-report";
 import { reportNews } from "@/lib/month-report-data";
 import { assistantName } from "@/lib/assistant-name";
@@ -205,7 +205,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
       user.role === "owner"
         ? {
             phones: [...new Set([...todays.map((b) => b.phone), ...ledger.sales.filter((x) => isToday(x.at)).map((x) => x.phone)])].filter((p): p is string => !!p && !clients.find((c) => c.phone === p)?.note.birthday),
-            reward: loyalty?.birthday?.on ? giftWords(loyalty.birthday.reward) : undefined,
+            reward: loyalty?.birthday?.on ? giftOffer(loyalty.birthday) : undefined,
           }
         : undefined,
     people: await getBookingPeople(user),

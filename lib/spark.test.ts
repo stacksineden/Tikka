@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  slotMessage,
   emptyStretches,
   fillSlots,
   gapLabel,
@@ -138,6 +139,15 @@ describe("the brief and the lists", () => {
     expect(m).toContain("I have tomorrow at 1pm free.");
     expect(m).not.toContain("edge tidy");
     expect(m).not.toContain("tok1");
+  });
+});
+
+describe("a birthday reward and a free time", () => {
+  it("is only promised for a time it's good on", () => {
+    const at = (day: string) => slotMessage({ name: "Ada", why: "", rank: 0, ask: { words: "Lashes saved for you.", early: "Your birthday is coming up.", from: "2026-12-20", until: "2026-12-20" } }, { day, from: 600, to: 720 } as Parameters<typeof slotMessage>[1], { business: "Glow", link: "l", now: "2026-12-17T09:00:00Z" } as Parameters<typeof slotMessage>[2]);
+    expect(at("2026-12-19")).toContain("Your birthday is coming up. I have");
+    expect(at("2026-12-20")).toContain("Lashes saved for you. I have");
+    expect(at("2026-12-21")).not.toContain("saved");
   });
 });
 

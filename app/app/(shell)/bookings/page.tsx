@@ -205,7 +205,7 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/app/bookin
   const deliveries = await getDeliveries(user, b).catch(() => null);
   const files = deliveries ? { sent: Object.fromEntries(deliveries.map((d) => [d.bookingId, d])), business: { name: b.name, slug: b.slug, collections: (b.collections ?? []).map(({ id, name, serviceName }) => ({ id, name, serviceName })) } } : undefined;
 
-  // Booked around their birthday with this year's reward still to use.
+  // Booked on a day their birthday reward is good, with this year's reward still to use.
   const rewards = await getLoyalty(user).catch(() => null);
   const notes = new Map(clients.flatMap((c) => (c.phone && c.note.birthday ? [[c.phone, c.note] as const] : [])));
   const birthdays: Record<string, string> = {};
