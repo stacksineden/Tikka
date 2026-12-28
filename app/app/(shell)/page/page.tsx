@@ -14,7 +14,7 @@ import { LoadingGrid } from "@/components/ui/Loading";
 import { SharePage } from "@/components/page/SharePage";
 import { PageVisits } from "@/components/page/PageVisits";
 import { IdCheckedNote } from "@/components/payments/IdCheckedNote";
-import { beforeRows } from "@/lib/before-visit";
+import { beforeNotes } from "@/lib/before-visit";
 import { getBefore } from "@/lib/before-visit-data";
 import { getPageVisitStats } from "@/lib/page-visits-data";
 
@@ -42,9 +42,9 @@ async function Editor() {
       </div>
       {b.idChecked && <IdCheckedNote slug={b.slug} link={false} />}
       {visits && <PageVisits stats={visits} slug={b.slug} plus={plusUnlocked(b)} />}
-      <PageFuller steps={pageFuller(b, before ? Object.keys(before).length > 0 : undefined)} />
+      <PageFuller steps={pageFuller(b, before ? Object.values(before).some(Boolean) : undefined)} />
       <SharePage slug={b.slug} name={b.name} />
-      <PageEditor key={b.slug} business={b} plan={plan} bookingsOn={!!setup?.enabled} before={before ? beforeRows(b.services, before) : null} />
+      <PageEditor key={b.slug} business={b} plan={plan} bookingsOn={!!setup?.enabled} before={before ? beforeNotes(b.services, before) : null} />
     </>
   );
 }
