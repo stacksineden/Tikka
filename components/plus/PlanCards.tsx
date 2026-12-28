@@ -100,7 +100,7 @@ export function PlanCards({ state, demo = false }: { state: PlusState | null; de
               </p>
             )}
           </div>
-          <SpaceBar used={state.spaceUsed} limit={state.spaceLimit} />
+          {state.spaceLimit > 0 && <SpaceBar used={state.spaceUsed} limit={state.spaceLimit} />}
         </section>
       )}
 

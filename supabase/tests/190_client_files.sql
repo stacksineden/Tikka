@@ -1,4 +1,4 @@
--- Files for a customer (20261231940000_client_files.sql): owner only, on every plan, from a live booking;
+-- Files for a customer (20261231940000_client_files.sql): owner and a paid plan only, from a live booking;
 -- the month's room; nothing is sent half uploaded; the customer's page never has the number and stops on
 -- time; picking a file again carries on; forgetting the booking ends the link.
 begin;
@@ -25,7 +25,7 @@ set local role authenticated;
 do $$
 declare biz uuid := (select v from t where k = 'biz'); r jsonb;
 begin
-  assert public.open_delivery(biz, (select v from t where k = 'bk')) ->> 'limit' = '1000000000', 'Free has 1 GB of room';
+  assert public.open_delivery(biz, (select v from t where k = 'bk')) ->> 'kind' = 'needs_plus', 'none on Free';
   begin perform 1 from public.client_files; assert false, 'no direct reads'; exception when insufficient_privilege then null; end;
   begin perform 1 from public.client_deliveries; assert false, 'no direct reads'; exception when insufficient_privilege then null; end;
   begin perform public.client_file_done((select v from t where k = 'bk'), 1); assert false, 'server only'; exception when insufficient_privilege then null; end;

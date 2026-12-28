@@ -210,6 +210,7 @@ const PROBLEM: Record<string, string> = {
   too_big: "Not enough space left",
   too_many: "Up to 500 files at a time",
   bad: "Not a photo or video we can send",
+  needs_plus: "This needs Tikka Plus",
   not_found: "These files were already sent or deleted",
   signed_out: "Sign in again",
 };

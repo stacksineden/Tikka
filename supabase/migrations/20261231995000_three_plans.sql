@@ -7,8 +7,8 @@
 -- * Paid days are never lost: buying Pro while on Plus starts Pro now and the Plus days left follow it.
 --   Buying Plus while on Pro adds Plus after Pro ends.
 -- * Everyone on Tikka Plus when this runs is on Pro until the day they've paid for.
--- * Space for clients' photos and videos (client_files): 1 GB, 50 GB or 200 GB held at once, instead of
---   100 GB sent in a month. Deleting files, or a link ending, gives the room back. Free can send now.
+-- * Space for clients' photos and videos (client_files): 50 GB on Plus or 200 GB on Pro held at once,
+--   instead of 100 GB sent in a month. Deleting files, or a link ending, gives the room back. None on Free.
 -- * Staff who can sign in: 1 on Free and Plus, no limit on Pro. Who does the work: on Plus the owner and
 --   one other. Nobody already there is ever taken off, and links already sent keep working.
 
@@ -60,7 +60,7 @@ for each row execute function private.pro_within_plus();
 
 create function private.space_limit(p_business uuid) returns bigint
 language sql stable security definer set search_path = '' as $$
-  select case when private.has_pro(p_business) then 200000000000 when private.has_plus(p_business) then 50000000000 else 1000000000 end;
+  select case when private.has_pro(p_business) then 200000000000 when private.has_plus(p_business) then 50000000000 else 0 end;
 $$;
 
 -- What a business is holding now: links that work and the ones being put together.
@@ -153,6 +153,7 @@ begin
   if not found then return jsonb_build_object('kind', 'not_found'); end if;
   select * into d from public.client_deliveries x where x.booking_id = p_booking and private.delivery_live(x) limit 1;
   if found then return jsonb_build_object('kind', 'sent', 'delivery', private.delivery_json(d), 'used', private.files_used(p_business), 'limit', private.space_limit(p_business)); end if;
+  if not private.has_plus(p_business) then return jsonb_build_object('kind', 'needs_plus'); end if;
   if k.status not in ('booked', 'arrived') then return jsonb_build_object('kind', 'cancelled'); end if;
   select * into d from public.client_deliveries x
     where x.booking_id = p_booking and x.sent_at is null and x.deleted_at is null and x.created_at > now() - interval '7 days' order by x.created_at desc limit 1;
@@ -173,6 +174,7 @@ declare
 begin
   select * into d from public.client_deliveries where id = p_delivery;
   if not found or not private.is_owner(d.business_id) then return jsonb_build_object('kind', 'not_found'); end if;
+  if not private.has_plus(d.business_id) then return jsonb_build_object('kind', 'needs_plus'); end if;
   -- One at a time per business, so two uploads can't both take the last of the space.
   perform 1 from public.businesses where id = d.business_id for update;
   select * into d from public.client_deliveries where id = p_delivery;

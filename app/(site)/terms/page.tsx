@@ -128,8 +128,8 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>
-          Tikka has three plans: Free, Tikka Plus (₦10,000 for 30 days) and Tikka Pro (₦25,000 for 30 days, or ₦65,000 for 90 days). Each holds a set amount
-          of space for the photos and videos you send customers (1 GB, 50 GB and 200 GB) and a set number of staff, shown on the pricing page. When you reach a
+          Tikka has three plans: Free, Tikka Plus (₦10,000 for 30 days) and Tikka Pro (₦25,000 for 30 days, or ₦65,000 for 90 days). Tikka Plus and Tikka Pro each hold a set amount
+          of space for the photos and videos you send customers (50 GB and 200 GB), and every plan has a set number of staff, shown on the pricing page. When you reach a
           limit you can&apos;t add more, but nothing you already have stops working.
         </li>
         <li>

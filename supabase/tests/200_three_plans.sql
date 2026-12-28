@@ -17,20 +17,16 @@ with k as (insert into public.bookings (business_id, service_name, minutes, star
   values ((select v from t where k = 'biz'), 'Lashes', 60, now() - interval '1 day', now() - interval '23 hours', 'Bimpe', '+2348032000001', 'page', 'arrived', 'BK-ACDEH4', 'pass200a') returning id)
 insert into t select 'bk', id from k;
 
--- Buying: the server's price and plan. Free: 1 GB, and sending works.
+-- Buying: the server's price and plan. Free has no space for files.
 set local role authenticated;
 do $$
-declare b uuid := (select v from t where k = 'biz'); r jsonb; d uuid;
+declare b uuid := (select v from t where k = 'biz'); r jsonb;
 begin
   r := public.plus_state(b);
   assert r ->> 'plan' is null and (r ->> 'price_kobo')::int = 1000000 and (r ->> 'pro_kobo')::int = 2500000 and (r ->> 'quarter_kobo')::int = 6500000, r::text;
-  assert (r ->> 'space_limit')::bigint = 1000000000 and (r ->> 'space_used')::bigint = 0, 'free space';
+  assert (r ->> 'space_limit')::bigint = 0 and (r ->> 'space_used')::bigint = 0, 'no space on Free';
   r := public.open_delivery(b, (select v from t where k = 'bk'));
-  assert r ->> 'kind' = 'open' and (r ->> 'limit')::bigint = 1000000000, r::text;
-  d := (r #>> '{delivery,id}')::uuid;
-  insert into t values ('d', d);
-  assert public.add_client_file(d, 'a.mp4', 'video', 'video/mp4', 900000000, 'v1') ->> 'kind' = 'added', 'fits';
-  assert public.add_client_file(d, 'b.mp4', 'video', 'video/mp4', 200000000, 'v2') ->> 'kind' = 'too_big', 'over 1 GB';
+  assert r ->> 'kind' = 'needs_plus', r::text;
   assert public.save_booking_person(b, null, 'Tola') ->> 'kind' = 'needs_plus', 'people need a plan';
   assert public.invite_staff(b, 'one200@test.tikka') ->> 'kind' = 'invited', 'one on Free';
   assert public.invite_staff(b, 'two200@test.tikka') ->> 'kind' = 'needs_pro', 'not two';
@@ -75,6 +71,8 @@ begin
   assert public.plus_state(b) ->> 'plan' = 'pro' and public.plus_state(b) ->> 'pro_until' is not null, 'state says Pro';
   assert public.invite_staff(b, 'two200@test.tikka') ->> 'kind' = 'invited', 'two on Pro';
   assert public.save_booking_person(b, null, 'Tola') ->> 'kind' = 'saved' and public.save_booking_person(b, null, 'Ada') ->> 'kind' = 'saved', 'everyone on Pro';
+  insert into t select 'd', (public.open_delivery(b, (select v from t where k = 'bk')) #>> '{delivery,id}')::uuid;
+  assert public.add_client_file((select v from t where k = 'd'), 'a.mp4', 'video', 'video/mp4', 900000000, 'v1') ->> 'kind' = 'added', 'sending works on a paid plan';
   assert public.add_client_file((select v from t where k = 'd'), 'b.mp4', 'video', 'video/mp4', 60000000000 - 10000000001, 'v3') ->> 'kind' = 'added', 'plenty of room';
 end $$;
 reset role;

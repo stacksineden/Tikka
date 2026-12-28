@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { addPhoto, addVideoAction } from "@/app/app/actions";
 import Link from "next/link";
+import { PlusGate } from "@/components/plus/PlusGate";
 import { ActionIcon } from "@/components/tikka/ActionIcon";
 import { Chip, Sheet } from "@/components/today/Sheet";
 import { whatsappLink } from "@/lib/booking";
@@ -91,7 +92,7 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
   // What was already counted when this opened, and what's been picked since.
   const counted = new Set(draft?.delivery.files.map((f) => f.id));
   const used = (draft?.used ?? 0) + totalBytes(files.filter((f) => !f.id || !counted.has(f.id)));
-  /** Their plan's space (Free 1 GB, Tikka Plus 50 GB, Tikka Pro 200 GB). */
+  /** Their plan's space (none on Free, Tikka Plus 50 GB, Tikka Pro 200 GB). */
   const limit = draft?.limit ?? 0;
   const room = Math.max(0, limit - used);
   const [full, setFull] = useState(false);
@@ -195,6 +196,8 @@ export function SendFiles({ booking, business, onClose }: { booking: FilesBookin
           <p className="text-body py-8 text-center text-ink-muted" role="status">
             Getting ready…
           </p>
+        ) : opened.kind === "needs_plus" ? (
+          <PlusGate title="Send finished photos and videos with one link" lines={["Full quality, without filling up WhatsApp", "Your client saves them from a page in your colours", "Put your best ones on your page as you go"]} />
         ) : (
           <>
             <p className="text-body">{NO_START[opened.kind] ?? "We couldn't get this ready. Check your network."}</p>

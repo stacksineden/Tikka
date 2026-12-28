@@ -218,7 +218,7 @@ function Price({ kobo, after }: { kobo: number; after: string }) {
 // guarantee, then features in a few words. Nothing is explained here; the comparison folds under it and
 // fees, web addresses and Tikka Stores are in the questions.
 export function BizPricing({ plusKobo, proKobo = null, quarterKobo = null, sale, transfers = false }: { plusKobo: number | null; proKobo?: number | null; quarterKobo?: number | null; sale?: PlusSale | null; transfers?: boolean }) {
-  const free = ["Booking website", "Online bookings", transfers ? "Deposits, 0% on bank transfers" : "Deposits", "Quotes and instalments for brides and big jobs", "No-show protection", "Client list", "Reviews", "1 GB to send clients their photos and videos"];
+  const free = ["Booking website", "Online bookings", transfers ? "Deposits, 0% on bank transfers" : "Deposits", "Quotes and instalments for brides and big jobs", "No-show protection", "Client list", "Reviews"];
   const onSale = plusKobo !== null && sale && sale.priceKobo < plusKobo ? sale : null;
   return (
     <section id="pricing" className="scroll-mt-6 border-t border-line bg-surface-sunken px-5 py-14 sm:px-6 sm:py-20">
@@ -242,7 +242,6 @@ export function BizPricing({ plusKobo, proKobo = null, quarterKobo = null, sale,
               {free.map((f) => (
                 <Line key={f}>{f}</Line>
               ))}
-              <SparkSoon plan="free" />
             </ul>
           </div>
           {plusKobo !== null && (

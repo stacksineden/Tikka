@@ -24,7 +24,7 @@ async function Plans({ searchParams }: { searchParams: PageProps<"/dev/plans">["
         ? state("pro", { until: inDays(50), proUntil: inDays(30), spaceUsed: 84_000_000_000 })
         : plan === "over"
           ? state("plus", { until: inDays(9), spaceUsed: 61_000_000_000 })
-          : state("free", { spaceUsed: 300_000_000 });
+          : state("free", {});
   return (
     <>
       <div className="mx-auto grid max-w-xl grid-cols-1 gap-5 px-4 py-6">

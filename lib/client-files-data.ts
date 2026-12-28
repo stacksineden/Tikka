@@ -93,7 +93,7 @@ export async function getDeliveries(user: Owner, b: Biz): Promise<StoredDelivery
   return error || !Array.isArray(data) ? null : (data as Row[]).map(from);
 }
 
-export type OpenResult = { kind: "open"; delivery: StoredDelivery; used: number; limit: number } | { kind: "sent"; delivery: StoredDelivery; used: number; limit: number } | { kind: "not_found" | "cancelled" | "error" };
+export type OpenResult = { kind: "open"; delivery: StoredDelivery; used: number; limit: number } | { kind: "sent"; delivery: StoredDelivery; used: number; limit: number } | { kind: "needs_plus" | "not_found" | "cancelled" | "error" };
 
 export async function openDelivery(user: Owner, b: Biz, bookingId: string): Promise<OpenResult> {
   if (user.role !== "owner" || !r2Configured()) return { kind: "error" };
@@ -115,10 +115,10 @@ export async function openDelivery(user: Owner, b: Biz, bookingId: string): Prom
   if (!isDbId(bookingId)) return { kind: "not_found" };
   const { data, error } = await (await createClient()).rpc("open_delivery", { p_business: b.id, p_booking: bookingId });
   if (error || !data) return { kind: "error" };
-  const r = data as { kind: "open" | "sent" | "not_found" | "cancelled"; delivery?: Row; used?: number; limit?: number };
+  const r = data as { kind: "open" | "sent" | "needs_plus" | "not_found" | "cancelled"; delivery?: Row; used?: number; limit?: number };
   if (r.kind === "open" && r.delivery) return { kind: "open", delivery: from(r.delivery), used: Number(r.used ?? 0), limit: Number(r.limit ?? SPACE_BYTES.free) };
   if (r.kind === "sent" && r.delivery) return { kind: "sent", delivery: from(r.delivery), used: Number(r.used ?? 0), limit: Number(r.limit ?? SPACE_BYTES.free) };
-  return { kind: r.kind as "not_found" };
+  return { kind: r.kind as "needs_plus" };
 }
 
 const PREVIEW = "-p";
@@ -134,7 +134,7 @@ export interface NewFile {
 }
 /** Where to send it. `have`: the pieces already there. One piece only: a single address. */
 export type UploadPlan = { kind: "ready"; id: string; done: boolean; partBytes: number; have: number[] };
-export type AddResult = UploadPlan | { kind: "too_big" | "too_many" | "bad" | "not_found" | "error" };
+export type AddResult = UploadPlan | { kind: "too_big" | "too_many" | "bad" | "not_found" | "needs_plus" | "error" };
 
 interface Mine {
   id: string;

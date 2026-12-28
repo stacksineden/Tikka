@@ -15,10 +15,10 @@ export function hasPlus(b: Pick<Business, "plusUntil">, now = new Date()): boole
 export type Plan = "free" | "plus" | "pro";
 export const PLAN_NAMES: Record<Plan, string> = { free: "Free", plus: "Tikka Plus", pro: "Tikka Pro" };
 
-/** What each plan holds. The database decides for real (private.space_limit(), invite_staff()). */
-export const SPACE_BYTES: Record<Plan, number> = { free: 1_000_000_000, plus: 50_000_000_000, pro: 200_000_000_000 };
+/** What each plan holds. Free has no space for clients' files and no Spark (founder, 28 Dec 2026). The database decides for real (private.space_limit(), invite_staff()). */
+export const SPACE_BYTES: Record<Plan, number> = { free: 0, plus: 50_000_000_000, pro: 200_000_000_000 };
 /** Messages a month to Spark's AI, agreed 28 Dec 2026. Not built yet: always shown with "Coming soon". */
-export const SPARK_MESSAGES: Record<Plan, number> = { free: 10, plus: 150, pro: 600 };
+export const SPARK_MESSAGES: Record<Plan, number> = { free: 0, plus: 150, pro: 600 };
 
 export function planOf(b: Pick<Business, "plusUntil" | "proUntil">, now = new Date()): Plan {
   if (!hasPlus(b, now)) return "free";
@@ -103,8 +103,9 @@ export const PLUS_COMPARE: { title: string; rows: PlanRow[] }[] = [
     title: "More clients",
     rows: [
       row(["Client list and reviews", true, true]),
-      row(["Smart business assistant", "Top 3 jobs a day", "Everything"]),
-      row(["Client follow\u2011up", "In your top 3", "Everyone"]),
+      row(["Today\u2019s to\u2011do list", "Top 3 a day", "Everything"]),
+      row(["Smart business assistant", false, true]),
+      row(["Client follow\u2011up", false, true]),
       ...only(LIMITED_OFFERS, ["Limited offers", false, "Unlimited"]),
       row(["Loyalty card", false, true]),
       row(["Bring a friend rewards", false, true]),
@@ -118,8 +119,8 @@ export const PLUS_COMPARE: { title: string; rows: PlanRow[] }[] = [
     title: "Your work",
     rows: [
       row(["Photos and videos on your page", "20", "60 new a month"]),
-      row(["Send photos and videos to clients", true, true]),
-      row(["Space for clients\u2019 files", "1 GB", "50 GB", "200 GB"]),
+      row(["Send photos and videos to clients", false, true]),
+      row(["Space for clients\u2019 files", false, "50 GB", "200 GB"]),
     ],
   },
   {
@@ -142,7 +143,7 @@ export const PLUS_COMPARE: { title: string; rows: PlanRow[] }[] = [
   },
   {
     title: "Spark, your AI assistant",
-    rows: [{ what: "Messages a month", cells: [String(SPARK_MESSAGES.free), String(SPARK_MESSAGES.plus), String(SPARK_MESSAGES.pro)], soon: true }],
+    rows: [{ what: "Messages a month", cells: [false, String(SPARK_MESSAGES.plus), String(SPARK_MESSAGES.pro)], soon: true }],
   },
 ];
 
