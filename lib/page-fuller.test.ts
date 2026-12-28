@@ -14,6 +14,12 @@ describe("pageFuller", () => {
     expect(pageFuller({ ...base, portfolio: [photo("p1")] }).find((s) => s.id === "groups")?.done).toBe(false);
     expect(pageFuller({ ...base, portfolio: [photo("p1", "c1")] }).find((s) => s.id === "groups")?.done).toBe(true);
   });
+  it("how to get ready is a step until the owner saves a note", () => {
+    const b = { portfolio: [], reviewCount: 0, services: [{ id: "s1", name: "Soft glam", price: 25000 }] };
+    expect(pageFuller(b, false).find((s) => s.id === "before")?.done).toBe(false);
+    expect(pageFuller(b, true).find((s) => s.id === "before")?.done).toBe(true);
+    expect(pageFuller(b).some((s) => s.id === "before")).toBe(false);
+  });
   it("FAQs count only when they're on the page", () => {
     const faqs = [{ id: "f1", q: "Do you travel?", a: "Yes" }];
     expect(pageFuller({ portfolio: [], reviewCount: 1, page: { faqs } }).find((s) => s.id === "faqs")?.done).toBe(false);
