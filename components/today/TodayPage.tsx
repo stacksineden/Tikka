@@ -32,6 +32,9 @@ import { SETUP_ASK,setupJobs } from "@/lib/spark-setup";
 import { statusToday } from "@/lib/status-calendar";
 import { statusInput } from "@/lib/status-calendar-data";
 import { getPriceOffers } from "@/lib/price-offers-data";
+import { takesBudget } from "@/lib/price-offers";
+import { bookableOnline } from "@/lib/page";
+import { BudgetAskCard } from "@/components/price-offers/BudgetQuestion";
 import { getQuoteRequests } from "@/lib/quote-requests-data";
 import { siteUrl } from "@/lib/supabase/env";
 import { TransfersOnCard } from "@/components/transfers/TransfersOnCard";
@@ -344,6 +347,9 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
   // Things to do (lib/jobs.ts): one list of what to do now, owners only (it holds numbers). It takes
   // over the cards for payments to check, Follow up and Tikkas ending; "Didn't finish paying" keeps
   // its own card (it confirms transfers in place).
+  const priceOffers = user.role === "owner" ? await getPriceOffers(user, business).catch(() => null) : null;
+  // Asked once: do they want clients to tell them their budget? Off until they answer.
+  const askBudgets = priceOffers?.on === null && missing.length === 0 && (real ? !!setup?.enabled : true) && business.services.some((s) => takesBudget(s) && bookableOnline(s));
   const todo =
     user.role === "owner"
       ? workOutJobs({
@@ -352,7 +358,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
           link: `${siteUrl()}/${business.slug}`,
           payments: transfers.length + maybePaid.length + partPaid.length,
           team: [...passJobs(await getPasses(user, business).catch(() => []), now), ...teamJobs(await getQuotes(user, business).catch(() => []), now)],
-          budgets: (await getPriceOffers(user, business).catch(() => null))?.offers.filter((o) => o.status === "waiting").map((o) => ({ name: o.name ?? "Someone", service: o.service, askedKobo: o.askedKobo, listKobo: o.listKobo })),
+          budgets: priceOffers?.offers.filter((o) => o.status === "waiting").map((o) => ({ name: o.name ?? "Someone", service: o.service, askedKobo: o.askedKobo, listKobo: o.listKobo })),
           quoteRequests: (await getQuoteRequests(user, business).catch(() => [])).map((r) => ({ name: r.firstName, service: r.service })),
           owed: owedList(ledger).map(({ sale, owedKobo }) => ({ saleId: sale.id, phone: sale.phone, name: who(sale.phone, sale.name), item: sale.item, owedKobo, at: sale.at, linkWaiting: linkWaiting.has(sale.id) })),
           packages: packageNudges(
@@ -406,7 +412,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
     !!payState.payout &&
     !payState.transfer.hasNumber &&
     !(await earlyAccessState(business.id, "payments").catch(() => ({ dismissed: [] as string[] }))).dismissed.includes("direct_transfers");
-  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || yearCard || !!liveNotice || !!depositCard || askFee || plusEnding || plusValueShown || !!plusSale || unpaid.length > 0 || todo.length > 0 || (ending.length > 0 && user.role !== "owner") || directNew;
+  const prompts = !!liveDrop || missing.length > 0 || pageTodo.length > 0 || listingPrompt || yearCard || !!liveNotice || !!depositCard || askFee || askBudgets || plusEnding || plusValueShown || !!plusSale || unpaid.length > 0 || todo.length > 0 || (ending.length > 0 && user.role !== "owner") || directNew;
   return (
     <>
       <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8 lg:pt-8">
@@ -457,6 +463,7 @@ export async function TodayPage({ user, business }: { user: SessionUser; busines
             </Link>
           </section>
         )}
+        {askBudgets && <BudgetAskCard />}
         {askFee && <FeeChangedCard hasPayments={!!payState?.payout} />}
         {plusSale && plusState && (
           <PlusSaleCard price={priceLabel(plusSale.priceKobo)} was={priceLabel(plusState.priceKobo)} lastDay={lastDayLabel(plusSale.endsAt)} endsAt={plusSale.endsAt} />

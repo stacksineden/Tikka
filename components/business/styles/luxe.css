@@ -119,6 +119,7 @@
 .lx-group-h em { font-family: var(--serif); font-weight: 300; font-size: clamp(28px, 5vw, 40px); letter-spacing: -.02em; }
 .lx-group-h span { font-family: var(--mono); font-size: 11px; color: var(--faint); }
 .lx-svcs li { border-bottom: 1px solid var(--line); }
+.lx-svcs li > [data-budget] { margin: 0 0 22px !important; }
 .lx-svc { display: grid; grid-template-columns: 92px 1fr; gap: 18px; padding: 22px 0; align-items: start; }
 .lx-svc-img { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 4 / 5; border-radius: 999px 999px 3px 3px; background: linear-gradient(160deg, color-mix(in oklab, var(--biz) 32%, var(--bg3)), var(--bg3)); }
 .lx-svc-img img { position: absolute; inset: 0; transition: transform 1.2s var(--ease), filter .3s; }

@@ -24,6 +24,7 @@ begin
   assert public.set_last_prices(biz, 'Braids', '[{"option": "Long", "kobo": 2500000}]') = 'saved', 'per option';
   r := public.my_price_offers(biz);
   assert jsonb_array_length(r -> 'last') = 2, 'last prices kept';
+  perform public.set_budgets(biz, true);
   begin perform public.offer_price(biz, 'Soft glam', '', 2200000, 'v1'); assert false, 'server only'; exception when insufficient_privilege then null; end;
   begin perform public.price_offer('x'); assert false, 'server only'; exception when insufficient_privilege then null; end;
   begin perform 1 from public.service_last_prices; assert false, 'no direct reads'; exception when insufficient_privilege then null; end;

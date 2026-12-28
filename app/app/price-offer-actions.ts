@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getBusiness } from "@/lib/data";
 import type { LastPrice } from "@/lib/price-offers";
-import { answerPriceOffer, getPriceOffers, setLastPrices } from "@/lib/price-offers-data";
+import { answerPriceOffer, getPriceOffers, setBudgets, setLastPrices } from "@/lib/price-offers-data";
 import { getOwnerUser } from "@/lib/session";
 
 // Price offers (lib/price-offers.ts). Owners only; the database checks every one again.
@@ -29,10 +29,18 @@ function answer(kind: string, ok: string[]): Done {
 }
 const kobo = (n: unknown) => Math.round((Number(n) || 0) * 100);
 
-/** The owner's last prices, for the service sheet. */
-export async function lastPricesAction(): Promise<LastPrice[]> {
+/** The owner's last prices, for the service sheet. null: clients can't tell them a budget, so nothing to show. */
+export async function lastPricesAction(): Promise<LastPrice[] | null> {
   const m = await me();
-  return m ? (await getPriceOffers(m.user, m.b)).last : [];
+  const book = m ? await getPriceOffers(m.user, m.b) : null;
+  return book?.on ? book.last : null;
+}
+
+/** Yes or no to "Do you want clients to tell you their budget?". The screen refreshes itself. */
+export async function setBudgetsAction(on: boolean): Promise<Done> {
+  const m = await me();
+  if (!m) return SIGN_IN;
+  return (await setBudgets(m.user, m.b, on === true)) ? { ok: true } : { ok: false, error: "That didn't save. Try again." };
 }
 
 export async function saveLastPricesAction(list: { service: string; was?: string; prices: { option?: string; naira: number }[] }[]): Promise<Done> {

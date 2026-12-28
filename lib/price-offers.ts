@@ -41,6 +41,8 @@ export interface PriceOffer {
 }
 
 export interface PriceOfferBook {
+  /** Clients can tell them their budget. null: not answered yet, which is off. */
+  on: boolean | null;
   last: LastPrice[];
   offers: PriceOffer[];
 }

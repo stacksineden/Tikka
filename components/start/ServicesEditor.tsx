@@ -60,8 +60,11 @@ export function ServicesEditor({
   ideas,
   groupIdeas,
   work = [],
+  budgets = false,
 }: {
   services: PresetService[];
+  /** They said yes to clients' budgets: each service can have a last price. */
+  budgets?: boolean;
   onChange: (next: PresetService[]) => void;
   /** Usual services for their trades, priced for their state: tap one to fill the sheet. */
   ideas: PresetService[];
@@ -162,6 +165,7 @@ export function ServicesEditor({
           key={editing.at}
           initial={editing.item}
           initialLast={services[editing.at]?.last}
+          budgets={budgets}
           isNew={editing.at < 0}
           groups={[...new Set([...groups, ...groupIdeas])]}
           work={work}
@@ -204,6 +208,7 @@ function oneIdea(item: ServiceItem, group: string | undefined): ServiceItem {
 function SetupServiceSheet({
   initial,
   initialLast,
+  budgets,
   isNew,
   groups,
   ideas,
@@ -212,6 +217,7 @@ function SetupServiceSheet({
   onSave,
   onRemove,
 }: {
+  budgets: boolean;
   initial: ServiceItem;
   initialLast?: LastTyped;
   isNew: boolean;
@@ -242,7 +248,7 @@ function SetupServiceSheet({
     const item: ServiceItem = { ...x, name: x.name.trim(), group: x.group?.trim() || undefined };
     const problem = serviceProblem(item);
     if (problem) return setError(problem);
-    const wrong = last && lastToSave(item, last).error;
+    const wrong = budgets && last && lastToSave(item, last).error;
     if (wrong) return setError(wrong);
     onSave(item, last);
   };
@@ -314,7 +320,7 @@ function SetupServiceSheet({
             <TimeSelect label="Takes about" value={x.minutes ?? 60} onChange={(v) => patch({ minutes: v, duration: durationLabel(v) })} />
           </div>
 
-          <LastPriceField service={x} value={last ?? {}} onChange={(v) => (setError(""), setLast(v))} />
+          {budgets && <LastPriceField service={x} value={last ?? {}} onChange={(v) => (setError(""), setLast(v))} />}
 
           <QuoteSwitch on={!!x.quote} onChange={(v) => patch({ quote: v || undefined })} />
 
