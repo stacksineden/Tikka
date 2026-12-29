@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PAGE_STYLES } from "@/lib/page";
 import { SeasonFrames } from "./frames";
 
-// DEV ONLY: the Christmas and New Year greeting on all six page styles, side by side, each a real page
+// DEV ONLY: the season and the countdown to 2027 on all six page styles, side by side, each a real page
 // in a phone-sized frame. ?b=<page link> shows a business's own page (nothing is saved or counted).
 
 export default function Page({ searchParams }: { searchParams: Promise<{ b?: string }> }) {

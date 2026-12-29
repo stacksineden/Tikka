@@ -2,12 +2,26 @@
    data-greet="christmas" or "newyear" (lib/promo.ts). */
 .ss { display: none; }
 [data-greet] .ss { position: absolute; inset: 0; z-index: 0; display: block; overflow: hidden; pointer-events: none; }
-[data-greet="christmas"] .ss-ny, [data-greet="newyear"] .ss-xmas { display: none; }
+[data-greet="christmas"] .ss-ny, [data-greet="newyear"] .ss-count { display: none; }
 .ss i { position: absolute; background: center / contain no-repeat; animation: ss-in 1.4s cubic-bezier(.2, .8, .2, 1) .2s both; }
 @keyframes ss-in { from { opacity: 0; transform: translateY(-28px) rotate(-3deg); } to { opacity: 1; transform: none; } }
 .ss p { position: absolute; margin: 0; font-family: var(--serif); font-style: italic; font-weight: 300; line-height: .98; letter-spacing: -.02em; }
-.ss p span { max-width: 4.35em; }
-[data-greet="christmas"] .ss .ss-xmas, [data-greet="newyear"] .ss .ss-ny { display: block; }
+.ss .ss-ny { max-width: 4.35em; }
+[data-greet="newyear"] .ss .ss-ny { display: block; }
+/* The countdown: "2027 in", then days, hours, minutes and seconds with a hairline between them. Each
+   number has a fixed width, so nothing shifts as they change. */
+[data-greet="christmas"] .ss .ss-count { display: block; opacity: 0; transition: opacity .9s ease .3s; }
+[data-greet="christmas"] .ss .ss-count[data-ready] { opacity: 1; }
+.ss-count em { display: block; font-style: italic; }
+.ss-units { display: flex; margin-top: .3em; }
+.ss-units > span { display: grid; justify-items: center; min-width: 1.24em; }
+.ss-units > span + span { border-left: 1px solid color-mix(in srgb, currentColor 32%, transparent); }
+.ss-units > span:first-child { justify-items: start; min-width: 1em; padding-right: .22em; }
+.ss-count[data-ready="hours"] .ss-units > span:first-child { display: none; }
+.ss-count[data-ready="hours"] .ss-units > span:nth-child(2) { border-left: 0; }
+.ss-units b { font-size: .7em; font-style: normal; font-weight: inherit; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums lining-nums; }
+.ss-units small { margin-top: 4px; font-family: var(--font-sans), system-ui, sans-serif; font-size: max(10px, .2em); font-style: normal; font-weight: 500; line-height: 1.2; letter-spacing: .04em; opacity: .92; }
+.ss-beauty small, .ss-soft small, .ss-photography small { text-shadow: 0 0 6px rgba(0,0,0,.6), 0 1px 2px rgba(0,0,0,.5); }
 /* Luxe: the wreath hangs around the Book button */
 .ss-luxe i { width: 312px; height: 312px; right: -91px; top: -119px; background-image: url("/season/luxe.webp"); filter: drop-shadow(0 14px 22px rgba(0,0,0,.45)); }
 .ss-luxe p { left: 20px; top: 88px; font-size: 34px; color: color-mix(in oklab, var(--gold) 34%, #fff); text-shadow: 0 2px 18px rgba(0,0,0,.55); }
@@ -17,13 +31,14 @@
 @media (min-width: 900px) {
   .ss-luxe i { width: 540px; height: 540px; right: -160px; top: -217px; }
   .ss-luxe p { left: 50px; top: 120px; font-size: 54px; }
-  .ss p span { max-width: none; }
+  [data-greet] .lx-hero-in { padding-top: 272px; }
+  .ss .ss-ny { max-width: none; }
 }
 /* Editorial: the branch wraps the corner under the Book button, behind the words */
 [data-greet] .ss-beauty { z-index: -1; }
 .ss-beauty i { width: 226px; height: 226px; right: -14px; top: 54px; background-image: url("/season/beauty.webp"); filter: drop-shadow(0 10px 16px rgba(0,0,0,.4)); }
 .ss-beauty p { left: 16px; top: 92px; font-family: var(--font-biz-serif), Georgia, serif; font-weight: 400; font-size: 32px; color: #fff; text-shadow: 0 2px 16px rgba(0,0,0,.6); }
-[data-greet] .biz-hero-words { padding-top: 98px; }
+[data-greet] .biz-hero-words { padding-top: 114px; }
 @media (min-width: 900px) {
   .ss-beauty i { width: 470px; height: 470px; right: -24px; top: 74px; }
   .ss-beauty p { left: 32px; top: 128px; font-size: 54px; }
@@ -54,7 +69,7 @@
 .ss-portfolio i { width: 178px; height: 195px; right: 4px; top: 10px; background-image: url("/season/portfolio.webp"); filter: drop-shadow(0 12px 14px rgba(0,0,0,.2)); }
 .ss-portfolio p { left: 0; top: 98px; font-weight: 400; font-size: 36px; color: var(--ink); }
 @media (min-width: 900px) {
-  [data-greet] .pf-hero { padding-top: 240px; }
+  [data-greet] .pf-hero { padding-top: 282px; }
   .ss-portfolio i { width: 350px; height: 383px; right: 190px; top: 0; }
   .ss-portfolio p { left: 0; top: 130px; font-size: 54px; }
 }
@@ -67,6 +82,6 @@
 @media (min-width: 900px) {
   .ss-film i { width: 540px; height: 540px; }
   .ss-film p { left: max(20px, calc(50% - 620px)); top: 130px; font-size: 54px; }
-  [data-greet] .fm-open-in { padding-top: 200px; }
+  [data-greet] .fm-open-in { padding-top: 276px; }
 }
-@media (prefers-reduced-motion: reduce) { .ss i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ss i { animation: none; } [data-greet="christmas"] .ss .ss-count { transition: none; } }
