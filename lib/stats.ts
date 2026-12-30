@@ -98,7 +98,8 @@ export interface HomeTotals {
   /** Every other deposit, payment on a booking or sale, and payment link, in kobo. */
   otherKobo: number;
   bookings: number;
-  tikkasClaimed: number;
+  /** People who came in at least once, one per client per business. */
+  clients: number;
 }
 
 /** The numbers to show, in order (the total first); a zero is left out so the strip never shows "0". */
@@ -109,7 +110,7 @@ export function homeTotalItems(t: HomeTotals): { key: keyof HomeTotals; value: s
     { key: "dropKobo", value: naira(t.dropKobo), label: "Brought in by offers" },
     { key: "otherKobo", value: naira(t.otherKobo), label: "From bookings and payment links" },
     { key: "bookings", value: t.bookings.toLocaleString("en-NG"), label: "Bookings made" },
-    { key: "tikkasClaimed", value: t.tikkasClaimed.toLocaleString("en-NG"), label: "Tikkas claimed" },
+    { key: "clients", value: t.clients.toLocaleString("en-NG"), label: "Clients who came in" },
   ];
   return items.filter((x) => t[x.key] > 0);
 }

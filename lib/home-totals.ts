@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import { dbPlatformTotals } from "./claim-db";
+import { dbClientsCameIn, dbPlatformTotals } from "./claim-db";
 import type { HomeTotals } from "./stats";
 
 /**
@@ -11,13 +11,13 @@ import type { HomeTotals } from "./stats";
 export async function getHomeTotals(): Promise<HomeTotals | null> {
   "use cache";
   cacheLife("minutes");
-  const t = await dbPlatformTotals().catch(() => null);
+  const [t, clients] = await Promise.all([dbPlatformTotals().catch(() => null), dbClientsCameIn().catch(() => 0)]);
   if (!t) return null;
   return {
     totalKobo: Number(t.total_kobo ?? 0),
     dropKobo: Number(t.drop_kobo ?? 0),
     otherKobo: Number(t.other_kobo ?? 0),
     bookings: Number(t.bookings ?? 0),
-    tikkasClaimed: Number(t.tikkas_claimed ?? 0),
+    clients,
   };
 }

@@ -140,6 +140,12 @@ export async function dbPlatformTotals(): Promise<{ businesses: number; drops_li
   return data ?? null;
 }
 
+/** How many clients have come in to real businesses, for the homepage. 0 (left out) if it can't be read. */
+export async function dbClientsCameIn(): Promise<number> {
+  const { data } = await adminClient().rpc("clients_came_in");
+  return Number(data ?? 0);
+}
+
 /** The claim behind a card link, for its share image. */
 export async function dbClaimIdByViewToken(viewToken: string): Promise<string | null> {
   const { data } = await adminClient().from("claims").select("id").eq("view_token", viewToken).maybeSingle();
