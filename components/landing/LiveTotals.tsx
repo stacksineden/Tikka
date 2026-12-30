@@ -2,7 +2,7 @@ import { getHomeTotals } from "@/lib/home-totals";
 import { homeTotalItems } from "@/lib/stats";
 
 // "So far on Tikka" on the homepage: what real businesses took in on Tikka, split into what drops
-// brought in and everything else (the two add up to the total), then bookings and Tikkas claimed.
+// brought in and everything else (the two add up to the total), then bookings and clients who came in.
 // Server-rendered and cached for about a minute. It says plainly that Tikka is in its pilot (decided
 // 7 Dec 2026, so visitors weighing Tikka read the numbers for what they are); with nothing to show yet,
 // or the database out of reach, only that line shows.
